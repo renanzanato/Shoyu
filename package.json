@@ -1,0 +1,29 @@
+{
+  "name": "shoyu",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/renanzanato/Shoyu#readme",
+  "bugs": {
+    "url": "https://github.com/renanzanato/Shoyu/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renanzanato/Shoyu.git"
+  },
+  "license": "MIT",
+  "author": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "lint:check": "prettier --check .",
+    "lint:fix": "prettier --write ."
+  },
+  "dependencies": {
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
+  }
+}
