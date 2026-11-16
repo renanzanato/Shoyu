@@ -1,0 +1,8 @@
+services:
+  database:
+    container_name: shoyu-postgres-dev
+    image: postgres:17.6-alpine3.22
+    env_file:
+      - ../.env.development
+    ports:
+      - "5432:5432"
