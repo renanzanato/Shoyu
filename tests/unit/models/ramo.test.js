@@ -232,3 +232,44 @@ describe("EPI e a luva que é conexão de cano", () => {
     ]);
   });
 });
+
+describe("item que contradiz o ramo", () => {
+  test("luva de cano contradiz EPI e saúde", () => {
+    for (const id of ["epi", "saude"]) {
+      expect(
+        ramo.contradizRamo(id, "luva 100 mm de pvc ,esgoto: fornecimento"),
+      ).toBe(true);
+      expect(
+        ramo.contradizRamo(id, "LUVA DE CORRER PARA TUBO ROSCAVEL, PVC, 1 1/2"),
+      ).toBe(true);
+    }
+  });
+
+  test("luva de mão e outros itens do ramo não contradizem", () => {
+    expect(
+      ramo.contradizRamo("epi", "LUVA NITRÍLICA PARA PROCEDIMENTO, TAMANHO M"),
+    ).toBe(false);
+    expect(ramo.contradizRamo("epi", "MÁSCARA PFF2")).toBe(false);
+  });
+
+  test("item sem palavra-chave do ramo não contradiz: só não confirma", () => {
+    expect(ramo.contradizRamo("epi", "ÁLCOOL EM GEL 70%")).toBe(false);
+  });
+
+  test("ramo sem exceções nunca é contradito", () => {
+    expect(ramo.contradizRamo("obras", "luva 100 mm de pvc ,esgoto")).toBe(
+      false,
+    );
+    expect(ramo.contradizRamo("nao_classificado", "luva de pvc")).toBe(false);
+  });
+
+  test("a exceção perdida no detalhamento não conta", () => {
+    // Só o nome do item decide, como na classificação.
+    expect(
+      ramo.contradizRamo(
+        "epi",
+        "LUVA DE LÁTEX TAMANHO G: embalagem em saco de pvc com 100 unidades",
+      ),
+    ).toBe(false);
+  });
+});

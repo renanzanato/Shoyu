@@ -110,6 +110,12 @@ A pausa entre as chamadas ao PNCP é de 500 ms; a variável de ambiente
 Os ramos e as palavras-chave de cada um ficam em `config/ramos.json`. Edital
 que não bate com nenhuma palavra-chave fica como `nao_classificado`.
 
+Uma palavra-chave pode ter exceções, para a palavra com mais de um sentido:
+`{ "palavra": "luva", "exceto": ["pvc", "esgoto", ...] }`. Se uma exceção
+aparece no mesmo trecho (o objeto ou o nome de um item), a palavra não vale
+ali. Depois de mudar o `config/ramos.json`, rode `npm run ramos:reclassificar`
+para refazer os ramos dos editais já salvos.
+
 ## Consulta de editais
 
 `GET /api/v1/editais` lista os editais abertos, do prazo mais próximo para o
@@ -147,7 +153,9 @@ dele sem abrir o edital inteiro:
   arquivo mais recente. Dentro do tipo, vale a versão mais recente. `null` se
   não há arquivos.
 - `itens_encontrados`: até 3 itens com a `palavra` buscada (os com mais
-  palavras primeiro), e `total_itens_encontrados`. Vazio sem `palavra`.
+  palavras primeiro), e `total_itens_encontrados`. Vazio sem `palavra`. Com
+  `ramo`, saem os itens que contradizem o ramo: com `ramo=epi`, a "luva 100 mm
+  de pvc" de uma obra não aparece.
 - `detalhes_coletados_em`: `null` enquanto a coleta ainda não buscou os itens e
   arquivos do edital. Nesse caso, lista vazia e `arquivo_principal: null` não
   querem dizer que o edital não tem itens ou arquivos.
@@ -200,3 +208,4 @@ dele sem abrir o edital inteiro:
 | `npm run migrations:up`             | Aplica as migrations pendentes     |
 | `npm run migrations:create -- nome` | Cria um arquivo de migration       |
 | `npm run lint:check` / `lint:fix`   | Confere / corrige a formatação     |
+| `npm run ramos:reclassificar`       | Refaz os ramos dos editais salvos  |

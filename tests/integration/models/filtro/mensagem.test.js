@@ -63,9 +63,9 @@ function arquivoDoPncp(sequencial, tipoId, tipoNome, titulo, publicacao) {
   };
 }
 
-async function buscarUm(palavra = "") {
+async function buscarUm(palavra = "", outrosFiltros = {}) {
   const resultado = await filtro.buscar(
-    filtro.validar({ palavra: `${palavra} ${MARCA}`.trim() }),
+    filtro.validar({ ...outrosFiltros, palavra: `${palavra} ${MARCA}`.trim() }),
   );
 
   expect(resultado.editais).toHaveLength(1);
@@ -285,6 +285,53 @@ describe("itens encontrados", () => {
 
     expect(encontrado.itens_encontrados).toEqual([]);
     expect(encontrado.total_itens_encontrados).toBe(0);
+  });
+
+  describe("com ramo, deixa de fora o item que contradiz o ramo", () => {
+    // Credenciamento que mistura material de construção com EPI: o edital é
+    // EPI de verdade, mas a luva de PVC não é a luva que se procura.
+    async function salvarMisturado() {
+      await salvarEdital("misturado", "CREDENCIAMENTO DE MATERIAIS");
+      await salvarItens("misturado", [
+        "luva 100 mm de pvc ,esgoto",
+        "LUVA DE CORRER PARA TUBO ROSCAVEL, PVC, 1 1/2",
+        "LUVA NITRÍLICA PARA PROCEDIMENTO, TAMANHO M",
+        "luva 40 mm de pvc ,esgoto",
+        "LUVA DE RASPA DE COURO",
+      ]);
+      await database.query({
+        text: "UPDATE editais SET ramos = '{epi,obras}' WHERE numero_controle_pncp = $1;",
+        values: [PREFIXO + "misturado"],
+      });
+    }
+
+    test("ramo=epi: só as luvas de mão, e o total conta só elas", async () => {
+      await salvarMisturado();
+
+      const encontrado = await buscarUm("luva", { ramo: "epi" });
+
+      expect(encontrado.itens_encontrados.map((i) => i.numero_item)).toEqual([
+        3, 5,
+      ]);
+      expect(encontrado.total_itens_encontrados).toBe(2);
+    });
+
+    test("sem ramo, ficam todos os itens com a palavra", async () => {
+      await salvarMisturado();
+
+      const encontrado = await buscarUm("luva");
+
+      expect(encontrado.total_itens_encontrados).toBe(5);
+      expect(encontrado.itens_encontrados).toHaveLength(3);
+    });
+
+    test("ramo sem exceções (obras) não tira nada", async () => {
+      await salvarMisturado();
+
+      const encontrado = await buscarUm("luva", { ramo: "obras" });
+
+      expect(encontrado.total_itens_encontrados).toBe(5);
+    });
   });
 
   test("palavra excluída com - não escolhe item", async () => {

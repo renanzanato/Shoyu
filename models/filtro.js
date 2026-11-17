@@ -375,7 +375,6 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
   const deslocamento = `$${valores.length + 2}`;
   const consultaDeItens = `$${valores.length + 3}`;
   const tipos = `$${valores.length + 4}`;
-  const maximoDeItens = `$${valores.length + 5}`;
 
   // Primeiro escolhe os editais da página; só para eles busca o arquivo
   // principal e os itens.
@@ -402,7 +401,6 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
       SELECT
         pagina.*,
         principal.arquivo AS arquivo_principal,
-        coalesce(encontrados.total, 0) AS total_itens_encontrados,
         coalesce(encontrados.itens, '[]'::jsonb) AS itens_encontrados
       FROM pagina
       LEFT JOIN LATERAL (
@@ -424,8 +422,10 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
         LIMIT 1
       ) AS principal ON true
       LEFT JOIN LATERAL (
+        -- Todos os itens com a palavra, na ordem: com filtro de ramo, os que
+        -- contradizem o ramo saem em seguida (models/ramo.js), e só então
+        -- ficam os primeiros.
         SELECT
-          count(*)::int AS total,
           jsonb_agg(
             jsonb_build_object(
               'numero_item', numero_item,
@@ -435,7 +435,7 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
               'valor_unitario_estimado', valor_unitario_estimado
             )
             ORDER BY posicao
-          ) FILTER (WHERE posicao <= ${maximoDeItens}) AS itens
+          ) AS itens
         FROM (
           SELECT
             itens.*,
@@ -460,7 +460,6 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
       (pagina - 1) * porPagina,
       consultaDosItens(filtros.palavra),
       TIPOS_DO_ARQUIVO_PRINCIPAL,
-      ITENS_ENCONTRADOS_POR_EDITAL,
     ],
   });
 
@@ -468,6 +467,12 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
     total: contagem.rows[0].total,
     editais: encontrados.rows.map((linha) => {
       const resumo = {};
+      const itens =
+        filtros.ramo === undefined
+          ? linha.itens_encontrados
+          : linha.itens_encontrados.filter(
+              (item) => !ramo.contradizRamo(filtros.ramo, item.descricao),
+            );
 
       for (const coluna of COLUNAS_DO_RESUMO) resumo[coluna] = linha[coluna];
 
@@ -481,8 +486,8 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
         ...edital.links(linha),
         arquivo_principal: linha.arquivo_principal,
         detalhes_coletados_em: linha.detalhes_coletados_em,
-        itens_encontrados: linha.itens_encontrados,
-        total_itens_encontrados: linha.total_itens_encontrados,
+        itens_encontrados: itens.slice(0, ITENS_ENCONTRADOS_POR_EDITAL),
+        total_itens_encontrados: itens.length,
       };
     }),
   };

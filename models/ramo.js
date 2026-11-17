@@ -93,6 +93,23 @@ function classificar({ objeto, itens = [] }) {
   return encontrados.length > 0 ? encontrados : [NAO_CLASSIFICADO.id];
 }
 
+// Diz se o item contradiz o ramo: o nome dele tem uma palavra-chave do ramo,
+// mas junto de uma exceção dela ("luva" com "pvc" no ramo EPI). Item que só
+// não tem palavra-chave do ramo não contradiz: apenas não confirma.
+function contradizRamo(id, descricao) {
+  const ramo = REGRAS_POR_RAMO.find((ramo) => ramo.id === id);
+
+  if (!ramo) return false;
+
+  const trecho = texto.normalizar(nomeDoItem(descricao));
+
+  return ramo.regras.some(
+    ({ expressao, excecoes }) =>
+      expressao.test(trecho) &&
+      excecoes.some((excecao) => excecao.test(trecho)),
+  );
+}
+
 // Classifica um edital salvo, com os itens que ele tem no banco, e grava o
 // resultado na coluna ramos. Devolve os ramos.
 async function classificarEdital(numeroControlePncp) {
@@ -208,5 +225,6 @@ exports.listar = listar;
 exports.existe = existe;
 exports.nome = nome;
 exports.classificar = classificar;
+exports.contradizRamo = contradizRamo;
 exports.classificarEdital = classificarEdital;
 exports.reclassificarTodos = reclassificarTodos;
