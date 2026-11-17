@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import pncp from "infra/pncp.js";
+import coleta from "models/coleta.js";
 import edital from "models/edital.js";
 import cron from "pages/api/v1/cron/index.js";
 
@@ -200,16 +201,26 @@ describe("com o segredo certo", () => {
 
     expect(resposta.status).toBe(200);
     expect(resposta.corpo).toEqual({
+      modo: "completa",
       novos: 1,
       atualizados: 1,
       inalterados: 1,
+      ignorados: 0,
       itens: 0,
       arquivos: 0,
       erros: 0,
       duracao_ms: expect.any(Number),
       coleta_id: expect.any(String),
+      proxima_modalidade: null,
       proxima_pagina: null,
       interrompida: false,
+      // A completa não conta os registros antes de começar.
+      total_registros: null,
+      // 2 páginas e 1 consulta de itens e 1 de arquivos para cada um dos
+      // 3 editais: o inalterado também ainda não tinha os detalhes.
+      chamadas: 8,
+      recusas_429: 0,
+      tempos_esgotados: 0,
     });
     expect(resposta.corpo.duracao_ms).toBeGreaterThanOrEqual(0);
 
@@ -392,6 +403,64 @@ describe("com o segredo certo", () => {
 
     expect(resposta.status).toBe(400);
     expect(busca).not.toHaveBeenCalled();
+  });
+
+  test("?modo=incremental e modalidade vão para a coleta", async () => {
+    const executar = jest.spyOn(coleta, "executar").mockResolvedValue({
+      modo: "incremental",
+      proxima_modalidade: 8,
+      proxima_pagina: 1,
+    });
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: {
+        modo: "incremental",
+        modalidade: "6",
+        paginaInicial: "2",
+        coletaId: "00000000-0000-4000-8000-000000000000",
+      },
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(executar).toHaveBeenCalledWith({
+      modo: "incremental",
+      modalidade: 6,
+      paginaInicial: 2,
+      coletaId: "00000000-0000-4000-8000-000000000000",
+    });
+    expect(resposta.corpo).toMatchObject({ proxima_modalidade: 8 });
+  });
+
+  test("modo ou modalidade inválidos: 400", async () => {
+    const executar = jest.spyOn(coleta, "executar");
+
+    for (const consulta of [
+      { modo: "parcial" },
+      { modalidade: "0" },
+      { modalidade: "15" },
+      { modalidade: "seis" },
+    ]) {
+      const resposta = await chamarCron({ ...comSegredo(), consulta });
+
+      expect(resposta.status).toBe(400);
+    }
+
+    expect(executar).not.toHaveBeenCalled();
+  });
+
+  test("incremental sem coleta anterior terminada: 409, com a explicação", async () => {
+    jest
+      .spyOn(coleta, "executar")
+      .mockRejectedValue(new coleta.ErroSemColetaAnterior());
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "incremental" },
+    });
+
+    expect(resposta.status).toBe(409);
+    expect(resposta.corpo.erro).toMatch(/coleta completa/);
   });
 
   test("método que não é GET nem POST: 405", async () => {

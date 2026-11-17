@@ -49,6 +49,40 @@ async function buscarPropostasAbertas({ dataFinal, pagina, tamanhoPagina }) {
   return await resposta.json();
 }
 
+// Contratações que o PNCP atualizou (ou publicou) entre dataInicial e
+// dataFinal ("AAAAMMDD"), de uma modalidade só: o PNCP exige o código da
+// modalidade nesta consulta. Traz qualquer contratação, aberta ou não; quem
+// chama escolhe o que guardar. Os campos são os mesmos da listagem de
+// propostas abertas.
+async function buscarAtualizadas({
+  dataInicial,
+  dataFinal,
+  modalidade,
+  pagina,
+  tamanhoPagina,
+}) {
+  const url = new URL(`${URL_BASE}/contratacoes/atualizacao`);
+
+  url.searchParams.set("dataInicial", dataInicial);
+  url.searchParams.set("dataFinal", dataFinal);
+  url.searchParams.set("codigoModalidadeContratacao", modalidade);
+  url.searchParams.set("pagina", pagina);
+  url.searchParams.set("tamanhoPagina", tamanhoPagina);
+
+  const resposta = await buscarNoPncp(url.toString());
+
+  // 204 (sem corpo): nada atualizado na janela.
+  if (resposta.status === 204) {
+    return { data: [], totalRegistros: 0, totalPaginas: 0 };
+  }
+
+  if (!resposta.ok) {
+    throw erroDoPncp(resposta, url.toString());
+  }
+
+  return await resposta.json();
+}
+
 // Itens e arquivos ficam em outra API do PNCP, diferente da de consulta.
 // Detalhes e medições em docs/pncp-itens-e-arquivos.md.
 const URL_BASE_DAS_CONTRATACOES = "https://pncp.gov.br/api/pncp/v1";
@@ -102,5 +136,6 @@ function buscarArquivos(contratacao) {
 }
 
 exports.buscarPropostasAbertas = buscarPropostasAbertas;
+exports.buscarAtualizadas = buscarAtualizadas;
 exports.buscarItens = buscarItens;
 exports.buscarArquivos = buscarArquivos;

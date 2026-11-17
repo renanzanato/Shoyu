@@ -2,10 +2,21 @@ name: Coleta diária de editais
 
 on:
   schedule:
-    # Todo dia às 06:00 de Brasília (o horário do GitHub é UTC).
-    - cron: "0 9 * * *"
-  # Permite disparar à mão pela aba Actions.
+    # 06:00 de Brasília (o horário do GitHub é UTC).
+    # Segunda a sábado: incremental, só o que o PNCP atualizou desde a
+    # última coleta.
+    - cron: "0 9 * * 1-6"
+    # Domingo: completa, percorre todos os editais abertos. É a rede de
+    # segurança para o que a incremental tenha perdido.
+    - cron: "0 9 * * 0"
+  # Permite disparar à mão pela aba Actions, escolhendo o modo.
   workflow_dispatch:
+    inputs:
+      modo:
+        description: "completa ou incremental"
+        type: choice
+        options: [incremental, completa]
+        default: incremental
 
 # Não deixa duas coletas rodarem ao mesmo tempo.
 concurrency:
@@ -18,7 +29,9 @@ permissions:
 jobs:
   coleta:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # A completa leva de 1 a 3 horas, conforme o PNCP; a incremental, bem
+    # menos. 330 fica abaixo do máximo de 6 horas do GitHub.
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
 
@@ -36,3 +49,6 @@ jobs:
           CRON_URL: ${{ vars.CRON_URL }}
           # O mesmo CRON_SECRET configurado no servidor (aba Secrets).
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          # Domingo (ou escolhido à mão): completa. Nos outros dias:
+          # incremental.
+          MODO_DA_COLETA: ${{ inputs.modo || (github.event.schedule == '0 9 * * 0' && 'completa' || 'incremental') }}

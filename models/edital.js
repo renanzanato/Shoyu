@@ -310,6 +310,21 @@ async function pendentesDeDetalhes(numerosDeControle) {
   }));
 }
 
+// Dos editais informados (pelo numeroControlePNCP), devolve um Set com os que
+// já estão no banco.
+async function existentes(numerosDeControle) {
+  const resultado = await database.query({
+    text: `
+      SELECT numero_controle_pncp
+      FROM editais
+      WHERE numero_controle_pncp = ANY($1);
+    `,
+    values: [numerosDeControle],
+  });
+
+  return new Set(resultado.rows.map((linha) => linha.numero_controle_pncp));
+}
+
 async function marcarDetalhesColetados(numeroControlePncp) {
   await database.query({
     text: `
@@ -432,6 +447,7 @@ exports.links = links;
 exports.atualizarBusca = atualizarBusca;
 exports.colocarFusoDeBrasilia = colocarFusoDeBrasilia;
 exports.pendentesDeDetalhes = pendentesDeDetalhes;
+exports.existentes = existentes;
 exports.marcarDetalhesColetados = marcarDetalhesColetados;
 exports.contarAbertos = contarAbertos;
 exports.salvar = salvar;

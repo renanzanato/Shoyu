@@ -111,6 +111,14 @@ test("mostra a data e o resultado da última coleta", async () => {
     arquivos: 7,
     erros: 1,
     interrompida: false,
+    modo: "incremental",
+    data_inicial: "2026-11-16",
+    data_final: "2026-11-17",
+    total_registros: 600,
+    ignorados: 300,
+    chamadas: 30,
+    recusas_429: 2,
+    tempos_esgotados: 1,
   });
 
   const corpo = await buscarStatus();
@@ -128,6 +136,26 @@ test("mostra a data e o resultado da última coleta", async () => {
     itens: 40,
     arquivos: 7,
     erros: 1,
+    modo: "incremental",
+    dataInicial: "2026-11-16",
+    dataFinal: "2026-11-17",
+    totalRegistros: 600,
+    ignorados: 300,
+    chamadas: 30,
+    recusas429: 2,
+    temposEsgotados: 1,
+    // 1234 ms em 9 páginas.
+    msPorPagina: 137,
+  });
+});
+
+test("coleta sem página coletada não tem tempo por página", async () => {
+  await inserirColeta({ iniciada_em: daquiAHoras(1) });
+
+  expect((await buscarStatus()).ultimaColeta).toMatchObject({
+    modo: "completa",
+    dataInicial: null,
+    msPorPagina: null,
   });
 });
 

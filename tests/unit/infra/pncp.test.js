@@ -87,3 +87,60 @@ test("resposta de erro lança Error com o status", async () => {
     "PNCP respondeu com status 500",
   );
 });
+
+describe("buscarAtualizadas", () => {
+  const janela = {
+    dataInicial: "20261116",
+    dataFinal: "20261117",
+    modalidade: 6,
+    pagina: 2,
+    tamanhoPagina: 50,
+  };
+
+  test("pede as contratações atualizadas na janela, de uma modalidade", async () => {
+    const fetchSimulado = jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [], totalRegistros: 0 }),
+    });
+
+    await pncp.buscarAtualizadas(janela);
+
+    expect(fetchSimulado.mock.calls[0][0]).toBe(
+      "https://pncp.gov.br/api/consulta/v1/contratacoes/atualizacao?dataInicial=20261116&dataFinal=20261117&codigoModalidadeContratacao=6&pagina=2&tamanhoPagina=50",
+    );
+    expect(fetchSimulado.mock.calls[0][1]).toEqual({
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  test("devolve o corpo da resposta", async () => {
+    const corpo = { data: [{ numeroControlePNCP: "1" }], totalRegistros: 1 };
+
+    jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => corpo,
+    });
+
+    await expect(pncp.buscarAtualizadas(janela)).resolves.toEqual(corpo);
+  });
+
+  test("204 (nada atualizado) devolve lista vazia, com total zero", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValue({ ok: true, status: 204 });
+
+    await expect(pncp.buscarAtualizadas(janela)).resolves.toEqual({
+      data: [],
+      totalRegistros: 0,
+      totalPaginas: 0,
+    });
+  });
+
+  test("erro leva o status", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 429 });
+
+    await expect(pncp.buscarAtualizadas(janela)).rejects.toMatchObject({
+      status: 429,
+    });
+  });
+});

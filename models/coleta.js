@@ -37,14 +37,30 @@ const ESPERA_INICIAL_DE_429_MS = 10_000;
 // editais novos leva mais de 1 minuto: 2 minutos deixam folga.
 const TEMPO_MAXIMO_DO_LOTE_MS = 2 * 60 * 1000;
 
+function novasMedidas() {
+  return { chamadas: 0, recusas429: 0, temposEsgotados: 0 };
+}
+
 // Faz uma chamada ao PNCP, repetindo quando falha. A espera dobra a cada
 // repetição (1s, 2s, 4s com o padrão; 10s, 20s, 40s quando o PNCP recusa com
 // 429). Se a última repetição falhar, lança o erro dela.
-async function comRepeticao(chamada, { esperaInicialMs, esperar }) {
+//
+// Cada tentativa é contada em `medidas`: chamadas, recusas429 (o PNCP
+// recusou por excesso de chamadas) e temposEsgotados (passou do tempo
+// limite da chamada).
+async function comRepeticao(
+  chamada,
+  { esperaInicialMs, esperar, medidas = novasMedidas() },
+) {
   for (let repeticao = 0; ; repeticao++) {
+    medidas.chamadas++;
+
     try {
       return await chamada();
     } catch (erro) {
+      if (erro.status === 429) medidas.recusas429++;
+      if (erro.name === "TimeoutError") medidas.temposEsgotados++;
+
       if (repeticao === REPETICOES) throw erro;
 
       const espera =
@@ -80,6 +96,22 @@ async function comRepeticao(chamada, { esperaInicialMs, esperar }) {
 async function coletarPropostasAbertas({
   dataFinal,
   tamanhoPagina = TAMANHO_MAXIMO_DE_PAGINA,
+  ...opcoes
+}) {
+  return percorrerPaginas({
+    buscarPagina: (pagina) =>
+      pncp.buscarPropostasAbertas({ dataFinal, pagina, tamanhoPagina }),
+    ...opcoes,
+  });
+}
+
+// Percorre as páginas que buscarPagina(pagina) traz do PNCP, com as pausas,
+// repetições e limites descritos em coletarPropostasAbertas. Também aceita:
+// - inicio: quando o lote começou (padrão: agora), para o tempo do lote
+//   valer para várias chamadas seguidas.
+// - medidas: onde contar as chamadas ao PNCP (ver comRepeticao).
+async function percorrerPaginas({
+  buscarPagina,
   pausaMs = pausaPadrao(),
   esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
   paginaInicial = 1,
@@ -89,8 +121,9 @@ async function coletarPropostasAbertas({
   aoReceberPagina = async () => {},
   esperar = esperarDeVerdade,
   agora = Date.now,
+  inicio = agora(),
+  medidas = novasMedidas(),
 }) {
-  const inicio = agora();
   const resumo = {
     // Só sabemos o total depois que a primeira página responde.
     totalPaginas: null,
@@ -117,10 +150,11 @@ async function coletarPropostasAbertas({
     }
 
     try {
-      const resposta = await comRepeticao(
-        () => pncp.buscarPropostasAbertas({ dataFinal, pagina, tamanhoPagina }),
-        { esperaInicialMs, esperar },
-      );
+      const resposta = await comRepeticao(() => buscarPagina(pagina), {
+        esperaInicialMs,
+        esperar,
+        medidas,
+      });
 
       // A resposta vazia (204) não traz totalPaginas: não há o que percorrer.
       resumo.totalPaginas = resposta.totalPaginas ?? 0;
@@ -171,31 +205,225 @@ const CONTADOR_DO_RESULTADO = {
   inalterado: "inalterados",
 };
 
-async function criarRegistro() {
-  const resultado = await database.query(
-    "INSERT INTO coletas DEFAULT VALUES RETURNING id;",
-  );
+// Códigos de modalidade do PNCP. A consulta por data de atualização exige a
+// modalidade, então a coleta incremental pergunta uma por uma.
+const MODALIDADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 
-  return resultado.rows[0].id;
+// A contagem só precisa do totalRegistros: pede a menor página aceita.
+const TAMANHO_DA_PAGINA_DE_CONTAGEM = 10;
+
+// Não há coleta terminada para a incremental saber desde quando buscar.
+class ErroSemColetaAnterior extends Error {
+  constructor() {
+    super(
+      "Não há coleta terminada para servir de ponto de partida. Faça antes uma coleta completa.",
+    );
+
+    this.name = "ErroSemColetaAnterior";
+  }
 }
 
-async function registroExiste(coletaId) {
+function diaDoPncp(data) {
+  return FORMATO_DO_DIA_EM_BRASILIA.format(data).replaceAll("-", "");
+}
+
+// A janela da coleta incremental, em dias de Brasília ("AAAAMMDD"): do dia em
+// que a última coleta terminada começou até hoje. Começar pelo início da
+// anterior, e não pelo fim, cobre o que mudou enquanto ela rodava; o que vier
+// repetido conta como inalterado.
+function janelaIncremental(inicioDaUltimaColeta, hoje = new Date()) {
+  if (!inicioDaUltimaColeta) throw new ErroSemColetaAnterior();
+
+  return {
+    dataInicial: diaDoPncp(inicioDaUltimaColeta),
+    dataFinal: diaDoPncp(hoje),
+  };
+}
+
+// Quando começou a última coleta que terminou sem ser interrompida.
+async function inicioDaUltimaColetaTerminada() {
+  const resultado = await database.query(`
+    SELECT iniciada_em
+    FROM coletas
+    WHERE finalizada_em IS NOT NULL AND NOT interrompida
+    ORDER BY iniciada_em DESC
+    LIMIT 1;
+  `);
+
+  return resultado.rows[0]?.iniciada_em ?? null;
+}
+
+const COLUNAS_DO_REGISTRO = `
+  id, modo, plano, total_registros,
+  to_char(data_inicial, 'YYYYMMDD') AS data_inicial,
+  to_char(data_final, 'YYYYMMDD') AS data_final
+`;
+
+async function criarRegistro({ modo, janela }) {
   const resultado = await database.query({
-    text: "SELECT 1 FROM coletas WHERE id = $1;",
+    text: `
+      INSERT INTO coletas (modo, data_inicial, data_final)
+      VALUES ($1, to_date($2, 'YYYYMMDD'), to_date($3, 'YYYYMMDD'))
+      RETURNING ${COLUNAS_DO_REGISTRO};
+    `,
+    values: [modo, janela?.dataInicial ?? null, janela?.dataFinal ?? null],
+  });
+
+  return resultado.rows[0];
+}
+
+async function buscarRegistro(coletaId) {
+  const resultado = await database.query({
+    text: `SELECT ${COLUNAS_DO_REGISTRO} FROM coletas WHERE id = $1;`,
     values: [coletaId],
   });
 
-  return resultado.rowCount > 0;
+  return resultado.rows[0] ?? null;
 }
 
-// Faz a coleta: percorre as páginas do PNCP, salva cada edital e registra a
-// execução na tabela coletas. Aceita as mesmas opções de
-// coletarPropostasAbertas.
+// Pergunta ao PNCP quantos registros cada modalidade tem na janela e grava
+// no registro da coleta. Devolve { "6": 4694, ... }, só com as que têm algum.
+async function planejar(registro, { pausaMs, esperar, ...repeticao }) {
+  const plano = {};
+
+  for (const [indice, modalidade] of MODALIDADES.entries()) {
+    if (indice > 0) await esperar(pausaMs);
+
+    const resposta = await comRepeticao(
+      () =>
+        pncp.buscarAtualizadas({
+          dataInicial: registro.data_inicial,
+          dataFinal: registro.data_final,
+          modalidade,
+          pagina: 1,
+          tamanhoPagina: TAMANHO_DA_PAGINA_DE_CONTAGEM,
+        }),
+      { esperar, ...repeticao },
+    );
+
+    if (resposta.totalRegistros > 0) {
+      plano[modalidade] = resposta.totalRegistros;
+    }
+  }
+
+  const totalRegistros = Object.values(plano).reduce((a, b) => a + b, 0);
+
+  await database.query({
+    text: "UPDATE coletas SET plano = $2, total_registros = $3 WHERE id = $1;",
+    values: [registro.id, JSON.stringify(plano), totalRegistros],
+  });
+
+  return { ...registro, plano, total_registros: totalRegistros };
+}
+
+// Percorre as modalidades do plano, da `modalidade` e `paginaInicial` em
+// diante, com o mesmo tempo de lote e o mesmo limite de páginas para todas.
+// Devolve o resumo no formato do percorrerPaginas, com proximaModalidade.
+async function percorrerModalidades(
+  registro,
+  { modalidade, paginaInicial = 1, limiteDePaginas = Infinity, ...opcoes },
+) {
+  const {
+    pausaMs,
+    esperar,
+    agora = Date.now,
+    inicio = agora(),
+    tempoMaximoMs = TEMPO_MAXIMO_DO_LOTE_MS,
+  } = opcoes;
+
+  const comRegistros = MODALIDADES.filter(
+    (codigo) => (registro.plano[codigo] ?? 0) > 0,
+  );
+  const aPercorrer = comRegistros.filter(
+    (codigo) => modalidade === undefined || codigo >= modalidade,
+  );
+
+  const resumo = {
+    totalPaginas: null,
+    paginasColetadas: 0,
+    paginasComErro: [],
+    interrompida: false,
+    proximaModalidade: null,
+    proximaPagina: null,
+  };
+
+  for (const [indice, codigo] of aPercorrer.entries()) {
+    const primeiraPagina =
+      indice === 0 && codigo === modalidade ? paginaInicial : 1;
+
+    // A primeira modalidade do lote sempre começa; as outras, só se ainda
+    // houver tempo e páginas.
+    if (indice > 0) {
+      if (
+        agora() - inicio >= tempoMaximoMs ||
+        resumo.paginasColetadas + resumo.paginasComErro.length >=
+          limiteDePaginas
+      ) {
+        resumo.proximaModalidade = codigo;
+        resumo.proximaPagina = 1;
+        break;
+      }
+
+      await esperar(pausaMs);
+    }
+
+    const daModalidade = await percorrerPaginas({
+      ...opcoes,
+      buscarPagina: (pagina) =>
+        pncp.buscarAtualizadas({
+          dataInicial: registro.data_inicial,
+          dataFinal: registro.data_final,
+          modalidade: codigo,
+          pagina,
+          tamanhoPagina: TAMANHO_MAXIMO_DE_PAGINA,
+        }),
+      paginaInicial: primeiraPagina,
+      limiteDePaginas:
+        limiteDePaginas -
+        resumo.paginasColetadas -
+        resumo.paginasComErro.length,
+      inicio,
+    });
+
+    resumo.paginasColetadas += daModalidade.paginasColetadas;
+    resumo.paginasComErro.push(
+      ...daModalidade.paginasComErro.map((erro) => ({
+        modalidade: codigo,
+        ...erro,
+      })),
+    );
+
+    if (daModalidade.interrompida) {
+      resumo.interrompida = true;
+      break;
+    }
+
+    if (daModalidade.proximaPagina !== null) {
+      resumo.proximaModalidade = codigo;
+      resumo.proximaPagina = daModalidade.proximaPagina;
+      break;
+    }
+  }
+
+  return resumo;
+}
+
+// Faz a coleta e registra a execução na tabela coletas. Dois modos:
+// - "completa": percorre todas as páginas de propostas abertas do PNCP.
+// - "incremental": só o que o PNCP atualizou desde a última coleta
+//   terminada (ver janelaIncremental), modalidade por modalidade. Antes de
+//   começar, conta quantos registros cada modalidade tem (o plano). Guarda
+//   só o que ainda está aberto para proposta, ou o que já estava no banco
+//   (prazo mudado, edital corrigido); o resto conta como ignorado.
+//
+// Aceita as mesmas opções de coletarPropostasAbertas, mais `hoje` (o dia da
+// janela incremental).
 //
 // A coleta inteira demora mais do que uma requisição pode durar, então ela
-// pode ser feita em lotes: cada chamada coleta limiteDePaginas páginas e
-// devolve coleta_id e proxima_pagina. A chamada seguinte passa esses valores
-// em coletaId e paginaInicial, e é somada ao mesmo registro.
+// pode ser feita em lotes: cada chamada devolve coleta_id, proxima_pagina e,
+// na incremental, proxima_modalidade. A chamada seguinte passa esses valores
+// em coletaId, paginaInicial e modalidade, e é somada ao mesmo registro (com
+// o mesmo modo e a mesma janela).
 //
 // Dos editais novos ou atualizados, busca também os itens e os arquivos, com
 // a mesma pausa e a mesma repetição das páginas. Os inalterados não são
@@ -203,41 +431,77 @@ async function registroExiste(coletaId) {
 //
 // Um edital que não salva, ou cujos itens não vêm, conta como erro e a coleta
 // segue. Devolve os números deste lote, ou null quando o coletaId não existe.
-async function executar({ coletaId, ...opcoes } = {}) {
+// A incremental sem coleta anterior lança ErroSemColetaAnterior.
+async function executar({
+  coletaId,
+  modo = "completa",
+  modalidade,
+  hoje = new Date(),
+  ...opcoes
+} = {}) {
   const inicio = Date.now();
   const {
     pausaMs = pausaPadrao(),
     esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
     esperar = esperarDeVerdade,
+    agora = Date.now,
   } = opcoes;
+  const medidas = novasMedidas();
+  // O tempo do lote conta daqui: a contagem da incremental entra nele.
+  const inicioDoLote = agora();
 
-  if (coletaId && !(await registroExiste(coletaId))) return null;
+  let registro;
 
-  // A coleta é registrada já no começo: se ela for cortada no meio, fica a
-  // linha sem finalizada_em como rastro.
-  const id = coletaId ?? (await criarRegistro());
+  if (coletaId) {
+    registro = await buscarRegistro(coletaId);
+
+    if (!registro) return null;
+  } else {
+    const janela =
+      modo === "incremental"
+        ? janelaIncremental(await inicioDaUltimaColetaTerminada(), hoje)
+        : null;
+
+    // A coleta é registrada já no começo: se ela for cortada no meio, fica a
+    // linha sem finalizada_em como rastro.
+    registro = await criarRegistro({ modo, janela });
+
+    if (modo === "incremental") {
+      registro = await planejar(registro, {
+        pausaMs,
+        esperar,
+        esperaInicialMs,
+        medidas,
+      });
+    }
+  }
+
+  const id = registro.id;
+  const incremental = registro.modo === "incremental";
 
   const contagem = {
     novos: 0,
     atualizados: 0,
     inalterados: 0,
+    ignorados: 0,
     itens: 0,
     arquivos: 0,
   };
   const editaisComErro = [];
+  const repeticao = { esperaInicialMs, esperar, medidas };
 
   // Busca no PNCP e salva os itens e os arquivos de um edital.
   async function coletarDetalhes({ numeroControlePNCP, contratacao }) {
     await esperar(pausaMs);
-    const itens = await comRepeticao(() => pncp.buscarItens(contratacao), {
-      esperaInicialMs,
-      esperar,
-    });
+    const itens = await comRepeticao(
+      () => pncp.buscarItens(contratacao),
+      repeticao,
+    );
 
     await esperar(pausaMs);
     const arquivos = await comRepeticao(
       () => pncp.buscarArquivos(contratacao),
-      { esperaInicialMs, esperar },
+      repeticao,
     );
 
     const itensSalvos = await item.substituirDoEdital(
@@ -260,63 +524,111 @@ async function executar({ coletaId, ...opcoes } = {}) {
     contagem.arquivos += arquivosSalvos;
   }
 
-  const resumo = await coletarPropostasAbertas({
-    dataFinal: dataFinalPadrao(),
-    ...opcoes,
-    aoReceberPagina: async (itens, pagina) => {
-      for (const itemPncp of itens) {
-        try {
-          const resultado = await edital.salvar(itemPncp);
+  // Na incremental, fica só o que está aberto para proposta ou já está no
+  // banco. Edital sem prazo de proposta (dispensa, inexigibilidade) não
+  // entra: a listagem de propostas abertas também não o traz.
+  async function quaisInteressam(itensPncp) {
+    if (!incremental) return itensPncp;
 
-          contagem[CONTADOR_DO_RESULTADO[resultado]]++;
-        } catch (erro) {
-          editaisComErro.push({
-            pagina,
-            numeroControlePNCP: itemPncp.numeroControlePNCP ?? null,
-            erro: erro.message,
-          });
-        }
+    const jaNoBanco = await edital.existentes(
+      itensPncp.map((itemPncp) => itemPncp.numeroControlePNCP ?? null),
+    );
+
+    const interessam = itensPncp.filter((itemPncp) => {
+      if (jaNoBanco.has(itemPncp.numeroControlePNCP)) return true;
+
+      const prazo = edital.situacaoDoPrazo(edital.converter(itemPncp), hoje);
+
+      return prazo === "aberto" || prazo === "fecha_hoje";
+    });
+
+    contagem.ignorados += itensPncp.length - interessam.length;
+
+    return interessam;
+  }
+
+  async function aoReceberPagina(itensDaPagina, pagina) {
+    const itensPncp = await quaisInteressam(itensDaPagina);
+
+    for (const itemPncp of itensPncp) {
+      try {
+        const resultado = await edital.salvar(itemPncp);
+
+        contagem[CONTADOR_DO_RESULTADO[resultado]]++;
+      } catch (erro) {
+        editaisComErro.push({
+          pagina,
+          numeroControlePNCP: itemPncp.numeroControlePNCP ?? null,
+          erro: erro.message,
+        });
+      }
+    }
+
+    const pendentes = await edital.pendentesDeDetalhes(
+      itensPncp.map((itemPncp) => itemPncp.numeroControlePNCP ?? null),
+    );
+
+    for (const pendente of pendentes) {
+      try {
+        await coletarDetalhes(pendente);
+      } catch (erro) {
+        editaisComErro.push({
+          pagina,
+          numeroControlePNCP: pendente.numeroControlePNCP,
+          erro: `Itens e arquivos: ${erro.message}`,
+        });
       }
 
-      const pendentes = await edital.pendentesDeDetalhes(
-        itens.map((itemPncp) => itemPncp.numeroControlePNCP ?? null),
-      );
-
-      for (const pendente of pendentes) {
-        try {
-          await coletarDetalhes(pendente);
-        } catch (erro) {
-          editaisComErro.push({
-            pagina,
-            numeroControlePNCP: pendente.numeroControlePNCP,
-            erro: `Itens e arquivos: ${erro.message}`,
-          });
-        }
-
-        // Classifica mesmo se os itens não vieram: aí vale só o objeto, e a
-        // próxima coleta refaz com os itens.
-        try {
-          await ramo.classificarEdital(pendente.numeroControlePNCP);
-        } catch (erro) {
-          editaisComErro.push({
-            pagina,
-            numeroControlePNCP: pendente.numeroControlePNCP,
-            erro: `Ramos: ${erro.message}`,
-          });
-        }
+      // Classifica mesmo se os itens não vieram: aí vale só o objeto, e a
+      // próxima coleta refaz com os itens.
+      try {
+        await ramo.classificarEdital(pendente.numeroControlePNCP);
+      } catch (erro) {
+        editaisComErro.push({
+          pagina,
+          numeroControlePNCP: pendente.numeroControlePNCP,
+          erro: `Ramos: ${erro.message}`,
+        });
       }
-    },
-  });
+    }
+  }
+
+  const resumo = incremental
+    ? await percorrerModalidades(registro, {
+        ...opcoes,
+        // Já com os padrões: a pausa entre modalidades usa os dois.
+        pausaMs,
+        esperar,
+        esperaInicialMs,
+        inicio: inicioDoLote,
+        modalidade,
+        medidas,
+        aoReceberPagina,
+      })
+    : await coletarPropostasAbertas({
+        dataFinal: dataFinalPadrao(),
+        ...opcoes,
+        inicio: inicioDoLote,
+        medidas,
+        aoReceberPagina,
+      });
 
   const detalhesDosErros = [...resumo.paginasComErro, ...editaisComErro];
+  const terminou = resumo.proximaPagina === null;
 
   const resultado = {
+    modo: registro.modo,
     ...contagem,
     erros: detalhesDosErros.length,
     duracao_ms: Date.now() - inicio,
     coleta_id: id,
+    proxima_modalidade: incremental ? resumo.proximaModalidade : null,
     proxima_pagina: resumo.proximaPagina,
     interrompida: resumo.interrompida,
+    total_registros: registro.total_registros,
+    chamadas: medidas.chamadas,
+    recusas_429: medidas.recusas429,
+    tempos_esgotados: medidas.temposEsgotados,
   };
 
   // Soma este lote ao que os lotes anteriores já registraram. A coleta só
@@ -335,12 +647,16 @@ async function executar({ coletaId, ...opcoes } = {}) {
           detalhes_dos_erros = detalhes_dos_erros || $10::jsonb,
           interrompida = $11,
           itens = itens + $12,
-          arquivos = arquivos + $13
+          arquivos = arquivos + $13,
+          ignorados = ignorados + $14,
+          chamadas = chamadas + $15,
+          recusas_429 = recusas_429 + $16,
+          tempos_esgotados = tempos_esgotados + $17
       WHERE id = $1;
     `,
     values: [
       id,
-      resumo.proximaPagina === null,
+      terminou,
       resultado.duracao_ms,
       resumo.totalPaginas,
       resumo.paginasColetadas,
@@ -352,6 +668,10 @@ async function executar({ coletaId, ...opcoes } = {}) {
       resumo.interrompida,
       resultado.itens,
       resultado.arquivos,
+      resultado.ignorados,
+      resultado.chamadas,
+      resultado.recusas_429,
+      resultado.tempos_esgotados,
     ],
   });
 
@@ -362,7 +682,10 @@ async function executar({ coletaId, ...opcoes } = {}) {
 // nenhuma rodou ainda.
 async function ultima() {
   const resultado = await database.query(`
-    SELECT *
+    SELECT *,
+      -- O pg leria date como meia-noite no fuso do servidor.
+      to_char(data_inicial, 'YYYY-MM-DD') AS data_inicial,
+      to_char(data_final, 'YYYY-MM-DD') AS data_final
     FROM coletas
     ORDER BY iniciada_em DESC
     LIMIT 1;
@@ -391,9 +714,28 @@ async function ultima() {
     itens: coleta.itens,
     arquivos: coleta.arquivos,
     erros: coleta.erros,
+    modo: coleta.modo,
+    // Só na incremental: a janela de atualização pedida ao PNCP e quantos
+    // registros ela tinha (o tamanho do trabalho, contado antes).
+    dataInicial: coleta.data_inicial,
+    dataFinal: coleta.data_final,
+    totalRegistros: coleta.total_registros,
+    ignorados: coleta.ignorados,
+    // Como o PNCP se comportou: chamadas feitas (com as repetições),
+    // recusadas por excesso (429) e cortadas por demora.
+    chamadas: coleta.chamadas,
+    recusas429: coleta.recusas_429,
+    temposEsgotados: coleta.tempos_esgotados,
+    msPorPagina:
+      coleta.paginas_coletadas > 0 && coleta.duracao_ms !== null
+        ? Math.round(coleta.duracao_ms / coleta.paginas_coletadas)
+        : null,
   };
 }
 
 exports.coletarPropostasAbertas = coletarPropostasAbertas;
 exports.executar = executar;
+exports.janelaIncremental = janelaIncremental;
+exports.ErroSemColetaAnterior = ErroSemColetaAnterior;
+exports.MODALIDADES = MODALIDADES;
 exports.ultima = ultima;

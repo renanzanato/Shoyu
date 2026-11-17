@@ -139,6 +139,37 @@ test("PNCP limitando as chamadas (429): espera bem mais antes de repetir", async
   expect(resumo.paginasComErro).toEqual([]);
 });
 
+test("conta as chamadas ao PNCP, as recusas (429) e os tempos esgotados", async () => {
+  const falhas = {
+    1: Object.assign(new Error("PNCP respondeu com status 429"), {
+      status: 429,
+    }),
+    2: Object.assign(new Error("The operation was aborted due to timeout"), {
+      name: "TimeoutError",
+    }),
+  };
+
+  jest
+    .spyOn(pncp, "buscarPropostasAbertas")
+    .mockImplementation(async ({ pagina }) => {
+      const erro = falhas[pagina];
+
+      if (erro) {
+        delete falhas[pagina];
+        throw erro;
+      }
+
+      return { data: [], totalPaginas: 3 };
+    });
+
+  const medidas = { chamadas: 0, recusas429: 0, temposEsgotados: 0 };
+
+  await coletar({ medidas });
+
+  // 3 páginas, 2 delas repetidas uma vez.
+  expect(medidas).toEqual({ chamadas: 5, recusas429: 1, temposEsgotados: 1 });
+});
+
 test("página que falha nas 3 repetições é pulada e a coleta continua", async () => {
   const busca = simularPncp({ totalPaginas: 3, falhas: { 2: 99 } });
 

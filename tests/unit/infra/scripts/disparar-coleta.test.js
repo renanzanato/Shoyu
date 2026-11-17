@@ -85,6 +85,48 @@ test("chama o cron em lotes até não haver próxima página e soma o resultado"
     itens: 40,
     arquivos: 7,
     erros: 1,
+    ignorados: 0,
+    chamadasAoPncp: 0,
+    recusas429: 0,
+    temposEsgotados: 0,
+  });
+});
+
+test("modo incremental: pede o modo e continua pela modalidade e página", async () => {
+  const cron = simularCron([
+    lote({ proxima_modalidade: 6, proxima_pagina: 3 }),
+    lote({ proxima_modalidade: 8, proxima_pagina: 1 }),
+    lote(),
+  ]);
+
+  await disparar({ modo: "incremental" });
+
+  expect(urlsChamadas(cron)).toEqual([
+    `${URL_DO_CRON}?modo=incremental&limiteDePaginas=5&paginaInicial=1`,
+    `${URL_DO_CRON}?modo=incremental&limiteDePaginas=5&paginaInicial=3&coletaId=id-da-coleta&modalidade=6`,
+    `${URL_DO_CRON}?modo=incremental&limiteDePaginas=5&paginaInicial=1&coletaId=id-da-coleta&modalidade=8`,
+  ]);
+});
+
+test("soma os ignorados e as medições das chamadas ao PNCP", async () => {
+  simularCron([
+    lote({
+      ignorados: 30,
+      chamadas: 20,
+      recusas_429: 2,
+      tempos_esgotados: 1,
+      proxima_pagina: 2,
+    }),
+    lote({ ignorados: 5, chamadas: 10, recusas_429: 1 }),
+  ]);
+
+  const total = await disparar();
+
+  expect(total).toMatchObject({
+    ignorados: 35,
+    chamadasAoPncp: 30,
+    recusas429: 3,
+    temposEsgotados: 1,
   });
 });
 

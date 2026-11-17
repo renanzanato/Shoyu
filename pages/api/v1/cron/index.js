@@ -20,6 +20,8 @@ function estaAutorizado(request) {
   );
 }
 
+const MODOS = ["completa", "incremental"];
+
 const FORMATO_DE_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,8 +36,32 @@ async function cron(request, response) {
     return response.status(405).json({ erro: "Método não permitido." });
   }
 
-  const { limiteDePaginas, paginaInicial, coletaId } = request.query;
+  const { limiteDePaginas, paginaInicial, coletaId, modo, modalidade } =
+    request.query;
   const opcoes = {};
+
+  // "completa" (o padrão) percorre todos os editais abertos; "incremental"
+  // só o que o PNCP atualizou desde a última coleta.
+  if (modo !== undefined) {
+    if (!MODOS.includes(modo)) {
+      return response
+        .status(400)
+        .json({ erro: `modo deve ser ${MODOS.join(" ou ")}.` });
+    }
+
+    opcoes.modo = modo;
+  }
+
+  // Na incremental, a modalidade por onde continuar o lote.
+  if (modalidade !== undefined) {
+    if (!coleta.MODALIDADES.map(String).includes(modalidade)) {
+      return response.status(400).json({
+        erro: `modalidade deve ser um código do PNCP, de ${coleta.MODALIDADES[0]} a ${coleta.MODALIDADES.at(-1)}.`,
+      });
+    }
+
+    opcoes.modalidade = Number(modalidade);
+  }
 
   // Para testes rápidos e para a coleta em lotes:
   // /api/v1/cron?limiteDePaginas=5&paginaInicial=6&coletaId=<id>
@@ -62,7 +88,15 @@ async function cron(request, response) {
     opcoes.coletaId = coletaId;
   }
 
-  const resultado = await coleta.executar(opcoes);
+  let resultado;
+
+  try {
+    resultado = await coleta.executar(opcoes);
+  } catch (erro) {
+    if (!(erro instanceof coleta.ErroSemColetaAnterior)) throw erro;
+
+    return response.status(409).json({ erro: erro.message });
+  }
 
   if (resultado === null) {
     return response.status(404).json({ erro: "Coleta não encontrada." });

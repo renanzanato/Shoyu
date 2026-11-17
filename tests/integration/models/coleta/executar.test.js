@@ -331,6 +331,39 @@ test("o registro da coleta conta os itens e os arquivos", async () => {
   expect((await coleta.ultima()) ?? {}).toHaveProperty("itens");
 });
 
+test("o registro da coleta completa traz o modo e as medições das chamadas", async () => {
+  simularPncp({ editais: [itemPncp("a")] });
+
+  // A consulta de itens falha uma vez por tempo esgotado.
+  pncp.buscarItens
+    .mockRejectedValueOnce(
+      Object.assign(new Error("tempo esgotado"), { name: "TimeoutError" }),
+    )
+    .mockResolvedValue([]);
+
+  const { resultado } = await executar();
+
+  // 1 página, 2 consultas de itens e 1 de arquivos.
+  expect(resultado).toMatchObject({
+    modo: "completa",
+    chamadas: 4,
+    recusas_429: 0,
+    tempos_esgotados: 1,
+    proxima_modalidade: null,
+  });
+
+  const registro = await database.query({
+    text: "SELECT * FROM coletas WHERE id = $1;",
+    values: [resultado.coleta_id],
+  });
+
+  expect(registro.rows[0]).toMatchObject({
+    modo: "completa",
+    chamadas: 4,
+    tempos_esgotados: 1,
+  });
+});
+
 test("item repetido na resposta do PNCP não derruba o salvamento", async () => {
   simularPncp({
     editais: [itemPncp("a")],
