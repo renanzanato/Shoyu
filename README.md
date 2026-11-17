@@ -163,6 +163,134 @@ dele sem abrir o edital inteiro:
 `GET /api/v1/editais/<id>` devolve um edital completo, com `itens`, `arquivos`,
 `ramos`, `link_original` e `link_pncp`. Edital inexistente responde 404.
 
+## Consulta de CNPJ
+
+`buscarEmpresa(cnpj)`, em `infra/cnpj.js`, busca uma empresa na Receita
+Federal pela [Minha Receita](https://minhareceita.org) e, se ela estiver fora
+do ar ou recusar por limite, pela [BrasilAPI](https://brasilapi.com.br). O
+porquê dessa escolha está em `docs/fonte-de-cnpj.md`.
+
+```js
+const { buscarEmpresa } = require("infra/cnpj.js");
+
+await buscarEmpresa("26.546.841/0001-92");
+// {
+//   cnpj: "26546841000192",
+//   razaoSocial: "REI ASSISTENCIA LTDA",
+//   nomeFantasia: "REI ASSISTENCIA",          // null se não tiver
+//   cnaePrincipalCodigo: "4752100",           // null se não informado
+//   cnaePrincipalDescricao: "...",
+//   cnaesSecundarios: [{ codigo: "4757100", descricao: "..." }],
+//   ufSigla: "SP",
+//   municipioNome: "SAO PAULO",
+//   codigoIbge: "3550308",
+//   situacaoCadastralId: 2,
+//   situacaoCadastralNome: "ATIVA",
+//   porteId: 3,
+//   porteNome: "EMPRESA DE PEQUENO PORTE",
+//   podeLicitar: true,
+// }
+```
+
+O formato vem de `converter(dados)`, que segue os outros converters: objeto
+plano e todo campo sempre presente (o que a fonte não mandar vira `null`).
+
+**Empresa que não está ativa** (nula, suspensa, inapta ou baixada) volta
+normalmente, com `podeLicitar: false`: ela não pode licitar. A decisão é
+pelo código da situação, não pelo texto.
+
+`validarCnpj(cnpj)` aceita o CNPJ com ou sem pontuação, inclusive o
+alfanumérico, confere os dígitos verificadores e devolve os 14 caracteres em
+maiúsculas. `buscarEmpresa` valida antes de consultar: CNPJ inválido não
+chega na fonte. Os erros:
+
+| Erro                    | Quando                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `ErroCnpjInvalido`      | Formato errado, todos os caracteres iguais ou dígito verificador errado. A mensagem diz o motivo                 |
+| `ErroCnpjNaoEncontrado` | O CNPJ não existe na Receita                                                                                     |
+| `ErroLimiteDeUso`       | As fontes recusaram por excesso de consultas. `segundosParaTentarDeNovo` diz quanto esperar, se a fonte informar |
+| `Error` com `status`    | As duas fontes fora do ar                                                                                        |
+
+Situação cadastral: `1` nula, `2` ativa, `3` suspensa, `4` inapta, `8`
+baixada. Porte: `1` micro empresa, `3` pequeno porte, `5` demais.
+
+### Ramos da empresa
+
+`ramo.classificarEmpresa(empresa)`, em `models/ramo.js`, diz em que ramos a
+empresa atua pelo CNAE principal e pelos secundários:
+
+```js
+ramo.classificarEmpresa(await buscarEmpresa("26546841000192"));
+// {
+//   ramos: ["ti", "alimentacao"],          // ordem de config/ramos.json
+//   cnaesSemRamo: ["4757100", "9521500"],  // CNAEs que não estão no mapa
+//   perguntarOQueVende: false,
+// }
+```
+
+O mapa fica em `config/cnaes.json`. Cada linha é um prefixo do CNAE (2 a 7
+dígitos: divisão, grupo, classe ou subclasse) com os ramos dele:
+
+```json
+{
+  "cnae": "4773",
+  "descricao": "Comércio varejista de artigos médicos e ortopédicos",
+  "ramos": ["saude"]
+}
+```
+
+Quando mais de uma linha casa, vale o prefixo mais longo. Assim uma subclasse
+pode fugir da regra da classe: `4771` (farmácia) é saúde, mas `4771704`
+(medicamentos veterinários) tem `"ramos": []`.
+
+CNAE fora do mapa não dá erro: só não conta. Se nenhum CNAE da empresa der
+ramo, ela fica com `ramos: []` e `perguntarOQueVende: true`, e a Shoyu precisa
+perguntar ao usuário o que ele vende. `cnaesSemRamo` mostra o que vale a pena
+acrescentar ao mapa.
+
+## Empresas e contatos
+
+Duas tabelas guardam quem usa a Shoyu:
+
+- `empresas`: o CNPJ (único, sem pontuação), os dados públicos que saem do
+  `converter` de `infra/cnpj.js`, a data da consulta (`dados_publicos_em`) e
+  o que a empresa quer receber: `ramos`, `ufs_de_interesse` e
+  `palavras_chave` próprias.
+- `contatos`: o telefone (único, no formato `+5511999998888`), a empresa, a
+  data do consentimento, o status (`ativo` ou `saiu`, com `saiu_em`) e o
+  passo em que a conversa está (`estado_conversa`). Um contato pode existir
+  sem empresa enquanto não disse o CNPJ; uma empresa pode ter vários
+  contatos.
+
+**LGPD: só o necessário.** O telefone é o único dado pessoal guardado: nada
+de nome do contato, foto ou mensagens. A resposta inteira da Receita também
+não é guardada, porque traz os sócios. O contato só é criado depois do
+consentimento, e quem sai continua na tabela com `status = 'saiu'`, para a
+Shoyu não mandar mais nada. Os testes da migration conferem a lista exata de
+colunas das duas tabelas: coluna nova precisa passar por eles.
+
+### Editais para uma empresa
+
+`filtro.buscarParaEmpresa(empresa, { contatoId, pagina, porPagina })`, em
+`models/filtro.js`, lista os editais abertos que interessam a uma empresa
+(uma linha da tabela `empresas`), com os mesmos filtros e o mesmo formato da
+consulta de editais:
+
+- **Interesse:** o edital tem algum dos `ramos` da empresa **ou** alguma das
+  `palavras_chave` dela. Cada palavra-chave funciona como o filtro `palavra`:
+  todas as palavras dela precisam aparecer.
+- **UF:** uma das `ufs_de_interesse`. Sem nenhuma, vale o Brasil todo.
+- **Ordem:** prazo mais próximo primeiro; sem prazo por último.
+- **Já recebido:** com `contatoId`, fica de fora o que esse contato já
+  recebeu. Depois de mandar, registre com `envio.registrar(contatoId,
+editalIds)` (`models/envio.js`); registrar de novo não duplica.
+
+Empresa sem ramo e sem palavra-chave não recebe nada, em vez de receber
+todos os editais.
+
+A tabela `envios` guarda só qual edital foi para qual contato e quando, não
+a mensagem. Apagar o contato apaga os envios dele.
+
 ## Saúde
 
 `GET /api/v1/status` (sem segredo) mostra se está tudo de pé:

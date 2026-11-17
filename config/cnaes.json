@@ -1,0 +1,452 @@
+[
+  {
+    "cnae": "0121",
+    "descricao": "Horticultura",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "013",
+    "descricao": "Produção de lavouras permanentes",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "0810",
+    "descricao": "Extração de pedra, areia e argila",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "10",
+    "descricao": "Fabricação de produtos alimentícios",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "1121",
+    "descricao": "Fabricação de águas envasadas",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "1122",
+    "descricao": "Fabricação de refrigerantes e de outras bebidas não alcoólicas",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "1741",
+    "descricao": "Fabricação de produtos de papel, cartolina, papel-cartão e papelão ondulado para uso comercial e de escritório",
+    "ramos": ["escritorio"]
+  },
+  {
+    "cnae": "1742",
+    "descricao": "Fabricação de produtos de papel para usos doméstico e higiênico-sanitário",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "2061",
+    "descricao": "Fabricação de sabões e detergentes sintéticos",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "2062",
+    "descricao": "Fabricação de produtos de limpeza e polimento",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "2110",
+    "descricao": "Fabricação de produtos farmoquímicos",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "2121",
+    "descricao": "Fabricação de medicamentos para uso humano",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "2123",
+    "descricao": "Fabricação de preparações farmacêuticas",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "2211",
+    "descricao": "Fabricação de pneumáticos e de câmaras-de-ar",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "2320",
+    "descricao": "Fabricação de cimento",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "2330",
+    "descricao": "Fabricação de artefatos de concreto, cimento, fibrocimento, gesso e materiais semelhantes",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "2621",
+    "descricao": "Fabricação de equipamentos de informática",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "2622",
+    "descricao": "Fabricação de periféricos para equipamentos de informática",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "2660",
+    "descricao": "Fabricação de aparelhos eletromédicos e eletroterapêuticos e equipamentos de irradiação",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "29",
+    "descricao": "Fabricação de veículos automotores, reboques e carrocerias",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "3091",
+    "descricao": "Fabricação de motocicletas",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "3250",
+    "descricao": "Fabricação de instrumentos e materiais para uso médico e odontológico e de artigos ópticos",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "3292",
+    "descricao": "Fabricação de equipamentos e acessórios para segurança e proteção pessoal e profissional",
+    "ramos": ["epi"]
+  },
+  {
+    "cnae": "3299002",
+    "descricao": "Fabricação de canetas, lápis e outros artigos para escritório",
+    "ramos": ["escritorio"]
+  },
+  {
+    "cnae": "3312103",
+    "descricao": "Manutenção e reparação de aparelhos eletromédicos e eletroterapêuticos e equipamentos de irradiação",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "381",
+    "descricao": "Coleta de resíduos",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "382",
+    "descricao": "Tratamento e disposição de resíduos",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "41",
+    "descricao": "Construção de edifícios",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "42",
+    "descricao": "Obras de infraestrutura",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "43",
+    "descricao": "Serviços especializados para construção",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "45",
+    "descricao": "Comércio e reparação de veículos automotores e motocicletas",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "4631",
+    "descricao": "Comércio atacadista de leite e laticínios",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4632",
+    "descricao": "Comércio atacadista de cereais e leguminosas beneficiados, farinhas, amidos e féculas",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4633",
+    "descricao": "Comércio atacadista de hortifrutigranjeiros",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4634",
+    "descricao": "Comércio atacadista de carnes, produtos da carne e pescado",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4635",
+    "descricao": "Comércio atacadista de bebidas",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4637",
+    "descricao": "Comércio atacadista especializado em produtos alimentícios não especificados anteriormente",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4639",
+    "descricao": "Comércio atacadista de produtos alimentícios em geral",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4642702",
+    "descricao": "Comércio atacadista de roupas e acessórios para uso profissional e de segurança do trabalho",
+    "ramos": ["epi"]
+  },
+  {
+    "cnae": "4644301",
+    "descricao": "Comércio atacadista de medicamentos e drogas de uso humano",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "4645",
+    "descricao": "Comércio atacadista de instrumentos e materiais para uso médico, cirúrgico, ortopédico e odontológico",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "4647801",
+    "descricao": "Comércio atacadista de artigos de escritório e de papelaria",
+    "ramos": ["escritorio"]
+  },
+  {
+    "cnae": "4649408",
+    "descricao": "Comércio atacadista de produtos de higiene, limpeza e conservação domiciliar",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "4649409",
+    "descricao": "Comércio atacadista de produtos de higiene, limpeza e conservação domiciliar, com atividade de fracionamento e acondicionamento associada",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "4651",
+    "descricao": "Comércio atacadista de computadores, periféricos e suprimentos de informática",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "4652",
+    "descricao": "Comércio atacadista de componentes eletrônicos e equipamentos de telefonia e comunicação",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "4664",
+    "descricao": "Comércio atacadista de máquinas, aparelhos e equipamentos para uso odonto-médico-hospitalar; partes e peças",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "4671",
+    "descricao": "Comércio atacadista de madeira e produtos derivados",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4672",
+    "descricao": "Comércio atacadista de ferragens e ferramentas",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4673",
+    "descricao": "Comércio atacadista de material elétrico",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4674",
+    "descricao": "Comércio atacadista de cimento",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4679",
+    "descricao": "Comércio atacadista especializado de materiais de construção não especificados anteriormente e de materiais de construção em geral",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4681",
+    "descricao": "Comércio atacadista de combustíveis sólidos, líquidos e gasosos, exceto gás natural e GLP",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "4711",
+    "descricao": "Comércio varejista de mercadorias em geral, com predominância de produtos alimentícios - hipermercados e supermercados",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4712",
+    "descricao": "Comércio varejista de mercadorias em geral, com predominância de produtos alimentícios - minimercados, mercearias e armazéns",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "472",
+    "descricao": "Comércio varejista de produtos alimentícios, bebidas e fumo",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "4729601",
+    "descricao": "Tabacaria",
+    "ramos": []
+  },
+  {
+    "cnae": "4731",
+    "descricao": "Comércio varejista de combustíveis para veículos automotores",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "4732",
+    "descricao": "Comércio varejista de lubrificantes",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "4741",
+    "descricao": "Comércio varejista de tintas e materiais para pintura",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4742",
+    "descricao": "Comércio varejista de material elétrico",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4743",
+    "descricao": "Comércio varejista de vidros",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4744",
+    "descricao": "Comércio varejista de ferragens, madeira e materiais de construção",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "4751",
+    "descricao": "Comércio varejista especializado de equipamentos e suprimentos de informática",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "4751202",
+    "descricao": "Recarga de cartuchos para equipamentos de informática",
+    "ramos": ["ti", "escritorio"]
+  },
+  {
+    "cnae": "4752",
+    "descricao": "Comércio varejista especializado de equipamentos de telefonia e comunicação",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "4761003",
+    "descricao": "Comércio varejista de artigos de papelaria",
+    "ramos": ["escritorio"]
+  },
+  {
+    "cnae": "4771",
+    "descricao": "Comércio varejista de produtos farmacêuticos para uso humano e veterinário",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "4771704",
+    "descricao": "Comércio varejista de medicamentos veterinários",
+    "ramos": []
+  },
+  {
+    "cnae": "4773",
+    "descricao": "Comércio varejista de artigos médicos e ortopédicos",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "4789005",
+    "descricao": "Comércio varejista de produtos saneantes domissanitários",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "561",
+    "descricao": "Restaurantes e outros serviços de alimentação e bebidas",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "562",
+    "descricao": "Serviços de catering, bufê e outros serviços de comida preparada",
+    "ramos": ["alimentacao"]
+  },
+  {
+    "cnae": "61",
+    "descricao": "Telecomunicações",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "62",
+    "descricao": "Atividades dos serviços de tecnologia da informação",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "631",
+    "descricao": "Tratamento de dados, hospedagem na internet e outras atividades relacionadas",
+    "ramos": ["ti"]
+  },
+  {
+    "cnae": "7111",
+    "descricao": "Serviços de arquitetura",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "7112",
+    "descricao": "Serviços de engenharia",
+    "ramos": ["obras"]
+  },
+  {
+    "cnae": "7711",
+    "descricao": "Locação de automóveis sem condutor",
+    "ramos": ["veiculos"]
+  },
+  {
+    "cnae": "7733",
+    "descricao": "Aluguel de máquinas e equipamentos para escritórios",
+    "ramos": ["ti", "escritorio"]
+  },
+  {
+    "cnae": "78",
+    "descricao": "Seleção, agenciamento e locação de mão de obra",
+    "ramos": ["servicos_gerais"]
+  },
+  {
+    "cnae": "8011",
+    "descricao": "Atividades de vigilância e segurança privada",
+    "ramos": ["servicos_gerais"]
+  },
+  {
+    "cnae": "8020",
+    "descricao": "Atividades de monitoramento de sistemas de segurança",
+    "ramos": ["servicos_gerais"]
+  },
+  {
+    "cnae": "8111",
+    "descricao": "Serviços combinados para apoio a edifícios, exceto condomínios prediais",
+    "ramos": ["servicos_gerais"]
+  },
+  {
+    "cnae": "8121",
+    "descricao": "Limpeza em prédios e em domicílios",
+    "ramos": ["limpeza", "servicos_gerais"]
+  },
+  {
+    "cnae": "8122",
+    "descricao": "Imunização e controle de pragas urbanas",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "8129",
+    "descricao": "Atividades de limpeza não especificadas anteriormente",
+    "ramos": ["limpeza"]
+  },
+  {
+    "cnae": "8130",
+    "descricao": "Atividades paisagísticas",
+    "ramos": ["servicos_gerais"]
+  },
+  {
+    "cnae": "86",
+    "descricao": "Atividades de atenção à saúde humana",
+    "ramos": ["saude"]
+  },
+  {
+    "cnae": "951",
+    "descricao": "Reparação e manutenção de equipamentos de informática e comunicação",
+    "ramos": ["ti"]
+  }
+]

@@ -110,6 +110,54 @@ function contradizRamo(id, descricao) {
   );
 }
 
+// O mapa de CNAE para ramos fica em config/cnaes.json, para poder ser editado
+// sem mexer no código. Cada linha é um prefixo do código do CNAE (de 2 a 7
+// dígitos: divisão, grupo, classe ou subclasse) e os ramos dele. Quando mais
+// de uma linha casa, vale a do prefixo mais longo: assim uma subclasse pode
+// ter ramos diferentes da classe, ou nenhum ("ramos": []).
+const MAPA_DE_CNAES = [...require("../config/cnaes.json")].sort(
+  (a, b) => b.cnae.length - a.cnae.length,
+);
+
+// A linha do mapa que vale para o CNAE, ou undefined se nenhuma casa.
+function linhaDoCnae(codigo) {
+  return MAPA_DE_CNAES.find((linha) => codigo.startsWith(linha.cnae));
+}
+
+// Diz os ramos de uma empresa (no formato do converter de infra/cnpj.js)
+// pelo CNAE principal e pelos secundários. Devolve:
+// - ramos: os ids, sem repetição, na ordem da lista de ramos.
+// - cnaesSemRamo: os CNAEs da empresa que não estão no mapa, para quem for
+//   completar o config/cnaes.json.
+// - perguntarOQueVende: true quando a empresa ficou sem ramo. Pelo CNAE não
+//   dá para saber o que ela vende; a Shoyu precisa perguntar.
+function classificarEmpresa({ cnaePrincipalCodigo, cnaesSecundarios = [] }) {
+  const codigos = [
+    cnaePrincipalCodigo,
+    ...cnaesSecundarios.map((cnae) => cnae.codigo),
+  ].filter(Boolean);
+
+  const encontrados = new Set();
+  const cnaesSemRamo = [];
+
+  for (const codigo of codigos) {
+    const linha = linhaDoCnae(codigo);
+
+    if (!linha) {
+      cnaesSemRamo.push(codigo);
+      continue;
+    }
+
+    for (const id of linha.ramos) encontrados.add(id);
+  }
+
+  const ramos = RAMOS.map((ramo) => ramo.id).filter((id) =>
+    encontrados.has(id),
+  );
+
+  return { ramos, cnaesSemRamo, perguntarOQueVende: ramos.length === 0 };
+}
+
 // Classifica um edital salvo, com os itens que ele tem no banco, e grava o
 // resultado na coluna ramos. Devolve os ramos.
 async function classificarEdital(numeroControlePncp) {
@@ -226,5 +274,6 @@ exports.existe = existe;
 exports.nome = nome;
 exports.classificar = classificar;
 exports.contradizRamo = contradizRamo;
+exports.classificarEmpresa = classificarEmpresa;
 exports.classificarEdital = classificarEdital;
 exports.reclassificarTodos = reclassificarTodos;

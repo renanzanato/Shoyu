@@ -1,0 +1,104 @@
+{
+  "uf": "SP",
+  "cep": "01207000",
+  "qsa": [
+    {
+      "pais": null,
+      "nome_socio": "DEBORAH MARTINS RODRIGUES ATIE",
+      "codigo_pais": null,
+      "faixa_etaria": "Entre 31 a 40 anos",
+      "cnpj_cpf_do_socio": "***485518**",
+      "qualificacao_socio": "Sócio-Administrador",
+      "codigo_faixa_etaria": 4,
+      "data_entrada_sociedade": "2023-10-02",
+      "identificador_de_socio": 2,
+      "cpf_representante_legal": "***000000**",
+      "nome_representante_legal": "",
+      "codigo_qualificacao_socio": 49,
+      "qualificacao_representante_legal": "Não informada",
+      "codigo_qualificacao_representante_legal": 0
+    },
+    {
+      "pais": null,
+      "nome_socio": "WISSAM MOHAMAD ATIE",
+      "codigo_pais": null,
+      "faixa_etaria": "Entre 31 a 40 anos",
+      "cnpj_cpf_do_socio": "***089488**",
+      "qualificacao_socio": "Sócio-Administrador",
+      "codigo_faixa_etaria": 4,
+      "data_entrada_sociedade": "2017-06-13",
+      "identificador_de_socio": 2,
+      "cpf_representante_legal": "***000000**",
+      "nome_representante_legal": "",
+      "codigo_qualificacao_socio": 49,
+      "qualificacao_representante_legal": "Não informada",
+      "codigo_qualificacao_representante_legal": 0
+    }
+  ],
+  "cnpj": "26546841000192",
+  "pais": null,
+  "email": null,
+  "porte": "EMPRESA DE PEQUENO PORTE",
+  "bairro": "SANTA EFIGENIA",
+  "numero": "78",
+  "ddd_fax": "",
+  "municipio": "SAO PAULO",
+  "logradouro": "SANTA IFIGENIA",
+  "cnae_fiscal": 4752100,
+  "codigo_pais": null,
+  "complemento": "",
+  "codigo_porte": 3,
+  "razao_social": "REI ASSISTENCIA LTDA",
+  "nome_fantasia": "REI ASSISTENCIA",
+  "capital_social": 100000,
+  "ddd_telefone_1": "1132275234",
+  "ddd_telefone_2": "",
+  "opcao_pelo_mei": false,
+  "codigo_municipio": 7107,
+  "cnaes_secundarios": [
+    {
+      "codigo": 4757100,
+      "descricao": "Comércio varejista especializado de peças e acessórios para aparelhos eletroeletrônicos para uso doméstico, exceto informática e comunicação"
+    },
+    {
+      "codigo": 4751201,
+      "descricao": "Comércio varejista especializado de equipamentos e suprimentos de informática"
+    },
+    {
+      "codigo": 5611203,
+      "descricao": "Lanchonetes, casas de chá, de sucos e similares"
+    },
+    {
+      "codigo": 9512600,
+      "descricao": "Reparação e manutenção de equipamentos de comunicação"
+    },
+    {
+      "codigo": 9521500,
+      "descricao": "Reparação e manutenção de equipamentos eletroeletrônicos de uso pessoal e doméstico"
+    }
+  ],
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "regime_tributario": [],
+  "situacao_especial": "",
+  "opcao_pelo_simples": true,
+  "situacao_cadastral": 2,
+  "data_opcao_pelo_mei": null,
+  "data_exclusao_do_mei": null,
+  "cnae_fiscal_descricao": "Comércio varejista especializado de equipamentos de telefonia e comunicação",
+  "codigo_municipio_ibge": 3550308,
+  "data_inicio_atividade": "2016-11-16",
+  "data_situacao_especial": null,
+  "data_opcao_pelo_simples": "2020-01-01",
+  "data_situacao_cadastral": "2016-11-16",
+  "nome_cidade_no_exterior": "",
+  "codigo_natureza_juridica": 2062,
+  "data_exclusao_do_simples": null,
+  "motivo_situacao_cadastral": 0,
+  "ente_federativo_responsavel": "",
+  "identificador_matriz_filial": 1,
+  "qualificacao_do_responsavel": 49,
+  "descricao_situacao_cadastral": "ATIVA",
+  "descricao_tipo_de_logradouro": "RUA",
+  "descricao_motivo_situacao_cadastral": "SEM MOTIVO",
+  "descricao_identificador_matriz_filial": "MATRIZ"
+}

@@ -244,26 +244,37 @@ const COLUNAS_DO_RESUMO = [
   "ramos",
 ];
 
+// Sempre só editais abertos; edital sem prazo conta como aberto.
+const CONDICAO_DE_ABERTO =
+  "(data_encerramento_proposta IS NULL OR data_encerramento_proposta >= now())";
+
+// Condição do filtro palavra; `parametro` é o $n com o texto digitado.
+// websearch_to_tsquery entende o que a pessoa digitou: todas as palavras
+// precisam aparecer. texto_para_busca é a mesma preparação feita no texto do
+// edital: sem ela, acento, maiúscula e plural atrapalhariam.
+function condicaoDaPalavra(parametro) {
+  return `busca @@ websearch_to_tsquery('portuguese', texto_para_busca(${parametro}))`;
+}
+
+// Devolve { condicoes, valores, valor }: valor(conteudo) guarda o conteúdo e
+// devolve o $n dele. Os valores nunca entram direto no texto da consulta.
+function novaConsulta() {
+  const valores = [];
+
+  return {
+    condicoes: [CONDICAO_DE_ABERTO],
+    valores,
+    valor: (conteudo) => `$${valores.push(conteudo)}`,
+  };
+}
+
 // Monta o WHERE da busca a partir de filtros já validados. Devolve as
 // condições e os valores dos $1, $2...
 function montarCondicoes(filtros) {
-  // Sempre só editais abertos; edital sem prazo conta como aberto.
-  const condicoes = [
-    "(data_encerramento_proposta IS NULL OR data_encerramento_proposta >= now())",
-  ];
-  const valores = [];
-
-  // Guarda o valor e devolve o $n dele. Os valores nunca entram direto no
-  // texto da consulta.
-  const valor = (conteudo) => `$${valores.push(conteudo)}`;
+  const { condicoes, valores, valor } = novaConsulta();
 
   if (filtros.palavra !== undefined) {
-    // websearch_to_tsquery entende o que a pessoa digitou: todas as palavras
-    // precisam aparecer. texto_para_busca é a mesma preparação feita no texto
-    // do edital: sem ela, acento, maiúscula e plural atrapalhariam.
-    condicoes.push(
-      `busca @@ websearch_to_tsquery('portuguese', texto_para_busca(${valor(filtros.palavra)}))`,
-    );
+    condicoes.push(condicaoDaPalavra(valor(filtros.palavra)));
   }
 
   if (filtros.uf !== undefined) {
@@ -351,15 +362,18 @@ function consultaDosItens(palavra) {
   return termos.length > 0 ? termos.join(" or ") : null;
 }
 
-// Busca os editais abertos que passam pelos filtros (já validados), do prazo
-// mais próximo para o mais distante. Devolve { total, editais }: o total é de
-// todos os encontrados, não só os da página.
+// Busca os editais que passam pelas condições, do prazo mais próximo para o
+// mais distante. Devolve { total, editais }: o total é de todos os
+// encontrados, não só os da página.
 //
 // Além do resumo, cada edital traz o que é preciso para avisar alguém dele
 // sem abrir o edital inteiro: os links, o arquivo principal e os itens que
-// têm a palavra buscada.
-async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
-  const { condicoes, valores } = montarCondicoes(filtros);
+// batem com consultaDeItens (ver consultaDosItens). Item que contradiz algum
+// dos `ramos` não é mostrado (ver ramo.contradizRamo).
+async function buscarOnde(
+  { condicoes, valores, consultaDeItens, ramos },
+  { pagina = 1, porPagina = 20 } = {},
+) {
   const onde = condicoes.join("\n        AND ");
 
   const contagem = await database.query({
@@ -373,7 +387,7 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
 
   const limite = `$${valores.length + 1}`;
   const deslocamento = `$${valores.length + 2}`;
-  const consultaDeItens = `$${valores.length + 3}`;
+  const parametroDosItens = `$${valores.length + 3}`;
   const tipos = `$${valores.length + 4}`;
 
   // Primeiro escolhe os editais da página; só para eles busca o arquivo
@@ -395,7 +409,7 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
         -- e plural). Sem palavra fica NULL, e nenhum item é escolhido.
         SELECT websearch_to_tsquery(
           'portuguese',
-          texto_para_busca(${consultaDeItens}::text)
+          texto_para_busca(${parametroDosItens}::text)
         ) AS busca
       )
       SELECT
@@ -458,7 +472,7 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
       ...valores,
       porPagina,
       (pagina - 1) * porPagina,
-      consultaDosItens(filtros.palavra),
+      consultaDeItens,
       TIPOS_DO_ARQUIVO_PRINCIPAL,
     ],
   });
@@ -467,12 +481,9 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
     total: contagem.rows[0].total,
     editais: encontrados.rows.map((linha) => {
       const resumo = {};
-      const itens =
-        filtros.ramo === undefined
-          ? linha.itens_encontrados
-          : linha.itens_encontrados.filter(
-              (item) => !ramo.contradizRamo(filtros.ramo, item.descricao),
-            );
+      const itens = linha.itens_encontrados.filter(
+        (item) => !ramos.some((id) => ramo.contradizRamo(id, item.descricao)),
+      );
 
       for (const coluna of COLUNAS_DO_RESUMO) resumo[coluna] = linha[coluna];
 
@@ -493,8 +504,87 @@ async function buscar(filtros = {}, { pagina = 1, porPagina = 20 } = {}) {
   };
 }
 
+// Busca os editais abertos que passam pelos filtros (já validados). Ver
+// buscarOnde.
+function buscar(filtros = {}, paginacao) {
+  return buscarOnde(
+    {
+      ...montarCondicoes(filtros),
+      consultaDeItens: consultaDosItens(filtros.palavra),
+      ramos: filtros.ramo === undefined ? [] : [filtros.ramo],
+    },
+    paginacao,
+  );
+}
+
+// Busca os editais abertos que interessam a uma empresa (uma linha da tabela
+// empresas), com os mesmos filtros da busca acima:
+// - interesse: o edital tem algum dos ramos da empresa OU alguma das
+//   palavras-chave próprias dela. As palavras-chave ampliam o que os ramos
+//   trazem, e cada uma vale como o filtro palavra.
+// - UF: uma das ufs_de_interesse. Sem nenhuma, vale o Brasil todo.
+// - contatoId (opcional): deixa de fora o que esse contato já recebeu
+//   (tabela envios).
+// Empresa sem ramo e sem palavra-chave não tem interesse em nada: devolve
+// a lista vazia em vez de todos os editais.
+async function buscarParaEmpresa(
+  { ramos = [], ufs_de_interesse = [], palavras_chave = [] },
+  { contatoId, ...paginacao } = {},
+) {
+  const { condicoes, valores, valor } = novaConsulta();
+  const palavras = palavras_chave
+    .map((palavra) => palavra.trim())
+    .filter((palavra) => palavra !== "");
+
+  const interesse = [];
+
+  if (ramos.length > 0) {
+    interesse.push(`ramos && ${valor(ramos)}::text[]`);
+  }
+
+  for (const palavra of palavras) {
+    interesse.push(condicaoDaPalavra(valor(palavra)));
+  }
+
+  if (interesse.length === 0) return { total: 0, editais: [] };
+
+  condicoes.push(`(${interesse.join(" OR ")})`);
+
+  if (ufs_de_interesse.length > 0) {
+    condicoes.push(
+      `unidade_uf_sigla = ANY(${valor(ufs_de_interesse)}::text[])`,
+    );
+  }
+
+  if (contatoId !== undefined) {
+    condicoes.push(`
+      NOT EXISTS (
+        SELECT 1 FROM envios
+        WHERE envios.edital_id = editais.id
+          AND envios.contato_id = ${valor(contatoId)}
+      )
+    `);
+  }
+
+  // Mostra os itens que têm qualquer uma das palavras de qualquer
+  // palavra-chave.
+  const consultasDosItens = palavras.map(consultaDosItens).filter(Boolean);
+
+  return buscarOnde(
+    {
+      condicoes,
+      valores,
+      consultaDeItens:
+        consultasDosItens.length > 0 ? consultasDosItens.join(" or ") : null,
+      ramos,
+    },
+    paginacao,
+  );
+}
+
 exports.ErroDeValidacao = ErroDeValidacao;
 exports.FILTROS_ACEITOS = FILTROS_ACEITOS;
 exports.validar = validar;
 exports.consultaDosItens = consultaDosItens;
 exports.buscar = buscar;
+exports.buscarParaEmpresa = buscarParaEmpresa;
