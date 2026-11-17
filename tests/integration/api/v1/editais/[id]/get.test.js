@@ -1,0 +1,223 @@
+import { execSync } from "node:child_process";
+import database from "infra/database.js";
+import arquivo from "models/arquivo.js";
+import edital from "models/edital.js";
+import item from "models/item.js";
+import detalhes from "pages/api/v1/editais/[id].js";
+
+// Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
+import editalDaDispensa from "tests/fixtures/pncp/edital-46634044000174-2024-166.json";
+import itensDaDispensa from "tests/fixtures/pncp/itens-46634044000174-2024-166.json";
+import arquivosDaDispensa from "tests/fixtures/pncp/arquivos-46634044000174-2024-166.json";
+
+// Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
+beforeAll(async () => {
+  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
+
+  await limpar();
+}, 30000);
+
+afterEach(limpar);
+
+const PREFIXO = "teste-api-edital-";
+const NUMERO = PREFIXO + "dispensa";
+
+// Salva o edital real da dispensa (com outro número de controle, para não
+// se misturar com o de verdade) e devolve o id dele.
+async function salvarEdital(campos = {}) {
+  await edital.salvar({
+    ...editalDaDispensa,
+    numeroControlePNCP: NUMERO,
+    ...campos,
+  });
+
+  const resultado = await database.query({
+    text: "SELECT id FROM editais WHERE numero_controle_pncp = $1;",
+    values: [NUMERO],
+  });
+
+  return resultado.rows[0].id;
+}
+
+async function limpar() {
+  await database.query({
+    text: "DELETE FROM editais WHERE numero_controle_pncp LIKE $1;",
+    values: [PREFIXO + "%"],
+  });
+}
+
+async function chamar(id, { metodo = "GET" } = {}) {
+  const resposta = { status: null, corpo: null };
+
+  const response = {
+    setHeader() {
+      return response;
+    },
+    status(codigo) {
+      resposta.status = codigo;
+      return response;
+    },
+    json(corpo) {
+      // Passa pelo JSON, como na resposta de verdade (datas viram texto).
+      resposta.corpo = JSON.parse(JSON.stringify(corpo));
+      return response;
+    },
+  };
+
+  await detalhes({ method: metodo, query: { id } }, response);
+
+  return resposta;
+}
+
+test("devolve o edital com itens, arquivos, ramos e link do original", async () => {
+  const id = await salvarEdital();
+
+  await item.substituirDoEdital(NUMERO, itensDaDispensa);
+  await arquivo.substituirDoEdital(NUMERO, arquivosDaDispensa);
+  await database.query({
+    text: "UPDATE editais SET ramos = '{servicos_gerais}' WHERE id = $1;",
+    values: [id],
+  });
+
+  const resposta = await chamar(id);
+
+  expect(resposta.status).toBe(200);
+  expect(resposta.corpo).toMatchObject({
+    id,
+    numero_controle_pncp: NUMERO,
+    objeto_compra:
+      "SERVICO DE LOCACAO DE BANHEIROS QUIMICOS PARA REALIZACAO DE EVENTOS-SECULT",
+    modalidade_id: 8,
+    modalidade_nome: "Dispensa",
+    orgao_cnpj: "46634044000174",
+    ano_compra: 2024,
+    sequencial_compra: 166,
+    unidade_uf_sigla: "SP",
+    valor_total_estimado: 11960,
+    ramos: [{ id: "servicos_gerais", nome: "Serviços gerais" }],
+    link_pncp: "https://pncp.gov.br/app/editais/46634044000174/2024/166",
+  });
+
+  expect(resposta.corpo.itens).toHaveLength(2);
+  expect(resposta.corpo.itens[0]).toEqual({
+    id: expect.any(String),
+    numero_item: itensDaDispensa[0].numeroItem,
+    descricao: itensDaDispensa[0].descricao,
+    quantidade: itensDaDispensa[0].quantidade,
+    valor_unitario_estimado: itensDaDispensa[0].valorUnitarioEstimado,
+    valor_total: itensDaDispensa[0].valorTotal,
+    unidade_medida: itensDaDispensa[0].unidadeMedida,
+    material_ou_servico: "S",
+    orcamento_sigiloso: false,
+    tipo_beneficio: itensDaDispensa[0].tipoBeneficio,
+    tipo_beneficio_nome: itensDaDispensa[0].tipoBeneficioNome,
+    catalogo_codigo_item: null,
+    ncm_nbs_codigo: null,
+  });
+  // Na ordem do número do item.
+  expect(resposta.corpo.itens.map((umItem) => umItem.numero_item)).toEqual(
+    itensDaDispensa.map((umItem) => umItem.numeroItem).sort((a, b) => a - b),
+  );
+
+  expect(resposta.corpo.arquivos).toHaveLength(4);
+  expect(resposta.corpo.arquivos[1]).toEqual({
+    id: expect.any(String),
+    sequencial_documento: 2,
+    titulo: "12.tr.pdf",
+    tipo_documento_id: 4,
+    tipo_documento_nome: "Termo de Referência",
+    url: "https://pncp.gov.br/pncp-api/v1/orgaos/46634044000174/compras/2024/166/arquivos/2",
+    data_publicacao_pncp: "2024-08-19T18:49:11.000Z",
+  });
+});
+
+test("não devolve o JSON bruto do PNCP nem as colunas internas", async () => {
+  const id = await salvarEdital();
+
+  await item.substituirDoEdital(NUMERO, itensDaDispensa);
+
+  const { corpo } = await chamar(id);
+
+  expect(corpo).not.toHaveProperty("dados_pncp");
+  expect(corpo).not.toHaveProperty("busca");
+  expect(corpo.itens[0]).not.toHaveProperty("dados_pncp");
+  expect(corpo.itens[0]).not.toHaveProperty("edital_id");
+});
+
+describe("link do original", () => {
+  test("é o link do sistema de origem, quando o PNCP informa", async () => {
+    const id = await salvarEdital({
+      linkSistemaOrigem: "https://compras.exemplo.gov.br/edital/166",
+    });
+
+    expect((await chamar(id)).corpo).toMatchObject({
+      link_original: "https://compras.exemplo.gov.br/edital/166",
+      link_pncp: "https://pncp.gov.br/app/editais/46634044000174/2024/166",
+    });
+  });
+
+  test("sem link do sistema de origem, é a página do edital no PNCP", async () => {
+    const id = await salvarEdital({ linkSistemaOrigem: null });
+
+    expect((await chamar(id)).corpo.link_original).toBe(
+      "https://pncp.gov.br/app/editais/46634044000174/2024/166",
+    );
+  });
+});
+
+test("edital sem itens, sem arquivos e ainda não classificado vem com listas vazias", async () => {
+  const id = await salvarEdital();
+
+  expect((await chamar(id)).corpo).toMatchObject({
+    itens: [],
+    arquivos: [],
+    ramos: [],
+  });
+});
+
+test("edital encerrado continua acessível pelo id", async () => {
+  const id = await salvarEdital({
+    dataEncerramentoProposta: "2020-01-01T10:00:00",
+  });
+
+  expect((await chamar(id)).status).toBe(200);
+});
+
+describe("edital inexistente", () => {
+  test("id que não existe: 404", async () => {
+    const resposta = await chamar("00000000-0000-4000-8000-000000000000");
+
+    expect(resposta.status).toBe(404);
+    expect(resposta.corpo).toEqual({ erro: "Edital não encontrado." });
+  });
+
+  test("id que nem é um id: 404", async () => {
+    for (const id of ["abc", "123", "'; DROP TABLE editais; --"]) {
+      expect((await chamar(id)).status).toBe(404);
+    }
+  });
+
+  test("pelo servidor de verdade: 404", async () => {
+    const resposta = await fetch(
+      "http://localhost:3000/api/v1/editais/00000000-0000-4000-8000-000000000000",
+    );
+
+    expect(resposta.status).toBe(404);
+    expect(await resposta.json()).toEqual({ erro: "Edital não encontrado." });
+  });
+});
+
+test("pelo servidor de verdade, devolve o edital", async () => {
+  const id = await salvarEdital();
+
+  const resposta = await fetch(`http://localhost:3000/api/v1/editais/${id}`);
+
+  expect(resposta.status).toBe(200);
+  expect(await resposta.json()).toMatchObject({ id, itens: [], arquivos: [] });
+});
+
+test("método que não é GET: 405", async () => {
+  const id = await salvarEdital();
+
+  expect((await chamar(id, { metodo: "DELETE" })).status).toBe(405);
+});

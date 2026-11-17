@@ -1,5 +1,28 @@
 const URL_BASE = "https://pncp.gov.br/api/consulta/v1";
 
+// O PNCP às vezes trava sem responder. Sem limite, o fetch do Node espera até
+// 5 minutos e o lote da coleta estoura o tempo da requisição. Passado este
+// tempo a chamada falha, e quem chamou repete como qualquer outra falha.
+const TEMPO_MAXIMO_DA_CHAMADA_MS = 30_000;
+
+// O status vai junto do erro: um 429 (chamadas demais) pede uma espera bem
+// maior antes de repetir do que as outras falhas.
+function erroDoPncp(resposta, url) {
+  const erro = new Error(
+    `PNCP respondeu com status ${resposta.status}: ${url}`,
+  );
+
+  erro.status = resposta.status;
+
+  return erro;
+}
+
+function buscarNoPncp(url) {
+  return fetch(url, {
+    signal: AbortSignal.timeout(TEMPO_MAXIMO_DA_CHAMADA_MS),
+  });
+}
+
 function montarUrlPropostasAbertas({ dataFinal, pagina, tamanhoPagina }) {
   const url = new URL(`${URL_BASE}/contratacoes/proposta`);
 
@@ -12,7 +35,7 @@ function montarUrlPropostasAbertas({ dataFinal, pagina, tamanhoPagina }) {
 
 async function buscarPropostasAbertas({ dataFinal, pagina, tamanhoPagina }) {
   const url = montarUrlPropostasAbertas({ dataFinal, pagina, tamanhoPagina });
-  const resposta = await fetch(url);
+  const resposta = await buscarNoPncp(url);
 
   // O PNCP responde 204 (sem corpo) quando não há editais para o filtro.
   if (resposta.status === 204) {
@@ -20,10 +43,64 @@ async function buscarPropostasAbertas({ dataFinal, pagina, tamanhoPagina }) {
   }
 
   if (!resposta.ok) {
-    throw new Error(`PNCP respondeu com status ${resposta.status}: ${url}`);
+    throw erroDoPncp(resposta, url);
   }
 
   return await resposta.json();
 }
 
+// Itens e arquivos ficam em outra API do PNCP, diferente da de consulta.
+// Detalhes e medições em docs/pncp-itens-e-arquivos.md.
+const URL_BASE_DAS_CONTRATACOES = "https://pncp.gov.br/api/pncp/v1";
+
+// Sem tamanhoPagina o PNCP devolve só 10 registros. Com 500, quase toda
+// contratação vem inteira em uma chamada.
+const TAMANHO_DA_PAGINA_DE_DETALHES = 500;
+
+// Busca todas as páginas de um detalhe ("itens" ou "arquivos") de uma
+// contratação e devolve tudo em uma lista só.
+async function buscarDetalhes(detalhe, { cnpj, ano, sequencial }) {
+  const registros = [];
+
+  for (let pagina = 1; ; pagina++) {
+    const url = new URL(
+      `${URL_BASE_DAS_CONTRATACOES}/orgaos/${cnpj}/compras/${ano}/${sequencial}/${detalhe}`,
+    );
+
+    url.searchParams.set("pagina", pagina);
+    url.searchParams.set("tamanhoPagina", TAMANHO_DA_PAGINA_DE_DETALHES);
+
+    const resposta = await buscarNoPncp(url.toString());
+
+    // 204 (sem corpo): não há registros, ou acabaram na página anterior.
+    if (resposta.status === 204) return registros;
+
+    if (!resposta.ok) {
+      throw erroDoPncp(resposta, url);
+    }
+
+    const daPagina = await resposta.json();
+
+    registros.push(...daPagina);
+
+    // A resposta não traz o total de páginas: só a página cheia indica que
+    // pode haver mais.
+    if (daPagina.length < TAMANHO_DA_PAGINA_DE_DETALHES) return registros;
+  }
+}
+
+// Itens de uma contratação, como o PNCP manda. cnpj, ano e sequencial são o
+// orgaoCnpj, o anoCompra e o sequencialCompra do edital.
+function buscarItens(contratacao) {
+  return buscarDetalhes("itens", contratacao);
+}
+
+// Arquivos (edital, termo de referência etc.) de uma contratação, como o PNCP
+// manda. Cada um traz o link para baixar, não o conteúdo.
+function buscarArquivos(contratacao) {
+  return buscarDetalhes("arquivos", contratacao);
+}
+
 exports.buscarPropostasAbertas = buscarPropostasAbertas;
+exports.buscarItens = buscarItens;
+exports.buscarArquivos = buscarArquivos;

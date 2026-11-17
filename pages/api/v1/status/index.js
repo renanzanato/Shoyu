@@ -1,4 +1,6 @@
 import database from "infra/database.js";
+import coleta from "models/coleta.js";
+import edital from "models/edital.js";
 
 async function status(request, response) {
   const versao = await database.query("SHOW server_version;");
@@ -17,6 +19,10 @@ async function status(request, response) {
         conexoesAbertas: conexoesAbertas.rows[0].total,
       },
     },
+    editais: {
+      abertos: await edital.contarAbertos(),
+    },
+    ultimaColeta: await coleta.ultima(),
   });
 }
 

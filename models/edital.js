@@ -1,3 +1,7 @@
+const database = require("../infra/database.js");
+const detalhe = require("./detalhe.js");
+const ramo = require("./ramo.js");
+
 // Campos simples: saem do item do PNCP com o mesmo nome.
 const CAMPOS_DIRETOS = [
   "numeroControlePNCP",
@@ -172,6 +176,264 @@ function estaAberto(edital, agora = new Date()) {
   return situacaoDoPrazo(edital, agora) !== "encerrado";
 }
 
+// As colunas jsonb vão como texto JSON: sem isso o pg mandaria um array do
+// JavaScript como array do Postgres, que não é JSON válido.
+const COLUNAS_JSON = ["fontes_orcamentarias", "emenda_parlamentar"];
+
+function valorDaColuna(coluna, valor) {
+  if (valor === null || !COLUNAS_JSON.includes(coluna)) return valor;
+
+  return JSON.stringify(valor);
+}
+
+// Salva um item cru do PNCP na tabela editais, sem duplicar: o edital é
+// identificado pelo numeroControlePNCP. Devolve o que aconteceu:
+// - "novo": o edital não existia e foi criado.
+// - "atualizado": já existia e o PNCP mudou a dataAtualizacaoGlobal.
+// - "inalterado": já existia com a mesma dataAtualizacaoGlobal; o registro
+//   não é tocado.
+async function salvar(itemPncp) {
+  const edital = converter(itemPncp);
+
+  const colunas = [];
+  const valores = [];
+
+  for (const [campo, valor] of Object.entries(edital)) {
+    const coluna = detalhe.nomeDaColuna(campo);
+
+    colunas.push(coluna);
+    valores.push(valorDaColuna(coluna, valor));
+  }
+
+  colunas.push("dados_pncp");
+  valores.push(JSON.stringify(itemPncp));
+
+  const posicoes = colunas.map((_, indice) => `$${indice + 1}`);
+  const atualizacoes = colunas.map(
+    (coluna) => `${coluna} = EXCLUDED.${coluna}`,
+  );
+
+  // Tudo em um comando só, para dois salvamentos simultâneos do mesmo edital
+  // não criarem duas linhas. O xmax é 0 apenas em linha recém-inserida, e o
+  // comando não devolve linha quando o WHERE barra a atualização.
+  const resultado = await database.query({
+    text: `
+      INSERT INTO editais (${colunas.join(", ")})
+      VALUES (${posicoes.join(", ")})
+      ON CONFLICT (numero_controle_pncp) DO UPDATE
+      SET ${atualizacoes.join(", ")},
+          atualizado_em = now(),
+          -- O edital mudou: os itens e arquivos precisam ser buscados de novo.
+          detalhes_coletados_em = NULL
+      WHERE editais.data_atualizacao_global
+        IS DISTINCT FROM EXCLUDED.data_atualizacao_global
+      RETURNING (xmax = 0) AS novo;
+    `,
+    values: valores,
+  });
+
+  if (resultado.rowCount === 0) return "inalterado";
+
+  await atualizarBusca(edital.numeroControlePNCP);
+
+  return resultado.rows[0].novo ? "novo" : "atualizado";
+}
+
+// Refaz a coluna busca do edital: as palavras do objeto e das descrições dos
+// itens, na forma que a busca textual do Postgres usa. Precisa ser chamada
+// sempre que o objeto ou os itens mudarem.
+async function atualizarBusca(numeroControlePncp) {
+  await database.query({
+    text: `
+      UPDATE editais
+      SET busca = to_tsvector(
+        'portuguese',
+        -- texto_para_busca tira acentos e acerta plurais (ver a migration da
+        -- busca textual).
+        texto_para_busca(
+          -- O Postgres recusa textos de busca grandes demais: um edital com
+          -- centenas de itens fica com o começo da lista.
+          left(
+            coalesce(objeto_compra, '') || ' ' || coalesce(
+              (
+                SELECT string_agg(itens.descricao, ' ')
+                FROM itens
+                WHERE itens.edital_id = editais.id
+              ),
+              ''
+            ),
+            500000
+          )
+        )
+      )
+      WHERE numero_controle_pncp = $1;
+    `,
+    values: [numeroControlePncp],
+  });
+}
+
+// Quantos editais salvos ainda aceitam proposta. Segue a regra de estaAberto:
+// edital sem prazo conta como aberto.
+async function contarAbertos() {
+  const resultado = await database.query(`
+    SELECT count(*)::int AS total
+    FROM editais
+    WHERE data_encerramento_proposta IS NULL
+       OR data_encerramento_proposta >= now();
+  `);
+
+  return resultado.rows[0].total;
+}
+
+// Dos editais informados (pelo numeroControlePNCP), devolve os que ainda
+// estão sem itens e arquivos: os novos, os atualizados e os que deram erro na
+// última tentativa. Já devolve o que o PNCP pede para buscá-los.
+async function pendentesDeDetalhes(numerosDeControle) {
+  const resultado = await database.query({
+    text: `
+      SELECT numero_controle_pncp, orgao_cnpj, ano_compra, sequencial_compra
+      FROM editais
+      WHERE numero_controle_pncp = ANY($1)
+        AND detalhes_coletados_em IS NULL
+      ORDER BY criado_em, numero_controle_pncp;
+    `,
+    values: [numerosDeControle],
+  });
+
+  return resultado.rows.map((linha) => ({
+    numeroControlePNCP: linha.numero_controle_pncp,
+    contratacao: {
+      cnpj: linha.orgao_cnpj,
+      ano: linha.ano_compra,
+      sequencial: linha.sequencial_compra,
+    },
+  }));
+}
+
+async function marcarDetalhesColetados(numeroControlePncp) {
+  await database.query({
+    text: `
+      UPDATE editais
+      SET detalhes_coletados_em = now()
+      WHERE numero_controle_pncp = $1;
+    `,
+    values: [numeroControlePncp],
+  });
+}
+
+const FORMATO_DE_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// O pg devolve numeric como texto, para não perder precisão. Para os valores
+// em reais e as quantidades, o número do JavaScript basta.
+function comNumeros(linha, colunas) {
+  const convertida = { ...linha };
+
+  for (const coluna of colunas) {
+    if (convertida[coluna] !== null) {
+      convertida[coluna] = Number(convertida[coluna]);
+    }
+  }
+
+  return convertida;
+}
+
+// Ids de ramo -> [{ id, nome }]. Edital ainda não classificado: lista vazia.
+function ramosComNome(ids) {
+  return (ids ?? []).map((id) => ({ id, nome: ramo.nome(id) }));
+}
+
+// Página do edital no portal do PNCP. Sem CNPJ, ano ou sequencial não há
+// como montar: null.
+function linkNoPncp({ orgao_cnpj, ano_compra, sequencial_compra }) {
+  if (
+    [orgao_cnpj, ano_compra, sequencial_compra].some((parte) => parte == null)
+  ) {
+    return null;
+  }
+
+  return `https://pncp.gov.br/app/editais/${orgao_cnpj}/${ano_compra}/${sequencial_compra}`;
+}
+
+// Links de um edital salvo. O original é o sistema onde a licitação
+// acontece; quando o PNCP não informa, vale a página do edital no próprio
+// PNCP.
+function links(dados) {
+  const linkPncp = linkNoPncp(dados);
+
+  return {
+    link_original: dados.link_sistema_origem ?? linkPncp,
+    link_pncp: linkPncp,
+  };
+}
+
+// Devolve o edital completo para mostrar: os dados dele, os itens, os
+// arquivos, os ramos com nome e os links. Devolve null se não existir.
+// Vale também para edital já encerrado.
+async function buscarPorId(id) {
+  // Um id que não é uuid não existe: nem pergunta ao banco, que daria erro.
+  if (typeof id !== "string" || !FORMATO_DE_UUID.test(id)) return null;
+
+  const encontrados = await database.query({
+    text: "SELECT * FROM editais WHERE id = $1;",
+    values: [id],
+  });
+
+  if (encontrados.rowCount === 0) return null;
+
+  // dados_pncp (o JSON bruto) e busca são de uso interno.
+  const { dados_pncp, busca, ramos, ...dados } = encontrados.rows[0];
+
+  const itens = await database.query({
+    text: `
+      SELECT
+        id, numero_item, descricao, quantidade, valor_unitario_estimado,
+        valor_total, unidade_medida, material_ou_servico, orcamento_sigiloso,
+        tipo_beneficio, tipo_beneficio_nome, catalogo_codigo_item,
+        ncm_nbs_codigo
+      FROM itens
+      WHERE edital_id = $1
+      ORDER BY numero_item;
+    `,
+    values: [id],
+  });
+
+  const arquivos = await database.query({
+    text: `
+      SELECT
+        id, sequencial_documento, titulo, tipo_documento_id,
+        tipo_documento_nome, url, data_publicacao_pncp
+      FROM arquivos
+      WHERE edital_id = $1
+      ORDER BY sequencial_documento;
+    `,
+    values: [id],
+  });
+
+  return {
+    ...comNumeros(dados, ["valor_total_estimado", "valor_total_homologado"]),
+    ramos: ramosComNome(ramos),
+    ...links(dados),
+    itens: itens.rows.map((linha) =>
+      comNumeros(linha, [
+        "quantidade",
+        "valor_unitario_estimado",
+        "valor_total",
+      ]),
+    ),
+    arquivos: arquivos.rows,
+  };
+}
+
 exports.converter = converter;
+exports.buscarPorId = buscarPorId;
+exports.ramosComNome = ramosComNome;
+exports.links = links;
+exports.atualizarBusca = atualizarBusca;
+exports.colocarFusoDeBrasilia = colocarFusoDeBrasilia;
+exports.pendentesDeDetalhes = pendentesDeDetalhes;
+exports.marcarDetalhesColetados = marcarDetalhesColetados;
+exports.contarAbertos = contarAbertos;
+exports.salvar = salvar;
 exports.situacaoDoPrazo = situacaoDoPrazo;
 exports.estaAberto = estaAberto;

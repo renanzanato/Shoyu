@@ -1,0 +1,63 @@
+{
+  "valorTotalEstimado": 0.0,
+  "valorTotalHomologado": null,
+  "orcamentoSigilosoCodigo": 3,
+  "orcamentoSigilosoDescricao": "Compra totalmente sigilosa",
+  "numeroControlePNCP": "46374500000194-1-009448/2026",
+  "linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=09017205003672026",
+  "linkProcessoEletronico": "https://sei.sp.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=138275694",
+  "anoCompra": 2026,
+  "sequencialCompra": 9448,
+  "numeroCompra": "367",
+  "processo": "024.00115517/2026-62",
+  "orgaoEntidade": {
+    "cnpj": "46374500000194",
+    "razaoSocial": "SECRETARIA DE ESTADO DA SAUDE",
+    "poderId": "E",
+    "esferaId": "E"
+  },
+  "unidadeOrgao": {
+    "ufNome": "São Paulo",
+    "ufSigla": "SP",
+    "municipioNome": "São Paulo",
+    "codigoIbge": "3550308",
+    "codigoUnidade": "090172",
+    "nomeUnidade": "ESP-CONJUNTO HOSPITALAR DO MANDAQUI-CHM"
+  },
+  "orgaoSubRogado": null,
+  "unidadeSubRogada": null,
+  "modalidadeId": 6,
+  "modalidadeNome": "Pregão - Eletrônico",
+  "justificativaPresencial": null,
+  "modoDisputaId": 1,
+  "modoDisputaNome": "Aberto",
+  "tipoInstrumentoConvocatorioCodigo": 1,
+  "tipoInstrumentoConvocatorioNome": "Edital",
+  "amparoLegal": {
+    "nome": "Lei 14.133/2021, Art. 28, I",
+    "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+    "codigo": 1
+  },
+  "objetoCompra": "AQUISIÇÃO BOLSA COLETORA DE EXCRETA 0 À 1000 ML SISTEMA FECHADO",
+  "informacaoComplementar": null,
+  "srp": false,
+  "fontesOrcamentarias": [
+    {
+      "codigo": 3,
+      "nome": "Estadual",
+      "descricao": "Recurso orçamentário estadual disponível e devidamente vinculado à despesa que será realizada.",
+      "dataInclusao": "2026-11-11T10:42:40"
+    }
+  ],
+  "emendaParlamentar": null,
+  "dataPublicacaoPncp": "2026-11-11T10:42:39",
+  "dataAberturaProposta": "2026-11-12T08:00:00",
+  "dataEncerramentoProposta": "2026-11-25T08:00:00",
+  "situacaoCompraId": 1,
+  "situacaoCompraNome": "Divulgada no PNCP",
+  "existeResultado": false,
+  "dataInclusao": "2026-11-11T10:42:39",
+  "dataAtualizacao": "2026-11-11T10:42:39",
+  "dataAtualizacaoGlobal": "2026-11-11T10:43:41",
+  "usuarioNome": "Compras.gov.br"
+}

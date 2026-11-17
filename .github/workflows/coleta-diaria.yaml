@@ -1,0 +1,38 @@
+name: Coleta diária de editais
+
+on:
+  schedule:
+    # Todo dia às 06:00 de Brasília (o horário do GitHub é UTC).
+    - cron: "0 9 * * *"
+  # Permite disparar à mão pela aba Actions.
+  workflow_dispatch:
+
+# Não deixa duas coletas rodarem ao mesmo tempo.
+concurrency:
+  group: coleta-diaria
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # O script não usa nenhuma dependência: não precisa de npm install.
+      - name: Disparar a coleta em lotes
+        run: node infra/scripts/disparar-coleta.js
+        env:
+          # Endereço completo do endpoint, por exemplo
+          # https://seu-dominio/api/v1/cron (Settings > Secrets and
+          # variables > Actions > Variables).
+          CRON_URL: ${{ vars.CRON_URL }}
+          # O mesmo CRON_SECRET configurado no servidor (aba Secrets).
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

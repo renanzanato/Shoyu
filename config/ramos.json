@@ -1,0 +1,183 @@
+[
+  {
+    "id": "saude",
+    "nome": "Saúde",
+    "palavras": [
+      "saúde",
+      "hospitalar",
+      "hospital",
+      "medicamento",
+      "médico",
+      "médica",
+      "cirúrgico",
+      "cirúrgica",
+      "odontológico",
+      "odontológica",
+      "enfermagem",
+      "laboratorial",
+      "farmácia",
+      "farmacêutico",
+      "vacina",
+      "seringa",
+      "luva",
+      "curativo",
+      "bolsa coletora",
+      "procedimento invasivo",
+      "fisioterapia",
+      "fonoaudiologia",
+      "exame",
+      "ambulância"
+    ]
+  },
+  {
+    "id": "ti",
+    "nome": "Tecnologia da informação",
+    "palavras": [
+      "informática",
+      "tecnologia da informação",
+      "computador",
+      "notebook",
+      "software",
+      "impressora",
+      "outsourcing de impressão",
+      "nobreak",
+      "data center",
+      "rede de dados",
+      "link de internet",
+      "desenvolvimento de sistema",
+      "sistema de gestão",
+      "licença de uso"
+    ]
+  },
+  {
+    "id": "limpeza",
+    "nome": "Limpeza",
+    "palavras": [
+      "limpeza",
+      "higienização",
+      "detergente",
+      "desinfetante",
+      "água sanitária",
+      "sabonete",
+      "papel higiênico",
+      "saco de lixo",
+      "coleta de lixo",
+      "resíduos sólidos",
+      "dedetização",
+      "desinsetização"
+    ]
+  },
+  {
+    "id": "alimentacao",
+    "nome": "Alimentação",
+    "palavras": [
+      "gêneros alimentícios",
+      "gênero alimentício",
+      "alimento",
+      "alimentação",
+      "merenda",
+      "refeição",
+      "refeições",
+      "lanche",
+      "hortifrúti",
+      "hortifrutigranjeiro",
+      "carne",
+      "frango",
+      "leite",
+      "pão",
+      "pães",
+      "café",
+      "arroz",
+      "feijão",
+      "açúcar",
+      "fruta",
+      "verdura",
+      "legume",
+      "batata",
+      "cebola",
+      "alho",
+      "cenoura",
+      "banana",
+      "laranja",
+      "água mineral"
+    ]
+  },
+  {
+    "id": "obras",
+    "nome": "Obras",
+    "palavras": [
+      "obras",
+      "execução de obra",
+      "construção",
+      "reforma",
+      "pavimentação",
+      "recapeamento",
+      "drenagem",
+      "terraplanagem",
+      "edificação",
+      "engenharia civil",
+      "material de construção",
+      "cimento",
+      "asfalto"
+    ]
+  },
+  {
+    "id": "veiculos",
+    "nome": "Veículos",
+    "palavras": [
+      "veículo",
+      "automóvel",
+      "automóveis",
+      "caminhão",
+      "caminhões",
+      "ônibus",
+      "motocicleta",
+      "trator",
+      "pneu",
+      "combustível",
+      "combustíveis",
+      "gasolina",
+      "diesel",
+      "peças automotivas",
+      "manutenção veicular",
+      "monitoramento veicular"
+    ]
+  },
+  {
+    "id": "escritorio",
+    "nome": "Escritório",
+    "palavras": [
+      "material de escritório",
+      "materiais de escritório",
+      "material de expediente",
+      "materiais de expediente",
+      "papelaria",
+      "papel a4",
+      "papel sulfite",
+      "caneta",
+      "toner",
+      "cartucho",
+      "grampeador",
+      "envelope",
+      "mobiliário",
+      "cadeira"
+    ]
+  },
+  {
+    "id": "servicos_gerais",
+    "nome": "Serviços gerais",
+    "palavras": [
+      "serviços gerais",
+      "mão de obra",
+      "vigilância",
+      "portaria",
+      "recepção",
+      "copeiragem",
+      "jardinagem",
+      "zeladoria",
+      "manutenção predial",
+      "banheiro químico",
+      "banheiros químicos"
+    ]
+  }
+]

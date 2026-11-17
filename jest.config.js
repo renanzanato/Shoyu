@@ -1,8 +1,16 @@
 const fs = require("node:fs");
+const nextJest = require("next/jest.js");
 
 // Os testes de integração usam o mesmo banco do ambiente de desenvolvimento.
 if (fs.existsSync(".env.development")) {
   process.loadEnvFile(".env.development");
 }
 
-module.exports = {};
+// O next/jest faz o Jest entender os arquivos de pages/ (import/export),
+// para os testes poderem chamar os endpoints direto.
+const criarConfiguracaoDoJest = nextJest({ dir: "." });
+
+module.exports = criarConfiguracaoDoJest({
+  // Mesmo atalho do jsconfig.json: import "infra/database.js".
+  moduleDirectories: ["node_modules", "<rootDir>"],
+});
