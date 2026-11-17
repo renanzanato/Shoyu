@@ -36,9 +36,29 @@ function expressaoDaPalavra(palavra) {
   return new RegExp(`(^|[^a-z0-9])${normalizada}(s|es)?($|[^a-z0-9])`);
 }
 
-const EXPRESSOES_POR_RAMO = RAMOS.map((ramo) => ({
+// Uma palavra-chave é um texto ou { palavra, exceto }. As exceções servem
+// para a palavra que tem mais de um sentido: "luva" é luva de mão, mas
+// "luva de PVC" é conexão de cano. Se uma exceção aparece no mesmo trecho
+// (o objeto ou o nome de um item), a palavra não vale naquele trecho.
+function regraDaPalavra(chave) {
+  const { palavra, exceto = [] } =
+    typeof chave === "string" ? { palavra: chave } : chave;
+
+  return {
+    expressao: expressaoDaPalavra(palavra),
+    excecoes: exceto.map(expressaoDaPalavra),
+  };
+}
+
+function valeNoTrecho({ expressao, excecoes }, trecho) {
+  return (
+    expressao.test(trecho) && !excecoes.some((excecao) => excecao.test(trecho))
+  );
+}
+
+const REGRAS_POR_RAMO = RAMOS.map((ramo) => ({
   id: ramo.id,
-  expressoes: ramo.palavras.map(expressaoDaPalavra),
+  regras: ramo.palavras.map(regraDaPalavra),
 }));
 
 const TAMANHO_MAXIMO_DO_NOME_DO_ITEM = 60;
@@ -59,14 +79,15 @@ function nomeDoItem(descricao) {
 // Devolve os ids dos ramos em que alguma palavra-chave aparece, na ordem da
 // lista, ou ["nao_classificado"] quando nenhuma aparece.
 function classificar({ objeto, itens = [] }) {
-  // O " | " separa os trechos, para uma palavra-chave de duas palavras não
-  // casar com o fim de um trecho e o começo do outro.
-  const conteudo = [objeto, ...itens.map(nomeDoItem)]
-    .map(texto.normalizar)
-    .join(" | ");
+  // Cada trecho é testado sozinho: assim uma palavra-chave de duas palavras
+  // não casa com o fim de um trecho e o começo do outro, e a exceção de um
+  // item não apaga a palavra de outro.
+  const trechos = [objeto, ...itens.map(nomeDoItem)].map(texto.normalizar);
 
-  const encontrados = EXPRESSOES_POR_RAMO.filter(({ expressoes }) =>
-    expressoes.some((expressao) => expressao.test(conteudo)),
+  const encontrados = REGRAS_POR_RAMO.filter(({ regras }) =>
+    regras.some((regra) =>
+      trechos.some((trecho) => valeNoTrecho(regra, trecho)),
+    ),
   ).map(({ id }) => id);
 
   return encontrados.length > 0 ? encontrados : [NAO_CLASSIFICADO.id];
@@ -106,9 +127,86 @@ async function classificarEdital(numeroControlePncp) {
   return ramos;
 }
 
+const TAMANHO_DO_LOTE = 500;
+
+// Refaz os ramos de todos os editais já classificados, com as regras atuais
+// de config/ramos.json. Serve para quando a lista de ramos ou de palavras
+// muda: a coleta só classifica o edital quando busca os detalhes dele.
+// Os ainda não classificados (ramos NULL) ficam para a coleta.
+// Devolve { total, alterados }.
+async function reclassificarTodos({ tamanhoDoLote = TAMANHO_DO_LOTE } = {}) {
+  let total = 0;
+  let alterados = 0;
+  let ultimoId = null;
+
+  for (;;) {
+    // Em lotes, pelo id, para não trazer o banco inteiro de uma vez.
+    const lote = await database.query({
+      text: `
+        WITH lote AS (
+          SELECT id, objeto_compra, ramos
+          FROM editais
+          WHERE ramos IS NOT NULL
+            AND ($1::uuid IS NULL OR id > $1::uuid)
+          ORDER BY id
+          LIMIT $2
+        )
+        SELECT
+          lote.*,
+          array(
+            SELECT descricao
+            FROM itens
+            WHERE itens.edital_id = lote.id AND descricao IS NOT NULL
+          ) AS descricoes
+        FROM lote
+        ORDER BY lote.id;
+      `,
+      values: [ultimoId, tamanhoDoLote],
+    });
+
+    if (lote.rowCount === 0) break;
+
+    total += lote.rowCount;
+    ultimoId = lote.rows.at(-1).id;
+
+    const mudancas = lote.rows
+      .map((linha) => ({
+        id: linha.id,
+        antes: linha.ramos,
+        depois: classificar({
+          objeto: linha.objeto_compra,
+          itens: linha.descricoes,
+        }),
+      }))
+      .filter(({ antes, depois }) => antes.join() !== depois.join());
+
+    if (mudancas.length === 0) continue;
+
+    // Os ramos vão como texto separado por vírgula: o pg não monta um array
+    // de arrays com tamanhos diferentes. Id de ramo não tem vírgula.
+    await database.query({
+      text: `
+        UPDATE editais
+        SET ramos = string_to_array(novos.ramos, ',')
+        FROM unnest($1::uuid[], $2::text[]) AS novos(id, ramos)
+        WHERE editais.id = novos.id;
+      `,
+      values: [
+        mudancas.map(({ id }) => id),
+        mudancas.map(({ depois }) => depois.join()),
+      ],
+    });
+
+    alterados += mudancas.length;
+  }
+
+  return { total, alterados };
+}
+
 exports.NAO_CLASSIFICADO = NAO_CLASSIFICADO;
 exports.listar = listar;
 exports.existe = existe;
 exports.nome = nome;
 exports.classificar = classificar;
 exports.classificarEdital = classificarEdital;
+exports.reclassificarTodos = reclassificarTodos;

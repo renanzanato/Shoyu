@@ -19,7 +19,31 @@
       "farmacêutico",
       "vacina",
       "seringa",
-      "luva",
+      {
+        "palavra": "luva",
+        "exceto": [
+          "pvc",
+          "cpvc",
+          "ppr",
+          "pead",
+          "galvanizado",
+          "galvanizada",
+          "ferro",
+          "cobre",
+          "latão",
+          "esgoto",
+          "eletroduto",
+          "roscável",
+          "rosqueada",
+          "soldável",
+          "conexão",
+          "tubo",
+          "tubulação",
+          "redução",
+          "correr",
+          "dn"
+        ]
+      },
       "curativo",
       "bolsa coletora",
       "procedimento invasivo",
@@ -27,6 +51,53 @@
       "fonoaudiologia",
       "exame",
       "ambulância"
+    ]
+  },
+  {
+    "id": "epi",
+    "nome": "EPI e proteção individual",
+    "palavras": [
+      "equipamento de proteção individual",
+      "equipamentos de proteção individual",
+      "epi",
+      {
+        "palavra": "luva",
+        "exceto": [
+          "pvc",
+          "cpvc",
+          "ppr",
+          "pead",
+          "galvanizado",
+          "galvanizada",
+          "ferro",
+          "cobre",
+          "latão",
+          "esgoto",
+          "eletroduto",
+          "roscável",
+          "rosqueada",
+          "soldável",
+          "conexão",
+          "tubo",
+          "tubulação",
+          "redução",
+          "correr",
+          "dn"
+        ]
+      },
+      "máscara",
+      "respirador",
+      "avental",
+      "touca",
+      "propé",
+      "protetor auricular",
+      "protetor facial",
+      "óculos de proteção",
+      "óculos de segurança",
+      "capacete",
+      "botina",
+      "bota de segurança",
+      "calçado de segurança"
     ]
   },
   {

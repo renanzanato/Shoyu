@@ -16,9 +16,10 @@ const alimentos = editalReal("13937149000143-2024-2078");
 const banheirosQuimicos = editalReal("46634044000174-2024-166");
 
 describe("lista de ramos", () => {
-  test("começa com os 8 ramos combinados", () => {
+  test("tem os 9 ramos combinados", () => {
     expect(ramo.listar().map((item) => item.id)).toEqual([
       "saude",
+      "epi",
       "ti",
       "limpeza",
       "alimentacao",
@@ -33,6 +34,20 @@ describe("lista de ramos", () => {
     for (const item of ramo.listar()) {
       expect(item.nome).toEqual(expect.any(String));
       expect(item.palavras.length).toBeGreaterThan(0);
+    }
+  });
+
+  test("palavra-chave é um texto ou { palavra, exceto } com as exceções", () => {
+    for (const item of ramo.listar()) {
+      for (const chave of item.palavras) {
+        if (typeof chave === "string") continue;
+
+        expect(chave).toEqual({
+          palavra: expect.any(String),
+          exceto: expect.any(Array),
+        });
+        expect(chave.exceto.length).toBeGreaterThan(0);
+      }
     }
   });
 
@@ -142,6 +157,78 @@ describe("regras da classificação", () => {
     expect(classificarObjeto("Material de expediente")).toEqual(["escritorio"]);
     expect(classificarObjeto("Serviço de vigilância patrimonial")).toEqual([
       "servicos_gerais",
+    ]);
+  });
+});
+
+describe("EPI e a luva que é conexão de cano", () => {
+  function classificarObjeto(objeto) {
+    return ramo.classificar({ objeto, itens: [] });
+  }
+
+  // Itens reais do PNCP, de editais de obra: "luva" aqui é conexão
+  // hidráulica ou elétrica, não luva de mão.
+  const LUVAS_DE_CANO = [
+    "LUVA SIMPLES, PVC, SERIE NORMAL, ESGOTO PREDIAL, DN 50 MM, LINHA",
+    'LUVA, EM FERRO GALVANIZADO, DN 65 (2 1/2"), CONEXÃO ROSQUEADA',
+    "luva 100 mm de pvc ,esgoto: fornecimento e instalação",
+    'FORNECIMENTO E INSTALAÇÃO DE LUVA GALVANIZADO 1-1/2"',
+  ];
+
+  test("luva de mão é saúde e EPI", () => {
+    expect(classificarObjeto("Aquisição de luvas de procedimento")).toEqual([
+      "saude",
+      "epi",
+    ]);
+    expect(
+      ramo.classificar({
+        objeto: "Aquisição de bens comuns",
+        itens: ["LUVAS PROCEDIMENOS TAM M"],
+      }),
+    ).toEqual(["saude", "epi"]);
+  });
+
+  test("outros equipamentos de proteção são EPI", () => {
+    expect(
+      classificarObjeto("Aquisição de equipamentos de proteção individual"),
+    ).toEqual(["epi"]);
+    expect(classificarObjeto("Aquisição de máscaras e aventais")).toEqual([
+      "epi",
+    ]);
+    expect(classificarObjeto("Aquisição de botinas e capacetes")).toEqual([
+      "epi",
+    ]);
+  });
+
+  test("luva de cano não é saúde nem EPI", () => {
+    for (const descricao of LUVAS_DE_CANO) {
+      expect(
+        ramo.classificar({
+          objeto: "Execução de obra de ampliação da escola",
+          itens: [descricao],
+        }),
+      ).toEqual(["obras"]);
+    }
+  });
+
+  test("a exceção só vale no trecho em que aparece", () => {
+    // O PVC do primeiro item não apaga a luva de mão do segundo.
+    expect(
+      ramo.classificar({
+        objeto: "Execução de obra de ampliação da escola",
+        itens: [
+          LUVAS_DE_CANO[0],
+          "LUVA NITRÍLICA PARA PROCEDIMENTO, TAMANHO M",
+        ],
+      }),
+    ).toEqual(["saude", "epi", "obras"]);
+  });
+
+  test("a exceção também é palavra inteira", () => {
+    // "tubo" é exceção, mas "tubular" não é "tubo".
+    expect(classificarObjeto("Luva de malha tubular")).toEqual([
+      "saude",
+      "epi",
     ]);
   });
 });

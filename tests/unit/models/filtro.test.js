@@ -250,7 +250,7 @@ describe("esfera", () => {
 describe("ramo", () => {
   test("ramo inexistente é recusado, com a lista dos que existem", () => {
     expect(mensagem({ ramo: "astronomia" })).toBe(
-      'O ramo "astronomia" não existe. Os ramos são: saude, ti, limpeza, alimentacao, obras, veiculos, escritorio, servicos_gerais, nao_classificado.',
+      'O ramo "astronomia" não existe. Os ramos são: saude, epi, ti, limpeza, alimentacao, obras, veiculos, escritorio, servicos_gerais, nao_classificado.',
     );
   });
 
