@@ -65,8 +65,8 @@ documentação da API dos serviços. Preços mudam; confira antes de contratar.
 ## Quanto custaria
 
 Uma conferência completa de uma empresa são 3 consultas (federal, FGTS e
-CNDT). Na Infosimples, na primeira faixa, cerca de R$ 0,66 por empresa, mais
-o adicional de algumas consultas. Com o resultado guardado enquanto a
+CNDT). Na Infosimples, na primeira faixa, cerca de R$ 0,86 por empresa, já
+com o adicional de algumas consultas (ver "Conferido com o token"). Com o resultado guardado enquanto a
 certidão vale (federal e CNDT valem 180 dias; o CRF do FGTS, cerca de 30),
 cada empresa custa poucos reais por ano. O custo fixo que pesa é a franquia
 de R$ 100 por mês.
@@ -100,6 +100,24 @@ Escolhida a Infosimples (um fornecedor só para as três certidões).
   quando consultar: ver o README.
 - O campo `errors` da Infosimples não é mostrado a ninguém: a própria
   documentação pede isso.
+
+## Conferido com o token (18/11/2026)
+
+Uma consulta real das três certidões de uma empresa (ME) cadastrada no
+banco de desenvolvimento, pelo mesmo caminho do botão:
+
+- Federal e CNDT voltaram com código 200 e os campos que
+  `infra/infosimples.js` lê: `tipo` "Negativa",
+  `conseguiu_emitir_certidao_negativa` verdadeiro, `validade_data` e
+  `emissao_data` em DD/MM/AAAA, `validade_prorrogada` vazio, e o link do PDF
+  em `site_receipt`. As três juntas levaram 12 s.
+- O FGTS voltou com código 620 (cobrado): a Caixa respondeu que não foi
+  possível verificar a regularidade e pediu para tentar mais tarde ou ir a
+  uma agência. O Shoyu mostra "o site oficial não emitiu a certidão" e só
+  tenta de novo depois de 24 horas.
+- Preços cobrados: federal R$ 0,32, CNDT R$ 0,26 e FGTS R$ 0,28, acima dos
+  R$ 0,22 da tabela base por causa do adicional de algumas consultas. Uma
+  conferência completa sai por cerca de R$ 0,86.
 
 ## Fontes
 
