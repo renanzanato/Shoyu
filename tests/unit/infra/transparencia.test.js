@@ -100,6 +100,14 @@ describe("consultarSancoes", () => {
     ]);
   });
 
+  test("pessoa.cnpjFormatado vazio (como vem na API real): usa o do sancionado", async () => {
+    simularPortal({
+      ceis: [{ ...CEIS[0], pessoa: { ...CEIS[0].pessoa, cnpjFormatado: "" } }],
+    });
+
+    expect(await transparencia.consultarSancoes(CNPJ)).toHaveLength(1);
+  });
+
   test("junta as do CNEP, marcadas como CNEP", async () => {
     simularPortal({ ceis: [], cnep: [CEIS[0]] });
 

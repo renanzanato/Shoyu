@@ -70,10 +70,11 @@ function converter(registro, cadastro) {
   };
 }
 
-// O CNPJ do registro: o da pessoa ou o do sancionado.
+// O CNPJ do registro: o da pessoa ou, se vier vazio (a API manda "" em vez
+// de omitir), o do sancionado.
 function cnpjDoRegistro(registro) {
   return soDigitosELetras(
-    registro.pessoa?.cnpjFormatado ?? registro.sancionado?.codigoFormatado,
+    registro.pessoa?.cnpjFormatado || registro.sancionado?.codigoFormatado,
   );
 }
 

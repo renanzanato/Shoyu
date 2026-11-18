@@ -1,7 +1,7 @@
 # Sanções da empresa: CEIS e CNEP no Portal da Transparência
 
-Investigação feita em 18/11/2026, só pela especificação da API: ainda não
-temos a chave, então nenhuma resposta real foi vista.
+Investigação feita em 18/11/2026 pela especificação da API e conferida no
+mesmo dia com a chave, em respostas reais (ver "Conferido com a chave").
 
 ## Resumo
 
@@ -55,8 +55,20 @@ que usamos (`CeisDTO` e `CnepDTO` na especificação):
   quem decide se ela impede o edital é a empresa: um impedimento pode valer
   só para o órgão que o aplicou.
 
-## A conferir quando a chave chegar
+## Conferido com a chave
 
-- O formato real das datas e se `pessoa.cnpjFormatado` vem preenchido.
-- Se `codigoSancionado` aceita o CNPJ só com números (é assim que mandamos).
-- O limite de pedidos por minuto da chave.
+- As datas vêm em DD/MM/AAAA (`"29/10/2026"`), como `infra/transparencia.js`
+  espera.
+- `codigoSancionado` aceita o CNPJ só com números: a consulta de uma empresa
+  sancionada devolveu só os registros daquele CNPJ.
+- Em registro de pessoa física, `pessoa.cnpjFormatado` vem como texto vazio,
+  não ausente; o código cai no `sancionado.codigoFormatado`.
+- `abrangenciaDefinidaDecisaoJudicial` vem preenchido com texto como "Em
+  todos os Poderes da Esfera do órgão sancionador" ou "Sem Informação".
+- Cada página traz até 15 registros.
+
+Ainda não conferido: o limite de pedidos por minuto da chave.
+
+A chave vai em `TRANSPARENCIA_API_KEY` só com os 32 caracteres. O Portal
+mostra a chave num JSON (`[{"key":"chave-api-dados","value":"..."}]`): o
+valor é só o que está em `value`.
