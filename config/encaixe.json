@@ -1,0 +1,6 @@
+{
+  "ramo": 40,
+  "palavras": 30,
+  "localizacao": { "municipio": 20, "uf": 15 },
+  "prazo": { "diasViaveis": 5, "viavel": 10, "curto": 5 }
+}

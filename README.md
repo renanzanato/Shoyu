@@ -167,13 +167,17 @@ dele sem abrir o edital inteiro:
 
 `buscarEmpresa(cnpj)`, em `infra/cnpj.js`, busca uma empresa na Receita
 Federal pela [Minha Receita](https://minhareceita.org) e, se ela estiver fora
-do ar ou recusar por limite, pela [BrasilAPI](https://brasilapi.com.br). O
-porquê dessa escolha está em `docs/fonte-de-cnpj.md`.
+do ar ou recusar por limite, pela [BrasilAPI](https://brasilapi.com.br), e
+devolve a resposta da fonte como veio. O porquê dessa escolha está em
+`docs/fonte-de-cnpj.md`. O arquivo não tem regra de negócio: validar o CNPJ,
+converter e decidir se a empresa está ativa fica em `models/empresa.js`.
+
+`empresa.consultar(cnpj)` faz o caminho inteiro: valida, busca e converte.
 
 ```js
-const { buscarEmpresa } = require("infra/cnpj.js");
+const empresa = require("models/empresa.js");
 
-await buscarEmpresa("26.546.841/0001-92");
+await empresa.consultar("26.546.841/0001-92");
 // {
 //   cnpj: "26546841000192",
 //   razaoSocial: "REI ASSISTENCIA LTDA",
@@ -196,20 +200,29 @@ O formato vem de `converter(dados)`, que segue os outros converters: objeto
 plano e todo campo sempre presente (o que a fonte não mandar vira `null`).
 
 **Empresa que não está ativa** (nula, suspensa, inapta ou baixada) volta
-normalmente, com `podeLicitar: false`: ela não pode licitar. A decisão é
-pelo código da situação, não pelo texto.
+normalmente, com `podeLicitar: false`: ela não pode licitar.
+`empresa.estaAtiva(convertida)` decide pelo código da situação, não pelo
+texto.
 
-`validarCnpj(cnpj)` aceita o CNPJ com ou sem pontuação, inclusive o
+**LGPD:** o `converter` não leva o quadro de sócios (nomes e CPFs de pessoas
+físicas), que a Shoyu não usa.
+
+`empresa.validarCnpj(cnpj)` aceita o CNPJ com ou sem pontuação, inclusive o
 alfanumérico, confere os dígitos verificadores e devolve os 14 caracteres em
-maiúsculas. `buscarEmpresa` valida antes de consultar: CNPJ inválido não
-chega na fonte. Os erros:
+maiúsculas. `consultar` valida antes de buscar: CNPJ inválido não chega na
+fonte. Os erros:
 
 | Erro                    | Quando                                                                                                           |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `ErroCnpjInvalido`      | Formato errado, todos os caracteres iguais ou dígito verificador errado. A mensagem diz o motivo                 |
 | `ErroCnpjNaoEncontrado` | O CNPJ não existe na Receita                                                                                     |
 | `ErroLimiteDeUso`       | As fontes recusaram por excesso de consultas. `segundosParaTentarDeNovo` diz quanto esperar, se a fonte informar |
-| `Error` com `status`    | As duas fontes fora do ar                                                                                        |
+| `ErroFonteIndisponivel` | As duas fontes fora do ar. `status` é o da última resposta, ou `null` se nenhuma respondeu                       |
+
+`empresa.salvar(convertida)` grava na tabela `empresas` sem duplicar pelo
+CNPJ. Empresa nova ganha os ramos dos CNAEs; empresa já cadastrada tem os
+dados públicos atualizados, sem mexer no que ela escolheu (ramos, UFs e
+palavras-chave). Devolve `{ empresa, criada }`.
 
 Situação cadastral: `1` nula, `2` ativa, `3` suspensa, `4` inapta, `8`
 baixada. Porte: `1` micro empresa, `3` pequeno porte, `5` demais.
@@ -291,6 +304,148 @@ todos os editais.
 A tabela `envios` guarda só qual edital foi para qual contato e quando, não
 a mensagem. Apagar o contato apaga os envios dele.
 
+### Oportunidades
+
+`oportunidade.listar(empresa, { filtros, pagina, porPagina })`, em
+`models/oportunidade.js`, pega os editais que interessam à empresa (as
+condições do `buscarParaEmpresa`), dá uma nota a cada um e devolve do mais
+ao menos aderente; no empate, o prazo mais próximo.
+
+- **UF padrão:** sem `ufs_de_interesse`, vale a UF da empresa (e não o Brasil
+  todo). O filtro `uf` troca as duas.
+- **Motivos:** cada edital traz `motivos`, em linguagem simples, sem
+  repetir:
+
+  | `tipo`          | Exemplo de `descricao`                            |
+  | --------------- | ------------------------------------------------- |
+  | `ramo`          | Seu ramo (saúde) combina com o objeto do edital   |
+  | `palavra_chave` | O objeto menciona ‘luva’                          |
+  | `item`          | O item 3 pede ‘luva de procedimento’              |
+  | `localizacao`   | Edital no seu estado (SP), ou na sua cidade (...) |
+
+  A localização sozinha não é motivo: edital sem ramo nem palavra-chave da
+  empresa não aparece.
+
+- **Sem interesse:** empresa sem ramo e sem palavra-chave recebe a lista
+  vazia e `motivoDaListaVazia`, que diz o que falta.
+- **Limite:** a nota é calculada para até 3.000 editais por empresa (os de
+  prazo mais próximo); passado isso, os mais distantes ficam de fora.
+
+### Nota de encaixe
+
+`encaixe.calcularEncaixe(empresa, edital)`, em `models/encaixe.js`, é uma
+função pura (sem banco nem HTTP) que devolve `{ nota, detalhamento }`, com
+a nota inteira de 0 a 100 e os pontos de cada critério somando exatamente a
+nota:
+
+| Critério                                                     | Pontos |
+| ------------------------------------------------------------ | ------ |
+| Algum ramo da empresa é ramo do edital                       | até 40 |
+| Palavras-chave da empresa no objeto ou nos itens (proporção) | até 30 |
+| Mesmo município 20, mesma UF 15, outra UF 0                  | até 20 |
+| 5 dias ou mais até o encerramento 10, menos de 5 dias 5      | até 10 |
+
+Os pesos ficam em `config/encaixe.json`; mudar um peso muda a nota sem mexer
+no código. O arquivo é conferido ao carregar: peso negativo ou soma acima de
+100 dão erro. Se nem o ramo nem as palavras batem, a nota é 0 e o edital não
+aparece. Edital sem prazo conta como prazo viável; edital encerrado não
+recebe nota.
+
+## API de empresas
+
+`POST /api/v1/empresas` com `{ "cnpj": "12.345.678/0001-90" }` valida o
+CNPJ, consulta a Receita, converte e salva.
+
+| Resposta | Quando                                                                  |
+| -------- | ----------------------------------------------------------------------- |
+| 201      | Empresa nova                                                            |
+| 200      | Já cadastrada: dados públicos atualizados, sem duplicar                 |
+| 400      | CNPJ inválido (a fonte nem é chamada)                                   |
+| 404      | CNPJ não existe na Receita                                              |
+| 502      | Consulta de CNPJ fora do ar                                             |
+| 503      | Limite de consultas estourado; `Retry-After` diz quanto esperar, se der |
+
+A resposta traz `empresa` (a linha da tabela, com `ramos` como
+`[{ id, nome }]`) e `aviso`: `null`, ou o texto dizendo que a empresa não
+está ativa e não pode licitar. Ela é cadastrada mesmo assim.
+
+`GET /api/v1/empresas/<cnpj>/oportunidades` lista os editais da empresa
+cadastrada (ver Oportunidades). Aceita os filtros e a paginação de
+`/api/v1/editais` (`?uf=SP&prazo_dias=15&pagina=2&por_pagina=50`, no máximo
+50 por página). CNPJ inválido ou filtro inválido: 400. Empresa não
+cadastrada: 404. A resposta traz `empresa`, `total`, `pagina`, `por_pagina`,
+`total_paginas`, `filtros` (os da URL mais `ramos`, `ufs` e `palavras_chave`
+da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
+`detalhamento`, `motivos` e `resumo` (o da IA, ou `null`).
+
+## Páginas
+
+- `/`: campo de CNPJ com máscara. Cadastra a empresa e mostra nome,
+  cidade/UF, ramos e os editais abertos, pela nota, 20 por vez ("Ver mais
+  editais"). Cada card (`components/ListaDeEditais.js`) mostra a nota (ao
+  clicar, a conta: "Ramo 40/40, Palavras-chave 20/30..."), o resumo da IA
+  ou o objeto original, órgão, cidade/UF, valor ou "não informado", prazo em
+  horário de Brasília com "faltam X dias", os motivos e o link do original.
+  Todo resumo da IA vem com o selo "Resumo gerado por IA. Confira o edital
+  original.". A lógica fica em `models/busca-por-cnpj.js` e a formatação em
+  `models/apresentacao.js`.
+- `/editais/<id>`: o edital completo, com itens, documentos e o botão para o
+  original. Prazo vencido mostra "Proposta encerrada"; edital inexistente
+  cai na página 404.
+
+Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
+então o `npm run dev` precisa estar no ar.
+
+## Resumo dos editais com IA
+
+A coleta resume cada edital aberto com IA (Claude, da Anthropic, ou Gemini),
+uma vez só, e guarda o resumo na tabela `editais` (`resumo`,
+`resumo_gerado_em`, `resumo_modelo` e `resumo_hash`). Configure no `.env`:
+
+| Variável               | Para que serve                                  |
+| ---------------------- | ----------------------------------------------- |
+| `IA_PROVEDOR`          | `anthropic` ou `gemini` (padrão)                |
+| `IA_MODELO`            | O nome do modelo; não fica fixo no código       |
+| `ANTHROPIC_API_KEY`    | A chave, com `IA_PROVEDOR=anthropic`            |
+| `GEMINI_API_KEY`       | A chave, com `IA_PROVEDOR=gemini`               |
+| `RESUMOS_POR_EXECUCAO` | Resumos por lote da coleta (padrão 50)          |
+| `RESUMOS_SIMULTANEOS`  | Pedidos à IA ao mesmo tempo (padrão 5)          |
+| `RESUMO_PAUSA_MS`      | Pausa entre um pedido e outro, em ms (padrão 0) |
+
+No plano gratuito do Gemini, use `RESUMOS_SIMULTANEOS=1` e
+`RESUMO_PAUSA_MS=4000`.
+
+Sem a chave, a coleta segue e os editais ficam sem resumo. Com a Anthropic,
+o pedido usa a Messages API com saída em JSON Schema e esforço baixo
+(`effort: "low"`): resumir é tarefa simples. Resposta recusada ou cortada
+conta como fora do formato.
+
+- **Só dados públicos:** a IA (`infra/ia.js`) recebe o objeto, o órgão, o
+  local e até 30 itens do edital. Nada da empresa ou do usuário: no plano
+  gratuito do Gemini o conteúdo pode ser usado para treinar modelos.
+- **A IA não escreve números de valor nem datas:** ela devolve só
+  `o_que_compra` e `quantidade_principal`; `valor`, `prazo` e `onde` são
+  colocados pelo código, do PNCP. Resposta fora do formato (campos errados,
+  longa demais, mais de 3 frases, ou com número que não está no edital) é
+  recusada. A IA recebe o motivo da recusa e tem uma segunda chance; se
+  errar de novo, a resposta é descartada e a página mostra o objeto original.
+- **Uma vez só:** `resumo_hash` é o hash do objeto e dos itens usados. O
+  resumo é refeito só se o edital mudar. Resposta descartada também guarda o
+  hash, para não gastar o limite de novo com o mesmo edital.
+- **Limite de uso:** recusa (429) faz esperar cada vez mais (10 s, 30 s,
+  60 s, ou o `Retry-After`, se for maior) e tentar de novo; se continuar, o
+  resto fica para a próxima execução. O registro da coleta conta
+  `resumos_gerados`, `resumos_pulados` (ainda na fila) e `resumos_com_erro`.
+
+Nenhum teste chama a IA de verdade: `tests/sem-ia-de-verdade.js` tira a
+chave antes de cada teste. Para conferir resumos reais, rode
+`npm run resumos:conferir`: ele gera até 10 e mostra cada um ao lado do
+objeto e dos itens originais, com o link do edital.
+
+Para pôr em dia uma fila grande sem esperar o cron, rode
+`npm run resumos:fila`: ele gera os resumos em lotes de 200 até a fila
+acabar, mostrando o andamento.
+
 ## Saúde
 
 `GET /api/v1/status` (sem segredo) mostra se está tudo de pé:
@@ -337,3 +492,4 @@ a mensagem. Apagar o contato apaga os envios dele.
 | `npm run migrations:create -- nome` | Cria um arquivo de migration       |
 | `npm run lint:check` / `lint:fix`   | Confere / corrige a formatação     |
 | `npm run ramos:reclassificar`       | Refaz os ramos dos editais salvos  |
+| `npm run resumos:conferir`          | Gera e mostra 10 resumos com IA    |

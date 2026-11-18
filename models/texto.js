@@ -16,4 +16,19 @@ function normalizar(texto) {
     .trim();
 }
 
+function escaparParaRegex(palavra) {
+  return palavra.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Expressão que acha a palavra como palavra inteira em um texto já
+// normalizado, aceitando o plural simples ("luva" acha "luvas",
+// "hospitalar" acha "hospitalares"), mas não um pedaço de outra palavra
+// ("carne" não acha "carneiro").
+function expressaoDaPalavra(palavra) {
+  const normalizada = escaparParaRegex(normalizar(palavra));
+
+  return new RegExp(`(^|[^a-z0-9])${normalizada}(s|es)?($|[^a-z0-9])`);
+}
+
 exports.normalizar = normalizar;
+exports.expressaoDaPalavra = expressaoDaPalavra;

@@ -1,0 +1,121 @@
+const { execFileSync } = require("node:child_process");
+const { Client } = require("pg");
+
+// Rodar as migrations para baixo apaga as tabelas. Para não perder os dados
+// do banco de desenvolvimento, este teste usa um banco só dele, criado aqui
+// e apagado no fim. Precisa do Postgres no ar (npm run services:up).
+const BANCO = "shoyu_teste_ida_e_volta";
+
+function conectar(database) {
+  return new Client({
+    host: process.env.POSTGRES_HOST,
+    port: process.env.POSTGRES_PORT,
+    user: process.env.POSTGRES_USER,
+    password: process.env.POSTGRES_PASSWORD,
+    database,
+  });
+}
+
+async function noBanco(database, consulta) {
+  const cliente = conectar(database);
+
+  try {
+    await cliente.connect();
+
+    return await cliente.query(consulta);
+  } finally {
+    await cliente.end();
+  }
+}
+
+function migrar(...argumentos) {
+  const url = new URL(process.env.DATABASE_URL);
+
+  url.pathname = `/${BANCO}`;
+
+  return execFileSync(
+    "node_modules/.bin/node-pg-migrate",
+    ["-m", "infra/migrations", ...argumentos],
+    {
+      encoding: "utf8",
+      stdio: "pipe",
+      env: { ...process.env, DATABASE_URL: url.toString() },
+    },
+  );
+}
+
+async function tabelas() {
+  const resultado = await noBanco(
+    BANCO,
+    `
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name <> 'pgmigrations'
+      ORDER BY table_name;
+    `,
+  );
+
+  return resultado.rows.map((linha) => linha.table_name);
+}
+
+async function colunas(tabela) {
+  const resultado = await noBanco(BANCO, {
+    text: `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = $1;
+    `,
+    values: [tabela],
+  });
+
+  return resultado.rows.map((linha) => linha.column_name);
+}
+
+async function apagarBanco() {
+  await noBanco(
+    process.env.POSTGRES_DB,
+    `DROP DATABASE IF EXISTS ${BANCO} WITH (FORCE);`,
+  );
+}
+
+beforeAll(async () => {
+  await apagarBanco();
+  await noBanco(process.env.POSTGRES_DB, `CREATE DATABASE ${BANCO};`);
+}, 30000);
+
+afterAll(apagarBanco);
+
+test("as migrations rodam para cima, para baixo e para cima de novo", async () => {
+  migrar("up");
+  const criadas = await tabelas();
+
+  expect(criadas).toEqual(
+    expect.arrayContaining(["editais", "empresas", "contatos", "envios"]),
+  );
+
+  expect(await colunas("editais")).toContain("resumo");
+  expect(await colunas("coletas")).toContain("resumos_gerados");
+
+  // Desfaz a do resumo: as colunas saem, as tabelas ficam.
+  migrar("down", "1");
+  expect(await colunas("editais")).not.toContain("resumo");
+  expect(await colunas("editais")).not.toContain("resumo_hash");
+  expect(await colunas("coletas")).not.toContain("resumos_gerados");
+  expect(await tabelas()).toEqual(criadas);
+
+  // Desfaz as duas da empresa (empresas e contatos; envios).
+  migrar("down", "2");
+  const semAsDaEmpresa = await tabelas();
+
+  expect(semAsDaEmpresa).not.toContain("empresas");
+  expect(semAsDaEmpresa).not.toContain("contatos");
+  expect(semAsDaEmpresa).not.toContain("envios");
+  expect(semAsDaEmpresa).toContain("editais");
+
+  // Desfaz todas.
+  migrar("down", "999");
+  expect(await tabelas()).toEqual([]);
+
+  migrar("up");
+  expect(await tabelas()).toEqual(criadas);
+}, 120000);

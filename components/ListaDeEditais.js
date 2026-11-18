@@ -1,0 +1,102 @@
+import Link from "next/link";
+import apresentacao from "models/apresentacao.js";
+import encaixe from "models/encaixe.js";
+
+// Vai em todo card que mostra um resumo feito por IA, sem exceção.
+export const SELO_DA_IA = "Resumo gerado por IA. Confira o edital original.";
+
+const MAXIMOS = encaixe.maximos();
+
+function Nota({ nota, detalhamento }) {
+  return (
+    <details className="nota">
+      <summary>
+        <span className="nota-valor">{nota}/100</span>
+        <span className="suave"> encaixe com a sua empresa</span>
+      </summary>
+      <ul className="nota-conta" aria-label="Como a nota foi calculada">
+        {apresentacao
+          .detalhamentoEmTexto(detalhamento, MAXIMOS)
+          .map((linha) => (
+            <li key={linha}>{linha}</li>
+          ))}
+      </ul>
+    </details>
+  );
+}
+
+function Prazo({ prazo }) {
+  const faltam = apresentacao.faltamDias(prazo);
+
+  return (
+    <>
+      {apresentacao.formatarPrazo(prazo)}
+      {faltam && <strong> ({faltam})</strong>}
+    </>
+  );
+}
+
+function CardDeEdital({ edital }) {
+  const resumo = apresentacao.textoDoResumo(edital.resumo);
+
+  return (
+    <li className="cartao card" data-nota={edital.nota}>
+      <Nota nota={edital.nota} detalhamento={edital.detalhamento} />
+
+      <h3>
+        <Link href={`/editais/${edital.id}`}>
+          {resumo ?? edital.objeto_compra}
+        </Link>
+      </h3>
+      {resumo && <p className="selo">{SELO_DA_IA}</p>}
+
+      <dl className="dados">
+        <dt>Órgão</dt>
+        <dd>{edital.orgao_razao_social ?? "não informado"}</dd>
+        <dt>Local</dt>
+        <dd>
+          {apresentacao.cidadeUf(
+            edital.unidade_municipio_nome,
+            edital.unidade_uf_sigla,
+          )}
+        </dd>
+        <dt>Valor estimado</dt>
+        <dd>{apresentacao.formatarValor(edital.valor_total_estimado)}</dd>
+        <dt>Prazo</dt>
+        <dd>
+          <Prazo prazo={edital.data_encerramento_proposta} />
+        </dd>
+      </dl>
+
+      <ul className="motivos" aria-label="Por que combinou">
+        {edital.motivos.map((motivo) => (
+          <li key={`${motivo.tipo}:${motivo.descricao}`}>{motivo.descricao}</li>
+        ))}
+      </ul>
+
+      {edital.link_original && (
+        <a
+          className="botao botao-secundario"
+          href={edital.link_original}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Ver edital original
+        </a>
+      )}
+    </li>
+  );
+}
+
+// Os cards dos editais, na ordem em que vieram (a API já ordena pela nota).
+function ListaDeEditais({ editais }) {
+  return (
+    <ul className="lista">
+      {editais.map((edital) => (
+        <CardDeEdital edital={edital} key={edital.id} />
+      ))}
+    </ul>
+  );
+}
+
+export default ListaDeEditais;

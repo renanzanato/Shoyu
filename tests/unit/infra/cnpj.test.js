@@ -40,256 +40,48 @@ function urlsChamadas(fetchSimulado) {
   return fetchSimulado.mock.calls.map(([url]) => url);
 }
 
-// Roda `funcao` e devolve o erro que ela lançou.
-function capturar(funcao) {
-  try {
-    funcao();
-  } catch (erro) {
-    return erro;
-  }
-
-  throw new Error("A função não lançou erro.");
-}
-
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("validarCnpj", () => {
-  test.each([
-    ["26546841000192", "26546841000192"],
-    ["26.546.841/0001-92", "26546841000192"],
-    [" 26.546.841/0001-92 ", "26546841000192"],
-    ["12ABC34501DE35", "12ABC34501DE35"],
-    ["12.abc.345/01de-35", "12ABC34501DE35"],
-  ])("%p é válido e vira %p", (valor, limpo) => {
-    expect(cnpj.validarCnpj(valor)).toBe(limpo);
-  });
-
-  test.each([
-    ["26546841000193", "os dígitos verificadores não conferem"],
-    ["26546841000182", "os dígitos verificadores não conferem"],
-    ["12ABC34501DE36", "os dígitos verificadores não conferem"],
-    ["00000000000000", "não pode ter todos os caracteres iguais"],
-    ["11111111111111", "não pode ter todos os caracteres iguais"],
-    ["123", "precisa ter 14 caracteres"],
-    ["", "precisa ter 14 caracteres"],
-    ["265468410001922", "precisa ter 14 caracteres"],
-    ["2654684100019A", "os 2 últimos caracteres precisam ser números"],
-    ["26546841#00192", "só pode ter letras, números e a pontuação . / -"],
-  ])("%p é inválido: %s", (valor, motivo) => {
-    const erro = capturar(() => cnpj.validarCnpj(valor));
-
-    expect(erro).toBeInstanceOf(cnpj.ErroCnpjInvalido);
-    expect(erro.message).toBe(`CNPJ ${valor} inválido: ${motivo}.`);
-    expect(erro.cnpj).toBe(valor);
-  });
-
-  test.each([[null], [undefined], [26546841000192]])(
-    "%p não é texto",
-    (valor) => {
-      const erro = capturar(() => cnpj.validarCnpj(valor));
-
-      expect(erro).toBeInstanceOf(cnpj.ErroCnpjInvalido);
-      expect(erro.message).toBe(
-        `CNPJ ${valor} inválido: precisa ser um texto.`,
-      );
-    },
-  );
-});
-
-describe("converter", () => {
-  test("empresa ativa no formato da Shoyu", () => {
-    expect(cnpj.converter(ativa)).toEqual({
-      cnpj: "26546841000192",
-      razaoSocial: "REI ASSISTENCIA LTDA",
-      nomeFantasia: "REI ASSISTENCIA",
-      cnaePrincipalCodigo: "4752100",
-      cnaePrincipalDescricao: ativa.cnae_fiscal_descricao,
-      cnaesSecundarios: ativa.cnaes_secundarios.map((cnae) => ({
-        codigo: String(cnae.codigo),
-        descricao: cnae.descricao,
-      })),
-      ufSigla: "SP",
-      municipioNome: "SAO PAULO",
-      codigoIbge: "3550308",
-      situacaoCadastralId: 2,
-      situacaoCadastralNome: "ATIVA",
-      porteId: 3,
-      porteNome: "EMPRESA DE PEQUENO PORTE",
-      podeLicitar: true,
-    });
-    expect(cnpj.converter(ativa).cnaesSecundarios).toHaveLength(5);
-  });
-
-  test("empresa baixada", () => {
-    const empresa = cnpj.converter(baixada);
-
-    expect(empresa.razaoSocial).toBe(
-      "OBRACON COMERCIO DE MATERIAIS DE CONSTRUCAO LTDA",
-    );
-    expect(empresa.situacaoCadastralId).toBe(8);
-    expect(empresa.situacaoCadastralNome).toBe("BAIXADA");
-    expect(empresa.porteId).toBe(1);
-    expect(empresa.porteNome).toBe("MICRO EMPRESA");
-  });
-
-  test("MEI sem nome fantasia", () => {
-    const empresa = cnpj.converter(mei);
-
-    expect(empresa.nomeFantasia).toBeNull();
-    expect(empresa.cnaePrincipalCodigo).toBe("4321500");
-    expect(empresa.cnaePrincipalDescricao).toBe(
-      "Instalação e manutenção elétrica",
-    );
-    expect(empresa.cnaesSecundarios).toEqual([
-      {
-        codigo: "4322301",
-        descricao: "Instalações hidráulicas, sanitárias e de gás",
-      },
-    ]);
-  });
-
-  test("CNAE que começa com zero mantém os 7 dígitos", () => {
-    // A fonte manda o código como número e o zero da frente se perde:
-    // 0600001 (extração de petróleo) chega como 600001.
-    const empresa = cnpj.converter({
-      ...ativa,
-      cnae_fiscal: 600001,
-      cnaes_secundarios: [{ codigo: 111301, descricao: "Cultivo de arroz" }],
-    });
-
-    expect(empresa.cnaePrincipalCodigo).toBe("0600001");
-    expect(empresa.cnaesSecundarios[0].codigo).toBe("0111301");
-  });
-
-  test("CNAE 8888888 (atividade não informada) vira null", () => {
-    // Código que a Receita usa em empresas antigas sem atividade registrada,
-    // como a 51888394000105.
-    const empresa = cnpj.converter({
-      ...baixada,
-      cnae_fiscal: 8888888,
-      cnae_fiscal_descricao: "Atividade Econônica não informada",
-      cnaes_secundarios: [],
-    });
-
-    expect(empresa.cnaePrincipalCodigo).toBeNull();
-    expect(empresa.cnaePrincipalDescricao).toBeNull();
-    expect(empresa.cnaesSecundarios).toEqual([]);
-  });
-
-  test("campo que a fonte não mandou vira null, e todo campo existe", () => {
-    const empresa = cnpj.converter({ cnpj: "26546841000192" });
-
-    expect(empresa).toEqual({
-      cnpj: "26546841000192",
-      razaoSocial: null,
-      nomeFantasia: null,
-      cnaePrincipalCodigo: null,
-      cnaePrincipalDescricao: null,
-      cnaesSecundarios: [],
-      ufSigla: null,
-      municipioNome: null,
-      codigoIbge: null,
-      situacaoCadastralId: null,
-      situacaoCadastralNome: null,
-      porteId: null,
-      porteNome: null,
-      podeLicitar: false,
-    });
-  });
-});
-
-describe("empresa que não está ativa", () => {
-  test("ativa pode licitar", () => {
-    expect(cnpj.converter(ativa).podeLicitar).toBe(true);
-  });
-
-  test.each([
-    [1, "NULA"],
-    [3, "SUSPENSA"],
-    [4, "INAPTA"],
-    [8, "BAIXADA"],
-  ])("situação %p (%s) não pode licitar", (codigo, descricao) => {
-    const empresa = cnpj.converter({
-      ...ativa,
-      situacao_cadastral: codigo,
-      descricao_situacao_cadastral: descricao,
-    });
-
-    expect(empresa.podeLicitar).toBe(false);
-  });
-
-  test("decide pelo código, não pelo texto", () => {
-    const empresa = cnpj.converter({
-      ...baixada,
-      situacao_cadastral: 8,
-      descricao_situacao_cadastral: "ATIVA",
-    });
-
-    expect(empresa.podeLicitar).toBe(false);
-  });
-
-  test("buscarEmpresa devolve a baixada sinalizada, sem lançar erro", async () => {
-    simularFontes({ minhaReceita: baixada });
-
-    const empresa = await cnpj.buscarEmpresa("67112284000189");
-
-    expect(empresa.podeLicitar).toBe(false);
-    expect(empresa.situacaoCadastralNome).toBe("BAIXADA");
-  });
-});
-
 describe("buscarEmpresa", () => {
-  test("devolve a empresa no formato do converter", async () => {
+  test("devolve os dados brutos da fonte, sem converter", async () => {
     simularFontes({ minhaReceita: ativa });
 
-    const empresa = await cnpj.buscarEmpresa("26546841000192");
+    const dados = await cnpj.buscarEmpresa("26546841000192");
 
-    expect(empresa).toEqual(cnpj.converter(ativa));
+    expect(dados).toEqual(ativa);
   });
-});
 
-describe("CNPJ pedido", () => {
-  test("chama a Minha Receita com o CNPJ sem pontuação", async () => {
+  test("empresa baixada volta normalmente, sem lançar erro", async () => {
+    simularFontes({ minhaReceita: baixada });
+
+    const dados = await cnpj.buscarEmpresa("67112284000189");
+
+    expect(dados.descricao_situacao_cadastral).toBe("BAIXADA");
+  });
+
+  test("chama a Minha Receita com o CNPJ que recebeu", async () => {
     const fetchSimulado = simularFontes({ minhaReceita: ativa });
 
-    await cnpj.buscarEmpresa("26.546.841/0001-92");
+    await cnpj.buscarEmpresa("26546841000192");
 
     expect(urlsChamadas(fetchSimulado)).toEqual([
       `${MINHA_RECEITA}26546841000192`,
     ]);
   });
 
-  test("aceita o CNPJ alfanumérico, em maiúsculas", async () => {
+  test("não deixa o CNPJ mudar o endereço chamado", async () => {
     const fetchSimulado = simularFontes({ minhaReceita: ativa });
 
-    await cnpj.buscarEmpresa("12.abc.345/01de-35");
+    await cnpj.buscarEmpresa("../outra?x=1");
 
     expect(urlsChamadas(fetchSimulado)).toEqual([
-      `${MINHA_RECEITA}12ABC34501DE35`,
+      `${MINHA_RECEITA}..%2Foutra%3Fx%3D1`,
     ]);
   });
 
-  test.each([
-    ["123"],
-    [""],
-    ["2654684100019"],
-    ["265468410001922"],
-    [null],
-    ["26546841000193"],
-    ["00000000000000"],
-  ])("CNPJ %p inválido nem chega a chamar a fonte", async (valor) => {
-    const fetchSimulado = simularFontes({ minhaReceita: ativa });
-
-    await expect(cnpj.buscarEmpresa(valor)).rejects.toBeInstanceOf(
-      cnpj.ErroCnpjInvalido,
-    );
-    expect(fetchSimulado).not.toHaveBeenCalled();
-  });
-
   test("CNPJ que a fonte recusa (400) é inválido", async () => {
-    // A validação local deveria pegar antes; se a fonte discordar, vale ela.
     simularFontes({ minhaReceita: 400 });
 
     const erro = await cnpj.buscarEmpresa("11222333000181").catch((e) => e);
@@ -333,9 +125,9 @@ describe("limite de uso", () => {
       brasilApi: ativa,
     });
 
-    const empresa = await cnpj.buscarEmpresa("26546841000192");
+    const dados = await cnpj.buscarEmpresa("26546841000192");
 
-    expect(empresa.razaoSocial).toBe("REI ASSISTENCIA LTDA");
+    expect(dados.razao_social).toBe("REI ASSISTENCIA LTDA");
     expect(urlsChamadas(fetchSimulado)).toEqual([
       `${MINHA_RECEITA}26546841000192`,
       `${BRASILAPI}26546841000192`,
@@ -380,9 +172,9 @@ describe("fonte fora do ar", () => {
   test("503 na Minha Receita usa a BrasilAPI", async () => {
     simularFontes({ minhaReceita: 503, brasilApi: mei });
 
-    const empresa = await cnpj.buscarEmpresa("27960132000111");
+    const dados = await cnpj.buscarEmpresa("27960132000111");
 
-    expect(empresa.cnpj).toBe("27960132000111");
+    expect(dados.cnpj).toBe("27960132000111");
   });
 
   test("falha de rede na Minha Receita usa a BrasilAPI", async () => {
@@ -391,9 +183,9 @@ describe("fonte fora do ar", () => {
       brasilApi: baixada,
     });
 
-    const empresa = await cnpj.buscarEmpresa("67112284000189");
+    const dados = await cnpj.buscarEmpresa("67112284000189");
 
-    expect(empresa.situacaoCadastralId).toBe(8);
+    expect(dados.situacao_cadastral).toBe(8);
   });
 
   test("404 na BrasilAPI depois da Minha Receita fora do ar é inexistente", async () => {
@@ -409,12 +201,26 @@ describe("fonte fora do ar", () => {
 
     const erro = await cnpj.buscarEmpresa("26546841000192").catch((e) => e);
 
+    expect(erro).toBeInstanceOf(cnpj.ErroFonteIndisponivel);
+    expect(erro.name).toBe("ErroFonteIndisponivel");
     expect(erro).not.toBeInstanceOf(cnpj.ErroCnpjNaoEncontrado);
     expect(erro).not.toBeInstanceOf(cnpj.ErroLimiteDeUso);
     expect(erro.message).toBe(
       "Consulta de CNPJ indisponível: Minha Receita respondeu 502, BrasilAPI respondeu 503.",
     );
     expect(erro.status).toBe(503);
+  });
+
+  test("as duas sem resposta lançam ErroFonteIndisponivel sem status", async () => {
+    simularFontes({
+      minhaReceita: new TypeError("fetch failed"),
+      brasilApi: new TypeError("fetch failed"),
+    });
+
+    const erro = await cnpj.buscarEmpresa("26546841000192").catch((e) => e);
+
+    expect(erro).toBeInstanceOf(cnpj.ErroFonteIndisponivel);
+    expect(erro.status).toBeNull();
   });
 
   test("desiste da chamada que passa de 10 segundos", async () => {

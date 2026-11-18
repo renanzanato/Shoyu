@@ -13,4 +13,5 @@ const criarConfiguracaoDoJest = nextJest({ dir: "." });
 module.exports = criarConfiguracaoDoJest({
   // Mesmo atalho do jsconfig.json: import "infra/database.js".
   moduleDirectories: ["node_modules", "<rootDir>"],
+  setupFiles: ["<rootDir>/tests/sem-ia-de-verdade.js"],
 });

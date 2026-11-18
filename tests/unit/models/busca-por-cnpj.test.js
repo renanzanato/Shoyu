@@ -1,0 +1,223 @@
+const busca = require("../../../models/busca-por-cnpj.js");
+
+// Simula o fetch do navegador: `respostas` diz o que cada rota responde,
+// como [status, corpo]. Uma rota com Error faz a rede falhar.
+function simularApi({ empresas, oportunidades }) {
+  const chamadas = [];
+
+  async function fetch(url, opcoes = {}) {
+    chamadas.push({ url, metodo: opcoes.method ?? "GET", corpo: opcoes.body });
+
+    const resposta = url.startsWith("/api/v1/empresas/")
+      ? oportunidades
+      : empresas;
+
+    if (resposta instanceof Error) throw resposta;
+
+    const [status, corpo] = resposta;
+
+    return { ok: status < 400, status, json: async () => corpo };
+  }
+
+  return { fetch, chamadas };
+}
+
+const EMPRESA = {
+  cnpj: "12345678000195",
+  razao_social: "EMPRESA LTDA",
+  nome_fantasia: "EMPRESA",
+  municipio_nome: "SAO PAULO",
+  uf_sigla: "SP",
+  ramos: [{ id: "saude", nome: "Saúde" }],
+};
+
+const EDITAL = { id: "1", objeto_compra: "LUVAS", motivos: [] };
+
+const OPORTUNIDADES = {
+  total: 1,
+  pagina: 1,
+  por_pagina: 20,
+  total_paginas: 1,
+  motivo_da_lista_vazia: null,
+  editais: [EDITAL],
+};
+
+test("cadastra pela rota de empresas e depois lista as oportunidades", async () => {
+  const api = simularApi({
+    empresas: [201, { empresa: EMPRESA, aviso: null }],
+    oportunidades: [200, OPORTUNIDADES],
+  });
+
+  const resultado = await busca.buscarOportunidades("12.345.678/0001-95", {
+    fetch: api.fetch,
+  });
+
+  expect(api.chamadas).toEqual([
+    {
+      url: "/api/v1/empresas",
+      metodo: "POST",
+      corpo: JSON.stringify({ cnpj: "12.345.678/0001-95" }),
+    },
+    {
+      url: "/api/v1/empresas/12345678000195/oportunidades?por_pagina=20&pagina=1",
+      metodo: "GET",
+      corpo: undefined,
+    },
+  ]);
+  expect(resultado).toEqual({
+    estado: "encontrou",
+    empresa: EMPRESA,
+    aviso: null,
+    total: 1,
+    pagina: 1,
+    totalPaginas: 1,
+    editais: [EDITAL],
+  });
+});
+
+test("nenhum edital compatível", async () => {
+  const api = simularApi({
+    empresas: [200, { empresa: EMPRESA, aviso: null }],
+    oportunidades: [200, { ...OPORTUNIDADES, total: 0, editais: [] }],
+  });
+
+  const resultado = await busca.buscarOportunidades("12345678000195", api);
+
+  expect(resultado).toMatchObject({
+    estado: "sem_editais",
+    empresa: EMPRESA,
+    mensagem:
+      "Nenhum edital aberto combina com esta empresa agora. Novos editais chegam todo dia.",
+    sugestao:
+      "Tente ajustar as palavras-chave da empresa (o que ela vende) ou procurar em outras UFs.",
+  });
+});
+
+test("empresa sem ramo: a mensagem é o motivo que a API deu", async () => {
+  const api = simularApi({
+    empresas: [201, { empresa: { ...EMPRESA, ramos: [] }, aviso: null }],
+    oportunidades: [
+      200,
+      {
+        ...OPORTUNIDADES,
+        total: 0,
+        editais: [],
+        motivo_da_lista_vazia: "A empresa não tem ramo nem palavra-chave.",
+      },
+    ],
+  });
+
+  const resultado = await busca.buscarOportunidades("12345678000195", api);
+
+  expect(resultado.estado).toBe("sem_editais");
+  expect(resultado.mensagem).toBe("A empresa não tem ramo nem palavra-chave.");
+  expect(resultado.sugestao).toEqual(expect.stringContaining("palavras-chave"));
+});
+
+test("o aviso de empresa que não pode licitar vai junto", async () => {
+  const api = simularApi({
+    empresas: [201, { empresa: EMPRESA, aviso: "Não pode licitar." }],
+    oportunidades: [200, OPORTUNIDADES],
+  });
+
+  const resultado = await busca.buscarOportunidades("12345678000195", api);
+
+  expect(resultado.aviso).toBe("Não pode licitar.");
+});
+
+test("próxima página", async () => {
+  const api = simularApi({
+    empresas: [200, { empresa: EMPRESA, aviso: null }],
+    oportunidades: [200, { ...OPORTUNIDADES, pagina: 2, total_paginas: 3 }],
+  });
+
+  const resultado = await busca.buscarPagina(EMPRESA.cnpj, 2, api);
+
+  expect(api.chamadas.map(({ url }) => url)).toEqual([
+    "/api/v1/empresas/12345678000195/oportunidades?por_pagina=20&pagina=2",
+  ]);
+  expect(resultado).toEqual({
+    pagina: 2,
+    totalPaginas: 3,
+    editais: [EDITAL],
+  });
+});
+
+describe("erros", () => {
+  test("CNPJ inválido, sem chamar a API", async () => {
+    const api = simularApi({ empresas: [500, {}], oportunidades: [500, {}] });
+
+    const resultado = await busca.buscarOportunidades("12.345", api);
+
+    expect(resultado).toEqual({
+      estado: "cnpj_invalido",
+      mensagem: "CNPJ inválido. Confira os 14 caracteres.",
+    });
+    expect(api.chamadas).toEqual([]);
+  });
+
+  test("CNPJ que a API recusou (400)", async () => {
+    const api = simularApi({
+      empresas: [400, { erro: "CNPJ inválido: os dígitos não conferem." }],
+      oportunidades: [500, {}],
+    });
+
+    const resultado = await busca.buscarOportunidades("12345678000100", api);
+
+    expect(resultado).toEqual({
+      estado: "cnpj_invalido",
+      mensagem: "CNPJ inválido: os dígitos não conferem.",
+    });
+  });
+
+  test("empresa não encontrada (404)", async () => {
+    const api = simularApi({
+      empresas: [404, { erro: "não encontrado" }],
+      oportunidades: [500, {}],
+    });
+
+    const resultado = await busca.buscarOportunidades("12345678000195", api);
+
+    expect(resultado).toEqual({
+      estado: "nao_encontrada",
+      mensagem: "Não achamos esse CNPJ na Receita Federal.",
+    });
+  });
+
+  test.each([[502], [503], [500]])("API com problema (%p)", async (status) => {
+    const api = simularApi({
+      empresas: [status, { erro: "fora" }],
+      oportunidades: [500, {}],
+    });
+
+    const resultado = await busca.buscarOportunidades("12345678000195", api);
+
+    expect(resultado).toEqual({
+      estado: "erro",
+      mensagem:
+        "A consulta está com problema agora. Tente de novo em alguns minutos.",
+    });
+  });
+
+  test("rede fora", async () => {
+    const api = simularApi({
+      empresas: new TypeError("Failed to fetch"),
+      oportunidades: [500, {}],
+    });
+
+    const resultado = await busca.buscarOportunidades("12345678000195", api);
+
+    expect(resultado.estado).toBe("erro");
+  });
+
+  test("a lista de oportunidades falhou", async () => {
+    const api = simularApi({
+      empresas: [200, { empresa: EMPRESA, aviso: null }],
+      oportunidades: [500, {}],
+    });
+
+    const resultado = await busca.buscarOportunidades("12345678000195", api);
+
+    expect(resultado.estado).toBe("erro");
+  });
+});

@@ -75,7 +75,7 @@ describe("empresas", () => {
       id: "uuid",
       cnpj: "text",
 
-      // Dados públicos, no formato do converter de infra/cnpj.js.
+      // Dados públicos, no formato do converter de models/empresa.js.
       razao_social: "text",
       nome_fantasia: "text",
       cnae_principal_codigo: "text",

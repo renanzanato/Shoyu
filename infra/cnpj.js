@@ -1,4 +1,5 @@
-// Consulta de CNPJ. A Minha Receita é a fonte principal e a BrasilAPI, que
+// Consulta de CNPJ: só a chamada às fontes, sem regra de negócio (essa fica
+// em models/empresa.js). A Minha Receita é a fonte principal e a BrasilAPI, que
 // repassa a consulta para ela e devolve o mesmo JSON, é a reserva. Por que
 // essas duas, e o que cada campo traz: docs/fonte-de-cnpj.md.
 const FONTES = [
@@ -9,18 +10,6 @@ const FONTES = [
 // A BrasilAPI desiste da Minha Receita em 5 s. Com folga para a rede, 10 s
 // por chamada basta; depois disso a próxima fonte é tentada.
 const TEMPO_MAXIMO_DA_CHAMADA_MS = 10_000;
-
-// Pesos do cálculo dos dígitos verificadores, da esquerda para a direita.
-// O primeiro dígito usa os 12 primeiros caracteres; o segundo, os 13.
-const PESOS_DO_PRIMEIRO_DIGITO = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-const PESOS_DO_SEGUNDO_DIGITO = [6, ...PESOS_DO_PRIMEIRO_DIGITO];
-
-// Código que a Receita usa quando a atividade não foi informada.
-const CNAE_NAO_INFORMADO = "8888888";
-
-// Só a empresa ATIVA pode licitar. As outras situações: 1 nula, 3 suspensa,
-// 4 inapta, 8 baixada.
-const SITUACAO_ATIVA = 2;
 
 class ErroCnpjInvalido extends Error {
   constructor(cnpj, motivo) {
@@ -40,6 +29,19 @@ class ErroCnpjNaoEncontrado extends Error {
   }
 }
 
+// As duas fontes estão fora do ar. `status` é o da última resposta, ou null
+// se nenhuma respondeu.
+class ErroFonteIndisponivel extends Error {
+  constructor(falhas) {
+    super(
+      `Consulta de CNPJ indisponível: ${falhas.map((falha) => falha.falha).join(", ")}.`,
+    );
+
+    this.name = "ErroFonteIndisponivel";
+    this.status = falhas.at(-1).status ?? null;
+  }
+}
+
 // As fontes recusaram por excesso de consultas. Quem chama deve esperar
 // segundosParaTentarDeNovo (null quando a fonte não disse quanto).
 class ErroLimiteDeUso extends Error {
@@ -56,104 +58,11 @@ class ErroLimiteDeUso extends Error {
   }
 }
 
-// No CNPJ alfanumérico cada caractere vale o código ASCII menos 48: os
-// números valem eles mesmos, e de A (17) a Z (42).
-function digitoVerificador(caracteres, pesos) {
-  const soma = pesos.reduce(
-    (total, peso, i) => total + (caracteres.charCodeAt(i) - 48) * peso,
-    0,
-  );
-  const resto = soma % 11;
-
-  return resto < 2 ? 0 : 11 - resto;
-}
-
-function motivoDeSerInvalido(limpo) {
-  if (!/^[A-Z0-9]*$/.test(limpo)) {
-    return "só pode ter letras, números e a pontuação . / -";
-  }
-
-  if (limpo.length !== 14) return "precisa ter 14 caracteres";
-  if (!/\d{2}$/.test(limpo))
-    return "os 2 últimos caracteres precisam ser números";
-  if (/^(.)\1*$/.test(limpo)) return "não pode ter todos os caracteres iguais";
-
-  const primeiro = digitoVerificador(limpo, PESOS_DO_PRIMEIRO_DIGITO);
-  const segundo = digitoVerificador(limpo, PESOS_DO_SEGUNDO_DIGITO);
-
-  if (limpo.slice(12) !== `${primeiro}${segundo}`) {
-    return "os dígitos verificadores não conferem";
-  }
-
-  return null;
-}
-
-// Aceita o CNPJ com ou sem pontuação, inclusive o alfanumérico (letras nos 12
-// primeiros caracteres), e confere os dígitos verificadores. Devolve só os 14
-// caracteres, em maiúsculas, ou lança ErroCnpjInvalido dizendo o motivo.
-function validarCnpj(cnpj) {
-  if (typeof cnpj !== "string") {
-    throw new ErroCnpjInvalido(cnpj, "precisa ser um texto");
-  }
-
-  const limpo = cnpj
-    .trim()
-    .replace(/[.\/-]/g, "")
-    .toUpperCase();
-  const motivo = motivoDeSerInvalido(limpo);
-
-  if (motivo) throw new ErroCnpjInvalido(cnpj, motivo);
-
-  return limpo;
-}
-
 function segundosDoRetryAfter(resposta) {
   const valor = resposta.headers?.get("retry-after");
   const segundos = Number(valor);
 
   return valor && Number.isInteger(segundos) ? segundos : null;
-}
-
-// A fonte manda o CNAE como número, e o zero da frente se perde.
-function codigoDoCnae(codigo) {
-  return String(codigo).padStart(7, "0");
-}
-
-// Converte a resposta da Minha Receita (ou da BrasilAPI, que é igual) em uma
-// empresa plana, no formato dos outros converters da Shoyu. Todo campo sempre
-// existe no resultado: o que a fonte não mandar vira null. podeLicitar é
-// false para toda empresa que não está ATIVA.
-function converter(dados) {
-  const cnaePrincipal =
-    dados.cnae_fiscal == null ? null : codigoDoCnae(dados.cnae_fiscal);
-  const cnaeInformado =
-    cnaePrincipal !== null && cnaePrincipal !== CNAE_NAO_INFORMADO;
-  const situacaoCadastralId = dados.situacao_cadastral ?? null;
-
-  return {
-    cnpj: dados.cnpj ?? null,
-    razaoSocial: dados.razao_social ?? null,
-    nomeFantasia: dados.nome_fantasia || null,
-    cnaePrincipalCodigo: cnaeInformado ? cnaePrincipal : null,
-    cnaePrincipalDescricao: cnaeInformado
-      ? (dados.cnae_fiscal_descricao ?? null)
-      : null,
-    cnaesSecundarios: (dados.cnaes_secundarios ?? []).map((cnae) => ({
-      codigo: codigoDoCnae(cnae.codigo),
-      descricao: cnae.descricao ?? null,
-    })),
-    ufSigla: dados.uf ?? null,
-    municipioNome: dados.municipio ?? null,
-    codigoIbge:
-      dados.codigo_municipio_ibge == null
-        ? null
-        : String(dados.codigo_municipio_ibge),
-    situacaoCadastralId,
-    situacaoCadastralNome: dados.descricao_situacao_cadastral ?? null,
-    porteId: dados.codigo_porte ?? null,
-    porteNome: dados.porte ?? null,
-    podeLicitar: situacaoCadastralId === SITUACAO_ATIVA,
-  };
 }
 
 // Pergunta a uma fonte. Devolve { dados } quando ela achou a empresa, ou
@@ -163,7 +72,7 @@ async function consultar(fonte, cnpj) {
   let resposta;
 
   try {
-    resposta = await fetch(`${fonte.url}${cnpj}`, {
+    resposta = await fetch(`${fonte.url}${encodeURIComponent(cnpj)}`, {
       signal: AbortSignal.timeout(TEMPO_MAXIMO_DA_CHAMADA_MS),
     });
   } catch (erro) {
@@ -185,20 +94,19 @@ async function consultar(fonte, cnpj) {
   };
 }
 
-// Busca a empresa pelo CNPJ, com ou sem pontuação, e devolve no formato do
-// converter. Empresa que não está ativa volta normalmente, com podeLicitar
-// false. Lança ErroCnpjInvalido,
-// ErroCnpjNaoEncontrado, ErroLimiteDeUso, ou um Error com `status` quando
-// as duas fontes estão fora do ar.
+// Busca a empresa na Receita e devolve a resposta da fonte como veio, sem
+// converter nem decidir nada: as regras (validar o CNPJ, o formato da Shoyu,
+// se a empresa está ativa) ficam em models/empresa.js. O CNPJ deve chegar
+// validado, com os 14 caracteres sem pontuação.
+// Lança ErroCnpjInvalido (a fonte recusou), ErroCnpjNaoEncontrado,
+// ErroLimiteDeUso ou ErroFonteIndisponivel.
 async function buscarEmpresa(cnpj) {
-  const limpo = validarCnpj(cnpj);
-
   const falhas = [];
 
   for (const fonte of FONTES) {
-    const resultado = await consultar(fonte, limpo);
+    const resultado = await consultar(fonte, cnpj);
 
-    if (resultado.dados) return converter(resultado.dados);
+    if (resultado.dados) return resultado.dados;
 
     falhas.push(resultado);
   }
@@ -209,18 +117,11 @@ async function buscarEmpresa(cnpj) {
 
   if (limite) throw new ErroLimiteDeUso(limite.segundosParaTentarDeNovo);
 
-  const erro = new Error(
-    `Consulta de CNPJ indisponível: ${falhas.map((falha) => falha.falha).join(", ")}.`,
-  );
-
-  erro.status = falhas.at(-1).status;
-
-  throw erro;
+  throw new ErroFonteIndisponivel(falhas);
 }
 
 exports.buscarEmpresa = buscarEmpresa;
-exports.validarCnpj = validarCnpj;
-exports.converter = converter;
 exports.ErroCnpjInvalido = ErroCnpjInvalido;
 exports.ErroCnpjNaoEncontrado = ErroCnpjNaoEncontrado;
 exports.ErroLimiteDeUso = ErroLimiteDeUso;
+exports.ErroFonteIndisponivel = ErroFonteIndisponivel;

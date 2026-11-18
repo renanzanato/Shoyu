@@ -23,18 +23,7 @@ function nome(id) {
   return RAMOS.find((ramo) => ramo.id === id)?.nome ?? null;
 }
 
-function escaparParaRegex(palavra) {
-  return palavra.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-// Expressão que acha a palavra-chave como palavra inteira, aceitando o plural
-// simples ("luva" acha "luvas", "hospitalar" acha "hospitalares"), mas não um
-// pedaço de outra palavra ("carne" não acha "carneiro").
-function expressaoDaPalavra(palavra) {
-  const normalizada = escaparParaRegex(texto.normalizar(palavra));
-
-  return new RegExp(`(^|[^a-z0-9])${normalizada}(s|es)?($|[^a-z0-9])`);
-}
+const { expressaoDaPalavra } = texto;
 
 // Uma palavra-chave é um texto ou { palavra, exceto }. As exceções servem
 // para a palavra que tem mais de um sentido: "luva" é luva de mão, mas
@@ -124,7 +113,7 @@ function linhaDoCnae(codigo) {
   return MAPA_DE_CNAES.find((linha) => codigo.startsWith(linha.cnae));
 }
 
-// Diz os ramos de uma empresa (no formato do converter de infra/cnpj.js)
+// Diz os ramos de uma empresa (no formato do converter de models/empresa.js)
 // pelo CNAE principal e pelos secundários. Devolve:
 // - ramos: os ids, sem repetição, na ordem da lista de ramos.
 // - cnaesSemRamo: os CNAEs da empresa que não estão no mapa, para quem for

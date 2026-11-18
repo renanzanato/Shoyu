@@ -4,7 +4,7 @@
 // colunas, conferida em tests/integration/infra/migrations/
 // empresas-e-contatos.test.js:
 // - empresas: só os dados públicos que a Shoyu usa (os do converter de
-//   infra/cnpj.js) e o que a empresa quer receber. A resposta inteira da
+//   models/empresa.js) e o que a empresa quer receber. A resposta inteira da
 //   Receita não é guardada: ela traz os sócios, que são pessoas.
 // - contatos: o telefone é o único dado pessoal. Nada de nome, foto ou
 //   histórico das conversas; só o passo em que a conversa está.
@@ -77,7 +77,7 @@ exports.up = (pgm) => {
       check: "cnpj ~ '^[A-Z0-9]{12}[0-9]{2}$'",
     },
 
-    // Dados públicos da Receita, como saem do converter de infra/cnpj.js.
+    // Dados públicos da Receita, como saem do converter de models/empresa.js.
     // A razão social do MEI é o nome da pessoa: a fonte já mascara o CPF.
     razao_social: { type: "text" },
     nome_fantasia: { type: "text" },

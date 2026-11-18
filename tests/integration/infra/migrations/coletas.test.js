@@ -59,6 +59,9 @@ test("tem as colunas da coleta incremental e das medições", async () => {
     chamadas: "integer",
     recusas_429: "integer",
     tempos_esgotados: "integer",
+    resumos_gerados: "integer",
+    resumos_pulados: "integer",
+    resumos_com_erro: "integer",
   });
 });
 
@@ -75,6 +78,9 @@ test("coleta nova é completa, com as medições zeradas", async () => {
     chamadas: 0,
     recusas_429: 0,
     tempos_esgotados: 0,
+    resumos_gerados: 0,
+    resumos_pulados: 0,
+    resumos_com_erro: 0,
   });
 });
 

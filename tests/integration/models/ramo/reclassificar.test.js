@@ -9,6 +9,10 @@ beforeAll(() => {
   execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
 }, 30000);
 
+// reclassificarTodos percorre todos os editais do banco de desenvolvimento,
+// que tem milhares depois de uma coleta completa: os 5 s padrão não bastam.
+jest.setTimeout(120_000);
+
 const PREFIXO = "teste-ramo-reclassificar-";
 
 async function salvarEdital(nome, objeto, { ramos, itens = [] }) {

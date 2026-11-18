@@ -269,9 +269,10 @@ function novaConsulta() {
 }
 
 // Monta o WHERE da busca a partir de filtros já validados. Devolve as
-// condições e os valores dos $1, $2...
-function montarCondicoes(filtros) {
-  const { condicoes, valores, valor } = novaConsulta();
+// condições e os valores dos $1, $2... Com `consulta` (de novaConsulta),
+// acrescenta as condições a ela.
+function montarCondicoes(filtros, consulta = novaConsulta()) {
+  const { condicoes, valores, valor } = consulta;
 
   if (filtros.palavra !== undefined) {
     condicoes.push(condicaoDaPalavra(valor(filtros.palavra)));
@@ -528,13 +529,26 @@ function buscar(filtros = {}, paginacao) {
 // Empresa sem ramo e sem palavra-chave não tem interesse em nada: devolve
 // a lista vazia em vez de todos os editais.
 async function buscarParaEmpresa(
-  { ramos = [], ufs_de_interesse = [], palavras_chave = [] },
-  { contatoId, ...paginacao } = {},
+  empresa,
+  { contatoId, filtros = {}, ...paginacao } = {},
 ) {
-  const { condicoes, valores, valor } = novaConsulta();
-  const palavras = palavras_chave
-    .map((palavra) => palavra.trim())
-    .filter((palavra) => palavra !== "");
+  const montada = condicoesParaEmpresa(empresa, { contatoId, filtros });
+
+  if (montada === null) return { total: 0, editais: [] };
+
+  return buscarOnde(montada, paginacao);
+}
+
+// Monta as condições de buscarParaEmpresa. Devolve { condicoes, valores,
+// consultaDeItens, ramos }, ou null quando a empresa não tem ramo nem
+// palavra-chave.
+function condicoesParaEmpresa(
+  { ramos = [], ufs_de_interesse = [], palavras_chave = [] },
+  { contatoId, filtros = {} },
+) {
+  const consulta = novaConsulta();
+  const { condicoes, valores, valor } = consulta;
+  const palavras = palavrasDaEmpresa(palavras_chave);
 
   const interesse = [];
 
@@ -546,7 +560,7 @@ async function buscarParaEmpresa(
     interesse.push(condicaoDaPalavra(valor(palavra)));
   }
 
-  if (interesse.length === 0) return { total: 0, editais: [] };
+  if (interesse.length === 0) return null;
 
   condicoes.push(`(${interesse.join(" OR ")})`);
 
@@ -566,23 +580,110 @@ async function buscarParaEmpresa(
     `);
   }
 
-  // Mostra os itens que têm qualquer uma das palavras de qualquer
-  // palavra-chave.
-  const consultasDosItens = palavras.map(consultaDosItens).filter(Boolean);
+  // Os filtros da busca (já validados) restringem o que o interesse trouxe.
+  montarCondicoes(filtros, consulta);
 
-  return buscarOnde(
+  // Mostra os itens que têm qualquer uma das palavras de qualquer
+  // palavra-chave, ou da palavra buscada.
+  const consultasDosItens = [...palavras, filtros.palavra]
+    .map(consultaDosItens)
+    .filter(Boolean);
+
+  return {
+    condicoes,
+    valores,
+    consultaDeItens:
+      consultasDosItens.length > 0 ? consultasDosItens.join(" or ") : null,
+    ramos,
+  };
+}
+
+// Quantos editais, no máximo, entram na conta da nota de uma empresa. Os de
+// prazo mais próximo vêm primeiro; passado o limite, os mais distantes ficam
+// de fora.
+const LIMITE_DE_CANDIDATOS = 3000;
+
+// Os editais que interessam à empresa (mesmas condições de
+// buscarParaEmpresa), só com o que a nota e os motivos precisam: ramos,
+// objeto, local, prazo e, com `comItens`, a descrição de cada item.
+async function candidatosParaEmpresa(
+  empresa,
+  {
+    contatoId,
+    filtros = {},
+    comItens = false,
+    limite = LIMITE_DE_CANDIDATOS,
+  } = {},
+) {
+  const montada = condicoesParaEmpresa(empresa, { contatoId, filtros });
+
+  if (montada === null) return [];
+
+  const { condicoes, valores } = montada;
+
+  const resultado = await database.query({
+    text: `
+      SELECT
+        editais.id, editais.ramos, editais.objeto_compra,
+        editais.unidade_uf_sigla, editais.unidade_municipio_nome,
+        editais.unidade_codigo_ibge, editais.data_encerramento_proposta,
+        editais.resumo,
+        ${
+          comItens
+            ? `coalesce((
+                SELECT jsonb_agg(
+                  jsonb_build_object('numero_item', numero_item, 'descricao', descricao)
+                  ORDER BY numero_item
+                )
+                FROM itens WHERE itens.edital_id = editais.id
+              ), '[]'::jsonb)`
+            : "'[]'::jsonb"
+        } AS itens
+      FROM editais
+      WHERE ${condicoes.join("\n        AND ")}
+      ORDER BY editais.data_encerramento_proposta ASC NULLS LAST, editais.id
+      LIMIT $${valores.length + 1};
+    `,
+    values: [...valores, limite],
+  });
+
+  return resultado.rows;
+}
+
+// Os editais com esses ids, no formato de buscarOnde e na ordem dos ids.
+// `consultaDeItens` e `ramos` escolhem os itens mostrados (ver buscarOnde).
+async function buscarPorIds(ids, { consultaDeItens = null, ramos = [] } = {}) {
+  if (ids.length === 0) return [];
+
+  const { editais } = await buscarOnde(
     {
-      condicoes,
-      valores,
-      consultaDeItens:
-        consultasDosItens.length > 0 ? consultasDosItens.join(" or ") : null,
+      condicoes: [CONDICAO_DE_ABERTO, "id = ANY($1::uuid[])"],
+      valores: [ids],
+      consultaDeItens,
       ramos,
     },
-    paginacao,
+    { pagina: 1, porPagina: ids.length },
   );
+
+  const porId = new Map(
+    editais.map((encontrado) => [encontrado.id, encontrado]),
+  );
+
+  return ids.map((id) => porId.get(id)).filter(Boolean);
+}
+
+// As palavras-chave da empresa que valem: sem espaços nas pontas e sem as
+// vazias.
+function palavrasDaEmpresa(palavrasChave = []) {
+  return palavrasChave
+    .map((palavra) => palavra.trim())
+    .filter((palavra) => palavra !== "");
 }
 
 exports.ErroDeValidacao = ErroDeValidacao;
+exports.LIMITE_DE_CANDIDATOS = LIMITE_DE_CANDIDATOS;
+exports.candidatosParaEmpresa = candidatosParaEmpresa;
+exports.buscarPorIds = buscarPorIds;
 exports.FILTROS_ACEITOS = FILTROS_ACEITOS;
 exports.validar = validar;
 exports.consultaDosItens = consultaDosItens;

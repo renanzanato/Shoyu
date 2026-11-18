@@ -4,6 +4,7 @@ const arquivo = require("./arquivo.js");
 const edital = require("./edital.js");
 const item = require("./item.js");
 const ramo = require("./ramo.js");
+const resumoDoEdital = require("./resumo.js");
 
 // Máximo aceito pelo PNCP em /contratacoes/proposta: a especificação da API
 // (https://pncp.gov.br/api/consulta/v3/api-docs) define tamanhoPagina entre
@@ -445,6 +446,9 @@ async function executar({
     esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
     esperar = esperarDeVerdade,
     agora = Date.now,
+    // Quantos resumos com IA este lote gera. Sem ela, vale o padrão de
+    // models/resumo.js (variável RESUMOS_POR_EXECUCAO).
+    resumosPorExecucao,
   } = opcoes;
   const medidas = novasMedidas();
   // O tempo do lote conta daqui: a contagem da incremental entra nele.
@@ -613,6 +617,19 @@ async function executar({
         aoReceberPagina,
       });
 
+  // Com os editais e os itens salvos, gera os resumos com IA que faltam. Um
+  // erro aqui não desfaz a coleta: vira um erro registrado.
+  let resumos = { gerados: 0, pulados: 0, comErro: 0 };
+
+  try {
+    resumos = await resumoDoEdital.gerarPendentes({
+      limite: resumosPorExecucao,
+      esperar,
+    });
+  } catch (erro) {
+    editaisComErro.push({ erro: `Resumos: ${erro.message}` });
+  }
+
   const detalhesDosErros = [...resumo.paginasComErro, ...editaisComErro];
   const terminou = resumo.proximaPagina === null;
 
@@ -629,6 +646,9 @@ async function executar({
     chamadas: medidas.chamadas,
     recusas_429: medidas.recusas429,
     tempos_esgotados: medidas.temposEsgotados,
+    resumos_gerados: resumos.gerados,
+    resumos_pulados: resumos.pulados,
+    resumos_com_erro: resumos.comErro,
   };
 
   // Soma este lote ao que os lotes anteriores já registraram. A coleta só
@@ -651,7 +671,11 @@ async function executar({
           ignorados = ignorados + $14,
           chamadas = chamadas + $15,
           recusas_429 = recusas_429 + $16,
-          tempos_esgotados = tempos_esgotados + $17
+          tempos_esgotados = tempos_esgotados + $17,
+          resumos_gerados = resumos_gerados + $18,
+          -- Os pulados não somam: cada lote conta de novo o que ainda falta.
+          resumos_pulados = $19,
+          resumos_com_erro = resumos_com_erro + $20
       WHERE id = $1;
     `,
     values: [
@@ -672,6 +696,9 @@ async function executar({
       resultado.chamadas,
       resultado.recusas_429,
       resultado.tempos_esgotados,
+      resultado.resumos_gerados,
+      resultado.resumos_pulados,
+      resultado.resumos_com_erro,
     ],
   });
 
@@ -730,6 +757,10 @@ async function ultima() {
       coleta.paginas_coletadas > 0 && coleta.duracao_ms !== null
         ? Math.round(coleta.duracao_ms / coleta.paginas_coletadas)
         : null,
+    // Resumos com IA: gerados, ainda na fila (do último lote) e com erro.
+    resumosGerados: coleta.resumos_gerados,
+    resumosPulados: coleta.resumos_pulados,
+    resumosComErro: coleta.resumos_com_erro,
   };
 }
 

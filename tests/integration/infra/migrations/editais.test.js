@@ -69,11 +69,24 @@ test("tem uma coluna para cada campo do converter, mais as de controle", async (
     "detalhes_coletados_em",
     "busca",
     "ramos",
+    "resumo",
+    "resumo_gerado_em",
+    "resumo_modelo",
+    "resumo_hash",
   ];
 
   const colunas = Object.keys(await tiposDasColunas());
 
   expect(colunas.sort()).toEqual(esperadas.sort());
+});
+
+test("tem as colunas do resumo com IA, vazias no edital novo", async () => {
+  expect(await tiposDasColunas()).toMatchObject({
+    resumo: "jsonb",
+    resumo_gerado_em: "timestamp with time zone",
+    resumo_modelo: "text",
+    resumo_hash: "text",
+  });
 });
 
 test("as colunas têm os tipos certos", async () => {

@@ -119,6 +119,9 @@ test("mostra a data e o resultado da última coleta", async () => {
     chamadas: 30,
     recusas_429: 2,
     tempos_esgotados: 1,
+    resumos_gerados: 8,
+    resumos_pulados: 120,
+    resumos_com_erro: 1,
   });
 
   const corpo = await buscarStatus();
@@ -146,6 +149,9 @@ test("mostra a data e o resultado da última coleta", async () => {
     temposEsgotados: 1,
     // 1234 ms em 9 páginas.
     msPorPagina: 137,
+    resumosGerados: 8,
+    resumosPulados: 120,
+    resumosComErro: 1,
   });
 });
 

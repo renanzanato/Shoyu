@@ -24,9 +24,12 @@
     "services:down": "docker compose -f infra/compose.yaml down",
     "migrations:create": "node-pg-migrate -m infra/migrations create",
     "migrations:up": "node --env-file=.env.development node_modules/.bin/node-pg-migrate -m infra/migrations up",
-    "ramos:reclassificar": "node --env-file=.env.development infra/scripts/reclassificar-ramos.js"
+    "ramos:reclassificar": "node --env-file=.env.development infra/scripts/reclassificar-ramos.js",
+    "resumos:conferir": "node --env-file=.env.development infra/scripts/conferir-resumos.js",
+    "resumos:fila": "node --env-file=.env.development infra/scripts/esvaziar-fila-de-resumos.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0",
     "next": "^16.4.6",
     "pg": "^8.23.1",
     "react": "^19.3.1",
