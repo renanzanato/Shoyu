@@ -181,3 +181,22 @@ test("o detalhamento da nota fica pronto para abrir ao clicar", async () => {
   expect(html).toContain("Localização 20/20");
   expect(html).toContain("Prazo 10/10");
 });
+
+test("com o CNPJ da empresa, cada card leva ao checklist do edital", async () => {
+  const editais = await oportunidades();
+  const html = renderToStaticMarkup(
+    <ListaDeEditais editais={editais} cnpj={CNPJ} />,
+  );
+
+  for (const encontrado of editais) {
+    expect(html).toContain(`href="/editais/${encontrado.id}?cnpj=${CNPJ}"`);
+  }
+  expect(contar(html, "Ver o que falta")).toBe(editais.length);
+});
+
+test("sem o CNPJ, o card não tem o link do checklist", async () => {
+  const editais = await oportunidades();
+  const html = renderToStaticMarkup(<ListaDeEditais editais={editais} />);
+
+  expect(html).not.toContain("Ver o que falta");
+});

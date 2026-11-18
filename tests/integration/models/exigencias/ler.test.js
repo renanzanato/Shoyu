@@ -34,6 +34,7 @@ const PAGINAS = [
 
 const CERTIDAO = {
   categoria: "fiscal",
+  documento: "certidao_federal",
   descricao: "Certidão negativa de débitos federais.",
   trecho:
     "Certidão Negativa de Débitos relativos aos Tributos Federais e à Dívida Ativa da União",
@@ -41,12 +42,14 @@ const CERTIDAO = {
 
 const BALANCO = {
   categoria: "economica",
+  documento: "balanco",
   descricao: "Balanço patrimonial do último ano.",
   trecho: "Balanço patrimonial do último exercício social",
 };
 
 const INVENTADA = {
   categoria: "tecnica",
+  documento: "registro_conselho",
   descricao: "Registro no CRQ.",
   trecho: "Certidão de registro no Conselho Regional de Química",
 };
@@ -145,6 +148,7 @@ test("lê o edital, guarda e devolve as exigências com a página", async () => 
     ],
     modelo: "modelo-de-teste",
     lidas_em: expect.any(String),
+    versao: exigencias.VERSAO,
   });
   expect(await guardado(id)).toEqual(resultado);
   expect(download).toHaveBeenCalledWith(URL_DO_EDITAL);
@@ -172,6 +176,27 @@ test("já lido: devolve o guardado, sem baixar nem chamar a IA", async () => {
   expect(await exigencias.ler(id)).toEqual(primeira);
   expect(download).not.toHaveBeenCalled();
   expect(pedido).not.toHaveBeenCalled();
+});
+
+test("lido por uma versão antiga da leitura (sem o catálogo de documentos): lê de novo", async () => {
+  const id = await criarEdital("versao-antiga");
+  simularDownload();
+  simularIa({ traz_exigencias: true, exigencias: [CERTIDAO] });
+
+  const primeira = await exigencias.ler(id);
+  const { versao, ...antiga } = primeira;
+
+  await database.query({
+    text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+    values: [id, JSON.stringify(antiga)],
+  });
+
+  const pedido = simularIa({ traz_exigencias: true, exigencias: [BALANCO] });
+  const segunda = await exigencias.ler(id);
+
+  expect(pedido).toHaveBeenCalled();
+  expect(segunda.versao).toBe(exigencias.VERSAO);
+  expect(segunda.exigencias).toEqual([{ ...BALANCO, pagina: 2 }]);
 });
 
 test("o arquivo principal mudou: lê de novo", async () => {

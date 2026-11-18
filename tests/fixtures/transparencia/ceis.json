@@ -1,0 +1,60 @@
+[
+  {
+    "id": 101,
+    "dataReferencia": "01/11/2026",
+    "dataInicioSancao": "10/03/2026",
+    "dataFimSancao": "10/03/2027",
+    "dataPublicacaoSancao": "12/03/2026",
+    "tipoSancao": {
+      "descricaoResumida": "Impedimento/proibição de contratar com prazo determinado",
+      "descricaoPortal": "Impedimento de licitar e contratar"
+    },
+    "orgaoSancionador": {
+      "nome": "Prefeitura Municipal de Campinas",
+      "siglaUf": "SP",
+      "poder": "Executivo",
+      "esfera": "Municipal"
+    },
+    "sancionado": {
+      "nome": "EMPRESA DE TESTE LTDA",
+      "codigoFormatado": "26.546.841/0001-92"
+    },
+    "pessoa": {
+      "cnpjFormatado": "26.546.841/0001-92",
+      "nome": "EMPRESA DE TESTE LTDA",
+      "tipo": "Pessoa Jurídica"
+    },
+    "linkPublicacao": "https://diario.exemplo.gov.br/2026/03/12",
+    "abrangenciaDefinidaDecisaoJudicial": "Somente no órgão sancionador"
+  },
+  {
+    "id": 102,
+    "dataInicioSancao": "01/02/2020",
+    "dataFimSancao": "01/02/2022",
+    "tipoSancao": {
+      "descricaoResumida": "Suspensão",
+      "descricaoPortal": "Suspensão temporária"
+    },
+    "orgaoSancionador": { "nome": "Governo do Estado de São Paulo" },
+    "sancionado": {
+      "nome": "EMPRESA DE TESTE LTDA",
+      "codigoFormatado": "26.546.841/0001-92"
+    },
+    "pessoa": { "cnpjFormatado": "26.546.841/0001-92" }
+  },
+  {
+    "id": 103,
+    "dataInicioSancao": "05/05/2025",
+    "dataFimSancao": "",
+    "tipoSancao": {
+      "descricaoResumida": "Inidoneidade",
+      "descricaoPortal": "Declaração de inidoneidade"
+    },
+    "orgaoSancionador": { "nome": "Ministério da Saúde" },
+    "sancionado": {
+      "nome": "OUTRA EMPRESA LTDA",
+      "codigoFormatado": "26.546.841/0002-73"
+    },
+    "pessoa": { "cnpjFormatado": "26.546.841/0002-73" }
+  }
+]

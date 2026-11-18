@@ -36,7 +36,7 @@ function Prazo({ prazo }) {
   );
 }
 
-function CardDeEdital({ edital }) {
+function CardDeEdital({ edital, cnpj }) {
   const resumo = apresentacao.textoDoResumo(edital.resumo);
 
   return (
@@ -84,16 +84,26 @@ function CardDeEdital({ edital }) {
           Ver edital original
         </a>
       )}
+
+      {cnpj && (
+        <Link
+          className="botao botao-secundario"
+          href={`/editais/${edital.id}?cnpj=${cnpj}`}
+        >
+          Ver o que falta
+        </Link>
+      )}
     </li>
   );
 }
 
 // Os cards dos editais, na ordem em que vieram (a API já ordena pela nota).
-function ListaDeEditais({ editais }) {
+// Com o `cnpj` da empresa, cada card leva ao checklist dela para o edital.
+function ListaDeEditais({ editais, cnpj = null }) {
   return (
     <ul className="lista">
       {editais.map((edital) => (
-        <CardDeEdital edital={edital} key={edital.id} />
+        <CardDeEdital edital={edital} cnpj={cnpj} key={edital.id} />
       ))}
     </ul>
   );

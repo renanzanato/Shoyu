@@ -19,6 +19,7 @@ const PAGINAS = [
 function exigencia(campos = {}) {
   return {
     categoria: "fiscal",
+    documento: "certidao_federal",
     descricao: "Certidão negativa de débitos federais.",
     trecho:
       "Certidão Negativa de Débitos relativos aos Tributos Federais e à Dívida Ativa da União",
@@ -35,6 +36,7 @@ describe("validarResposta", () => {
           exigencia(),
           exigencia({
             categoria: "economica",
+            documento: "balanco",
             descricao: "Balanço patrimonial do último ano.",
             trecho: "Balanço patrimonial do último exercício social",
           }),
@@ -49,6 +51,7 @@ describe("validarResposta", () => {
         { ...exigencia(), pagina: 1 },
         {
           categoria: "economica",
+          documento: "balanco",
           descricao: "Balanço patrimonial do último ano.",
           trecho: "Balanço patrimonial do último exercício social",
           pagina: 2,
@@ -135,6 +138,19 @@ describe("validarResposta", () => {
     expect(resultado.exigencias).toEqual([]);
     expect(resultado.recusadas).toEqual([expect.stringMatching(motivo)]);
   });
+
+  test.each([["documento-que-nao-existe"], [undefined], [42]])(
+    "documento fora do catálogo (%p) vira 'outro', sem recusar",
+    (documento) => {
+      const resultado = exigencias.validarResposta(
+        { traz_exigencias: true, exigencias: [exigencia({ documento })] },
+        PAGINAS,
+      );
+
+      expect(resultado.exigencias[0].documento).toBe("outro");
+      expect(resultado.recusadas).toEqual([]);
+    },
+  );
 
   test("mais de 40 exigências: fica com as 40 primeiras e avisa", () => {
     const resultado = exigencias.validarResposta(

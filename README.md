@@ -401,6 +401,8 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
     endereço ("CONFORME EDITAL") cai no link do PNCP.
   - **O que o edital exige**: botão que lê o arquivo do edital com IA (ver
     "Exigências do edital com IA").
+  - **Checklist da empresa** (com `?cnpj=`, pelo botão "Ver o que falta"
+    dos cards da busca): ver "Checklist da empresa".
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.
@@ -481,6 +483,35 @@ exigências da proposta. Usa a mesma configuração do resumo (`IA_PROVEDOR`,
 - **Erros:** sem a IA configurada, com limite de uso ou fora do ar, a API
   responde 503 com uma mensagem para a pessoa, e nada é guardado. Falha no
   download também não é guardada, para tentar de novo.
+
+## Checklist da empresa
+
+Na busca por CNPJ, cada card tem "Ver o que falta", que abre
+`/editais/<id>?cnpj=<cnpj>`. Além do edital, a página mostra o checklist
+daquela empresa (só de CNPJ já consultado na página inicial):
+
+- **O que o Shoyu confere sozinho pelo CNPJ** (`models/documentos.js`,
+  `verificar`): sanções ativas no CEIS e no CNEP (`models/sancoes.js`),
+  se o ramo da empresa (pelo CNAE) combina com o do edital e se ela é ME/EPP
+  quando há itens exclusivos ou com cota.
+- **Os documentos que o edital pede** (`montarChecklist`): cada exigência
+  lida pela IA diz a qual documento de um catálogo se refere (certidão
+  federal, FGTS, CNDT, balanço, atestados, alvarás, declarações...). A
+  empresa marca "tenho" e, nas certidões, a validade; certidão que vence
+  antes do prazo da proposta aparece como vencida. O CNPJ ativo o Shoyu
+  confere sozinho. O resumo diz quantos faltam.
+- **As marcações ficam só no navegador** (`localStorage`, por CNPJ) e valem
+  para todos os editais da empresa. O Shoyu ainda não tem login: no banco,
+  qualquer pessoa que digitasse o CNPJ veria e mudaria a lista.
+
+As sanções vêm da API do Portal da Transparência e precisam da chave
+gratuita em `TRANSPARENCIA_API_KEY` (pedida com e-mail em
+https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email). Sem ela,
+aparecem como "não conferido". A consulta fica guardada por 24 horas em
+`empresas.sancoes`. Detalhes em `docs/sancoes-ceis-cnep.md`.
+
+As exigências lidas antes do catálogo de documentos são lidas de novo na
+próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
 
 ## Saúde
 

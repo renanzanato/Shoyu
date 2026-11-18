@@ -8,3 +8,6 @@ delete process.env.ANTHROPIC_API_KEY;
 // depender do que está no .env.development.
 delete process.env.IA_PROVEDOR;
 delete process.env.IA_MODELO;
+// A chave do Portal da Transparência (sanções CEIS/CNEP) também: o teste que
+// precisa dela simula o fetch.
+delete process.env.TRANSPARENCIA_API_KEY;

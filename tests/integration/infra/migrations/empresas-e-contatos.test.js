@@ -98,6 +98,8 @@ describe("empresas", () => {
 
       criado_em: "timestamp with time zone",
       atualizado_em: "timestamp with time zone",
+      sancoes: "jsonb",
+      sancoes_conferidas_em: "timestamp with time zone",
     });
   });
 

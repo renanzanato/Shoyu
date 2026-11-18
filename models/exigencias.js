@@ -9,6 +9,12 @@ const documento = require("../infra/documento.js");
 const ia = require("../infra/ia.js");
 const arquivo = require("./arquivo.js");
 const { CATEGORIAS } = require("./categorias-de-exigencia.js");
+const { DOCUMENTOS } = require("./documentos.js");
+
+// Muda quando a leitura muda de um jeito que exige ler de novo os editais já
+// lidos. 2: cada exigência diz a qual documento do catálogo se refere
+// (models/documentos.js), para o checklist da empresa.
+const VERSAO = 2;
 
 const FORMATO_DE_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,6 +48,11 @@ Responda em JSON:
 - traz_exigencias: false se o documento não é o edital ou não lista exigências (por exemplo, é só um aviso, a relação de itens, uma minuta de contrato ou um projeto).
 - exigencias: a lista, cada uma com:
   - categoria: "juridica" (documentos de constituição da empresa, como contrato social e procuração), "fiscal" (certidões e regularidade fiscal, social e trabalhista), "tecnica" (atestados, registro em conselho, equipe, visita técnica), "economica" (balanço, índices, capital ou patrimônio mínimo, certidão de falência) ou "proposta" (amostra, garantia, catálogo, declarações e outras exigências da proposta).
+  - documento: a qual destes documentos a exigência se refere: ${Object.entries(
+    DOCUMENTOS,
+  )
+    .map(([id, documento]) => `"${id}" (${documento.nome})`)
+    .join(", ")}. Use "outro" se não for nenhum deles.
   - descricao: o que é preciso, em português simples, com no máximo ${TAMANHO_MAXIMO_DA_DESCRICAO} caracteres.
   - trecho: copie do documento, sem mudar nenhuma palavra, o trecho que traz a exigência: de 5 a 40 palavras.
 Regras:
@@ -62,10 +73,11 @@ const ESQUEMA = {
         type: "object",
         properties: {
           categoria: { type: "string", enum: Object.keys(CATEGORIAS) },
+          documento: { type: "string", enum: Object.keys(DOCUMENTOS) },
           descricao: { type: "string" },
           trecho: { type: "string" },
         },
-        required: ["categoria", "descricao", "trecho"],
+        required: ["categoria", "documento", "descricao", "trecho"],
         additionalProperties: false,
       },
     },
@@ -193,6 +205,10 @@ function validarResposta(dados, paginas) {
 
     aceitas.push({
       categoria: exigencia.categoria,
+      // Documento fora do catálogo não invalida a exigência: vira "outro".
+      documento: Object.hasOwn(DOCUMENTOS, exigencia.documento)
+        ? exigencia.documento
+        : "outro",
       descricao: exigencia.descricao.trim(),
       trecho: exigencia.trecho.trim(),
       pagina,
@@ -260,6 +276,7 @@ function resultado(situacao, campos = {}) {
     exigencias: [],
     modelo: null,
     lidas_em: new Date().toISOString(),
+    versao: VERSAO,
     ...campos,
   };
 }
@@ -272,11 +289,12 @@ async function guardar(editalId, lido) {
 }
 
 // Lê as exigências do arquivo principal do edital e guarda. Se já foram
-// lidas desse mesmo arquivo, devolve o guardado sem baixar nem chamar a IA.
+// lidas desse mesmo arquivo, nesta VERSAO, devolve o guardado sem baixar nem
+// chamar a IA.
 // Devolve null se o edital não existe, ou
-// { situacao, mensagem, arquivo, exigencias, modelo, lidas_em }:
-// - "lidas": exigencias tem a lista (cada uma com categoria, descricao,
-//   trecho e pagina);
+// { situacao, mensagem, arquivo, exigencias, modelo, lidas_em, versao }:
+// - "lidas": exigencias tem a lista (cada uma com categoria, documento,
+//   descricao, trecho e pagina);
 // - "sem_exigencias": o arquivo não traz a lista;
 // - "ilegivel": não deu para ler o arquivo (mensagem diz por quê);
 // - "sem_arquivo": o edital não tem arquivo no PNCP.
@@ -300,7 +318,9 @@ async function ler(editalId) {
     return resultado("sem_arquivo", { mensagem: MENSAGENS.sem_arquivo });
   }
 
-  if (guardado?.arquivo?.url === principal.url) return guardado;
+  if (guardado?.arquivo?.url === principal.url && guardado.versao === VERSAO) {
+    return guardado;
+  }
 
   if (!ia.configurada()) throw new ia.ErroIaNaoConfigurada();
 
@@ -353,6 +373,7 @@ async function ler(editalId) {
   return final;
 }
 
+exports.VERSAO = VERSAO;
 exports.CATEGORIAS = CATEGORIAS;
 exports.INSTRUCOES = INSTRUCOES;
 exports.validarResposta = validarResposta;

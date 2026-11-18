@@ -253,3 +253,117 @@ describe("o que o edital exige", () => {
     expect(html).not.toContain("Ler as exigências com IA");
   });
 });
+
+describe("checklist da empresa", () => {
+  // CNPJ alfanumérico válido (passa nos dígitos verificadores) que nunca
+  // será de uma empresa de verdade.
+  const CNPJ = "ZZCHECKLIST087";
+
+  beforeEach(async () => {
+    await database.query({
+      text: "DELETE FROM empresas WHERE cnpj = $1;",
+      values: [CNPJ],
+    });
+    await database.query({
+      text: `
+        INSERT INTO empresas (cnpj, razao_social, pode_licitar,
+          situacao_cadastral_nome, porte_id, ramos)
+        VALUES ($1, 'EMPRESA DO CHECKLIST LTDA', true, 'ATIVA', 1, '{}');
+      `,
+      values: [CNPJ],
+    });
+  });
+
+  afterAll(async () => {
+    await database.query({
+      text: "DELETE FROM empresas WHERE cnpj = $1;",
+      values: [CNPJ],
+    });
+  });
+
+  const LIDAS = {
+    situacao: "lidas",
+    mensagem: null,
+    arquivo: {
+      titulo: "edital.pdf",
+      url: "https://pncp.gov.br/arquivos/1",
+      no_zip: null,
+    },
+    exigencias: [
+      {
+        categoria: "fiscal",
+        documento: "cnpj",
+        descricao: "Inscrição no CNPJ.",
+        trecho: "prova de inscrição no Cadastro Nacional de Pessoas Jurídicas",
+        pagina: 2,
+      },
+      {
+        categoria: "fiscal",
+        documento: "certidao_fgts",
+        descricao: "Regularidade com o FGTS.",
+        trecho: "prova de regularidade relativa ao FGTS",
+        pagina: 2,
+      },
+      {
+        categoria: "economica",
+        documento: "balanco",
+        descricao: "Balanço patrimonial.",
+        trecho: "Balanço patrimonial do último exercício social",
+        pagina: 3,
+      },
+    ],
+    modelo: "modelo-de-teste",
+    lidas_em: "2026-11-18T12:00:00.000Z",
+    versao: 2,
+  };
+
+  test("com as exigências lidas: o checklist com o que falta", async () => {
+    const id = await salvarEdital("checklist-lidas");
+    await database.query({
+      text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+      values: [id, JSON.stringify(LIDAS)],
+    });
+
+    const { status, html } = await abrir(`${id}?cnpj=${CNPJ}`);
+
+    expect(status).toBe(200);
+    expect(html).toContain("Checklist da EMPRESA DO CHECKLIST LTDA");
+    // O CNPJ o Shoyu confere; FGTS e balanço a empresa marca (no servidor
+    // ainda não há marcação: o navegador carrega depois).
+    expect(html).toContain("Faltam 2 de 3 documentos");
+    expect(html).toContain("CNPJ ativo na Receita Federal.");
+    expect(html).toContain("Certificado de regularidade do FGTS (CRF)");
+    expect(html).toMatch(/<input[^>]+type="checkbox"/);
+    expect(html).toMatch(/<input[^>]+type="date"/);
+    // As conferências pelo CNPJ.
+    expect(html).toContain("CEIS");
+  });
+
+  test("ainda sem as exigências: pede para ler primeiro", async () => {
+    const id = await salvarEdital("checklist-sem-exigencias");
+
+    const { html } = await abrir(`${id}?cnpj=${CNPJ}`);
+
+    expect(html).toContain("Checklist da EMPRESA DO CHECKLIST LTDA");
+    expect(html).toContain("Leia as exigências do edital");
+  });
+
+  test("CNPJ que não foi consultado no Shoyu: manda consultar na página inicial", async () => {
+    const id = await salvarEdital("checklist-cnpj-desconhecido");
+
+    const { status, html } = await abrir(`${id}?cnpj=11222333000181`);
+
+    expect(status).toBe(200);
+    expect(html).toContain("Consulte este CNPJ na página inicial");
+    expect(html).not.toContain("Checklist da");
+  });
+
+  test("sem CNPJ: sem checklist", async () => {
+    const id = await salvarEdital("checklist-sem-cnpj");
+
+    const { html } = await abrir(id);
+
+    expect(html).not.toContain("Checklist da");
+    expect(html).not.toContain("Consulte este CNPJ");
+  });
+});

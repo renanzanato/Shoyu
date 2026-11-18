@@ -64,7 +64,10 @@ function Resultado({ resultado, carregandoMais, onCarregarMais }) {
               : `${resultado.total} editais abertos`}
             , do que mais combina com a empresa para o que menos combina
           </h2>
-          <ListaDeEditais editais={resultado.editais} />
+          <ListaDeEditais
+            editais={resultado.editais}
+            cnpj={resultado.empresa.cnpj}
+          />
           {resultado.pagina < resultado.totalPaginas && (
             <button
               className="botao botao-secundario"

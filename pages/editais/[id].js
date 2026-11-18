@@ -1,19 +1,62 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
+import ChecklistDaEmpresa from "components/ChecklistDaEmpresa.js";
 import apresentacao from "models/apresentacao.js";
 import edital from "models/edital.js";
+import empresa from "models/empresa.js";
+import sancoes from "models/sancoes.js";
 import { CATEGORIAS } from "models/categorias-de-exigencia.js";
 
+// A empresa do ?cnpj=, para o checklist: só a já consultada na página
+// inicial (o Shoyu não consulta a Receita daqui). Devolve { empresa } com
+// os dados que o checklist usa, ou { cnpjDesconhecido: true }, ou {} sem
+// CNPJ.
+async function empresaDoChecklist(cnpj) {
+  if (typeof cnpj !== "string" || cnpj === "") return {};
+
+  let limpo;
+
+  try {
+    limpo = empresa.validarCnpj(cnpj);
+  } catch (erro) {
+    if (!(erro instanceof empresa.ErroCnpjInvalido)) throw erro;
+
+    return { cnpjDesconhecido: true };
+  }
+
+  const encontrada = await empresa.buscarPorCnpj(limpo);
+
+  if (encontrada === null) return { cnpjDesconhecido: true };
+
+  return {
+    empresa: {
+      cnpj: encontrada.cnpj,
+      razao_social: encontrada.razao_social,
+      pode_licitar: encontrada.pode_licitar,
+      situacao_cadastral_nome: encontrada.situacao_cadastral_nome,
+      porte_id: encontrada.porte_id,
+      ramos: encontrada.ramos,
+      sancoes: await sancoes.daEmpresa(limpo),
+    },
+  };
+}
+
 // Busca o edital no banco ao montar a página. Edital inexistente vira a
-// página 404 (pages/404.js).
-export async function getServerSideProps({ params }) {
+// página 404 (pages/404.js). Com ?cnpj=, mostra também o checklist da
+// empresa para o edital.
+export async function getServerSideProps({ params, query }) {
   const encontrado = await edital.buscarPorId(params.id);
 
   if (encontrado === null) return { notFound: true };
 
+  const { empresa: daEmpresa = null, cnpjDesconhecido = false } =
+    await empresaDoChecklist(query?.cnpj);
+
   return {
     props: {
+      empresa: daEmpresa,
+      cnpjDesconhecido,
       // As datas viram texto: as props precisam ser JSON.
       edital: JSON.parse(JSON.stringify(encontrado)),
       encerrado:
@@ -185,8 +228,7 @@ function ListaDeExigencias({ lidas }) {
 // O que o edital exige da empresa, lido do arquivo principal com IA
 // (models/exigencias.js). Só lê quando a pessoa pede: a leitura baixa o
 // arquivo e gasta a IA.
-function Exigencias({ edital }) {
-  const [lidas, setLidas] = useState(edital.exigencias ?? null);
+function Exigencias({ edital, lidas, setLidas }) {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(null);
 
@@ -248,7 +290,11 @@ function Exigencias({ edital }) {
   );
 }
 
-function DetalheDoEdital({ edital, encerrado }) {
+function DetalheDoEdital({ edital, encerrado, empresa, cnpjDesconhecido }) {
+  // As exigências lidas valem para a seção delas e para o checklist: ler no
+  // botão já atualiza os dois.
+  const [lidas, setLidas] = useState(edital.exigencias ?? null);
+
   return (
     <main className="pagina">
       <Head>
@@ -304,7 +350,18 @@ function DetalheDoEdital({ edital, encerrado }) {
 
       <ComoParticipar edital={edital} />
 
-      <Exigencias edital={edital} />
+      <Exigencias edital={edital} lidas={lidas} setLidas={setLidas} />
+
+      {empresa && (
+        <ChecklistDaEmpresa empresa={empresa} edital={edital} lidas={lidas} />
+      )}
+
+      {cnpjDesconhecido && (
+        <p className="mensagem mensagem-alerta" role="status">
+          Consulte este CNPJ na página inicial para ver o checklist da empresa
+          neste edital.
+        </p>
+      )}
 
       <section aria-label="Itens">
         <h2 style={{ fontSize: "1.1rem" }}>Itens ({edital.itens.length})</h2>
