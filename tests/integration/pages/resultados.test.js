@@ -213,3 +213,59 @@ test("edital sendo resumido: o card avisa, sem resumo ainda", async () => {
   expect(contar(html, "Resumindo com IA")).toBe(1);
   expect(html).not.toContain(SELO_DA_IA);
 });
+
+describe("quantos documentos faltam, no card", () => {
+  const EMPRESA = { pode_licitar: true, situacao_cadastral_nome: "ATIVA" };
+  const EXIGENCIAS = [
+    { categoria: "fiscal", documento: "cnpj", descricao: "CNPJ." },
+    { categoria: "fiscal", documento: "certidao_fgts", descricao: "FGTS." },
+    { categoria: "economica", documento: "balanco", descricao: "Balanço." },
+  ];
+
+  async function comExigencias() {
+    const [primeiro, ...outros] = await oportunidades();
+
+    return [{ ...primeiro, exigencias: EXIGENCIAS }, ...outros];
+  }
+
+  test("edital já lido: mostra quantos faltam", async () => {
+    const editais = await comExigencias();
+    const html = renderToStaticMarkup(
+      <ListaDeEditais editais={editais} cnpj={CNPJ} empresa={EMPRESA} />,
+    ).replace(/<!-- -->/g, "");
+
+    // O CNPJ o Shoyu confere; FGTS e balanço faltam.
+    expect(contar(html, "Faltam 2 de 3 documentos")).toBe(1);
+  });
+
+  test("conta as marcações e as certidões consultadas", async () => {
+    const editais = await comExigencias();
+    const html = renderToStaticMarkup(
+      <ListaDeEditais
+        editais={editais}
+        cnpj={CNPJ}
+        empresa={EMPRESA}
+        marcados={{ balanco: { tem: true, validade: null } }}
+        certidoes={{
+          certidao_fgts: {
+            documento: "certidao_fgts",
+            situacao: "regular",
+            tipo: "negativa",
+            validade: "2099-12-31",
+          },
+        }}
+      />,
+    ).replace(/<!-- -->/g, "");
+
+    expect(html).toContain("Nenhum documento faltando");
+  });
+
+  test("edital ainda não lido: o card não mostra a conta", async () => {
+    const editais = await oportunidades();
+    const html = renderToStaticMarkup(
+      <ListaDeEditais editais={editais} cnpj={CNPJ} empresa={EMPRESA} />,
+    );
+
+    expect(html).not.toContain("documentos");
+  });
+});

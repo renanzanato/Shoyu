@@ -19,6 +19,7 @@
     "lint:fix": "prettier --write .",
     "test": "jest --runInBand",
     "test:watch": "jest --watch --runInBand",
+    "test:e2e": "playwright test",
     "services:up": "docker compose -f infra/compose.yaml up -d",
     "services:stop": "docker compose -f infra/compose.yaml stop",
     "services:down": "docker compose -f infra/compose.yaml down",
@@ -36,6 +37,7 @@
     "unpdf": "2.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "jest": "^30.5.2",
     "node-pg-migrate": "^9.0.0",
     "prettier": "^3.10.1"

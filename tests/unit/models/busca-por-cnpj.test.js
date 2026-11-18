@@ -72,7 +72,20 @@ test("cadastra pela rota de empresas e depois lista as oportunidades", async () 
     pagina: 1,
     totalPaginas: 1,
     editais: [EDITAL],
+    certidoes: {},
   });
+});
+
+test("traz as certidões da empresa, para o card contar os documentos", async () => {
+  const CERTIDOES = { certidao_fgts: { situacao: "regular" } };
+  const api = simularApi({
+    empresas: [201, { empresa: EMPRESA, aviso: null }],
+    oportunidades: [200, { ...OPORTUNIDADES, certidoes: CERTIDOES }],
+  });
+
+  const resultado = await busca.buscarOportunidades(EMPRESA.cnpj, api);
+
+  expect(resultado.certidoes).toEqual(CERTIDOES);
 });
 
 test("nenhum edital compatível", async () => {

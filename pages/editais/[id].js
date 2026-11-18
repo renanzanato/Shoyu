@@ -1,12 +1,13 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ChecklistDaEmpresa from "components/ChecklistDaEmpresa.js";
 import infosimples from "infra/infosimples.js";
 import certidoes from "models/certidoes.js";
 import apresentacao from "models/apresentacao.js";
 import edital from "models/edital.js";
 import empresa from "models/empresa.js";
+import exigencias from "models/exigencias.js";
 import sancoes from "models/sancoes.js";
 import { CATEGORIAS } from "models/categorias-de-exigencia.js";
 
@@ -43,6 +44,9 @@ async function empresaDoChecklist(cnpj) {
       certidoes: await certidoes.daEmpresa(limpo),
       // O botão de consultar certidões só aparece com o token configurado.
       certidoesAutomaticas: infosimples.configurada(),
+      // Falta certidão válida e a consulta não foi feita há pouco: o
+      // checklist já consulta sozinho, sem esperar o clique.
+      consultarCertidoesSozinho: (await certidoes.aConsultar(limpo)).length > 0,
     },
   };
 }
@@ -58,10 +62,19 @@ export async function getServerSideProps({ params, query }) {
   const { empresa: daEmpresa = null, cnpjDesconhecido = false } =
     await empresaDoChecklist(query?.cnpj);
 
+  // No checklist, a leitura de uma versão antiga (sem o documento de cada
+  // exigência) não serve: conta como não lida, e a página lê de novo.
+  if (daEmpresa && encontrado.exigencias?.versao !== exigencias.VERSAO) {
+    encontrado.exigencias = null;
+  }
+
   return {
     props: {
       empresa: daEmpresa,
       cnpjDesconhecido,
+      // Quem abriu o checklist quer saber o que falta: a página já lê as
+      // exigências, sem esperar o clique. Sem CNPJ, fica o botão.
+      lerSozinho: daEmpresa !== null && !encontrado.exigencias,
       // As datas viram texto: as props precisam ser JSON.
       edital: JSON.parse(JSON.stringify(encontrado)),
       encerrado:
@@ -233,8 +246,9 @@ function ListaDeExigencias({ lidas }) {
 // O que o edital exige da empresa, lido do arquivo principal com IA
 // (models/exigencias.js). Só lê quando a pessoa pede: a leitura baixa o
 // arquivo e gasta a IA.
-function Exigencias({ edital, lidas, setLidas }) {
-  const [carregando, setCarregando] = useState(false);
+function Exigencias({ edital, lidas, setLidas, lerSozinho }) {
+  // Lendo sozinho, a página já sai do servidor dizendo que está lendo.
+  const [carregando, setCarregando] = useState(lerSozinho);
   const [erro, setErro] = useState(null);
 
   async function ler() {
@@ -255,6 +269,11 @@ function Exigencias({ edital, lidas, setLidas }) {
       setCarregando(false);
     }
   }
+
+  useEffect(() => {
+    if (lerSozinho) ler();
+    // Só ao abrir a página.
+  }, []);
 
   return (
     <section className="cartao" aria-label="O que o edital exige">
@@ -295,7 +314,13 @@ function Exigencias({ edital, lidas, setLidas }) {
   );
 }
 
-function DetalheDoEdital({ edital, encerrado, empresa, cnpjDesconhecido }) {
+function DetalheDoEdital({
+  edital,
+  encerrado,
+  empresa,
+  cnpjDesconhecido,
+  lerSozinho = false,
+}) {
   // As exigências lidas valem para a seção delas e para o checklist: ler no
   // botão já atualiza os dois.
   const [lidas, setLidas] = useState(edital.exigencias ?? null);
@@ -355,7 +380,12 @@ function DetalheDoEdital({ edital, encerrado, empresa, cnpjDesconhecido }) {
 
       <ComoParticipar edital={edital} />
 
-      <Exigencias edital={edital} lidas={lidas} setLidas={setLidas} />
+      <Exigencias
+        edital={edital}
+        lidas={lidas}
+        setLidas={setLidas}
+        lerSozinho={lerSozinho}
+      />
 
       {empresa && (
         <ChecklistDaEmpresa empresa={empresa} edital={edital} lidas={lidas} />

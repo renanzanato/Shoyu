@@ -230,3 +230,88 @@ test("outro método: 405", async () => {
   expect(resposta.status).toBe(405);
   expect(resposta.cabecalhos.allow).toBe("GET");
 });
+
+describe("o que o card precisa para dizer quantos documentos faltam", () => {
+  const EXIGENCIA = {
+    categoria: "fiscal",
+    documento: "certidao_fgts",
+    descricao: "Regularidade com o FGTS.",
+    trecho: "prova de regularidade relativa ao FGTS",
+    pagina: 2,
+  };
+
+  async function guardarExigencias(nome, exigencias) {
+    await database.query({
+      text: "UPDATE editais SET exigencias = $2 WHERE numero_controle_pncp = $1;",
+      values: [PREFIXO + nome, JSON.stringify(exigencias)],
+    });
+  }
+
+  afterEach(async () => {
+    await database.query({
+      text: "UPDATE editais SET exigencias = NULL WHERE numero_controle_pncp LIKE $1;",
+      values: [PREFIXO + "%"],
+    });
+  });
+
+  test("edital já lido: as exigências só com documento, categoria e descrição", async () => {
+    await guardarExigencias("sp-10d", {
+      situacao: "lidas",
+      mensagem: null,
+      arquivo: {
+        titulo: "edital.pdf",
+        url: "https://pncp.gov.br/a",
+        no_zip: null,
+      },
+      exigencias: [EXIGENCIA],
+      modelo: "modelo-de-teste",
+      lidas_em: "2026-11-18T12:00:00.000Z",
+      versao: 2,
+    });
+
+    const { corpo } = await chamar(CNPJ_SAUDE);
+    const porNome = Object.fromEntries(
+      corpo.editais.map((encontrado) => [
+        encontrado.numero_controle_pncp.replace(PREFIXO, ""),
+        encontrado,
+      ]),
+    );
+
+    expect(porNome["sp-10d"].exigencias).toEqual([
+      {
+        categoria: "fiscal",
+        documento: "certidao_fgts",
+        descricao: "Regularidade com o FGTS.",
+      },
+    ]);
+    expect(porNome["sp-30d"].exigencias).toBeNull();
+  });
+
+  test.each([
+    ["lido por uma versão antiga", { versao: undefined }],
+    [
+      "que não trouxe exigências",
+      { situacao: "sem_exigencias", exigencias: [] },
+    ],
+  ])("edital %s: null (o card não mostra a conta)", async (_, campos) => {
+    await guardarExigencias("sp-10d", {
+      situacao: "lidas",
+      exigencias: [EXIGENCIA],
+      versao: 2,
+      ...campos,
+    });
+
+    const { corpo } = await chamar(CNPJ_SAUDE);
+    const encontrado = corpo.editais.find((e) =>
+      e.numero_controle_pncp.endsWith("sp-10d"),
+    );
+
+    expect(encontrado.exigencias).toBeNull();
+  });
+
+  test("traz as certidões da empresa já consultadas", async () => {
+    const { corpo } = await chamar(CNPJ_SAUDE);
+
+    expect(corpo.certidoes).toEqual({});
+  });
+});

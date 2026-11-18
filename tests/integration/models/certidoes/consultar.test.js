@@ -196,6 +196,26 @@ describe("consultar", () => {
     expect(segunda.falhas.certidao_federal).toMatch(/24 horas/);
   });
 
+  test("certidão positiva consultada há menos de 24 horas: não paga de novo", async () => {
+    await criarEmpresa();
+    simularInfosimples({
+      certidao_fgts: certidao("certidao_fgts", {
+        regular: false,
+        tipo: "positiva",
+        validade: null,
+      }),
+    });
+    await certidoes.consultar(CNPJ, { hoje: HOJE });
+
+    jest.restoreAllMocks();
+    const consulta = simularInfosimples();
+    const segunda = await certidoes.consultar(CNPJ, { hoje: HOJE });
+
+    expect(consulta).not.toHaveBeenCalled();
+    expect(segunda.certidoes.certidao_fgts.situacao).toBe("irregular");
+    expect(segunda.falhas).toEqual({});
+  });
+
   test("erro passageiro e não cobrado (605): pode tentar de novo logo", async () => {
     await criarEmpresa();
     simularInfosimples({
@@ -274,6 +294,40 @@ describe("consultar", () => {
 
     expect(await certidoes.consultar(CNPJ, { hoje: HOJE })).toBeNull();
     expect(consulta).not.toHaveBeenCalled();
+  });
+});
+
+describe("aConsultar", () => {
+  test("empresa sem nenhuma consulta: as três", async () => {
+    await criarEmpresa();
+    jest.spyOn(infosimples, "configurada").mockReturnValue(true);
+
+    expect(await certidoes.aConsultar(CNPJ, { hoje: HOJE })).toEqual([
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+    ]);
+  });
+
+  test("certidões válidas ou consultadas há pouco: nenhuma", async () => {
+    await criarEmpresa();
+    simularInfosimples({
+      certidao_fgts: certidao("certidao_fgts", {
+        code: 620,
+        regular: null,
+        tipo: null,
+        validade: null,
+      }),
+    });
+    await certidoes.consultar(CNPJ, { hoje: HOJE });
+
+    expect(await certidoes.aConsultar(CNPJ, { hoje: HOJE })).toEqual([]);
+  });
+
+  test("sem o token: nenhuma (não há como consultar)", async () => {
+    await criarEmpresa();
+
+    expect(await certidoes.aConsultar(CNPJ, { hoje: HOJE })).toEqual([]);
   });
 });
 

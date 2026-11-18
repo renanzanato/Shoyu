@@ -60,7 +60,9 @@ function estadoDoErro(erro) {
 }
 
 // Devolve o estado para a página mostrar:
-// - "encontrou": { empresa, aviso, total, pagina, totalPaginas, editais }
+// - "encontrou": { empresa, aviso, total, pagina, totalPaginas, editais,
+//   certidoes }; certidoes são as já consultadas da empresa, para o card
+//   contar os documentos que faltam
 // - "sem_editais": { empresa, aviso, mensagem, sugestao }
 // - "cnpj_invalido", "nao_encontrada" ou "erro": { mensagem }
 async function buscarOportunidades(cnpj, { fetch }) {
@@ -97,6 +99,7 @@ async function buscarOportunidades(cnpj, { fetch }) {
       pagina: corpo.pagina,
       totalPaginas: corpo.total_paginas,
       editais: corpo.editais,
+      certidoes: corpo.certidoes ?? {},
     };
   } catch (erro) {
     return estadoDoErro(erro);

@@ -2,7 +2,9 @@
 // federal, FGTS e trabalhista. Só consulta quando a pessoa pede, e cada
 // consulta fica guardada na tabela certidoes. Para não gastar à toa:
 // - certidão regular que ainda vale não é consultada de novo;
-// - consulta cobrada que não trouxe certidão espera 24 horas para repetir;
+// - consulta cobrada que não trouxe certidão, ou trouxe certidão positiva,
+//   espera 24 horas para repetir (a página consulta sozinha ao abrir o
+//   checklist; sem isso, empresa com pendência pagaria a cada visita);
 // - o Shoyu inteiro faz no máximo CERTIDOES_POR_DIA consultas em 24 horas
 //   (qualquer pessoa pode digitar qualquer CNPJ, e cada consulta custa).
 // Ver docs/certidoes-automaticas.md.
@@ -86,12 +88,14 @@ async function daEmpresa(cnpj, { hoje = new Date() } = {}) {
   );
 }
 
-// Consultas cobradas sem certidão nas últimas 24 horas, por documento.
+// Consultas cobradas sem certidão regular nas últimas 24 horas (sem
+// certidão, ou com certidão positiva), por documento.
 async function tentativasRecentes(cnpj, hoje) {
   const resultado = await database.query({
     text: `
       SELECT DISTINCT documento FROM certidoes
-      WHERE cnpj = $1 AND code <> 200 AND code = ANY($2)
+      WHERE cnpj = $1 AND code = ANY($2)
+        AND (code <> 200 OR regular IS NOT TRUE)
         AND consultada_em > $3;
     `,
     values: [cnpj, [...COBRADOS], new Date(hoje - DIA_MS)],
@@ -141,6 +145,44 @@ async function empresaExiste(cnpj) {
   return resultado.rowCount > 0;
 }
 
+// Separa as certidões da empresa: as que valem (não precisam de consulta),
+// as consultadas há pouco sem certidão regular (esperam 24 horas) e as que
+// precisam de consulta.
+async function planejar(cnpj, hoje) {
+  const guardadas = await daEmpresa(cnpj, { hoje });
+  const recentes = await tentativasRecentes(cnpj, hoje);
+  const dia = dataEmBrasilia(hoje);
+  const precisam = [];
+  const haPouco = [];
+
+  for (const documento of infosimples.DOCUMENTOS_AUTOMATICOS) {
+    const guardada = guardadas[documento];
+
+    if (
+      guardada?.situacao === "regular" &&
+      guardada.validade !== null &&
+      guardada.validade >= dia
+    ) {
+      continue;
+    }
+
+    if (recentes.has(documento)) haPouco.push(documento);
+    else precisam.push(documento);
+  }
+
+  return { guardadas, precisam, haPouco };
+}
+
+// As certidões que uma consulta agora pagaria: nem válidas nem consultadas
+// há pouco. A página consulta sozinha quando a lista não está vazia. Vazia
+// sem o token ou com a empresa não cadastrada.
+async function aConsultar(cnpj, { hoje = new Date() } = {}) {
+  if (!infosimples.configurada()) return [];
+  if (!(await empresaExiste(cnpj))) return [];
+
+  return (await planejar(cnpj, hoje)).precisam;
+}
+
 // Consulta as certidões da empresa que precisam de consulta, guarda e
 // devolve { certidoes, falhas }: certidoes como em daEmpresa (já com as
 // novas); falhas é { [documento]: mensagem } das que não vieram agora.
@@ -156,36 +198,28 @@ async function consultar(
 
   if (!(await empresaExiste(cnpj))) return null;
 
-  const guardadas = await daEmpresa(cnpj, { hoje });
-  const recentes = await tentativasRecentes(cnpj, hoje);
-  const dia = dataEmBrasilia(hoje);
+  const { guardadas, precisam, haPouco } = await planejar(cnpj, hoje);
   let disponiveis = limitePorDia - (await consultasNoDia(hoje));
   const falhas = {};
-  const aConsultar = [];
+  const agora = [];
 
-  for (const documento of infosimples.DOCUMENTOS_AUTOMATICOS) {
-    const guardada = guardadas[documento];
+  for (const documento of haPouco) {
+    // Certidão positiva consultada há pouco já aparece no checklist: não
+    // precisa de aviso.
+    if (!guardadas[documento]) falhas[documento] = MENSAGENS.ha_pouco;
+  }
 
-    if (
-      guardada?.situacao === "regular" &&
-      guardada.validade !== null &&
-      guardada.validade >= dia
-    ) {
-      continue;
-    }
-
-    if (recentes.has(documento)) {
-      falhas[documento] = MENSAGENS.ha_pouco;
-    } else if (disponiveis <= 0) {
+  for (const documento of precisam) {
+    if (disponiveis <= 0) {
       falhas[documento] = MENSAGENS.limite;
     } else {
       disponiveis--;
-      aConsultar.push(documento);
+      agora.push(documento);
     }
   }
 
   await Promise.all(
-    aConsultar.map(async (documento) => {
+    agora.map(async (documento) => {
       let certidao;
 
       try {
@@ -214,3 +248,4 @@ async function consultar(
 
 exports.daEmpresa = daEmpresa;
 exports.consultar = consultar;
+exports.aConsultar = aConsultar;

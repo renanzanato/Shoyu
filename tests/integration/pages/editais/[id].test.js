@@ -366,13 +366,38 @@ describe("checklist da empresa", () => {
     expect(html).toContain("Faltam 1 de 3 documentos");
   });
 
-  test("ainda sem as exigências: pede para ler primeiro", async () => {
+  test("ainda sem as exigências: já começa lendo, sem esperar o clique", async () => {
     const id = await salvarEdital("checklist-sem-exigencias");
 
     const { html } = await abrir(`${id}?cnpj=${CNPJ}`);
 
     expect(html).toContain("Checklist da EMPRESA DO CHECKLIST LTDA");
-    expect(html).toContain("Leia as exigências do edital");
+    expect(html).toContain("Lendo o edital");
+    expect(html).not.toContain("Ler as exigências com IA");
+    expect(html).toContain("assim que as exigências do edital forem lidas");
+  });
+
+  test("exigências lidas por uma versão antiga: lê de novo sozinho", async () => {
+    const id = await salvarEdital("checklist-versao-antiga");
+    const { versao, ...antiga } = LIDAS;
+    await database.query({
+      text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+      values: [id, JSON.stringify(antiga)],
+    });
+
+    const { html } = await abrir(`${id}?cnpj=${CNPJ}`);
+
+    expect(html).toContain("Lendo o edital");
+    expect(html).not.toContain("Faltam");
+  });
+
+  test("sem CNPJ, a leitura continua no botão (ninguém pediu o checklist)", async () => {
+    const id = await salvarEdital("checklist-sem-cnpj-botao");
+
+    const { html } = await abrir(id);
+
+    expect(html).toContain("Ler as exigências com IA");
+    expect(html).not.toContain("Lendo o edital");
   });
 
   test("CNPJ que não foi consultado no Shoyu: manda consultar na página inicial", async () => {

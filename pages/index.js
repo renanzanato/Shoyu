@@ -1,8 +1,9 @@
 import Head from "next/head";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ListaDeEditais from "components/ListaDeEditais.js";
 import apresentacao from "models/apresentacao.js";
 import busca from "models/busca-por-cnpj.js";
+import marcacoes from "models/marcacoes.js";
 
 function Empresa({ empresa, aviso }) {
   return (
@@ -38,7 +39,13 @@ function Empresa({ empresa, aviso }) {
   );
 }
 
-function Resultado({ resultado, carregandoMais, onCarregarMais, resumindo }) {
+function Resultado({
+  resultado,
+  carregandoMais,
+  onCarregarMais,
+  resumindo,
+  marcados,
+}) {
   // CNPJ inválido, empresa não encontrada ou a consulta com problema.
   if (!resultado.empresa) {
     return (
@@ -68,6 +75,9 @@ function Resultado({ resultado, carregandoMais, onCarregarMais, resumindo }) {
             editais={resultado.editais}
             cnpj={resultado.empresa.cnpj}
             resumindo={resumindo}
+            empresa={resultado.empresa}
+            marcados={marcados}
+            certidoes={resultado.certidoes}
           />
           {resultado.pagina < resultado.totalPaginas && (
             <button
@@ -91,6 +101,14 @@ function Home() {
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [resultado, setResultado] = useState(null);
   const [resumindo, setResumindo] = useState([]);
+  const [marcados, setMarcados] = useState({});
+  const cnpjDaEmpresa = resultado?.empresa?.cnpj;
+
+  // As marcações do checklist ficam no navegador (models/marcacoes.js): com
+  // elas, o card diz quantos documentos faltam.
+  useEffect(() => {
+    if (cnpjDaEmpresa) setMarcados(marcacoes.ler(cnpjDaEmpresa));
+  }, [cnpjDaEmpresa]);
 
   // A IA entra aqui, e só aqui: depois que os editais aparecem na tela,
   // resume os que ainda não têm resumo. A lista não espera por ela; cada
@@ -206,6 +224,7 @@ function Home() {
             carregandoMais={carregandoMais}
             onCarregarMais={carregarMais}
             resumindo={resumindo}
+            marcados={marcados}
           />
         )}
       </div>

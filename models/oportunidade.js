@@ -1,4 +1,6 @@
+const database = require("../infra/database.js");
 const encaixe = require("./encaixe.js");
+const exigencias = require("./exigencias.js");
 const filtro = require("./filtro.js");
 const ramo = require("./ramo.js");
 
@@ -204,6 +206,20 @@ async function listar(
   );
   const avaliacao = new Map(daPagina.map((edital) => [edital.id, edital]));
 
+  // As exigências já lidas de cada edital da página, para o card dizer
+  // quantos documentos faltam (a conta é feita no navegador, que tem as
+  // marcações da empresa).
+  const lidas = await database.query({
+    text: "SELECT id, exigencias FROM editais WHERE id = ANY($1::uuid[]);",
+    values: [daPagina.map(({ id }) => id)],
+  });
+  const exigenciasPorId = new Map(
+    lidas.rows.map((linha) => [
+      linha.id,
+      exigencias.paraLista(linha.exigencias),
+    ]),
+  );
+
   return {
     total: avaliados.length,
     editais: montada.map((edital) => {
@@ -215,7 +231,14 @@ async function listar(
       } = avaliacao.get(edital.id);
 
       // O resumo da IA (models/resumo.js), ou null se ainda não foi feito.
-      return { ...edital, resumo, nota, detalhamento, motivos: porque };
+      return {
+        ...edital,
+        resumo,
+        nota,
+        detalhamento,
+        motivos: porque,
+        exigencias: exigenciasPorId.get(edital.id) ?? null,
+      };
     }),
     ufs,
     motivoDaListaVazia: null,

@@ -14,4 +14,7 @@ module.exports = criarConfiguracaoDoJest({
   // Mesmo atalho do jsconfig.json: import "infra/database.js".
   moduleDirectories: ["node_modules", "<rootDir>"],
   setupFiles: ["<rootDir>/tests/sem-ia-de-verdade.js"],
+  // Os testes de ponta a ponta rodam no navegador, pelo Playwright
+  // (npm run test:e2e), não no Jest.
+  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/e2e/"],
 });

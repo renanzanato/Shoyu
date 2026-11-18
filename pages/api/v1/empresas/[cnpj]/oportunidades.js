@@ -1,3 +1,4 @@
+import certidoes from "models/certidoes.js";
 import edital from "models/edital.js";
 import empresa from "models/empresa.js";
 import filtro from "models/filtro.js";
@@ -70,6 +71,10 @@ async function oportunidades(request, response) {
       palavras_chave: cadastrada.palavras_chave,
     },
     motivo_da_lista_vazia: resultado.motivoDaListaVazia,
+    // As certidões já consultadas (models/certidoes.js): com as exigências
+    // de cada edital e as marcações do navegador, o card diz quantos
+    // documentos faltam.
+    certidoes: await certidoes.daEmpresa(cadastrada.cnpj),
     editais: resultado.editais.map((encontrado) => ({
       ...encontrado,
       ramos: edital.ramosComNome(encontrado.ramos),

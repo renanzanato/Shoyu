@@ -455,7 +455,9 @@ chave antes de cada teste.
 
 ## Exigências do edital com IA
 
-Na página do edital, o botão "Ler as exigências com IA" chama
+Ao abrir o checklist de uma empresa ("Ver o que falta"), a página já lê as
+exigências do edital sozinha, se ninguém leu ainda. Sem CNPJ, a página do
+edital mostra o botão "Ler as exigências com IA". Os dois chamam
 `POST /api/v1/editais/<id>/exigencias`, que baixa o arquivo principal do
 edital (o mesmo da lista), tira o texto e pede à IA o que a empresa precisa
 apresentar: documentos, certidões, capacidade técnica, situação financeira e
@@ -463,7 +465,8 @@ exigências da proposta. Usa a mesma configuração do resumo (`IA_PROVEDOR`,
 `IA_MODELO` e a chave). A investigação dos arquivos está em
 `docs/exigencias-do-edital-em-pdf.md`.
 
-- **Sob demanda e uma vez só:** lê quando alguém pede e guarda em
+- **Só quando alguém olha, e uma vez só:** lê ao abrir o checklist (ou no
+  botão) e guarda em
   `editais.exigencias`. Depois devolve o guardado, sem baixar nem chamar a
   IA, até o arquivo principal mudar (edital retificado). Leva de 10 a 30 s
   num edital típico.
@@ -482,9 +485,17 @@ exigências da proposta. Usa a mesma configuração do resumo (`IA_PROVEDOR`,
 
 ## Checklist da empresa
 
-Na busca por CNPJ, cada card tem "Ver o que falta", que abre
-`/editais/<id>?cnpj=<cnpj>`. Além do edital, a página mostra o checklist
-daquela empresa (só de CNPJ já consultado na página inicial):
+O Shoyu é proativo: mostra o que falta sem a empresa precisar pedir.
+
+- **No card da busca:** os editais já lidos mostram "Faltam X de Y
+  documentos", com a mesma conta do checklist (as marcações do navegador e
+  as certidões já consultadas entram na conta).
+- **Em "Ver o que falta"** (`/editais/<id>?cnpj=<cnpj>`, só de CNPJ já
+  consultado na página inicial): a página já lê as exigências do edital, se
+  ninguém leu ainda (ou se a leitura é de uma versão antiga), e já consulta
+  as certidões que faltam, sem esperar clique.
+
+O checklist mostra:
 
 - **O que o Shoyu confere sozinho pelo CNPJ** (`models/documentos.js`,
   `verificar`): sanções ativas no CEIS e no CNEP (`models/sancoes.js`),
@@ -508,15 +519,18 @@ aparecem como "não conferido". A consulta fica guardada por 24 horas em
 
 ### Certidões automáticas
 
-Com `INFOSIMPLES_TOKEN` configurado, o checklist ganha o botão "Consultar
-certidões federal, FGTS e trabalhista", que chama
+Com `INFOSIMPLES_TOKEN` configurado, o checklist consulta as certidões
+federal, FGTS e trabalhista sozinho ao abrir, quando falta alguma válida
+(`certidoes.aConsultar`), e também tem o botão "Consultar certidões federal,
+FGTS e trabalhista". Os dois chamam
 `POST /api/v1/empresas/<cnpj>/certidoes`. A Infosimples consulta os sites
 oficiais (Receita/PGFN, Caixa e TST) e cada consulta custa, então
 `models/certidoes.js` guarda todas na tabela `certidoes` e:
 
 - não consulta de novo certidão regular que ainda vale;
-- espera 24 horas para repetir uma consulta cobrada que não trouxe certidão
-  (falha passageira, não cobrada, pode repetir logo);
+- espera 24 horas para repetir uma consulta cobrada que não trouxe certidão,
+  ou que trouxe certidão positiva (senão a empresa com pendência pagaria a
+  cada visita); falha passageira, não cobrada, pode repetir logo;
 - faz no máximo `CERTIDOES_POR_DIA` consultas (padrão 60) em 24 horas no
   Shoyu inteiro, porque qualquer pessoa pode digitar qualquer CNPJ.
 

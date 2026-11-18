@@ -1,5 +1,6 @@
 import Link from "next/link";
 import apresentacao from "models/apresentacao.js";
+import documentos from "models/documentos.js";
 import encaixe from "models/encaixe.js";
 
 // Vai em todo card que mostra um resumo feito por IA, sem exceção.
@@ -36,7 +37,31 @@ function Prazo({ prazo }) {
   );
 }
 
-function CardDeEdital({ edital, cnpj, resumindo }) {
+// Quantos documentos faltam para a empresa, se o edital já foi lido
+// (models/documentos.js, a mesma conta do checklist). Nada se não foi.
+function Pendencias({ edital, empresa, marcados, certidoes }) {
+  if (!edital.exigencias || !empresa) return null;
+
+  const { resumo } = documentos.montarChecklist({
+    exigencias: edital.exigencias,
+    empresa,
+    marcados,
+    certidoes,
+    prazo: edital.data_encerramento_proposta,
+  });
+
+  return (
+    <p>
+      <strong>
+        {resumo.faltam === 0
+          ? `Nenhum documento faltando (${resumo.total} pedidos)`
+          : `Faltam ${resumo.faltam} de ${resumo.total} documentos`}
+      </strong>
+    </p>
+  );
+}
+
+function CardDeEdital({ edital, cnpj, resumindo, ...daEmpresa }) {
   const resumo = apresentacao.textoDoResumo(edital.resumo);
 
   return (
@@ -86,6 +111,8 @@ function CardDeEdital({ edital, cnpj, resumindo }) {
         </a>
       )}
 
+      <Pendencias edital={edital} {...daEmpresa} />
+
       {cnpj && (
         <Link
           className="botao botao-secundario"
@@ -100,8 +127,17 @@ function CardDeEdital({ edital, cnpj, resumindo }) {
 
 // Os cards dos editais, na ordem em que vieram (a API já ordena pela nota).
 // Com o `cnpj` da empresa, cada card leva ao checklist dela para o edital.
-// `resumindo`: ids dos editais que a IA está resumindo agora.
-function ListaDeEditais({ editais, cnpj = null, resumindo = [] }) {
+// `resumindo`: ids dos editais que a IA está resumindo agora. Com a
+// `empresa`, as `marcados` (do navegador) e as `certidoes` dela, o card dos
+// editais já lidos diz quantos documentos faltam.
+function ListaDeEditais({
+  editais,
+  cnpj = null,
+  resumindo = [],
+  empresa = null,
+  marcados = {},
+  certidoes = {},
+}) {
   return (
     <ul className="lista">
       {editais.map((edital) => (
@@ -109,6 +145,9 @@ function ListaDeEditais({ editais, cnpj = null, resumindo = [] }) {
           edital={edital}
           cnpj={cnpj}
           resumindo={resumindo.includes(edital.id)}
+          empresa={empresa}
+          marcados={marcados}
+          certidoes={certidoes}
           key={edital.id}
         />
       ))}

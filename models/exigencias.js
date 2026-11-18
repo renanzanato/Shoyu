@@ -373,6 +373,23 @@ async function ler(editalId) {
   return final;
 }
 
+// O que a lista de editais precisa para dizer quantos documentos faltam:
+// as exigências só com categoria, documento e descrição (sem trecho nem
+// página), ou null se o edital não foi lido nesta VERSAO ou não trouxe a
+// lista de exigências.
+function paraLista(guardado) {
+  if (guardado?.versao !== VERSAO || guardado.situacao !== "lidas") {
+    return null;
+  }
+
+  return guardado.exigencias.map(({ categoria, documento, descricao }) => ({
+    categoria,
+    documento,
+    descricao,
+  }));
+}
+
+exports.paraLista = paraLista;
 exports.VERSAO = VERSAO;
 exports.CATEGORIAS = CATEGORIAS;
 exports.INSTRUCOES = INSTRUCOES;
