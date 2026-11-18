@@ -1,0 +1,30 @@
+{
+  "code_message": "A requisição foi processada com sucesso.",
+  "errors": [],
+  "site_receipts": ["https://www.exemplo.com/comprovante"],
+  "code": 200,
+  "header": {
+    "api_version": "v2",
+    "service": "tribunal/tst/cndt",
+    "billable": true,
+    "price": "0.24"
+  },
+  "data_count": 1,
+  "data": [
+    {
+      "certidao": "11111111/2026",
+      "certidao_codigo": "111111",
+      "cnpj": "26.546.841/0001-92",
+      "conseguiu_emitir_certidao_negativa": true,
+      "consta": false,
+      "emissao_data": "18/11/2026",
+      "mensagem": "CERTIDÃO NEGATIVA DE DÉBITOS TRABALHISTAS",
+      "normalizado_cnpj": "26546841000192",
+      "processos_encontrados": [],
+      "total_de_processos": "0",
+      "validade": "16/05/2027",
+      "validade_data": "16/05/2027",
+      "site_receipt": "https://www.exemplo.com/comprovante"
+    }
+  ]
+}

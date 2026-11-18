@@ -2,6 +2,8 @@ import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
 import ChecklistDaEmpresa from "components/ChecklistDaEmpresa.js";
+import infosimples from "infra/infosimples.js";
+import certidoes from "models/certidoes.js";
 import apresentacao from "models/apresentacao.js";
 import edital from "models/edital.js";
 import empresa from "models/empresa.js";
@@ -38,6 +40,9 @@ async function empresaDoChecklist(cnpj) {
       porte_id: encontrada.porte_id,
       ramos: encontrada.ramos,
       sancoes: await sancoes.daEmpresa(limpo),
+      certidoes: await certidoes.daEmpresa(limpo),
+      // O botão de consultar certidões só aparece com o token configurado.
+      certidoesAutomaticas: infosimples.configurada(),
     },
   };
 }

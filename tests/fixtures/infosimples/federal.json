@@ -1,0 +1,33 @@
+{
+  "code_message": "A requisição foi processada com sucesso.",
+  "errors": [],
+  "site_receipts": ["https://www.exemplo.com/comprovante"],
+  "code": 200,
+  "header": {
+    "api_version": "v2",
+    "service": "receita-federal/pgfn",
+    "billable": true,
+    "price": "0.24"
+  },
+  "data_count": 1,
+  "data": [
+    {
+      "certidao": "CERTIDÃO POSITIVA COM EFEITOS DE NEGATIVA DE DÉBITOS RELATIVOS AOS TRIBUTOS FEDERAIS E À DÍVIDA ATIVA DA UNIÃO",
+      "certidao_codigo": "11AA.111A.1AA1.1A11",
+      "cnpj": "26.546.841/0001-92",
+      "comprovante_tipo": "pdf",
+      "conseguiu_emitir_certidao_negativa": true,
+      "debitos_pgfn": false,
+      "debitos_rfb": true,
+      "emissao_data": "10/11/2026",
+      "normalizado_cnpj": "26546841000192",
+      "razao_social": "EMPRESA DE TESTE LTDA",
+      "situacao": "Válida",
+      "tipo": "Positiva com efeitos de negativa",
+      "validade": "09/05/2027",
+      "validade_data": "09/05/2027",
+      "validade_prorrogada": "",
+      "site_receipt": "https://www.exemplo.com/comprovante"
+    }
+  ]
+}

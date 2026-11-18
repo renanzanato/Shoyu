@@ -1,0 +1,14 @@
+{
+  "code": 620,
+  "code_message": "A fonte retornou um erro que provavelmente não vai mudar.",
+  "errors": ["Mensagem interna do fornecedor"],
+  "header": {
+    "api_version": "v2",
+    "service": "tribunal/tst/cndt",
+    "billable": true,
+    "price": "0.24"
+  },
+  "data_count": 0,
+  "data": [],
+  "site_receipts": []
+}

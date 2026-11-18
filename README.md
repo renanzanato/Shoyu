@@ -510,6 +510,26 @@ https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email). Sem ela,
 aparecem como "não conferido". A consulta fica guardada por 24 horas em
 `empresas.sancoes`. Detalhes em `docs/sancoes-ceis-cnep.md`.
 
+### Certidões automáticas
+
+Com `INFOSIMPLES_TOKEN` configurado, o checklist ganha o botão "Consultar
+certidões federal, FGTS e trabalhista", que chama
+`POST /api/v1/empresas/<cnpj>/certidoes`. A Infosimples consulta os sites
+oficiais (Receita/PGFN, Caixa e TST) e cada consulta custa, então
+`models/certidoes.js` guarda todas na tabela `certidoes` e:
+
+- não consulta de novo certidão regular que ainda vale;
+- espera 24 horas para repetir uma consulta cobrada que não trouxe certidão
+  (falha passageira, não cobrada, pode repetir logo);
+- faz no máximo `CERTIDOES_POR_DIA` consultas (padrão 60) em 24 horas no
+  Shoyu inteiro, porque qualquer pessoa pode digitar qualquer CNPJ.
+
+No checklist, a certidão consultada vale mais que a marcação à mão:
+negativa ou positiva com efeito de negativa válida até o prazo da proposta
+aparece como conferida, com o link do PDF (a Infosimples guarda só 7 dias);
+positiva aparece como problema. A escolha do fornecedor está em
+`docs/certidoes-automaticas.md`.
+
 As exigências lidas antes do catálogo de documentos são lidas de novo na
 próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
 

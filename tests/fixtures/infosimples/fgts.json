@@ -1,0 +1,25 @@
+{
+  "code_message": "A requisição foi processada com sucesso.",
+  "errors": [],
+  "site_receipts": ["https://www.exemplo.com/comprovante"],
+  "code": 200,
+  "header": {
+    "api_version": "v2",
+    "service": "caixa/regularidade",
+    "billable": true,
+    "price": "0.26"
+  },
+  "data_count": 1,
+  "data": [
+    {
+      "crf": "2026111111111111111111",
+      "datahora": "18/11/2026 10:56:33",
+      "inscricao": "26546841000192",
+      "razao_social": "EMPRESA DE TESTE LTDA",
+      "situacao": "REGULAR",
+      "validade_fim_data": "16/12/2026",
+      "validade_inicio_data": "17/11/2026",
+      "site_receipt": "https://www.exemplo.com/comprovante"
+    }
+  ]
+}

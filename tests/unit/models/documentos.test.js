@@ -389,3 +389,97 @@ describe("verificar", () => {
     expect(resultado.me_epp).toBeUndefined();
   });
 });
+
+describe("montarChecklist com certidões consultadas pelo Shoyu", () => {
+  function certidao(campos = {}) {
+    return {
+      documento: "certidao_fgts",
+      situacao: "regular",
+      tipo: "negativa",
+      validade: "2026-12-16",
+      emissao: "2026-11-17",
+      codigo: "2026111",
+      comprovante: "https://www.exemplo.com/comprovante",
+      consultada_em: "2026-11-18T12:00:00.000Z",
+      ...campos,
+    };
+  }
+
+  function comCertidoes(certidoes, { marcados = {} } = {}) {
+    return documentos.montarChecklist({
+      exigencias: [exigencia("certidao_fgts")],
+      empresa: EMPRESA_ATIVA,
+      marcados,
+      certidoes,
+      prazo: PRAZO,
+      hoje: HOJE,
+    }).itens[0];
+  }
+
+  test("regular e válida até o prazo: conferido, com a validade", () => {
+    expect(comCertidoes({ certidao_fgts: certidao() })).toMatchObject({
+      situacao: "conferido",
+      detalhe: expect.stringMatching(/negativa.*16\/12\/2026/i),
+      certidao: certidao(),
+    });
+  });
+
+  test("positiva com efeito de negativa: conferido, e diz que vale para licitar", () => {
+    const item = comCertidoes({
+      certidao_fgts: certidao({ tipo: "positiva_com_efeito_de_negativa" }),
+    });
+
+    expect(item).toMatchObject({
+      situacao: "conferido",
+      detalhe: expect.stringMatching(/efeito de negativa.*vale para licitar/i),
+    });
+  });
+
+  test("regular, mas vence antes do prazo da proposta: vencido", () => {
+    expect(
+      comCertidoes({ certidao_fgts: certidao({ validade: "2026-12-01" }) }),
+    ).toMatchObject({
+      situacao: "vencido",
+      detalhe: expect.stringMatching(/01\/12\/2026/),
+    });
+  });
+
+  test("irregular (positiva): problema", () => {
+    expect(
+      comCertidoes({
+        certidao_fgts: certidao({
+          situacao: "irregular",
+          tipo: "positiva",
+          validade: null,
+        }),
+      }),
+    ).toMatchObject({
+      situacao: "problema",
+      detalhe: expect.stringMatching(/positiva/i),
+    });
+  });
+
+  test("a certidão consultada vale mais que a marcação à mão", () => {
+    expect(
+      comCertidoes(
+        {
+          certidao_fgts: certidao({
+            situacao: "irregular",
+            tipo: "positiva",
+            validade: null,
+          }),
+        },
+        { marcados: { certidao_fgts: { tem: true, validade: null } } },
+      ).situacao,
+    ).toBe("problema");
+  });
+
+  test("sem certidão consultada daquele documento: vale a marcação", () => {
+    const item = comCertidoes(
+      { certidao_federal: certidao({ documento: "certidao_federal" }) },
+      { marcados: { certidao_fgts: { tem: true, validade: null } } },
+    );
+
+    expect(item).toMatchObject({ situacao: "tenho", certidao: null });
+  });
+});

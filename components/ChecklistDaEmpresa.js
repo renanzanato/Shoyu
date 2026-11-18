@@ -3,8 +3,10 @@ import { CATEGORIAS } from "models/categorias-de-exigencia.js";
 import documentos from "models/documentos.js";
 
 // O checklist da empresa para o edital: o que o Shoyu confere sozinho pelo
-// CNPJ (sanções, ramo, porte) e os documentos que as exigências pedem, cada
-// um com a situação para a empresa (models/documentos.js).
+// CNPJ (sanções, ramo, porte), os documentos que as exigências pedem, cada
+// um com a situação para a empresa (models/documentos.js), e as certidões
+// consultadas automaticamente (models/certidoes.js), que valem mais que a
+// marcação.
 //
 // O que a empresa marca ("tenho", validade) fica só neste navegador
 // (localStorage), por CNPJ, e vale para todos os editais: o Shoyu ainda não
@@ -89,7 +91,18 @@ function ItemDoChecklist({ item, marcado, arquivo, onMarcar }) {
       <strong>{item.nome}</strong>: {SITUACOES[item.situacao]}
       <Paginas exigencias={item.exigencias} arquivo={arquivo} />
       {item.detalhe && <div className="suave">{item.detalhe}</div>}
-      {!catalogo.conferido && (
+      {item.certidao?.comprovante && (
+        <div>
+          <a
+            href={item.certidao.comprovante}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver a certidão
+          </a>
+        </div>
+      )}
+      {!catalogo.conferido && !item.certidao && (
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           <label>
             <input
@@ -129,8 +142,66 @@ function Resumo({ resumo }) {
   return <p style={{ fontWeight: 600 }}>{partes.join(", ")}.</p>;
 }
 
+// O botão que consulta as certidões federal, FGTS e trabalhista na
+// Infosimples (POST /api/v1/empresas/<cnpj>/certidoes). Cada consulta custa,
+// por isso só no clique.
+function ConsultaDeCertidoes({ cnpj, onConsultadas }) {
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState(null);
+  const [falhas, setFalhas] = useState({});
+
+  async function consultar() {
+    setCarregando(true);
+    setErro(null);
+
+    try {
+      const resposta = await fetch(`/api/v1/empresas/${cnpj}/certidoes`, {
+        method: "POST",
+      });
+      const corpo = await resposta.json().catch(() => null);
+
+      if (resposta.ok) {
+        onConsultadas(corpo.certidoes);
+        setFalhas(corpo.falhas ?? {});
+      } else {
+        setErro(corpo?.erro ?? "Não conseguimos consultar as certidões agora.");
+      }
+    } catch {
+      setErro("Não conseguimos consultar as certidões agora.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  return (
+    <div style={{ margin: "12px 0" }}>
+      <button
+        className="botao botao-secundario"
+        type="button"
+        onClick={consultar}
+        disabled={carregando}
+      >
+        {carregando
+          ? "Consultando os sites oficiais... pode levar até 2 minutos"
+          : "Consultar certidões federal, FGTS e trabalhista"}
+      </button>
+      {erro && (
+        <p className="mensagem mensagem-alerta" role="status">
+          {erro}
+        </p>
+      )}
+      {Object.entries(falhas).map(([documento, mensagem]) => (
+        <p className="mensagem mensagem-alerta" role="status" key={documento}>
+          {documentos.DOCUMENTOS[documento]?.nome ?? documento}: {mensagem}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function ChecklistDaEmpresa({ empresa, edital, lidas }) {
   const [marcados, setMarcados] = useState({});
+  const [certidoes, setCertidoes] = useState(empresa.certidoes ?? {});
 
   // Só no navegador: no servidor não há localStorage, e a primeira tela
   // sai sem marcação.
@@ -162,6 +233,7 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
           exigencias: lidas.exigencias,
           empresa,
           marcados,
+          certidoes,
           prazo: edital.data_encerramento_proposta,
         })
       : null;
@@ -189,6 +261,12 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
       ) : (
         <>
           <Resumo resumo={checklist.resumo} />
+          {empresa.certidoesAutomaticas && (
+            <ConsultaDeCertidoes
+              cnpj={empresa.cnpj}
+              onConsultadas={setCertidoes}
+            />
+          )}
           {Object.entries(CATEGORIAS).map(([categoria, nome]) => {
             const itens = checklist.itens.filter(
               (item) => item.categoria === categoria,

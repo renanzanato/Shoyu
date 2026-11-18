@@ -11,3 +11,5 @@ delete process.env.IA_MODELO;
 // A chave do Portal da Transparência (sanções CEIS/CNEP) também: o teste que
 // precisa dela simula o fetch.
 delete process.env.TRANSPARENCIA_API_KEY;
+// E o token da Infosimples (certidões): cada consulta custa.
+delete process.env.INFOSIMPLES_TOKEN;

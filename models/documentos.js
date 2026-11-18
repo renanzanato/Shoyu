@@ -167,6 +167,40 @@ function situacaoMarcada(documento, marcados, referencia) {
   return { situacao: "tenho", detalhe: null, validade: marcado.validade };
 }
 
+const TIPOS_DE_CERTIDAO = {
+  negativa: "Certidão negativa",
+  positiva_com_efeito_de_negativa:
+    "Certidão positiva com efeito de negativa (vale para licitar)",
+  positiva: "Certidão positiva",
+};
+
+// A situação de uma certidão consultada pelo Shoyu (models/certidoes.js).
+function situacaoDaCertidao(certidao, referencia) {
+  const tipo = TIPOS_DE_CERTIDAO[certidao.tipo] ?? "Certidão";
+
+  if (certidao.situacao !== "regular") {
+    return {
+      situacao: "problema",
+      detalhe: `${tipo}: a empresa tem pendência neste órgão. Regularize antes de participar.`,
+      validade: null,
+    };
+  }
+
+  if (certidao.validade !== null && certidao.validade < referencia) {
+    return {
+      situacao: "vencido",
+      detalhe: `${tipo} consultada pelo Shoyu, mas vale até ${dataBrasileira(certidao.validade)}, antes do prazo da proposta. Tire uma nova perto da data.`,
+      validade: certidao.validade,
+    };
+  }
+
+  return {
+    situacao: "conferido",
+    detalhe: `${tipo} consultada pelo Shoyu${certidao.validade ? `, válida até ${dataBrasileira(certidao.validade)}` : ""}.`,
+    validade: certidao.validade,
+  };
+}
+
 // Agrupa as exigências pelo documento. "outro" só agrupa as de mesma
 // descrição: cada exigência fora do catálogo vira um item com ela.
 function agrupar(exigencias) {
@@ -218,15 +252,19 @@ function posicao(lista, valor) {
 // - exigencias: as lidas do edital, cada uma com `documento`;
 // - empresa: a linha da tabela empresas (pode_licitar, situacao_cadastral_nome);
 // - marcados: { [documento]: { tem, validade } }, o que a empresa marcou;
+// - certidoes: { [documento]: certidão } consultadas pelo Shoyu
+//   (models/certidoes.js); valem mais que a marcação;
 // - prazo: o fim do prazo da proposta; as certidões precisam valer até ele
 //   (sem prazo, até hoje).
 // Devolve { itens, resumo }. Cada item: { chave, documento, nome, categoria,
-// exigencias, situacao, detalhe, validade, pedeValidade }, com situacao
+// exigencias, situacao, detalhe, validade, pedeValidade, certidao }, com
+// certidao a consultada pelo Shoyu (ou null) e situacao
 // "conferido", "problema", "tenho", "vencido", "falta" ou "preparar".
 function montarChecklist({
   exigencias,
   empresa,
   marcados = {},
+  certidoes = {},
   prazo = null,
   hoje = new Date(),
 }) {
@@ -234,14 +272,22 @@ function montarChecklist({
 
   const itens = agrupar(exigencias)
     .map((grupo) => {
-      const situacao = DOCUMENTOS[grupo.documento].conferido
-        ? { ...situacaoDoCnpj(empresa), validade: null }
-        : situacaoMarcada(grupo.chave, marcados, referencia);
+      const certidao = certidoes?.[grupo.documento] ?? null;
+      let situacao;
+
+      if (DOCUMENTOS[grupo.documento].conferido) {
+        situacao = { ...situacaoDoCnpj(empresa), validade: null };
+      } else if (certidao) {
+        situacao = situacaoDaCertidao(certidao, referencia);
+      } else {
+        situacao = situacaoMarcada(grupo.chave, marcados, referencia);
+      }
 
       return {
         ...grupo,
         ...situacao,
         pedeValidade: Boolean(DOCUMENTOS[grupo.documento].validade),
+        certidao,
       };
     })
     .sort(

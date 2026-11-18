@@ -339,6 +339,33 @@ describe("checklist da empresa", () => {
     expect(html).toContain("CEIS");
   });
 
+  test("certidão consultada pelo Shoyu: aparece conferida no checklist", async () => {
+    const id = await salvarEdital("checklist-certidao", {
+      dataEncerramentoProposta: daquiADias(10),
+    });
+    await database.query({
+      text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+      values: [id, JSON.stringify(LIDAS)],
+    });
+    await database.query({
+      text: `
+        INSERT INTO certidoes (cnpj, documento, code, regular, tipo, validade,
+          emissao, codigo, comprovante, preco)
+        VALUES ($1, 'certidao_fgts', 200, true, 'negativa',
+          (now() + interval '30 days')::date, now()::date, '2026111',
+          'https://www.exemplo.com/comprovante', 0.22);
+      `,
+      values: [CNPJ],
+    });
+
+    const { html } = await abrir(`${id}?cnpj=${CNPJ}`);
+
+    expect(html).toContain("Certidão negativa consultada pelo Shoyu");
+    expect(html).toContain('href="https://www.exemplo.com/comprovante"');
+    // CNPJ e FGTS conferidos; falta só o balanço.
+    expect(html).toContain("Faltam 1 de 3 documentos");
+  });
+
   test("ainda sem as exigências: pede para ler primeiro", async () => {
     const id = await salvarEdital("checklist-sem-exigencias");
 

@@ -90,13 +90,25 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   const criadas = await tabelas();
 
   expect(criadas).toEqual(
-    expect.arrayContaining(["editais", "empresas", "contatos", "envios"]),
+    expect.arrayContaining([
+      "editais",
+      "empresas",
+      "contatos",
+      "envios",
+      "certidoes",
+    ]),
   );
 
   expect(await colunas("editais")).toContain("resumo");
   expect(await colunas("editais")).toContain("exigencias");
   expect(await colunas("empresas")).toContain("sancoes");
   expect(await colunas("coletas")).toContain("resumos_gerados");
+
+  // Desfaz a das certidões: a tabela sai, as outras ficam.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    criadas.filter((tabela) => tabela !== "certidoes"),
+  );
 
   // Desfaz a das sanções: as colunas saem da empresa, o resto fica.
   migrar("down", "1");
@@ -114,7 +126,9 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await colunas("editais")).not.toContain("resumo");
   expect(await colunas("editais")).not.toContain("resumo_hash");
   expect(await colunas("coletas")).not.toContain("resumos_gerados");
-  expect(await tabelas()).toEqual(criadas);
+  expect(await tabelas()).toEqual(
+    criadas.filter((tabela) => tabela !== "certidoes"),
+  );
 
   // Desfaz as duas da empresa (empresas e contatos; envios).
   migrar("down", "2");
