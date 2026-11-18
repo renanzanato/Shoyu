@@ -1,4 +1,5 @@
 const database = require("../infra/database.js");
+const arquivo = require("./arquivo.js");
 const edital = require("./edital.js");
 const ramo = require("./ramo.js");
 
@@ -343,11 +344,6 @@ const COLUNAS_DOS_LINKS = [
 // Quantos itens que bateram com a palavra vão junto de cada edital.
 const ITENS_ENCONTRADOS_POR_EDITAL = 3;
 
-// Tipos de documento do PNCP, na ordem em que servem de arquivo principal:
-// Edital, Aviso de Contratação Direta (dispensa) e Termo de Referência.
-// Os outros tipos vêm depois.
-const TIPOS_DO_ARQUIVO_PRINCIPAL = [2, 1, 4];
-
 // Monta a busca que escolhe os itens que mostrar. O edital já foi encontrado
 // pela busca completa; para o item, basta ter uma das palavras. Os que têm
 // mais delas vêm primeiro. Palavras excluídas com - ficam de fora: senão
@@ -474,7 +470,7 @@ async function buscarOnde(
       porPagina,
       (pagina - 1) * porPagina,
       consultaDeItens,
-      TIPOS_DO_ARQUIVO_PRINCIPAL,
+      arquivo.TIPOS_DO_ARQUIVO_PRINCIPAL,
     ],
   });
 

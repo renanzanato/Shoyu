@@ -143,3 +143,113 @@ test("funciona no celular: tem a meta viewport", async () => {
     /<meta name="viewport" content="width=device-width, initial-scale=1"[^>]*>/,
   );
 });
+
+test("mostra como participar", async () => {
+  const id = await salvarEdital("como-participar", {
+    linkSistemaOrigem: "https://bllcompras.com/Process/ProcessView?param1=x",
+    srp: true,
+  });
+
+  const { html } = await abrir(id);
+
+  expect(html).toContain("Como participar");
+  expect(html).toContain("BLL Compras");
+  expect(html).toContain("cadastro de fornecedor na BLL Compras");
+  expect(html).toContain(
+    'href="https://bllcompras.com/Process/ProcessView?param1=x"',
+  );
+  expect(html).toContain("Dispensa com disputa");
+  expect(html).toContain("não é obrigado a comprar toda a quantidade");
+});
+
+test("sem link de onde enviar, manda olhar o edital e não mostra link quebrado", async () => {
+  const id = await salvarEdital("sem-link", {
+    linkSistemaOrigem: "CONFORME EDITAL",
+  });
+
+  const { html } = await abrir(id);
+
+  expect(html).toContain("O PNCP não informa onde enviar a proposta");
+  expect(html).not.toContain('href="CONFORME EDITAL"');
+});
+
+describe("o que o edital exige", () => {
+  async function guardarExigencias(id, exigencias) {
+    await database.query({
+      text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+      values: [id, JSON.stringify(exigencias)],
+    });
+  }
+
+  test("ainda não lido: botão para ler com IA", async () => {
+    const id = await salvarEdital("exigencias-botao");
+
+    const { html } = await abrir(id);
+
+    expect(html).toContain("O que o edital exige");
+    expect(html).toContain("Ler as exigências com IA");
+  });
+
+  test("já lido: mostra as exigências por categoria, com a página", async () => {
+    const id = await salvarEdital("exigencias-lidas");
+    await guardarExigencias(id, {
+      situacao: "lidas",
+      mensagem: null,
+      arquivo: {
+        titulo: "edital.pdf",
+        url: "https://pncp.gov.br/arquivos/1",
+        no_zip: null,
+      },
+      exigencias: [
+        {
+          categoria: "economica",
+          descricao: "Balanço patrimonial do último ano.",
+          trecho: "Balanço patrimonial do último exercício social",
+          pagina: 7,
+        },
+        {
+          categoria: "fiscal",
+          descricao: "Certidão negativa de débitos federais.",
+          trecho: "Certidão Negativa de Débitos relativos aos Tributos",
+          pagina: 3,
+        },
+      ],
+      modelo: "modelo-de-teste",
+      lidas_em: "2026-11-18T12:00:00.000Z",
+    });
+
+    const { html } = await abrir(id);
+
+    expect(html).not.toContain("Ler as exigências com IA");
+    // As categorias na ordem de models/exigencias.js: fiscal antes de
+    // econômica.
+    expect(html.indexOf("Certidões e regularidade fiscal")).toBeLessThan(
+      html.indexOf("Situação financeira"),
+    );
+    expect(html).toContain("Certidão negativa de débitos federais.");
+    expect(html).toContain('href="https://pncp.gov.br/arquivos/1#page=3"');
+    expect(html).toContain("página 3");
+    expect(html).toContain("confira no edital");
+  });
+
+  test("não deu para ler: mostra o motivo", async () => {
+    const id = await salvarEdital("exigencias-ilegivel");
+    await guardarExigencias(id, {
+      situacao: "ilegivel",
+      mensagem: "O edital é um PDF escaneado (imagem).",
+      arquivo: {
+        titulo: "edital.pdf",
+        url: "https://pncp.gov.br/a",
+        no_zip: null,
+      },
+      exigencias: [],
+      modelo: null,
+      lidas_em: "2026-11-18T12:00:00.000Z",
+    });
+
+    const { html } = await abrir(id);
+
+    expect(html).toContain("O edital é um PDF escaneado (imagem).");
+    expect(html).not.toContain("Ler as exigências com IA");
+  });
+});

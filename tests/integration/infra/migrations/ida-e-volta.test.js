@@ -94,7 +94,13 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   );
 
   expect(await colunas("editais")).toContain("resumo");
+  expect(await colunas("editais")).toContain("exigencias");
   expect(await colunas("coletas")).toContain("resumos_gerados");
+
+  // Desfaz a das exigências: a coluna sai, o resumo fica.
+  migrar("down", "1");
+  expect(await colunas("editais")).not.toContain("exigencias");
+  expect(await colunas("editais")).toContain("resumo");
 
   // Desfaz a do resumo: as colunas saem, as tabelas ficam.
   migrar("down", "1");

@@ -188,4 +188,15 @@ describe("gerarJson", () => {
     expect(timeout).toHaveBeenCalledWith(30_000);
     expect(fetchSimulado.mock.calls[0][1].signal).toBe(limite);
   });
+
+  test("o pedido pode dar mais tempo (documento longo)", async () => {
+    const timeout = jest
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(new AbortController().signal);
+    simularGemini("{}");
+
+    await ia.gerarJson({ ...PEDIDO, tempoMaximoMs: 180_000 });
+
+    expect(timeout).toHaveBeenCalledWith(180_000);
+  });
 });

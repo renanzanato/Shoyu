@@ -1,0 +1,360 @@
+// Exigências do edital: o que a empresa precisa apresentar ou cumprir para
+// participar (certidões, atestados, balanço, amostra...). A IA lê o texto do
+// arquivo principal; o código confere que cada exigência cita um trecho que
+// está mesmo no edital e descarta a que não cita, para a IA não ter como
+// inventar exigência. Lê sob demanda, quando alguém pede na página do
+// edital, e guarda o resultado. Ver docs/exigencias-do-edital-em-pdf.md.
+const database = require("../infra/database.js");
+const documento = require("../infra/documento.js");
+const ia = require("../infra/ia.js");
+const arquivo = require("./arquivo.js");
+const { CATEGORIAS } = require("./categorias-de-exigencia.js");
+
+const FORMATO_DE_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const EXIGENCIAS_NO_MAXIMO = 40;
+const TAMANHO_MAXIMO_DA_DESCRICAO = 200;
+const TAMANHO_MAXIMO_DO_TRECHO = 400;
+
+// Trecho mais curto que isso (só letras e números) acha lugar em qualquer
+// edital ("Da habilitação") e não prova nada.
+const TRECHO_NO_MINIMO = 25;
+
+// Cerca de 340 mil tokens: o maior edital da amostra tinha 650 mil
+// caracteres. Acima disso, nem manda para a IA.
+const CARACTERES_NO_MAXIMO = 1_200_000;
+
+// Ler um edital longo leva bem mais que um resumo.
+const TEMPO_MAXIMO_DA_IA_MS = 180_000;
+
+const MENSAGENS = {
+  sem_exigencias:
+    "O arquivo principal não traz a lista de exigências (pode ser só um aviso, a relação de itens ou um anexo). Veja os outros arquivos em Documentos.",
+  sem_arquivo:
+    "O edital não tem arquivo publicado no PNCP. Veja no site do órgão.",
+  grande_demais: "O edital é longo demais para ler aqui.",
+};
+
+const INSTRUCOES = `Você lê editais de licitação para pequenas empresas.
+Recebe o texto de um documento, página por página, em JSON, e lista o que a empresa precisa apresentar ou cumprir para participar e ser habilitada.
+Responda em JSON:
+- traz_exigencias: false se o documento não é o edital ou não lista exigências (por exemplo, é só um aviso, a relação de itens, uma minuta de contrato ou um projeto).
+- exigencias: a lista, cada uma com:
+  - categoria: "juridica" (documentos de constituição da empresa, como contrato social e procuração), "fiscal" (certidões e regularidade fiscal, social e trabalhista), "tecnica" (atestados, registro em conselho, equipe, visita técnica), "economica" (balanço, índices, capital ou patrimônio mínimo, certidão de falência) ou "proposta" (amostra, garantia, catálogo, declarações e outras exigências da proposta).
+  - descricao: o que é preciso, em português simples, com no máximo ${TAMANHO_MAXIMO_DA_DESCRICAO} caracteres.
+  - trecho: copie do documento, sem mudar nenhuma palavra, o trecho que traz a exigência: de 5 a 40 palavras.
+Regras:
+- Use só o que está no documento. Não inclua exigência que o documento não traz, nem as da lei que ele não menciona.
+- Junte as exigências repetidas.
+- No máximo ${EXIGENCIAS_NO_MAXIMO} exigências. Se houver mais, fique com as mais importantes para a habilitação.`;
+
+const ESQUEMA = {
+  type: "object",
+  properties: {
+    traz_exigencias: {
+      type: "boolean",
+      description: "Se o documento lista o que a empresa precisa apresentar.",
+    },
+    exigencias: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          categoria: { type: "string", enum: Object.keys(CATEGORIAS) },
+          descricao: { type: "string" },
+          trecho: { type: "string" },
+        },
+        required: ["categoria", "descricao", "trecho"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["traz_exigencias", "exigencias"],
+  additionalProperties: false,
+};
+
+// Só letras e números, sem acento e em minúsculas: o trecho que a IA copia
+// pode vir com outra pontuação, outra quebra de linha ou sem o hífen da
+// palavra quebrada no fim da linha do PDF.
+function compactar(texto) {
+  return texto
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+// Prepara a busca dos trechos: o texto compacto do documento inteiro e onde
+// começa cada página nele.
+function indiceDoDocumento(paginas) {
+  const inicios = [];
+  let texto = "";
+
+  for (const pagina of paginas) {
+    inicios.push(texto.length);
+    texto += compactar(pagina);
+  }
+
+  return { texto, inicios };
+}
+
+// A página (a partir de 1) onde o trecho começa, ou null se não está no
+// documento.
+function paginaDoTrecho(trecho, { texto, inicios }) {
+  const posicao = texto.indexOf(compactar(trecho));
+
+  if (posicao === -1) return null;
+
+  return inicios.findLastIndex((inicio) => inicio <= posicao) + 1;
+}
+
+function resumir(texto) {
+  return texto.length > 80 ? `${texto.slice(0, 80)}...` : texto;
+}
+
+// Por que a exigência foi recusada, ou null se ela está boa.
+function motivoDaRecusa(exigencia, indice) {
+  if (!exigencia || typeof exigencia !== "object") {
+    return "Uma exigência não veio no formato pedido.";
+  }
+
+  const { categoria, descricao, trecho } = exigencia;
+
+  if (!Object.hasOwn(CATEGORIAS, categoria)) {
+    return `A categoria "${categoria}" não existe; use ${Object.keys(CATEGORIAS).join(", ")}.`;
+  }
+
+  if (
+    typeof descricao !== "string" ||
+    descricao.trim() === "" ||
+    descricao.length > TAMANHO_MAXIMO_DA_DESCRICAO
+  ) {
+    return `A descricao precisa ter de 1 a ${TAMANHO_MAXIMO_DA_DESCRICAO} caracteres.`;
+  }
+
+  if (typeof trecho !== "string") {
+    return "O trecho precisa ser texto copiado do documento.";
+  }
+
+  if (
+    compactar(trecho).length < TRECHO_NO_MINIMO ||
+    trecho.length > TAMANHO_MAXIMO_DO_TRECHO
+  ) {
+    return `O trecho "${resumir(trecho)}" é curto ou longo demais; copie de 5 a 40 palavras.`;
+  }
+
+  return null;
+}
+
+// Confere a resposta da IA contra o texto do documento. Devolve
+// { traz_exigencias, exigencias, recusadas } ou null se a resposta não tem o
+// formato. exigencias são as aceitas, cada uma com a página do trecho;
+// recusadas são os motivos das descartadas, em frases que dá para mandar de
+// volta para a IA.
+function validarResposta(dados, paginas) {
+  if (
+    !dados ||
+    typeof dados !== "object" ||
+    Array.isArray(dados) ||
+    typeof dados.traz_exigencias !== "boolean" ||
+    !Array.isArray(dados.exigencias)
+  ) {
+    return null;
+  }
+
+  const indice = indiceDoDocumento(paginas);
+  const aceitas = [];
+  const recusadas = [];
+
+  for (const exigencia of dados.exigencias) {
+    if (aceitas.length === EXIGENCIAS_NO_MAXIMO) {
+      recusadas.push(
+        `A resposta tem ${dados.exigencias.length} exigências; o máximo é ${EXIGENCIAS_NO_MAXIMO}. Junte as repetidas.`,
+      );
+      break;
+    }
+
+    const motivo = motivoDaRecusa(exigencia);
+
+    if (motivo !== null) {
+      recusadas.push(motivo);
+      continue;
+    }
+
+    const pagina = paginaDoTrecho(exigencia.trecho, indice);
+
+    if (pagina === null) {
+      recusadas.push(
+        `O trecho "${resumir(exigencia.trecho)}" não está no edital. Copie o trecho exatamente como está no documento.`,
+      );
+      continue;
+    }
+
+    aceitas.push({
+      categoria: exigencia.categoria,
+      descricao: exigencia.descricao.trim(),
+      trecho: exigencia.trecho.trim(),
+      pagina,
+    });
+  }
+
+  return {
+    traz_exigencias: dados.traz_exigencias,
+    exigencias: aceitas,
+    recusadas,
+  };
+}
+
+function entradaDoDocumento(paginas) {
+  return {
+    paginas: paginas.map((texto, indice) => ({ pagina: indice + 1, texto })),
+  };
+}
+
+async function pedir(paginas, instrucoes = INSTRUCOES) {
+  return ia.gerarJson({
+    instrucoes,
+    entrada: entradaDoDocumento(paginas),
+    esquema: ESQUEMA,
+    tempoMaximoMs: TEMPO_MAXIMO_DA_IA_MS,
+  });
+}
+
+// Pede as exigências, com uma segunda chance se algo for recusado. Devolve
+// { validada, modelo }. Lança ErroIaIndisponivel se as duas respostas
+// vierem fora do formato, e os erros da IA.
+async function lerComIa(paginas) {
+  let resposta = await pedir(paginas);
+  let validada = validarResposta(resposta.dados, paginas);
+
+  if (validada === null || validada.recusadas.length > 0) {
+    const motivos =
+      validada === null
+        ? "A resposta não veio no formato pedido."
+        : validada.recusadas.slice(0, 5).join(" ");
+
+    resposta = await pedir(
+      paginas,
+      `${INSTRUCOES}\n\nSua resposta anterior foi recusada: ${motivos} Responda de novo seguindo as regras.`,
+    );
+
+    const segunda = validarResposta(resposta.dados, paginas);
+
+    // A segunda fora do formato: fica com a primeira, se ela tinha formato.
+    if (segunda !== null) validada = segunda;
+  }
+
+  if (validada === null) {
+    throw new ia.ErroIaIndisponivel("A IA respondeu fora do formato.");
+  }
+
+  return { validada, modelo: resposta.modelo };
+}
+
+function resultado(situacao, campos = {}) {
+  return {
+    situacao,
+    mensagem: null,
+    arquivo: null,
+    exigencias: [],
+    modelo: null,
+    lidas_em: new Date().toISOString(),
+    ...campos,
+  };
+}
+
+async function guardar(editalId, lido) {
+  await database.query({
+    text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+    values: [editalId, JSON.stringify(lido)],
+  });
+}
+
+// Lê as exigências do arquivo principal do edital e guarda. Se já foram
+// lidas desse mesmo arquivo, devolve o guardado sem baixar nem chamar a IA.
+// Devolve null se o edital não existe, ou
+// { situacao, mensagem, arquivo, exigencias, modelo, lidas_em }:
+// - "lidas": exigencias tem a lista (cada uma com categoria, descricao,
+//   trecho e pagina);
+// - "sem_exigencias": o arquivo não traz a lista;
+// - "ilegivel": não deu para ler o arquivo (mensagem diz por quê);
+// - "sem_arquivo": o edital não tem arquivo no PNCP.
+// Lança ErroIaNaoConfigurada, ErroLimiteDaIa e ErroIaIndisponivel.
+async function ler(editalId) {
+  if (typeof editalId !== "string" || !FORMATO_DE_UUID.test(editalId)) {
+    return null;
+  }
+
+  const encontrado = await database.query({
+    text: "SELECT exigencias FROM editais WHERE id = $1;",
+    values: [editalId],
+  });
+
+  if (encontrado.rowCount === 0) return null;
+
+  const guardado = encontrado.rows[0].exigencias;
+  const principal = await arquivo.principal(editalId);
+
+  if (principal === null) {
+    return resultado("sem_arquivo", { mensagem: MENSAGENS.sem_arquivo });
+  }
+
+  if (guardado?.arquivo?.url === principal.url) return guardado;
+
+  if (!ia.configurada()) throw new ia.ErroIaNaoConfigurada();
+
+  const lido = { titulo: principal.titulo, url: principal.url, no_zip: null };
+  let extraido;
+
+  try {
+    extraido = await documento.extrairTexto(
+      await documento.baixar(principal.url),
+    );
+  } catch (erro) {
+    if (!(erro instanceof documento.ErroDocumentoIlegivel)) throw erro;
+
+    const ilegivel = resultado("ilegivel", {
+      mensagem: erro.message,
+      arquivo: lido,
+    });
+
+    // Falha no download pode passar: não guarda, para tentar de novo.
+    if (erro.motivo !== "download") await guardar(editalId, ilegivel);
+
+    return ilegivel;
+  }
+
+  lido.no_zip = extraido.arquivoNoZip;
+
+  const caracteres = extraido.paginas.reduce((soma, p) => soma + p.length, 0);
+
+  if (caracteres > CARACTERES_NO_MAXIMO) {
+    const longo = resultado("ilegivel", {
+      mensagem: MENSAGENS.grande_demais,
+      arquivo: lido,
+    });
+
+    await guardar(editalId, longo);
+    return longo;
+  }
+
+  const { validada, modelo } = await lerComIa(extraido.paginas);
+  const lidas = validada.traz_exigencias && validada.exigencias.length > 0;
+  const final = resultado(lidas ? "lidas" : "sem_exigencias", {
+    mensagem: lidas ? null : MENSAGENS.sem_exigencias,
+    arquivo: lido,
+    exigencias: lidas ? validada.exigencias : [],
+    modelo,
+  });
+
+  await guardar(editalId, final);
+
+  return final;
+}
+
+exports.CATEGORIAS = CATEGORIAS;
+exports.INSTRUCOES = INSTRUCOES;
+exports.validarResposta = validarResposta;
+exports.entradaDoDocumento = entradaDoDocumento;
+exports.ler = ler;

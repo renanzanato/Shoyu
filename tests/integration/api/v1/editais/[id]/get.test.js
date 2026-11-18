@@ -3,7 +3,7 @@ import database from "infra/database.js";
 import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
 import item from "models/item.js";
-import detalhes from "pages/api/v1/editais/[id].js";
+import detalhes from "pages/api/v1/editais/[id]/index.js";
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
 import editalDaDispensa from "tests/fixtures/pncp/edital-46634044000174-2024-166.json";
@@ -156,6 +156,24 @@ describe("link do original", () => {
     });
   });
 
+  test("link do sistema de origem que não é endereço: é a página do edital no PNCP", async () => {
+    const id = await salvarEdital({ linkSistemaOrigem: "CONFORME EDITAL" });
+
+    expect((await chamar(id)).corpo.link_original).toBe(
+      "https://pncp.gov.br/app/editais/46634044000174/2024/166",
+    );
+  });
+
+  test("link do sistema de origem sem https://: completa", async () => {
+    const id = await salvarEdital({
+      linkSistemaOrigem: "app2.ammlicita.org.br/pesquisa/21284",
+    });
+
+    expect((await chamar(id)).corpo.link_original).toBe(
+      "https://app2.ammlicita.org.br/pesquisa/21284",
+    );
+  });
+
   test("sem link do sistema de origem, é a página do edital no PNCP", async () => {
     const id = await salvarEdital({ linkSistemaOrigem: null });
 
@@ -220,4 +238,34 @@ test("método que não é GET: 405", async () => {
   const id = await salvarEdital();
 
   expect((await chamar(id, { metodo: "DELETE" })).status).toBe(405);
+});
+
+test("devolve como participar, com os itens exclusivos para ME/EPP", async () => {
+  const id = await salvarEdital({
+    linkSistemaOrigem: "https://bllcompras.com/Process/ProcessView?param1=x",
+  });
+
+  await item.substituirDoEdital(
+    NUMERO,
+    itensDaDispensa.map((umItem) => ({ ...umItem, tipoBeneficio: 1 })),
+  );
+
+  expect((await chamar(id)).corpo.como_participar).toEqual({
+    plataforma: {
+      nome: "BLL Compras",
+      link: "https://bllcompras.com/Process/ProcessView?param1=x",
+      como: expect.any(String),
+    },
+    modalidade: { nome: "Dispensa", explicacao: expect.any(String) },
+    aviso: null,
+    disputa: {
+      nome: "Dispensa Com Disputa",
+      explicacao: expect.any(String),
+    },
+    me_epp: [
+      "Todos os itens são exclusivos para ME e EPP (o MEI conta como ME).",
+    ],
+    registro_de_precos: null,
+    presencial: "CONFORME JUSTIFICATIVA INTERNA!",
+  });
 });

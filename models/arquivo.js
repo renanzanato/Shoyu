@@ -1,3 +1,4 @@
+const database = require("../infra/database.js");
 const detalhe = require("./detalhe.js");
 const edital = require("./edital.js");
 
@@ -10,6 +11,11 @@ const CAMPOS = [
   "url",
   "dataPublicacaoPncp",
 ];
+
+// Tipos de documento do PNCP, na ordem em que servem de arquivo principal:
+// Edital, Aviso de Contratação Direta (dispensa) e Termo de Referência.
+// Os outros tipos vêm depois.
+const TIPOS_DO_ARQUIVO_PRINCIPAL = [2, 1, 4];
 
 // Tipo de cada coluna da tabela arquivos que vem do converter.
 const TIPOS_DAS_COLUNAS = {
@@ -60,5 +66,28 @@ function substituirDoEdital(numeroControlePncp, arquivosPncp) {
   });
 }
 
+// O arquivo principal do edital ({ titulo, url }), na ordem de
+// TIPOS_DO_ARQUIVO_PRINCIPAL e, no mesmo tipo, o mais recente. É o mesmo que
+// a lista de editais mostra (models/filtro.js). null se não houver arquivo.
+async function principal(editalId) {
+  const resultado = await database.query({
+    text: `
+      SELECT titulo, url
+      FROM arquivos
+      WHERE edital_id = $1
+      ORDER BY
+        array_position($2::int[], tipo_documento_id) NULLS LAST,
+        data_publicacao_pncp DESC NULLS LAST,
+        sequencial_documento DESC
+      LIMIT 1;
+    `,
+    values: [editalId, TIPOS_DO_ARQUIVO_PRINCIPAL],
+  });
+
+  return resultado.rows[0] ?? null;
+}
+
+exports.TIPOS_DO_ARQUIVO_PRINCIPAL = TIPOS_DO_ARQUIVO_PRINCIPAL;
+exports.principal = principal;
 exports.converter = converter;
 exports.substituirDoEdital = substituirDoEdital;

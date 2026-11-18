@@ -1,6 +1,7 @@
 const database = require("../infra/database.js");
 const detalhe = require("./detalhe.js");
 const ramo = require("./ramo.js");
+const participacao = require("./participacao.js");
 
 // Campos simples: saem do item do PNCP com o mesmo nome.
 const CAMPOS_DIRETOS = [
@@ -377,7 +378,10 @@ function links(dados) {
   const linkPncp = linkNoPncp(dados);
 
   return {
-    link_original: dados.link_sistema_origem ?? linkPncp,
+    // O PNCP aceita qualquer texto no link ("CONFORME EDITAL"): só vale se
+    // for endereço de verdade.
+    link_original:
+      participacao.linkValido(dados.link_sistema_origem) ?? linkPncp,
     link_pncp: linkPncp,
   };
 }
@@ -425,7 +429,7 @@ async function buscarPorId(id) {
     values: [id],
   });
 
-  return {
+  const completo = {
     ...comNumeros(dados, ["valor_total_estimado", "valor_total_homologado"]),
     ramos: ramosComNome(ramos),
     ...links(dados),
@@ -437,6 +441,11 @@ async function buscarPorId(id) {
       ]),
     ),
     arquivos: arquivos.rows,
+  };
+
+  return {
+    ...completo,
+    como_participar: participacao.comoParticipar(completo),
   };
 }
 

@@ -73,6 +73,7 @@ test("tem uma coluna para cada campo do converter, mais as de controle", async (
     "resumo_gerado_em",
     "resumo_modelo",
     "resumo_hash",
+    "exigencias",
   ];
 
   const colunas = Object.keys(await tiposDasColunas());

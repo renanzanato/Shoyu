@@ -84,7 +84,12 @@ function lerJson(texto) {
 }
 
 // Gemini, pela Interactions API: o texto fica no passo model_output.
-async function pedirAoGemini({ instrucoes, entrada, esquema }) {
+async function pedirAoGemini({
+  instrucoes,
+  entrada,
+  esquema,
+  tempoMaximoMs = TEMPO_MAXIMO_DA_CHAMADA_MS,
+}) {
   let resposta;
 
   try {
@@ -106,7 +111,7 @@ async function pedirAoGemini({ instrucoes, entrada, esquema }) {
         },
         store: false,
       }),
-      signal: AbortSignal.timeout(TEMPO_MAXIMO_DA_CHAMADA_MS),
+      signal: AbortSignal.timeout(tempoMaximoMs),
     });
   } catch (erro) {
     throw new ErroIaIndisponivel(`A IA não respondeu (${erro.message}).`);
@@ -136,10 +141,15 @@ async function pedirAoGemini({ instrucoes, entrada, esquema }) {
 
 // Anthropic, pela Messages API com saída em JSON Schema. Esforço baixo:
 // resumir um edital é tarefa simples.
-async function pedirAAnthropic({ instrucoes, entrada, esquema }) {
+async function pedirAAnthropic({
+  instrucoes,
+  entrada,
+  esquema,
+  tempoMaximoMs = TEMPO_MAXIMO_DA_CHAMADA_MS,
+}) {
   const cliente = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
-    timeout: TEMPO_MAXIMO_DA_CHAMADA_MS,
+    timeout: tempoMaximoMs,
     // As repetições ficam com models/resumo.js, que espera cada vez mais.
     maxRetries: 0,
     // Pelo fetch global, para os testes poderem simular a API.
@@ -195,7 +205,8 @@ const PEDIR = {
 };
 
 // Pede ao modelo uma resposta em JSON no formato de `esquema` (JSON Schema).
-// `entrada` vai como JSON. Devolve { dados, modelo }: dados é o objeto da
+// `entrada` vai como JSON. `tempoMaximoMs` (opcional, padrão 30 s) é quanto
+// esperar a resposta: ler um edital inteiro leva mais que um resumo. Devolve { dados, modelo }: dados é o objeto da
 // resposta, ou null se ela não veio em JSON. Lança ErroIaNaoConfigurada,
 // ErroLimiteDaIa ou ErroIaIndisponivel.
 async function gerarJson(pedido) {

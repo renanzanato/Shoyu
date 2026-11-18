@@ -391,7 +391,16 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   `models/apresentacao.js`.
 - `/editais/<id>`: o edital completo, com itens, documentos e o botão para o
   original. Prazo vencido mostra "Proposta encerrada"; edital inexistente
-  cai na página 404.
+  cai na página 404. Tem também:
+  - **Como participar** (`models/participacao.js`, sem IA): onde enviar a
+    proposta (a plataforma, pelo link do sistema de origem, e o que ela pede
+    para entrar), as datas, a modalidade e o modo de disputa em português
+    simples, os itens exclusivos ou com cota para ME/EPP e o registro de
+    preços. Leilão, inexigibilidade e manifestação de interesse ganham um
+    aviso: não são chance de venda. Link do sistema de origem que não é
+    endereço ("CONFORME EDITAL") cai no link do PNCP.
+  - **O que o edital exige**: botão que lê o arquivo do edital com IA (ver
+    "Exigências do edital com IA").
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.
@@ -445,6 +454,33 @@ objeto e dos itens originais, com o link do edital.
 Para pôr em dia uma fila grande sem esperar o cron, rode
 `npm run resumos:fila`: ele gera os resumos em lotes de 200 até a fila
 acabar, mostrando o andamento.
+
+## Exigências do edital com IA
+
+Na página do edital, o botão "Ler as exigências com IA" chama
+`POST /api/v1/editais/<id>/exigencias`, que baixa o arquivo principal do
+edital (o mesmo da lista), tira o texto e pede à IA o que a empresa precisa
+apresentar: documentos, certidões, capacidade técnica, situação financeira e
+exigências da proposta. Usa a mesma configuração do resumo (`IA_PROVEDOR`,
+`IA_MODELO` e a chave). A investigação dos arquivos está em
+`docs/exigencias-do-edital-em-pdf.md`.
+
+- **Sob demanda e uma vez só:** lê quando alguém pede e guarda em
+  `editais.exigencias`. Depois devolve o guardado, sem baixar nem chamar a
+  IA, até o arquivo principal mudar (edital retificado). Leva de 10 a 30 s
+  num edital típico.
+- **A IA não inventa exigência:** cada exigência traz o trecho copiado do
+  edital, e o código confere que o trecho está mesmo no texto (ignorando
+  acento, pontuação e quebra de linha). A que não está é descartada, a IA
+  recebe o motivo e tem uma segunda chance. A página mostra a página do PDF
+  de onde saiu cada exigência, com link.
+- **PDF e ZIP:** `infra/documento.js` lê PDF direto ou dentro de ZIP (o com
+  "edital" no nome ou o maior). PDF escaneado, Word e arquivo acima de 40 MB
+  viram aviso na página, nunca exigência inventada. O PDF é lido numa
+  worker thread (`infra/pdf-em-texto.js`), para não travar o servidor.
+- **Erros:** sem a IA configurada, com limite de uso ou fora do ar, a API
+  responde 503 com uma mensagem para a pessoa, e nada é guardado. Falha no
+  download também não é guardada, para tentar de novo.
 
 ## Saúde
 

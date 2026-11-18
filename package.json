@@ -30,10 +30,12 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
+    "fflate": "0.8.3",
     "next": "^16.4.6",
     "pg": "^8.23.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "unpdf": "2.1.0"
   },
   "devDependencies": {
     "jest": "^30.5.2",

@@ -1,7 +1,9 @@
 import Head from "next/head";
 import Link from "next/link";
+import { useState } from "react";
 import apresentacao from "models/apresentacao.js";
 import edital from "models/edital.js";
+import { CATEGORIAS } from "models/categorias-de-exigencia.js";
 
 // Busca o edital no banco ao montar a página. Edital inexistente vira a
 // página 404 (pages/404.js).
@@ -40,6 +42,209 @@ function Item({ item }) {
         <dd>{apresentacao.formatarValor(item.valor_total)}</dd>
       </dl>
     </li>
+  );
+}
+
+// Onde e como enviar a proposta, montado em models/participacao.js com os
+// dados do PNCP (sem IA).
+function ComoParticipar({ edital }) {
+  const como = edital.como_participar;
+
+  return (
+    <section className="cartao" aria-label="Como participar">
+      <h2 style={{ fontSize: "1.1rem", marginTop: 0 }}>Como participar</h2>
+
+      {como.aviso && (
+        <p className="mensagem mensagem-alerta" role="status">
+          {como.aviso}
+        </p>
+      )}
+
+      <dl className="dados">
+        <dt>Onde enviar a proposta</dt>
+        <dd>
+          {como.plataforma.nome && <strong>{como.plataforma.nome}. </strong>}
+          {como.plataforma.como}
+        </dd>
+        {edital.data_abertura_proposta && (
+          <>
+            <dt>Recebe propostas a partir de</dt>
+            <dd>{apresentacao.formatarPrazo(edital.data_abertura_proposta)}</dd>
+          </>
+        )}
+        <dt>Prazo da proposta</dt>
+        <dd>{apresentacao.formatarPrazo(edital.data_encerramento_proposta)}</dd>
+        {como.modalidade.explicacao && (
+          <>
+            <dt>Modalidade</dt>
+            <dd>{como.modalidade.explicacao}</dd>
+          </>
+        )}
+        {como.disputa && (
+          <>
+            <dt>Disputa</dt>
+            <dd>{como.disputa.explicacao}</dd>
+          </>
+        )}
+        {como.me_epp.length > 0 && (
+          <>
+            <dt>ME e EPP</dt>
+            <dd>{como.me_epp.join(" ")}</dd>
+          </>
+        )}
+        {como.registro_de_precos && (
+          <>
+            <dt>Registro de preços</dt>
+            <dd>{como.registro_de_precos}</dd>
+          </>
+        )}
+        {como.presencial && (
+          <>
+            <dt>Por que é presencial</dt>
+            <dd>{como.presencial}</dd>
+          </>
+        )}
+      </dl>
+
+      {como.plataforma.link && (
+        <p style={{ margin: "16px 0 0" }}>
+          <a
+            className="botao"
+            href={como.plataforma.link}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {como.plataforma.nome
+              ? `Ir para ${como.plataforma.nome}`
+              : "Abrir o site indicado"}
+          </a>
+        </p>
+      )}
+
+      <p className="suave" style={{ margin: "16px 0 0" }}>
+        Os documentos exigidos (certidões, atestados, amostras) estão no edital,
+        em Documentos.
+      </p>
+    </section>
+  );
+}
+
+// Link para a página do PDF onde está o trecho. Dentro de ZIP não há link
+// direto para o PDF, então fica só o número da página.
+function LinkDaPagina({ arquivo, pagina }) {
+  if (arquivo.no_zip) return <span className="suave">(página {pagina})</span>;
+
+  return (
+    <a
+      className="suave"
+      href={`${arquivo.url}#page=${pagina}`}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      (página {pagina})
+    </a>
+  );
+}
+
+function ListaDeExigencias({ lidas }) {
+  return (
+    <>
+      {Object.entries(CATEGORIAS).map(([categoria, nome]) => {
+        const daCategoria = lidas.exigencias.filter(
+          (exigencia) => exigencia.categoria === categoria,
+        );
+
+        if (daCategoria.length === 0) return null;
+
+        return (
+          <div key={categoria}>
+            <h3 style={{ fontSize: "1rem" }}>{nome}</h3>
+            <ul style={{ paddingLeft: 20 }}>
+              {daCategoria.map((exigencia) => (
+                <li key={exigencia.trecho} title={exigencia.trecho}>
+                  {exigencia.descricao}{" "}
+                  <LinkDaPagina
+                    arquivo={lidas.arquivo}
+                    pagina={exigencia.pagina}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      <p className="suave" style={{ margin: "16px 0 0" }}>
+        Lido por IA do arquivo {lidas.arquivo.no_zip ?? lidas.arquivo.titulo}.
+        Cada item aponta o trecho de onde saiu, mas confira no edital antes de
+        enviar a proposta.
+      </p>
+    </>
+  );
+}
+
+// O que o edital exige da empresa, lido do arquivo principal com IA
+// (models/exigencias.js). Só lê quando a pessoa pede: a leitura baixa o
+// arquivo e gasta a IA.
+function Exigencias({ edital }) {
+  const [lidas, setLidas] = useState(edital.exigencias ?? null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState(null);
+
+  async function ler() {
+    setCarregando(true);
+    setErro(null);
+
+    try {
+      const resposta = await fetch(`/api/v1/editais/${edital.id}/exigencias`, {
+        method: "POST",
+      });
+      const corpo = await resposta.json().catch(() => null);
+
+      if (resposta.ok) setLidas(corpo);
+      else setErro(corpo?.erro ?? "Não conseguimos ler o edital agora.");
+    } catch {
+      setErro("Não conseguimos ler o edital agora.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  return (
+    <section className="cartao" aria-label="O que o edital exige">
+      <h2 style={{ fontSize: "1.1rem", marginTop: 0 }}>O que o edital exige</h2>
+
+      {lidas === null && (
+        <>
+          <p>
+            Documentos, certidões, atestados e amostras que a empresa precisa
+            apresentar. A IA lê o edital e aponta a página de cada exigência.
+          </p>
+          <button
+            className="botao"
+            type="button"
+            onClick={ler}
+            disabled={carregando}
+          >
+            {carregando
+              ? "Lendo o edital... pode levar um minuto"
+              : "Ler as exigências com IA"}
+          </button>
+          {erro && (
+            <p className="mensagem mensagem-alerta" role="status">
+              {erro}
+            </p>
+          )}
+        </>
+      )}
+
+      {lidas?.situacao === "lidas" && <ListaDeExigencias lidas={lidas} />}
+
+      {lidas && lidas.situacao !== "lidas" && (
+        <p className="mensagem mensagem-alerta" role="status">
+          {lidas.mensagem}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -96,6 +301,10 @@ function DetalheDoEdital({ edital, encerrado }) {
           </p>
         )}
       </section>
+
+      <ComoParticipar edital={edital} />
+
+      <Exigencias edital={edital} />
 
       <section aria-label="Itens">
         <h2 style={{ fontSize: "1.1rem" }}>Itens ({edital.itens.length})</h2>
