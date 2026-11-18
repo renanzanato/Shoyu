@@ -38,7 +38,7 @@ function Empresa({ empresa, aviso }) {
   );
 }
 
-function Resultado({ resultado, carregandoMais, onCarregarMais }) {
+function Resultado({ resultado, carregandoMais, onCarregarMais, resumindo }) {
   // CNPJ inválido, empresa não encontrada ou a consulta com problema.
   if (!resultado.empresa) {
     return (
@@ -67,6 +67,7 @@ function Resultado({ resultado, carregandoMais, onCarregarMais }) {
           <ListaDeEditais
             editais={resultado.editais}
             cnpj={resultado.empresa.cnpj}
+            resumindo={resumindo}
           />
           {resultado.pagina < resultado.totalPaginas && (
             <button
@@ -89,17 +90,53 @@ function Home() {
   const [carregando, setCarregando] = useState(false);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [resultado, setResultado] = useState(null);
+  const [resumindo, setResumindo] = useState([]);
+
+  // A IA entra aqui, e só aqui: depois que os editais aparecem na tela,
+  // resume os que ainda não têm resumo. A lista não espera por ela; cada
+  // card troca o objeto original pelo resumo quando ele chega.
+  async function resumirNaTela(editais) {
+    const ids = editais
+      .filter((edital) => !edital.resumo)
+      .map((edital) => edital.id);
+
+    if (ids.length === 0) return;
+
+    setResumindo((atuais) => [...atuais, ...ids]);
+
+    const resumos = await busca.buscarResumos(ids, { fetch });
+
+    setResultado((atual) =>
+      atual?.editais
+        ? {
+            ...atual,
+            editais: atual.editais.map((edital) =>
+              resumos[edital.id]
+                ? { ...edital, resumo: resumos[edital.id] }
+                : edital,
+            ),
+          }
+        : atual,
+    );
+    setResumindo((atuais) => atuais.filter((id) => !ids.includes(id)));
+  }
 
   async function buscar(evento) {
     evento.preventDefault();
     setCarregando(true);
     setResultado(null);
+    setResumindo([]);
+
+    let encontrado;
 
     try {
-      setResultado(await busca.buscarOportunidades(cnpj, { fetch }));
+      encontrado = await busca.buscarOportunidades(cnpj, { fetch });
+      setResultado(encontrado);
     } finally {
       setCarregando(false);
     }
+
+    if (encontrado?.editais) resumirNaTela(encontrado.editais);
   }
 
   async function carregarMais() {
@@ -118,6 +155,7 @@ function Home() {
         totalPaginas: proxima.totalPaginas,
         editais: [...atual.editais, ...proxima.editais],
       }));
+      resumirNaTela(proxima.editais);
     } catch {
       // Os editais que já estão na tela continuam; o botão fica para tentar
       // de novo.
@@ -167,6 +205,7 @@ function Home() {
             resultado={resultado}
             carregandoMais={carregandoMais}
             onCarregarMais={carregarMais}
+            resumindo={resumindo}
           />
         )}
       </div>

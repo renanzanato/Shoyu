@@ -386,6 +386,8 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   clicar, a conta: "Ramo 40/40, Palavras-chave 20/30..."), o resumo da IA
   ou o objeto original, órgão, cidade/UF, valor ou "não informado", prazo em
   horário de Brasília com "faltam X dias", os motivos e o link do original.
+  Logo depois que a lista aparece, a IA resume os editais da tela que ainda
+  não têm resumo, e o card mostra "Resumindo com IA..." até o resumo chegar.
   Todo resumo da IA vem com o selo "Resumo gerado por IA. Confira o edital
   original.". A lógica fica em `models/busca-por-cnpj.js` e a formatação em
   `models/apresentacao.js`.
@@ -409,25 +411,26 @@ então o `npm run dev` precisa estar no ar.
 
 ## Resumo dos editais com IA
 
-A coleta resume cada edital aberto com IA (Claude, da Anthropic, ou Gemini),
-uma vez só, e guarda o resumo na tabela `editais` (`resumo`,
-`resumo_gerado_em`, `resumo_modelo` e `resumo_hash`). Configure no `.env`:
+A coleta só coleta e organiza: não chama a IA. O resumo é feito quando
+alguém busca um CNPJ, só para os editais que aparecem na tela: a página
+chama `POST /api/v1/editais/resumos` com os ids (até 20 por pedido), e
+`resumo.resumirEditais` (`models/resumo.js`) resume os que ainda não têm
+resumo, 5 por vez. A lista aparece antes, com o objeto original, e cada card
+troca pelo resumo quando ele chega. O resumo fica guardado na tabela
+`editais` (`resumo`, `resumo_gerado_em`, `resumo_modelo` e `resumo_hash`):
+o próximo que vir o mesmo edital não gasta a IA de novo.
 
-| Variável               | Para que serve                                  |
-| ---------------------- | ----------------------------------------------- |
-| `IA_PROVEDOR`          | `anthropic` ou `gemini` (padrão)                |
-| `IA_MODELO`            | O nome do modelo; não fica fixo no código       |
-| `ANTHROPIC_API_KEY`    | A chave, com `IA_PROVEDOR=anthropic`            |
-| `GEMINI_API_KEY`       | A chave, com `IA_PROVEDOR=gemini`               |
-| `RESUMOS_POR_EXECUCAO` | Resumos por lote da coleta (padrão 50)          |
-| `RESUMOS_SIMULTANEOS`  | Pedidos à IA ao mesmo tempo (padrão 5)          |
-| `RESUMO_PAUSA_MS`      | Pausa entre um pedido e outro, em ms (padrão 0) |
+Configure no `.env`:
 
-No plano gratuito do Gemini, use `RESUMOS_SIMULTANEOS=1` e
-`RESUMO_PAUSA_MS=4000`.
+| Variável            | Para que serve                            |
+| ------------------- | ----------------------------------------- |
+| `IA_PROVEDOR`       | `anthropic` ou `gemini` (padrão)          |
+| `IA_MODELO`         | O nome do modelo; não fica fixo no código |
+| `ANTHROPIC_API_KEY` | A chave, com `IA_PROVEDOR=anthropic`      |
+| `GEMINI_API_KEY`    | A chave, com `IA_PROVEDOR=gemini`         |
 
-Sem a chave, a coleta segue e os editais ficam sem resumo. Com a Anthropic,
-o pedido usa a Messages API com saída em JSON Schema e esforço baixo
+Sem a chave, os cards ficam com o objeto original. Com a Anthropic, o pedido
+usa a Messages API com saída em JSON Schema e esforço baixo
 (`effort: "low"`): resumir é tarefa simples. Resposta recusada ou cortada
 conta como fora do formato.
 
@@ -439,23 +442,16 @@ conta como fora do formato.
   colocados pelo código, do PNCP. Resposta fora do formato (campos errados,
   longa demais, mais de 3 frases, ou com número que não está no edital) é
   recusada. A IA recebe o motivo da recusa e tem uma segunda chance; se
-  errar de novo, a resposta é descartada e a página mostra o objeto original.
+  errar de novo, a resposta é descartada e o card mostra o objeto original.
 - **Uma vez só:** `resumo_hash` é o hash do objeto e dos itens usados. O
   resumo é refeito só se o edital mudar. Resposta descartada também guarda o
-  hash, para não gastar o limite de novo com o mesmo edital.
-- **Limite de uso:** recusa (429) faz esperar cada vez mais (10 s, 30 s,
-  60 s, ou o `Retry-After`, se for maior) e tentar de novo; se continuar, o
-  resto fica para a próxima execução. O registro da coleta conta
-  `resumos_gerados`, `resumos_pulados` (ainda na fila) e `resumos_com_erro`.
+  hash, para não gastar a IA de novo com o mesmo edital.
+- **Limite de uso:** se a IA recusa por excesso de pedidos (429), a página
+  não espera: o edital fica com o objeto original e é resumido numa próxima
+  busca.
 
 Nenhum teste chama a IA de verdade: `tests/sem-ia-de-verdade.js` tira a
-chave antes de cada teste. Para conferir resumos reais, rode
-`npm run resumos:conferir`: ele gera até 10 e mostra cada um ao lado do
-objeto e dos itens originais, com o link do edital.
-
-Para pôr em dia uma fila grande sem esperar o cron, rode
-`npm run resumos:fila`: ele gera os resumos em lotes de 200 até a fila
-acabar, mostrando o andamento.
+chave antes de cada teste.
 
 ## Exigências do edital com IA
 
@@ -579,4 +575,3 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
 | `npm run migrations:create -- nome` | Cria um arquivo de migration       |
 | `npm run lint:check` / `lint:fix`   | Confere / corrige a formatação     |
 | `npm run ramos:reclassificar`       | Refaz os ramos dos editais salvos  |
-| `npm run resumos:conferir`          | Gera e mostra 10 resumos com IA    |

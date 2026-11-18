@@ -36,7 +36,7 @@ function Prazo({ prazo }) {
   );
 }
 
-function CardDeEdital({ edital, cnpj }) {
+function CardDeEdital({ edital, cnpj, resumindo }) {
   const resumo = apresentacao.textoDoResumo(edital.resumo);
 
   return (
@@ -49,6 +49,7 @@ function CardDeEdital({ edital, cnpj }) {
         </Link>
       </h3>
       {resumo && <p className="selo">{SELO_DA_IA}</p>}
+      {!resumo && resumindo && <p className="suave">Resumindo com IA...</p>}
 
       <dl className="dados">
         <dt>Órgão</dt>
@@ -99,11 +100,17 @@ function CardDeEdital({ edital, cnpj }) {
 
 // Os cards dos editais, na ordem em que vieram (a API já ordena pela nota).
 // Com o `cnpj` da empresa, cada card leva ao checklist dela para o edital.
-function ListaDeEditais({ editais, cnpj = null }) {
+// `resumindo`: ids dos editais que a IA está resumindo agora.
+function ListaDeEditais({ editais, cnpj = null, resumindo = [] }) {
   return (
     <ul className="lista">
       {editais.map((edital) => (
-        <CardDeEdital edital={edital} cnpj={cnpj} key={edital.id} />
+        <CardDeEdital
+          edital={edital}
+          cnpj={cnpj}
+          resumindo={resumindo.includes(edital.id)}
+          key={edital.id}
+        />
       ))}
     </ul>
   );

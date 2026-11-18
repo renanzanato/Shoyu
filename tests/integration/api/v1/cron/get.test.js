@@ -222,9 +222,6 @@ describe("com o segredo certo", () => {
       recusas_429: 0,
       tempos_esgotados: 0,
       // Sem a IA configurada nos testes, nenhum resumo.
-      resumos_gerados: 0,
-      resumos_pulados: 0,
-      resumos_com_erro: 0,
     });
     expect(resposta.corpo.duracao_ms).toBeGreaterThanOrEqual(0);
 

@@ -200,3 +200,16 @@ test("sem o CNPJ, o card não tem o link do checklist", async () => {
 
   expect(html).not.toContain("Ver o que falta");
 });
+
+test("edital sendo resumido: o card avisa, sem resumo ainda", async () => {
+  const editais = (await oportunidades()).map((encontrado) => ({
+    ...encontrado,
+    resumo: null,
+  }));
+  const html = renderToStaticMarkup(
+    <ListaDeEditais editais={editais} resumindo={[editais[0].id]} />,
+  );
+
+  expect(contar(html, "Resumindo com IA")).toBe(1);
+  expect(html).not.toContain(SELO_DA_IA);
+});

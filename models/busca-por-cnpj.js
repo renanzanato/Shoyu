@@ -103,5 +103,35 @@ async function buscarOportunidades(cnpj, { fetch }) {
   }
 }
 
+// Quantos ids a rota de resumos aceita por pedido.
+const RESUMOS_POR_PEDIDO = 20;
+
+// Pede à IA o resumo dos editais que estão na tela (POST
+// /api/v1/editais/resumos), em pedidos de até 20. Devolve { [id]: resumo
+// ou null }. Se a API falhar, devolve o que conseguiu: o card fica com o
+// objeto original, sem mensagem de erro.
+async function buscarResumos(ids, { fetch }) {
+  const resumos = {};
+
+  for (let inicio = 0; inicio < ids.length; inicio += RESUMOS_POR_PEDIDO) {
+    try {
+      const corpo = await chamar(fetch, "/api/v1/editais/resumos", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ids: ids.slice(inicio, inicio + RESUMOS_POR_PEDIDO),
+        }),
+      });
+
+      Object.assign(resumos, corpo?.resumos);
+    } catch {
+      // Sem resumo agora: segue com os próximos.
+    }
+  }
+
+  return resumos;
+}
+
+exports.buscarResumos = buscarResumos;
 exports.buscarOportunidades = buscarOportunidades;
 exports.buscarPagina = buscarPagina;

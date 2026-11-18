@@ -297,19 +297,6 @@ function esperarDeVerdade(ms) {
   return new Promise((resolver) => setTimeout(resolver, ms));
 }
 
-// Os padrões de gerarPendentes, das variáveis de ambiente:
-// - RESUMOS_POR_EXECUCAO: quantos resumos cada execução gera (padrão 50);
-// - RESUMO_PAUSA_MS: pausa entre um pedido e o próximo de cada fila
-//   (padrão 0; era preciso no plano gratuito do Gemini);
-// - RESUMOS_SIMULTANEOS: quantos pedidos à IA ao mesmo tempo (padrão 5).
-function opcoesPadrao() {
-  return {
-    limite: Number(process.env.RESUMOS_POR_EXECUCAO ?? 50),
-    pausaMs: Number(process.env.RESUMO_PAUSA_MS ?? 0),
-    simultaneos: Number(process.env.RESUMOS_SIMULTANEOS ?? 5),
-  };
-}
-
 // Pede o resumo de um edital, com uma segunda chance se a resposta for
 // recusada. Devolve { validada, modelo }; validada é null se as duas
 // respostas foram recusadas. Lança os erros da IA (ver gerarPendentes).
@@ -347,9 +334,9 @@ async function resumirEdital(edital, { esperar, esperasDe429Ms }) {
 // em andamento terminam. Sem a IA configurada, não faz nada. `apenas`
 // restringe a uma lista de numero_controle_pncp.
 async function gerarPendentes({
-  limite = opcoesPadrao().limite,
-  pausaMs = opcoesPadrao().pausaMs,
-  simultaneos = opcoesPadrao().simultaneos,
+  limite = 50,
+  pausaMs = 0,
+  simultaneos = 5,
   esperar = esperarDeVerdade,
   esperasDe429Ms = ESPERAS_DE_429_MS,
   apenas,
@@ -413,10 +400,60 @@ async function gerarPendentes({
   return contagem;
 }
 
+// Quantos editais cada pedido resume: os de uma página da busca.
+const POR_PEDIDO_NO_MAXIMO = 20;
+
+const FORMATO_DE_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Resume os editais pedidos (ids) que ainda não têm resumo, e só eles: é o
+// que a página chama para os editais que aparecem na tela depois da busca
+// por CNPJ. A coleta não resume nada. Até POR_PEDIDO_NO_MAXIMO ids (o resto
+// fica de fora), com até `simultaneos` pedidos à IA ao mesmo tempo. Quando
+// a IA recusa por limite, não espera: a pessoa está olhando a tela, e o
+// edital fica com o objeto original.
+// Devolve { [id]: resumo ou null } dos ids que existem. Id inválido ou
+// inexistente é ignorado. Sem a IA configurada, devolve o que já houver.
+async function resumirEditais(ids, { simultaneos = 5 } = {}) {
+  const validos = [...new Set(Array.isArray(ids) ? ids : [])]
+    .filter((id) => typeof id === "string" && FORMATO_DE_UUID.test(id))
+    .slice(0, POR_PEDIDO_NO_MAXIMO);
+
+  if (validos.length === 0) return {};
+
+  const encontrados = await database.query({
+    text: "SELECT id, numero_controle_pncp FROM editais WHERE id = ANY($1::uuid[]);",
+    values: [validos],
+  });
+
+  if (encontrados.rowCount === 0) return {};
+
+  await gerarPendentes({
+    apenas: encontrados.rows.map((linha) => linha.numero_controle_pncp),
+    limite: encontrados.rowCount,
+    pausaMs: 0,
+    simultaneos,
+    esperasDe429Ms: [],
+  });
+
+  const resultado = await database.query({
+    text: "SELECT id, resumo FROM editais WHERE id = ANY($1::uuid[]);",
+    values: [validos],
+  });
+  const porId = new Map(
+    resultado.rows.map((linha) => [linha.id, linha.resumo ?? null]),
+  );
+
+  return Object.fromEntries(
+    validos.filter((id) => porId.has(id)).map((id) => [id, porId.get(id)]),
+  );
+}
+
+exports.POR_PEDIDO_NO_MAXIMO = POR_PEDIDO_NO_MAXIMO;
+exports.resumirEditais = resumirEditais;
 exports.entradaDoEdital = entradaDoEdital;
 exports.INSTRUCOES = INSTRUCOES;
 exports.motivoDaRecusa = motivoDaRecusa;
 exports.validarResposta = validarResposta;
 exports.montarResumo = montarResumo;
-exports.opcoesPadrao = opcoesPadrao;
 exports.gerarPendentes = gerarPendentes;

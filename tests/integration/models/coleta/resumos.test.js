@@ -70,61 +70,16 @@ async function registro(id) {
   return resultado.rows[0];
 }
 
-test("gera os resumos depois de salvar os editais, e conta no registro", async () => {
-  const gerar = jest
-    .spyOn(resumo, "gerarPendentes")
-    .mockResolvedValue({ gerados: 3, pulados: 7, comErro: 1 });
+test("a coleta não chama a IA: só coleta e organiza", async () => {
+  const gerar = jest.spyOn(resumo, "gerarPendentes");
 
   const resultado = await executar();
 
-  expect(gerar).toHaveBeenCalledTimes(1);
-  expect(resultado).toMatchObject({
-    resumos_gerados: 3,
-    resumos_pulados: 7,
-    resumos_com_erro: 1,
-  });
-  expect(await registro(resultado.coleta_id)).toMatchObject({
-    resumos_gerados: 3,
-    resumos_pulados: 7,
-    resumos_com_erro: 1,
-  });
-});
-
-test("o limite por execução vem da opção resumosPorExecucao", async () => {
-  const gerar = jest
-    .spyOn(resumo, "gerarPendentes")
-    .mockResolvedValue({ gerados: 0, pulados: 0, comErro: 0 });
-
-  await executar({ resumosPorExecucao: 2 });
-
-  expect(gerar.mock.calls[0][0]).toMatchObject({ limite: 2 });
-});
-
-test("os lotes somam os resumos no registro", async () => {
-  jest
-    .spyOn(resumo, "gerarPendentes")
-    .mockResolvedValue({ gerados: 2, pulados: 1, comErro: 0 });
-
-  const primeiro = await executar();
-  await executar({ coletaId: primeiro.coleta_id });
-
-  expect(await registro(primeiro.coleta_id)).toMatchObject({
-    resumos_gerados: 4,
-    resumos_pulados: 1,
-  });
-});
-
-test("erro inesperado no resumo não derruba a coleta: vira um erro registrado", async () => {
-  jest
-    .spyOn(resumo, "gerarPendentes")
-    .mockRejectedValue(new Error("banco caiu no meio"));
-
-  const resultado = await executar();
-  const salvo = await registro(resultado.coleta_id);
-
+  expect(gerar).not.toHaveBeenCalled();
   expect(resultado.novos).toBe(1);
-  expect(resultado.erros).toBe(1);
-  expect(salvo.detalhes_dos_erros).toContainEqual({
-    erro: "Resumos: banco caiu no meio",
-  });
+  expect(resultado.erros).toBe(0);
+  expect(resultado).not.toHaveProperty("resumos_gerados");
+  expect(await registro(resultado.coleta_id)).not.toHaveProperty(
+    "resumos_gerados",
+  );
 });

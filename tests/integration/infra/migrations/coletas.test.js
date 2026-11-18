@@ -59,10 +59,11 @@ test("tem as colunas da coleta incremental e das medições", async () => {
     chamadas: "integer",
     recusas_429: "integer",
     tempos_esgotados: "integer",
-    resumos_gerados: "integer",
-    resumos_pulados: "integer",
-    resumos_com_erro: "integer",
   });
+  // Os contadores de resumo saíram: a coleta não chama mais a IA.
+  expect(tipos).not.toHaveProperty("resumos_gerados");
+  expect(tipos).not.toHaveProperty("resumos_pulados");
+  expect(tipos).not.toHaveProperty("resumos_com_erro");
 });
 
 test("coleta nova é completa, com as medições zeradas", async () => {
@@ -78,9 +79,6 @@ test("coleta nova é completa, com as medições zeradas", async () => {
     chamadas: 0,
     recusas_429: 0,
     tempos_esgotados: 0,
-    resumos_gerados: 0,
-    resumos_pulados: 0,
-    resumos_com_erro: 0,
   });
 });
 

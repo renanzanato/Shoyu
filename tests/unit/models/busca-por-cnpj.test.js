@@ -221,3 +221,66 @@ describe("erros", () => {
     expect(resultado.estado).toBe("erro");
   });
 });
+
+describe("buscarResumos", () => {
+  function simularResumos(resposta) {
+    const chamadas = [];
+
+    async function fetch(url, opcoes = {}) {
+      chamadas.push({ url, metodo: opcoes.method, corpo: opcoes.body });
+
+      if (resposta instanceof Error) throw resposta;
+
+      const [status, corpo] = resposta;
+
+      return { ok: status < 400, status, json: async () => corpo };
+    }
+
+    return { fetch, chamadas };
+  }
+
+  const RESUMO = { o_que_compra: "Luvas.", quantidade_principal: null };
+
+  test("pede os resumos dos ids e devolve { id: resumo }", async () => {
+    const api = simularResumos([200, { resumos: { a: RESUMO, b: null } }]);
+
+    expect(await busca.buscarResumos(["a", "b"], api)).toEqual({
+      a: RESUMO,
+      b: null,
+    });
+    expect(api.chamadas).toEqual([
+      {
+        url: "/api/v1/editais/resumos",
+        metodo: "POST",
+        corpo: JSON.stringify({ ids: ["a", "b"] }),
+      },
+    ]);
+  });
+
+  test("mais de 20 ids: divide em pedidos de 20", async () => {
+    const api = simularResumos([200, { resumos: {} }]);
+    const ids = Array.from({ length: 25 }, (_, n) => `id-${n}`);
+
+    await busca.buscarResumos(ids, api);
+
+    expect(
+      api.chamadas.map(({ corpo }) => JSON.parse(corpo).ids.length),
+    ).toEqual([20, 5]);
+  });
+
+  test("sem ids: não chama a API", async () => {
+    const api = simularResumos([200, { resumos: {} }]);
+
+    expect(await busca.buscarResumos([], api)).toEqual({});
+    expect(api.chamadas).toEqual([]);
+  });
+
+  test.each([[[500, { erro: "x" }]], [new TypeError("rede")]])(
+    "API com erro (%p): {} (o card fica com o objeto original)",
+    async (resposta) => {
+      expect(
+        await busca.buscarResumos(["a"], simularResumos(resposta)),
+      ).toEqual({});
+    },
+  );
+});

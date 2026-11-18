@@ -102,7 +102,12 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await colunas("editais")).toContain("resumo");
   expect(await colunas("editais")).toContain("exigencias");
   expect(await colunas("empresas")).toContain("sancoes");
+  expect(await colunas("coletas")).not.toContain("resumos_gerados");
+
+  // Desfaz a que tira os contadores de resumo da coleta: eles voltam.
+  migrar("down", "1");
   expect(await colunas("coletas")).toContain("resumos_gerados");
+  expect(await colunas("coletas")).toContain("resumos_com_erro");
 
   // Desfaz a das certidões: a tabela sai, as outras ficam.
   migrar("down", "1");

@@ -78,6 +78,15 @@ async function envelhecerConsultas(horas, cnpj = CNPJ) {
   });
 }
 
+async function consultasDoBancoNoDia() {
+  const resultado = await database.query({
+    text: "SELECT count(*)::int AS total FROM certidoes WHERE consultada_em > $1;",
+    values: [new Date(HOJE.getTime() - 24 * 60 * 60 * 1000)],
+  });
+
+  return resultado.rows[0].total;
+}
+
 async function quantasConsultas(cnpj = CNPJ) {
   const resultado = await database.query({
     text: "SELECT count(*)::int AS total FROM certidoes WHERE cnpj = $1;",
@@ -229,16 +238,21 @@ describe("consultar", () => {
   });
 
   test("limite de consultas por dia do Shoyu inteiro: para e avisa", async () => {
+    // O limite conta as consultas de todas as empresas nas últimas 24 horas,
+    // inclusive as que já estão no banco de desenvolvimento.
+    const jaFeitas = await consultasDoBancoNoDia();
+    const limitePorDia = jaFeitas + 4;
+
     await criarEmpresa();
     await criarEmpresa(OUTRO_CNPJ);
     simularInfosimples();
-    await certidoes.consultar(OUTRO_CNPJ, { hoje: HOJE, limitePorDia: 4 });
+    await certidoes.consultar(OUTRO_CNPJ, { hoje: HOJE, limitePorDia });
 
     jest.restoreAllMocks();
     const consulta = simularInfosimples();
     const resultado = await certidoes.consultar(CNPJ, {
       hoje: HOJE,
-      limitePorDia: 4,
+      limitePorDia,
     });
 
     // 3 da outra empresa + 1 desta = 4: as outras duas ficam para amanhã.
