@@ -197,6 +197,77 @@ describe("entradaDoDocumento", () => {
   });
 });
 
+describe("semPlanilhas", () => {
+  // Página de planilha de preços como sai do PDF: só números, com milhares
+  // de caracteres.
+  const PLANILHA = "12 0,666666667 11 0,727272727 28 0,285714286 ".repeat(100);
+
+  test("troca o texto da página que é só números por um aviso curto, sem mudar a numeração", () => {
+    const paginas = exigencias.semPlanilhas([PAGINAS[0], PLANILHA, PAGINAS[1]]);
+
+    expect(paginas).toHaveLength(3);
+    expect(paginas[0]).toBe(PAGINAS[0]);
+    expect(paginas[1]).toMatch(/planilha/i);
+    expect(paginas[1].length).toBeLessThan(100);
+    expect(paginas[2]).toBe(PAGINAS[1]);
+  });
+
+  test("mantém a página curta com números (capa, sumário) e a de texto longa", () => {
+    const texto = PAGINAS[0].repeat(20);
+
+    expect(exigencias.semPlanilhas(["Nº 12/2026 - 15/03/2026", texto])).toEqual(
+      ["Nº 12/2026 - 15/03/2026", texto],
+    );
+  });
+  test("limite: página só de números com 1.999 caracteres fica; com 2.000 sai", () => {
+    const numeros = (tamanho) => "1 2,5 ".repeat(400).slice(0, tamanho);
+
+    expect(exigencias.semPlanilhas([numeros(1999)])).toEqual([numeros(1999)]);
+    expect(exigencias.semPlanilhas([numeros(2000)])[0]).toMatch(/planilha/i);
+  });
+
+  test("letras com acento contam como letra", () => {
+    const texto = "ÇÃÉÍÓÚ ÂÊÔ 1,23 ".repeat(200);
+
+    expect(exigencias.semPlanilhas([texto])).toEqual([texto]);
+  });
+
+  test("relação de itens (descrição, unidade e preço) fica: não é só número", () => {
+    const itens =
+      "1 Luva de procedimento tamanho M caixa 100 un 50 R$ 25,90\n".repeat(60);
+
+    expect(exigencias.semPlanilhas([itens])).toEqual([itens]);
+  });
+
+  test("quadro de habilitação com prazos e números fica", () => {
+    const quadro =
+      "8.1.1 Certidão negativa de débitos federais, válida por 180 dias, emitida em 01/02/2026.\n".repeat(
+        30,
+      );
+
+    expect(exigencias.semPlanilhas([quadro])).toEqual([quadro]);
+  });
+
+  test("sumário só de pontinhos e números de página sai", () => {
+    const sumario = `1. INTRODUÇÃO${".".repeat(150)}5\n`.repeat(20);
+
+    expect(exigencias.semPlanilhas([sumario])[0]).toMatch(/planilha/i);
+  });
+
+  test("página vazia (escaneada) e documento sem páginas", () => {
+    expect(exigencias.semPlanilhas(["", "texto"])).toEqual(["", "texto"]);
+    expect(exigencias.semPlanilhas([])).toEqual([]);
+  });
+
+  test("não mexe na lista recebida", () => {
+    const paginas = [PAGINAS[0], PLANILHA];
+
+    exigencias.semPlanilhas(paginas);
+
+    expect(paginas).toEqual([PAGINAS[0], PLANILHA]);
+  });
+});
+
 test("cada categoria tem um nome para mostrar", () => {
   expect(Object.keys(exigencias.CATEGORIAS)).toEqual([
     "juridica",

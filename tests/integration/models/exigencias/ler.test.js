@@ -325,6 +325,145 @@ test("falha no download: avisa, mas não guarda (pode dar certo depois)", async 
   expect(await guardado(id)).toBeNull();
 });
 
+// Edital real (PNCP 62655246000159/2024/145): 228 páginas e 1,3 milhão de
+// caracteres, 870 mil deles em 8 páginas de planilha de preços.
+const PLANILHA = "12 0,666666667 11 0,727272727 28 0,285714286 ".repeat(30_000);
+
+test("planilhas de números enormes não contam no tamanho nem vão para a IA", async () => {
+  const id = await criarEdital("planilha");
+  jest.spyOn(documento, "baixar").mockResolvedValue(Buffer.from(""));
+  jest
+    .spyOn(documento, "extrairTexto")
+    .mockResolvedValue({ paginas: [...PAGINAS, PLANILHA], arquivoNoZip: null });
+  const pedido = simularIa({ traz_exigencias: true, exigencias: [CERTIDAO] });
+
+  const resultado = await exigencias.ler(id);
+
+  expect(resultado.situacao).toBe("lidas");
+  const enviadas = pedido.mock.calls[0][0].entrada.paginas;
+  expect(enviadas).toHaveLength(3);
+  expect(enviadas[2].texto).toMatch(/planilha/i);
+});
+
+// Simula o texto extraído do PDF, sem montar um PDF de 1 milhão de
+// caracteres.
+function simularTexto(paginas) {
+  jest.spyOn(documento, "baixar").mockResolvedValue(Buffer.from(""));
+  jest
+    .spyOn(documento, "extrairTexto")
+    .mockResolvedValue({ paginas, arquivoNoZip: null });
+}
+
+test("página do trecho continua certa depois de uma planilha omitida", async () => {
+  const id = await criarEdital("planilha-antes");
+  simularTexto([PLANILHA, ...PAGINAS]);
+  simularIa({ traz_exigencias: true, exigencias: [CERTIDAO, BALANCO] });
+
+  const resultado = await exigencias.ler(id);
+
+  expect(resultado.exigencias).toEqual([
+    { ...CERTIDAO, pagina: 2 },
+    { ...BALANCO, pagina: 3 },
+  ]);
+});
+
+test("trecho copiado de uma planilha omitida é recusado", async () => {
+  const id = await criarEdital("trecho-na-planilha");
+  simularTexto([...PAGINAS, PLANILHA]);
+  const daPlanilha = {
+    ...CERTIDAO,
+    descricao: "Números da planilha.",
+    trecho: "12 0,666666667 11 0,727272727 28 0,285714286",
+  };
+  const pedido = simularIa({
+    traz_exigencias: true,
+    exigencias: [CERTIDAO, daPlanilha],
+  });
+
+  const resultado = await exigencias.ler(id);
+
+  expect(pedido).toHaveBeenCalledTimes(2);
+  expect(resultado.exigencias).toEqual([{ ...CERTIDAO, pagina: 1 }]);
+});
+
+test("só planilhas: a IA não acha exigências e o edital fica sem elas", async () => {
+  const id = await criarEdital("so-planilhas");
+  simularTexto([PLANILHA, PLANILHA]);
+  const pedido = simularIa({ traz_exigencias: false, exigencias: [] });
+
+  const resultado = await exigencias.ler(id);
+
+  expect(resultado.situacao).toBe("sem_exigencias");
+  expect(pedido.mock.calls[0][0].entrada.paginas).toEqual([
+    { pagina: 1, texto: expect.stringMatching(/planilha/i) },
+    { pagina: 2, texto: expect.stringMatching(/planilha/i) },
+  ]);
+});
+
+test("longo demais mesmo sem as planilhas: avisa, guarda e não lê de novo", async () => {
+  const id = await criarEdital("longo-de-texto");
+  simularTexto([PAGINAS[0].repeat(6_000)]);
+  const pedido = simularIa({ traz_exigencias: true, exigencias: [CERTIDAO] });
+
+  const resultado = await exigencias.ler(id);
+
+  expect(resultado).toMatchObject({
+    situacao: "ilegivel",
+    mensagem:
+      "O edital é longo demais para ler aqui. Veja o arquivo em Documentos.",
+  });
+  expect(await guardado(id)).toEqual(resultado);
+  expect(pedido).not.toHaveBeenCalled();
+
+  // Na próxima visita, devolve o guardado sem baixar de novo.
+  documento.baixar.mockClear();
+  expect(await exigencias.ler(id)).toEqual(resultado);
+  expect(documento.baixar).not.toHaveBeenCalled();
+});
+
+test("PDF de verdade com uma página de planilha: o leitor tira o texto e ela é omitida", async () => {
+  const id = await criarEdital("pdf-com-planilha");
+  const planilha = "12 0,666666667 11 0,727272727 28 0,285714286\n".repeat(70);
+  simularDownload([...PAGINAS, planilha]);
+  const pedido = simularIa({ traz_exigencias: true, exigencias: [CERTIDAO] });
+
+  const resultado = await exigencias.ler(id);
+
+  expect(resultado.situacao).toBe("lidas");
+  const enviadas = pedido.mock.calls[0][0].entrada.paginas;
+  expect(enviadas).toHaveLength(3);
+  expect(enviadas[0].texto).toMatch(/Certidão Negativa/);
+  expect(enviadas[2].texto).toMatch(/planilha/i);
+});
+
+test("'longo demais' guardado antes de tirar as planilhas: lê de novo", async () => {
+  const id = await criarEdital("longo-guardado");
+
+  await database.query({
+    text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+    values: [
+      id,
+      JSON.stringify({
+        situacao: "ilegivel",
+        mensagem: "O edital é longo demais para ler aqui.",
+        arquivo: { titulo: "edital.pdf", url: URL_DO_EDITAL, no_zip: null },
+        exigencias: [],
+        modelo: null,
+        lidas_em: "2026-11-19T11:52:27.136Z",
+        versao: exigencias.VERSAO,
+      }),
+    ],
+  });
+
+  const download = simularDownload();
+  simularIa({ traz_exigencias: true, exigencias: [CERTIDAO] });
+
+  const resultado = await exigencias.ler(id);
+
+  expect(download).toHaveBeenCalled();
+  expect(resultado.situacao).toBe("lidas");
+});
+
 test("edital sem arquivo: avisa, sem baixar nem chamar a IA", async () => {
   const id = await criarEdital("sem-arquivo", []);
   const download = simularDownload();

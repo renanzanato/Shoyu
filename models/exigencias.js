@@ -31,6 +31,14 @@ const TRECHO_NO_MINIMO = 25;
 // caracteres. Acima disso, nem manda para a IA.
 const CARACTERES_NO_MAXIMO = 1_200_000;
 
+// Página com pelo menos isso de caracteres e menos dessa fração de letras é
+// planilha (de preços, de composição de custos): só números, nunca traz
+// exigência, e uma só pode ter 130 mil caracteres. Nas páginas de texto dos
+// editais da amostra, as letras passam da metade.
+const PLANILHA_A_PARTIR_DE = 2_000;
+const LETRAS_NA_PLANILHA_ABAIXO_DE = 0.3;
+const PLANILHA_OMITIDA = "[Planilha de números: omitida.]";
+
 // Ler um edital longo leva bem mais que um resumo.
 const TEMPO_MAXIMO_DA_IA_MS = 180_000;
 
@@ -39,7 +47,8 @@ const MENSAGENS = {
     "O arquivo principal não traz a lista de exigências (pode ser só um aviso, a relação de itens ou um anexo). Veja os outros arquivos em Documentos.",
   sem_arquivo:
     "O edital não tem arquivo publicado no PNCP. Veja no site do órgão.",
-  grande_demais: "O edital é longo demais para ler aqui.",
+  grande_demais:
+    "O edital é longo demais para ler aqui. Veja o arquivo em Documentos.",
 };
 
 const INSTRUCOES = `Você lê editais de licitação para pequenas empresas.
@@ -222,6 +231,20 @@ function validarResposta(dados, paginas) {
   };
 }
 
+// As páginas com o texto das planilhas trocado por PLANILHA_OMITIDA, na
+// mesma ordem, para a numeração das páginas não mudar.
+function semPlanilhas(paginas) {
+  return paginas.map((texto) => {
+    if (texto.length < PLANILHA_A_PARTIR_DE) return texto;
+
+    const letras = (texto.match(/\p{L}/gu) || []).length;
+
+    return letras / texto.length < LETRAS_NA_PLANILHA_ABAIXO_DE
+      ? PLANILHA_OMITIDA
+      : texto;
+  });
+}
+
 function entradaDoDocumento(paginas) {
   return {
     paginas: paginas.map((texto, indice) => ({ pagina: indice + 1, texto })),
@@ -288,6 +311,17 @@ async function guardar(editalId, lido) {
   });
 }
 
+// "Longo demais" guardado com a mensagem antiga, antes de semPlanilhas,
+// quando as planilhas de números contavam no tamanho: não vale, lê de novo.
+const MENSAGENS_SEM_VALER = ["O edital é longo demais para ler aqui."];
+
+function guardadoSemValer(guardado) {
+  return (
+    guardado.situacao === "ilegivel" &&
+    MENSAGENS_SEM_VALER.includes(guardado.mensagem)
+  );
+}
+
 // Lê as exigências do arquivo principal do edital e guarda. Se já foram
 // lidas desse mesmo arquivo, nesta VERSAO, devolve o guardado sem baixar nem
 // chamar a IA.
@@ -318,7 +352,11 @@ async function ler(editalId) {
     return resultado("sem_arquivo", { mensagem: MENSAGENS.sem_arquivo });
   }
 
-  if (guardado?.arquivo?.url === principal.url && guardado.versao === VERSAO) {
+  if (
+    guardado?.arquivo?.url === principal.url &&
+    guardado.versao === VERSAO &&
+    !guardadoSemValer(guardado)
+  ) {
     return guardado;
   }
 
@@ -347,7 +385,8 @@ async function ler(editalId) {
 
   lido.no_zip = extraido.arquivoNoZip;
 
-  const caracteres = extraido.paginas.reduce((soma, p) => soma + p.length, 0);
+  const paginas = semPlanilhas(extraido.paginas);
+  const caracteres = paginas.reduce((soma, p) => soma + p.length, 0);
 
   if (caracteres > CARACTERES_NO_MAXIMO) {
     const longo = resultado("ilegivel", {
@@ -359,7 +398,7 @@ async function ler(editalId) {
     return longo;
   }
 
-  const { validada, modelo } = await lerComIa(extraido.paginas);
+  const { validada, modelo } = await lerComIa(paginas);
   const lidas = validada.traz_exigencias && validada.exigencias.length > 0;
   const final = resultado(lidas ? "lidas" : "sem_exigencias", {
     mensagem: lidas ? null : MENSAGENS.sem_exigencias,
@@ -395,4 +434,5 @@ exports.CATEGORIAS = CATEGORIAS;
 exports.INSTRUCOES = INSTRUCOES;
 exports.validarResposta = validarResposta;
 exports.entradaDoDocumento = entradaDoDocumento;
+exports.semPlanilhas = semPlanilhas;
 exports.ler = ler;
