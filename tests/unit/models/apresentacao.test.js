@@ -129,3 +129,15 @@ describe("textoDoResumo", () => {
     expect(apresentacao.textoDoResumo(null)).toBeNull();
   });
 });
+
+describe("formatarTelefone", () => {
+  test.each([
+    ["+5511988887777", "(11) 98888-7777"],
+    // Números antigos que o WhatsApp manda sem o 9.
+    ["+551188887777", "(11) 8888-7777"],
+    ["+14155550123", "+14155550123"],
+    [null, ""],
+  ])("%s → %s", (telefone, esperado) => {
+    expect(apresentacao.formatarTelefone(telefone)).toBe(esperado);
+  });
+});

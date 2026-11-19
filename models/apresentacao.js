@@ -131,6 +131,19 @@ function textoDoResumo(resumo) {
   return partes.join(" ");
 }
 
+// "+5511988887777" vira "(11) 98888-7777"; telefone de fora do Brasil fica
+// como veio.
+function formatarTelefone(telefone) {
+  const brasileiro = String(telefone ?? "").match(
+    /^\+55(\d{2})(\d{4,5})(\d{4})$/,
+  );
+
+  if (brasileiro) return `(${brasileiro[1]}) ${brasileiro[2]}-${brasileiro[3]}`;
+
+  return telefone ?? "";
+}
+
+exports.formatarTelefone = formatarTelefone;
 exports.faltamDias = faltamDias;
 exports.detalhamentoEmTexto = detalhamentoEmTexto;
 exports.textoDoResumo = textoDoResumo;

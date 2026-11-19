@@ -271,3 +271,85 @@ a {
 .motivos li {
   margin-bottom: 2px;
 }
+
+/* Login: "Entrar" ou o nome e "Sair", no topo. */
+.cabecalho {
+  position: relative;
+}
+
+.conta {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.conta span {
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto-suave);
+}
+
+.link {
+  padding: 0;
+  font: inherit;
+  color: var(--destaque);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.marca {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pequeno {
+  font-size: 0.9rem;
+}
+
+.pagina-entrar {
+  max-width: 440px;
+}
+
+.entrar h2 {
+  margin-top: 0;
+}
+
+.botao-entrar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 12px 0 0;
+}
+
+.botao-google {
+  color: var(--texto);
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+}
+
+.botao-google:hover {
+  background: var(--fundo);
+}
+
+.botao-whatsapp {
+  color: #fff;
+  background: #1a8d4a;
+}
+
+.botao-whatsapp:hover {
+  background: #146f3a;
+}
+
+.login-whatsapp p {
+  margin: 8px 0 0;
+}

@@ -13,3 +13,13 @@ delete process.env.IA_MODELO;
 delete process.env.TRANSPARENCIA_API_KEY;
 // E o token da Infosimples (certidões): cada consulta custa.
 delete process.env.INFOSIMPLES_TOKEN;
+// E o login: nenhum teste fala com o Google ou com a Meta (WhatsApp) de
+// verdade. Cada teste de login define as variáveis que precisa.
+delete process.env.GOOGLE_CLIENT_ID;
+delete process.env.GOOGLE_CLIENT_SECRET;
+delete process.env.SHOYU_URL;
+delete process.env.WHATSAPP_NUMERO;
+delete process.env.WHATSAPP_APP_SECRET;
+delete process.env.WHATSAPP_VERIFY_TOKEN;
+delete process.env.WHATSAPP_TOKEN;
+delete process.env.WHATSAPP_PHONE_NUMBER_ID;

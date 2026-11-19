@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CATEGORIAS } from "models/categorias-de-exigencia.js";
 import documentos from "models/documentos.js";
-import marcacoes from "models/marcacoes.js";
+import minhaEmpresa from "models/minha-empresa.js";
 
 // O checklist da empresa para o edital: o que o Shoyu confere sozinho pelo
 // CNPJ (sanções, ramo, porte), os documentos que as exigências pedem, cada
@@ -9,10 +9,10 @@ import marcacoes from "models/marcacoes.js";
 // consultadas automaticamente (models/certidoes.js), que valem mais que a
 // marcação.
 //
-// O que a empresa marca ("tenho", validade) fica só neste navegador
-// (localStorage), por CNPJ, e vale para todos os editais: o Shoyu ainda não
-// tem login, e no banco qualquer pessoa que digitasse o CNPJ veria e
-// mudaria a lista.
+// O que a empresa marca ("tenho", validade) vale para todos os editais. Na
+// empresa que a pessoa acompanha, fica guardado no Shoyu, só para ela; nas
+// outras (e para quem não entrou), só neste navegador (localStorage), por
+// CNPJ. Ver models/minha-empresa.js.
 
 const SITUACOES = {
   conferido: "Conferido pelo Shoyu",
@@ -185,25 +185,42 @@ function ConsultaDeCertidoes({ cnpj, onConsultadas, sozinho }) {
 
 function ChecklistDaEmpresa({ empresa, edital, lidas }) {
   const [marcados, setMarcados] = useState({});
+  const [conta, setConta] = useState(undefined);
+  const [erroAoGuardar, setErroAoGuardar] = useState(null);
   const [certidoes, setCertidoes] = useState(empresa.certidoes ?? {});
 
-  // Só no navegador: no servidor não há localStorage, e a primeira tela
-  // sai sem marcação.
+  // Só no navegador: a primeira tela sai sem marcação, até saber quem
+  // entrou e onde as marcações moram.
   useEffect(() => {
-    setMarcados(marcacoes.ler(empresa.cnpj));
+    let ativo = true;
+
+    minhaEmpresa.carregar({ fetch }).then((estado) => {
+      if (!ativo) return;
+
+      setConta(estado);
+      setMarcados(minhaEmpresa.lerMarcados(estado, empresa.cnpj));
+    });
+
+    return () => {
+      ativo = false;
+    };
   }, [empresa.cnpj]);
 
   function marcar(chave, mudanca) {
-    setMarcados((atuais) => {
-      const proximos = {
-        ...atuais,
-        [chave]: { tem: false, validade: null, ...atuais[chave], ...mudanca },
-      };
+    const proximos = {
+      ...marcados,
+      [chave]: { tem: false, validade: null, ...marcados[chave], ...mudanca },
+    };
 
-      marcacoes.guardar(empresa.cnpj, proximos);
-
-      return proximos;
-    });
+    setMarcados(proximos);
+    setErroAoGuardar(null);
+    minhaEmpresa
+      .guardarOndeMora(conta, empresa.cnpj, proximos, { fetch })
+      .catch(() =>
+        setErroAoGuardar(
+          "Não deu para guardar a última marcação no Shoyu. Confira a conexão e marque de novo.",
+        ),
+      );
   }
 
   const verificacoes = documentos.verificar({
@@ -277,10 +294,16 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
               </div>
             );
           })}
+          {erroAoGuardar && (
+            <p className="mensagem mensagem-erro" role="alert">
+              {erroAoGuardar}
+            </p>
+          )}
           <p className="suave" style={{ margin: "16px 0 0" }}>
-            O que você marca fica só neste navegador e vale para os outros
-            editais desta empresa. As certidões precisam valer até o prazo da
-            proposta.
+            {minhaEmpresa.situacao(conta, empresa.cnpj) === "minha"
+              ? "O que você marca fica guardado na sua conta e vale para os outros editais desta empresa."
+              : "O que você marca fica só neste navegador e vale para os outros editais desta empresa."}{" "}
+            As certidões precisam valer até o prazo da proposta.
           </p>
         </>
       )}

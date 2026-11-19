@@ -1,11 +1,14 @@
 import Head from "next/head";
 import { useEffect, useState } from "react";
+import AcompanharEmpresa from "components/AcompanharEmpresa.js";
+import { ContaDoTopo } from "components/Conta.js";
 import ListaDeEditais from "components/ListaDeEditais.js";
 import apresentacao from "models/apresentacao.js";
 import busca from "models/busca-por-cnpj.js";
 import marcacoes from "models/marcacoes.js";
+import minhaEmpresa from "models/minha-empresa.js";
 
-function Empresa({ empresa, aviso }) {
+function Empresa({ empresa, aviso, acompanhar }) {
   return (
     <section className="cartao" aria-label="Empresa">
       <h2>{empresa.nome_fantasia || empresa.razao_social}</h2>
@@ -35,6 +38,7 @@ function Empresa({ empresa, aviso }) {
           {aviso}
         </p>
       )}
+      <AcompanharEmpresa {...acompanhar} />
     </section>
   );
 }
@@ -45,6 +49,7 @@ function Resultado({
   onCarregarMais,
   resumindo,
   marcados,
+  acompanhar,
 }) {
   // CNPJ inválido, empresa não encontrada ou a consulta com problema.
   if (!resultado.empresa) {
@@ -57,7 +62,11 @@ function Resultado({
 
   return (
     <>
-      <Empresa empresa={resultado.empresa} aviso={resultado.aviso} />
+      <Empresa
+        empresa={resultado.empresa}
+        aviso={resultado.aviso}
+        acompanhar={acompanhar}
+      />
       {resultado.estado === "sem_editais" ? (
         <div className="mensagem mensagem-alerta">
           <p style={{ margin: 0 }}>{resultado.mensagem}</p>
@@ -101,14 +110,66 @@ function Home() {
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [resultado, setResultado] = useState(null);
   const [resumindo, setResumindo] = useState([]);
-  const [marcados, setMarcados] = useState({});
+  // A empresa de quem entrou (models/minha-empresa.js). undefined enquanto
+  // pergunta ao servidor.
+  const [conta, setConta] = useState(undefined);
+  const [guardando, setGuardando] = useState(false);
+  const [erroAoGuardar, setErroAoGuardar] = useState(null);
   const cnpjDaEmpresa = resultado?.empresa?.cnpj;
+  const situacao = minhaEmpresa.situacao(conta, cnpjDaEmpresa);
 
-  // As marcações do checklist ficam no navegador (models/marcacoes.js): com
-  // elas, o card diz quantos documentos faltam.
+  // Com as marcações do checklist, o card diz quantos documentos faltam. Na
+  // empresa que a pessoa acompanha, elas vêm do Shoyu; nas outras (e para
+  // quem não entrou), do navegador (models/marcacoes.js).
+  const [marcadosDoNavegador, setMarcadosDoNavegador] = useState({});
+  const marcados = situacao === "minha" ? conta.marcados : marcadosDoNavegador;
+
   useEffect(() => {
-    if (cnpjDaEmpresa) setMarcados(marcacoes.ler(cnpjDaEmpresa));
+    if (cnpjDaEmpresa) setMarcadosDoNavegador(marcacoes.ler(cnpjDaEmpresa));
   }, [cnpjDaEmpresa]);
+
+  // Quem entrou e já acompanha uma empresa cai direto nos editais dela.
+  useEffect(() => {
+    let ativo = true;
+
+    minhaEmpresa.carregar({ fetch }).then((estado) => {
+      if (!ativo) return;
+
+      setConta(estado);
+
+      if (estado.empresa) {
+        setCnpj(apresentacao.mascararCnpj(estado.empresa.cnpj));
+        consultar(estado.empresa.cnpj);
+      }
+    });
+
+    return () => {
+      ativo = false;
+    };
+    // Só na abertura da página.
+  }, []);
+
+  async function acompanhar() {
+    setGuardando(true);
+    setErroAoGuardar(null);
+
+    try {
+      setConta(
+        await minhaEmpresa.acompanhar(cnpjDaEmpresa, {
+          fetch,
+          marcadosDoNavegador,
+        }),
+      );
+    } catch (erro) {
+      setErroAoGuardar(
+        erro.status === 401
+          ? "Sua sessão acabou. Entre de novo para acompanhar a empresa."
+          : "Não deu para guardar agora. Tente de novo.",
+      );
+    } finally {
+      setGuardando(false);
+    }
+  }
 
   // A IA entra aqui, e só aqui: depois que os editais aparecem na tela,
   // resume os que ainda não têm resumo. A lista não espera por ela; cada
@@ -139,8 +200,13 @@ function Home() {
     setResumindo((atuais) => atuais.filter((id) => !ids.includes(id)));
   }
 
-  async function buscar(evento) {
+  function buscar(evento) {
     evento.preventDefault();
+    consultar(cnpj);
+  }
+
+  async function consultar(cnpjBuscado) {
+    setErroAoGuardar(null);
     setCarregando(true);
     setResultado(null);
     setResumindo([]);
@@ -148,7 +214,7 @@ function Home() {
     let encontrado;
 
     try {
-      encontrado = await busca.buscarOportunidades(cnpj, { fetch });
+      encontrado = await busca.buscarOportunidades(cnpjBuscado, { fetch });
       setResultado(encontrado);
     } finally {
       setCarregando(false);
@@ -188,6 +254,7 @@ function Home() {
         <title>Shoyu - editais para a sua empresa</title>
       </Head>
       <header className="cabecalho">
+        <ContaDoTopo />
         <h1>Shoyu</h1>
         <p>
           Digite o CNPJ e veja os editais abertos que combinam com a empresa.
@@ -225,6 +292,12 @@ function Home() {
             onCarregarMais={carregarMais}
             resumindo={resumindo}
             marcados={marcados}
+            acompanhar={{
+              situacao,
+              onAcompanhar: acompanhar,
+              guardando,
+              erro: erroAoGuardar,
+            }}
           />
         )}
       </div>

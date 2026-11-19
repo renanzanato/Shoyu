@@ -87,15 +87,18 @@ afterAll(apagarBanco);
 
 test("as migrations rodam para cima, para baixo e para cima de novo", async () => {
   migrar("up");
-  const criadas = await tabelas();
+  const comLogin = await tabelas();
 
-  expect(criadas).toEqual(
+  expect(comLogin).toEqual(
     expect.arrayContaining([
       "editais",
       "empresas",
       "contatos",
       "envios",
       "certidoes",
+      "usuarios",
+      "sessoes",
+      "logins_whatsapp",
     ]),
   );
 
@@ -103,6 +106,20 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await colunas("editais")).toContain("exigencias");
   expect(await colunas("empresas")).toContain("sancoes");
   expect(await colunas("coletas")).not.toContain("resumos_gerados");
+
+  expect(await colunas("usuarios")).toContain("empresa_id");
+
+  // Desfaz a que liga a empresa ao usuário: as colunas saem, o login fica.
+  migrar("down", "1");
+  expect(await colunas("usuarios")).not.toContain("empresa_id");
+  expect(await colunas("usuarios")).not.toContain("documentos_marcados");
+  expect(await tabelas()).toEqual(comLogin);
+
+  // Desfaz a do login: as três tabelas saem, as outras ficam.
+  migrar("down", "1");
+  const login = ["usuarios", "sessoes", "logins_whatsapp"];
+  const criadas = await tabelas();
+  expect(criadas).toEqual(comLogin.filter((tabela) => !login.includes(tabela)));
 
   // Desfaz a que tira os contadores de resumo da coleta: eles voltam.
   migrar("down", "1");
@@ -149,5 +166,5 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await tabelas()).toEqual([]);
 
   migrar("up");
-  expect(await tabelas()).toEqual(criadas);
+  expect(await tabelas()).toEqual(comLogin);
 }, 120000);

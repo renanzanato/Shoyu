@@ -409,6 +409,20 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.
 
+## Login
+
+Sem cadastro e sem senha: `/entrar` tem "Continuar com Google" e
+"Continuar com WhatsApp". Pelo WhatsApp, o botão abre a conversa com o Shoyu
+já com um código escrito; a pessoa só envia e a página entra sozinha. É de
+graça, porque quem manda a mensagem é a pessoa (a Meta só cobra as que a
+empresa inicia). A primeira entrada cria a conta. A sessão fica num cookie
+`httpOnly` e dura 30 dias desde a última visita. O topo da página inicial
+mostra "Entrar" ou o nome e "Sair". Por enquanto nada do site exige login.
+
+Sem as variáveis do Google ou do WhatsApp no `.env.development`, o botão
+correspondente não aparece. Como criar as credenciais, o fluxo e as rotas:
+[docs/login.md](docs/login.md).
+
 ## Resumo dos editais com IA
 
 A coleta só coleta e organiza: não chama a IA. O resumo é feito quando
