@@ -1,5 +1,8 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const { zipSync, strToU8 } = require("fflate");
 const documento = require("../../../infra/documento.js");
+const ocr = require("../../../infra/ocr.js");
 const { criarPdf } = require("../../fixtures/pdf.js");
 
 afterEach(() => {
@@ -31,6 +34,7 @@ describe("extrairTexto", () => {
       formato: "pdf",
       arquivoNoZip: null,
       paginas,
+      paginasComOcr: [],
     });
   });
 
@@ -48,6 +52,46 @@ describe("extrairTexto", () => {
       ),
       "escaneado",
     );
+  });
+
+  test("leitura que passa do tempo: falha temporária, não PDF com defeito", async () => {
+    const pdf = criarPdf([CLAUSULA.repeat(50)]);
+    const promessa = documento.extrairTexto(pdf, { tempoMaximoMs: 1 });
+
+    await esperarIlegivel(promessa, "tempo_esgotado");
+    await expect(promessa).rejects.toMatchObject({
+      etapa: "leitura",
+      temporario: true,
+    });
+  });
+
+  test("cada motivo diz a etapa e se é temporário", () => {
+    const etapas = Object.fromEntries(
+      [
+        "download",
+        "grande_demais",
+        "tempo_esgotado",
+        "corrompido",
+        "escaneado",
+        "formato",
+        "sem_pdf_no_zip",
+      ].map((motivo) => {
+        const erro = new documento.ErroDocumentoIlegivel(motivo);
+
+        return [motivo, [erro.etapa, erro.temporario]];
+      }),
+    );
+
+    expect(etapas).toEqual({
+      download: ["download", true],
+      grande_demais: ["download", false],
+      tempo_esgotado: ["leitura", true],
+      // Já foi defeito do nosso leitor: tenta de novo.
+      corrompido: ["leitura", true],
+      escaneado: ["leitura", false],
+      formato: ["leitura", false],
+      sem_pdf_no_zip: ["leitura", false],
+    });
   });
 
   test("PDF quebrado: ilegível", async () => {
@@ -71,6 +115,7 @@ describe("extrairTexto", () => {
       formato: "zip",
       arquivoNoZip: "pasta/EDITAL PREGAO 12-2026.pdf",
       paginas: [`EDITAL DE PREGÃO 12/2026\n${CLAUSULA}`],
+      paginasComOcr: [],
     });
   });
 
@@ -82,6 +127,37 @@ describe("extrairTexto", () => {
     });
 
     expect((await documento.extrairTexto(zip)).arquivoNoZip).toBe("grande.pdf");
+  });
+
+  test("ZIP sem 'edital' no nome: o termo de referência vem antes da minuta maior", async () => {
+    const zip = zipSync({
+      "Minuta do Contrato.pdf": criarPdf([
+        "Minuta do contrato\n" + "cláusula ".repeat(400),
+      ]),
+      "Anexo I - Termo de Referencia.pdf": criarPdf([
+        `Termo de referência\n${CLAUSULA}`,
+      ]),
+      "Projeto Basico - pranchas.pdf": criarPdf([
+        "Projeto\n" + "prancha ".repeat(600),
+      ]),
+    });
+
+    expect((await documento.extrairTexto(zip)).arquivoNoZip).toBe(
+      "Anexo I - Termo de Referencia.pdf",
+    );
+  });
+
+  test("ZIP: 'edital' no nome de uma minuta não passa na frente do edital", async () => {
+    const zip = zipSync({
+      "Minuta do Edital - anexo.pdf": criarPdf([
+        "Minuta\n" + "texto ".repeat(500),
+      ]),
+      "Edital PE 12-2026.pdf": criarPdf([`EDITAL\n${CLAUSULA}`]),
+    });
+
+    expect((await documento.extrairTexto(zip)).arquivoNoZip).toBe(
+      "Edital PE 12-2026.pdf",
+    );
   });
 
   test("ZIP sem PDF nenhum: ilegível", async () => {
@@ -156,4 +232,72 @@ describe("baixar", () => {
       "grande_demais",
     );
   });
+});
+
+// OCR em português (OCRmyPDF + Tesseract, infra/ocr.js) nas páginas que
+// são só imagem. Precisa do ocrmypdf e do tesseract-ocr-por instalados
+// (README).
+describe("PDF escaneado: OCR", () => {
+  function pdfDeTeste(nome) {
+    return new Uint8Array(
+      fs.readFileSync(path.join(__dirname, "../../fixtures/ocr", nome)),
+    );
+  }
+
+  test("todo escaneado: lê o texto das imagens e diz quais páginas", async () => {
+    const lido = await documento.extrairTexto(pdfDeTeste("escaneado.pdf"));
+
+    expect(lido.paginasComOcr).toEqual([1, 2]);
+    expect(lido.paginas[0]).toMatch(
+      /Certidão Negativa de Débitos relativos aos Tributos/,
+    );
+    expect(lido.paginas[1]).toMatch(/Balanço patrimonial do último exercício/);
+  }, 60000);
+
+  test("misto: a página de texto fica como estava e só a de imagem passa pelo OCR", async () => {
+    const lido = await documento.extrairTexto(pdfDeTeste("misto.pdf"));
+
+    expect(lido.paginasComOcr).toEqual([2]);
+    expect(lido.paginas[0]).toMatch(/^EDITAL DE PREGÃO ELETRÔNICO/);
+    expect(lido.paginas[1]).toMatch(/Balanço patrimonial/);
+  }, 60000);
+
+  test("PDF com texto: nem chama o OCR", async () => {
+    const aplicar = jest.spyOn(ocr, "aplicar");
+
+    const lido = await documento.extrairTexto(
+      criarPdf([`EDITAL\n${CLAUSULA}`, CLAUSULA]),
+    );
+
+    expect(lido.paginasComOcr).toEqual([]);
+    expect(aplicar).not.toHaveBeenCalled();
+  });
+
+  test("sem o OCR instalado: escaneado, como antes", async () => {
+    jest.spyOn(ocr, "disponivel").mockResolvedValue(false);
+
+    await esperarIlegivel(
+      documento.extrairTexto(pdfDeTeste("escaneado.pdf")),
+      "escaneado",
+    );
+  });
+
+  test("o OCR passa do tempo: escaneado longo demais, que não adianta repetir", async () => {
+    const promessa = documento.extrairTexto(pdfDeTeste("escaneado.pdf"), {
+      tempoMaximoDoOcrMs: 1,
+    });
+
+    await esperarIlegivel(promessa, "escaneado_longo");
+    await expect(promessa).rejects.toMatchObject({
+      etapa: "ocr",
+      temporario: false,
+    });
+  });
+
+  test("imagem sem texto que o OCR ache: escaneado", async () => {
+    await esperarIlegivel(
+      documento.extrairTexto(criarPdf(["", ""])),
+      "escaneado",
+    );
+  }, 60000);
 });

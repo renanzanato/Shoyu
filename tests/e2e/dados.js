@@ -4,6 +4,7 @@
 const database = require("../../infra/database.js");
 const edital = require("../../models/edital.js");
 const empresa = require("../../models/empresa.js");
+const exigencias = require("../../models/exigencias.js");
 
 // CNPJ alfanumérico válido (passa nos dígitos verificadores) que nunca será
 // de uma empresa de verdade.
@@ -51,7 +52,7 @@ const LIDAS = {
   ],
   modelo: "modelo-de-teste",
   lidas_em: "2026-11-18T12:00:00.000Z",
-  versao: 2,
+  versao: exigencias.VERSAO,
 };
 
 function daquiADias(dias) {

@@ -1,0 +1,1640 @@
+{
+  "edital": "d2ad0e2d",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Arquivo único com edital (p. 1-21), Anexo I Termo de Referência (p. 22-50) e Anexo II planilhas orçamentárias dos lotes 1-4 (p. 51-59); p. 60 em branco. Não há modelos de declaração nem minuta de contrato publicados. Datas da capa substituídas pela retificação (seq 2)."
+    },
+    {
+      "seq": 2,
+      "classe": "retificacao",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Retificação escaneada (OCR) que só altera datas: recebimento de propostas a partir de 16/11/2026 11:00, abertura 02/12/2026 08:00, disputa 02/12/2026 08:30. Página 2 é cópia escaneada da página 1. Não muda exigências."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "outro",
+      "descricao": "Cadastramento prévio no SICAF (Sistema de Cadastramento Unificado de Fornecedores), atendendo às condições até o 3º dia útil anterior ao recebimento das propostas",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "estiverem previamente credenciados no Sistema de Cadastramento Unificado de Fornecedores - SICAF"
+        },
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "até o terceiro dia útil anterior à data prevista para recebimento das"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R2",
+      "documento": "outro",
+      "descricao": "Credenciamento na plataforma eletrônica de licitações (Licitar Digital, segundo o item 2.1; a capa indica AMM Licita)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "e na plataforma de licitações, o qual poderá ser realizado em https://licitar.digital.com.br"
+        },
+        {
+          "seq": 1,
+          "pagina": 1,
+          "trecho": "LOCAL DA SESSÃO PÚBLICA: PLATAFORMA DE LICITAÇÕES AMM LICITA"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Plataforma divergente entre a capa (AMM Licita) e os itens 2.1, 10.10 e 12.3 (Licitar Digital); ver dúvidas."
+    },
+    {
+      "id": "R3",
+      "documento": "proposta",
+      "descricao": "Proposta eletrônica com o valor global do lote, preenchida no sistema, sem identificação da empresa; lance pelo valor global",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "Valor global do objeto da licitação, sem identificação da empresa."
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "a proposta com o preço, conforme o critério de julgamento adotado neste Edital, até a data e o horário"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R4",
+      "documento": "proposta",
+      "descricao": "Planilha Orçamentária anexada à proposta no sistema (obrigatória, conforme o Projeto Básico), sem quantitativo inferior nem especificações distintas da planilha da Administração",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "o licitante deverá anexar, obrigatoriamente, a Planilha Orçamentária, o BDI e o Cronograma Físico-Financeiro"
+        },
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "com especificações distintas das previstas na Planilha Orçamentária"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R5",
+      "documento": "proposta",
+      "descricao": "Composição do BDI anexada à proposta no sistema",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "o licitante deverá anexar, obrigatoriamente, a Planilha Orçamentária, o BDI e o Cronograma Físico-Financeiro"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R6",
+      "documento": "proposta",
+      "descricao": "Cronograma Físico-Financeiro anexado à proposta no sistema",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "o licitante deverá anexar, obrigatoriamente, a Planilha Orçamentária, o BDI e o Cronograma Físico-Financeiro"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R7",
+      "documento": "proposta",
+      "descricao": "Preços em moeda nacional, com duas casas decimais, discriminando preços unitários e totais",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "em algarismos com duas casas decimais após a vírgula, discriminando os preços unitários e"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R8",
+      "documento": "proposta",
+      "descricao": "Validade da proposta não inferior a 60 dias",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "O prazo de validade da proposta não será inferior a 60 (sessenta) dias"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R9",
+      "documento": "proposta",
+      "descricao": "Preço não superior ao valor máximo aceitável de cada lote (L1 R$ 263.580,34; L2 R$ 229.443,44; L3 R$ 311.600,76; L4 R$ 304.848,21, conforme TR 10.1.1)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "Os licitantes devem respeitar os preços máximos previstos no Termo de Referência/Projeto"
+        },
+        {
+          "seq": 1,
+          "pagina": 40,
+          "trecho": "não sendo admitidas propostas com valores superiores aos estabelecidos pela"
+        },
+        {
+          "seq": 1,
+          "pagina": 47,
+          "trecho": "Os valores estimados e os limites máximos aceitáveis para cada lote são os"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Os valores por lote da tabela 10.1.1 divergem dos quadros do item 1.1 e das planilhas (L2 229.409,02; L3 311.575,08); ver dúvidas."
+    },
+    {
+      "id": "R10",
+      "documento": "declaracoes",
+      "descricao": "Declaração, em campo do sistema, de que está ciente e concorda com as condições do edital e anexos",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "está ciente e concorda com as condições contidas no edital e seus anexos"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R11",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que a proposta compreende a integralidade dos custos para atendimento dos direitos trabalhistas (sob pena de desclassificação)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "a proposta apresentada compreende a integralidade dos custos para atendimento dos"
+        },
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "declaração de que sua proposta econômica compreende a integralidade dos custos para atendimento dos direitos trabalhistas"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R12",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que cumpre plenamente os requisitos de habilitação",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "que cumpre plenamente os requisitos de habilitação definidos no instrumento convocatório"
+        },
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Será verificado se o licitante apresentou declaração de que atende aos requisitos de habilitação"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R13",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre nem menor de 16 anos, salvo aprendiz a partir de 14 (art. 7º, XXXIII, CF)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre e não"
+        },
+        {
+          "seq": 1,
+          "pagina": 43,
+          "trecho": "Declaração de cumprimento do disposto no inciso XXXIII do art. 7º da Constituição Federal"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "No edital é declaração em campo do sistema no cadastramento da proposta; o TR (9.23) a repete entre os documentos de habilitação."
+    },
+    {
+      "id": "R14",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não possui empregados executando trabalho degradante ou forçado",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "não possui empregados executando trabalho degradante ou forçado"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R15",
+      "documento": "declaracoes",
+      "descricao": "Declaração de cumprimento da reserva de cargos para pessoa com deficiência e reabilitado da Previdência Social (sob pena de inabilitação)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "cumpre as exigências de reserva de cargos para pessoa com deficiência e para"
+        },
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "a declaração de que cumpre as exigências de reserva de cargos para pessoa com deficiência"
+        },
+        {
+          "seq": 1,
+          "pagina": 43,
+          "trecho": "Declaração de cumprimento das exigências de reserva de cargos para pessoas"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R16",
+      "documento": "declaracoes",
+      "descricao": "Declaração de enquadramento como ME/EPP para usufruir do tratamento favorecido da LC 123/2006 (sem cota reservada)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "Verificadas as condições de participação e de utilização do tratamento favorecido"
+        },
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "sem prejuízo dos demais benefícios legais aplicáveis"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só ME/EPP que queira o benefício",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": "O edital não pede a declaração expressamente; só menciona o tratamento favorecido. Incluída por conservadorismo; ver dúvidas."
+    },
+    {
+      "id": "R17",
+      "documento": "proposta",
+      "descricao": "Proposta adequada ao último lance/negociação, enviada em 24 horas, com documentos complementares se for o caso",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 9,
+          "trecho": "que, no prazo de 24 (vinte e quatro) horas, envie a proposta adequada ao último lance ofertado"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R18",
+      "documento": "proposta",
+      "descricao": "Planilha orçamentária com quantitativos e custos unitários adequada ao valor final da proposta, no modelo da Administração (sob pena de não aceitação)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "o licitante classificado em primeiro lugar será convocado para apresentar"
+        },
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "as planilhas com indicação dos quantitativos e dos custos unitários, seguindo o modelo elaborado pela Administração"
+        },
+        {
+          "seq": 1,
+          "pagina": 40,
+          "trecho": "o licitante vencedor de cada lote deverá apresentar, por"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R19",
+      "documento": "proposta",
+      "descricao": "Composição dos custos unitários de cada item da planilha (insumos, coeficientes, preços unitários e totais)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "composição dos custos unitários de acordo como especificado na planilha"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R20",
+      "documento": "proposta",
+      "descricao": "Composição detalhada do BDI, em valores nominais e percentuais, sem incluir administração local, mobilização ou canteiro",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "composição do BDI, detalhando todos os seus componentes, tanto em valores"
+        },
+        {
+          "seq": 1,
+          "pagina": 41,
+          "trecho": "o detalhamento das Bonificações e"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R21",
+      "documento": "proposta",
+      "descricao": "Detalhamento dos Encargos Sociais (ES) adequado ao valor final da proposta",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "detalhamento das Bonificações e Despesas Indiretas (BDI) e dos Encargos Sociais (ES)"
+        },
+        {
+          "seq": 1,
+          "pagina": 41,
+          "trecho": "Despesas Indiretas (BDI) e dos Encargos Sociais (ES), nos termos do art. 56, § 5º"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R22",
+      "documento": "proposta",
+      "descricao": "Cronograma físico-financeiro da obra com prazo e valor total coincidentes com a proposta",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "cronograma físico-financeiro da obra, cujo prazo de execução e valor total da"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R23",
+      "documento": "proposta",
+      "descricao": "Comprovação de exequibilidade quando adotar produtividade diferente da referência da Administração",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "o licitante deverá apresentar a respectiva comprovação de exequibilidade"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se usar produtividade fora da faixa referencial",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R24",
+      "documento": "proposta",
+      "descricao": "Demonstração da exequibilidade da proposta em diligência (propostas abaixo de 75% do orçado ou com indícios de inexequibilidade)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "poderão ser efetuadas diligências, para que a empresa"
+        },
+        {
+          "seq": 1,
+          "pagina": 41,
+          "trecho": "assegurada ao licitante a oportunidade de demonstrar a exequibilidade de sua"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se houver indício de inexequibilidade (proposta < 75% do orçado)",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R25",
+      "documento": "garantia",
+      "descricao": "Garantia adicional equivalente à diferença entre o valor orçado e o valor da proposta",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "Será exigida garantia adicional do licitante vencedor cuja proposta for inferior a 85%"
+        },
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Será exigida garantia adicional do licitante vencedor cuja proposta for"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": "só se a proposta for inferior a 85% do valor orçado do lote",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O texto não fixa o momento; pela Lei 14.133 (art. 96 e 59 §5º) é prestada na contratação."
+    },
+    {
+      "id": "R26",
+      "documento": "contrato_social",
+      "descricao": "Empresário individual: inscrição no Registro Público de Empresas Mercantis (Junta Comercial)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Empresário individual: inscrição no Registro Público de Empresas Mercantis, a cargo da"
+        },
+        {
+          "seq": 1,
+          "pagina": 41,
+          "trecho": "Empresário individual: inscrição no Registro Público de Empresas Mercantis, a"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só empresário individual",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R27",
+      "documento": "contrato_social",
+      "descricao": "Sociedade empresária, SLU ou EIRELI: ato constitutivo, estatuto ou contrato social inscrito na Junta Comercial, com todas as alterações ou consolidação",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "inscrição do ato constitutivo, estatuto ou contrato social no Registro Público de Empresas Mercantis"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Os documentos apresentados deverão estar acompanhados de todas as"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só sociedade empresária/SLU",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R28",
+      "documento": "documentos_dos_socios",
+      "descricao": "Documento comprobatório dos administradores da sociedade (empresária, SLU ou simples)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "acompanhada de documento comprobatório de seus"
+        },
+        {
+          "seq": 1,
+          "pagina": 41,
+          "trecho": "cargo da Junta Comercial da respectiva sede, acompanhada de documento"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só sociedade empresária, SLU ou sociedade simples",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R29",
+      "documento": "contrato_social",
+      "descricao": "Sociedade simples: ato constitutivo inscrito no Registro Civil de Pessoas Jurídicas",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Sociedade simples: inscrição do ato constitutivo no Registro Civil de Pessoas Jurídicas"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só sociedade simples",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R30",
+      "documento": "contrato_social",
+      "descricao": "Filial, sucursal ou agência: ato constitutivo da filial inscrito no RCPJ ou Junta, com averbação no registro da matriz",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "constitutivo da filial, sucursal ou agência da sociedade simples ou empresária"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se o licitante for filial, sucursal ou agência",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R31",
+      "documento": "contrato_social",
+      "descricao": "Sociedade empresária estrangeira: portaria de autorização de funcionamento no Brasil publicada no DOU e arquivada na Junta",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Sociedade empresária estrangeira: portaria de autorização de funcionamento no Brasil"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só sociedade estrangeira em funcionamento no Brasil",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R32",
+      "documento": "contrato_social",
+      "descricao": "Microempreendedor Individual: Certificado da Condição de MEI (CCMEI)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 41,
+          "trecho": "Microempreendedor Individual (MEI): Certificado da Condição de"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só MEI",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Só no TR (9.7)."
+    },
+    {
+      "id": "R33",
+      "documento": "documentos_dos_socios",
+      "descricao": "Pessoa física: cédula de identidade (RG) ou documento equivalente",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 41,
+          "trecho": "Pessoa física: cédula de identidade (RG) ou documento equivalente"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só pessoa física",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Só no TR (9.5); o objeto é contratação de empresa especializada."
+    },
+    {
+      "id": "R34",
+      "documento": "cnpj",
+      "descricao": "Prova de inscrição no CNPJ (ou CPF, se pessoa física)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Prova de inscrição no Cadastro Nacional de Pessoas Jurídicas"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de inscrição no Cadastro Nacional da Pessoa Jurídica (CNPJ) ou no"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R35",
+      "documento": "certidao_federal",
+      "descricao": "Certidão conjunta RFB/PGFN de regularidade com a Fazenda Nacional, incluindo Seguridade Social",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "certidão expedida conjuntamente pela Secretaria da Receita Federal do Brasil (RFB) e pela"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de regularidade fiscal perante a Fazenda Nacional, mediante apresentação"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R36",
+      "documento": "inscricao_estadual_municipal",
+      "descricao": "Prova de inscrição no cadastro de contribuintes estadual",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Prova de inscrição no cadastro de contribuintes Estadual, pertinente ao seu ramo de"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de inscrição no cadastro de contribuintes estadual, distrital ou municipal"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "TR 9.22 dispensa o MEI; TR 9.19 diz 'quando houver e conforme aplicável'."
+    },
+    {
+      "id": "R37",
+      "documento": "inscricao_estadual_municipal",
+      "descricao": "Prova de inscrição no cadastro de contribuintes municipal",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Prova de inscrição no cadastro de contribuintes Municipal relativo ao domicílio ou sede"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de inscrição no cadastro de contribuintes estadual, distrital ou municipal"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "TR 9.22 dispensa o MEI."
+    },
+    {
+      "id": "R38",
+      "documento": "certidao_estadual",
+      "descricao": "Prova de regularidade com a Fazenda Estadual do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Prova de regularidade com a Fazenda Estadual do domicílio ou sede do fornecedor"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de regularidade perante a Fazenda Estadual, Distrital ou Municipal do"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R39",
+      "documento": "certidao_municipal",
+      "descricao": "Prova de regularidade com a Fazenda Municipal do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Prova de regularidade com a Fazenda Municipal do domicílio ou sede do fornecedor"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de regularidade perante a Fazenda Estadual, Distrital ou Municipal do"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R40",
+      "documento": "certidao_fgts",
+      "descricao": "Prova de regularidade com o FGTS (CRF)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS)"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS)"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R41",
+      "documento": "certidao_trabalhista",
+      "descricao": "Certidão negativa (ou positiva com efeito de negativa) de débitos trabalhistas (CNDT)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Prova de inexistência de débitos inadimplidos perante a Justiça do Trabalho, mediante a"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "Prova de inexistência de débitos inadimplidos perante a Justiça do Trabalho"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R42",
+      "documento": "declaracoes",
+      "descricao": "Declaração da Fazenda competente (ou equivalente) comprovando isenção dos tributos relacionados ao objeto",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "deverá comprovar tal condição mediante a apresentação de declaração da Fazenda respectiva"
+        },
+        {
+          "seq": 1,
+          "pagina": 42,
+          "trecho": "contratual, deverá comprovar essa condição mediante declaração da Fazenda"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se o licitante for isento",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R43",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não incorre nos impedimentos do art. 14 da Lei 14.133 nem está sujeito a sanções, comprometendo-se a comunicar fatos supervenientes",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 43,
+          "trecho": "Declaração de que o licitante não incorre nas hipóteses de impedimento de"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Só no TR (9.25)."
+    },
+    {
+      "id": "R44",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência expedida pelo distribuidor da sede",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Certidão negativa de falência expedida pelo distribuidor da sede do fornecedor"
+        },
+        {
+          "seq": 1,
+          "pagina": 43,
+          "trecho": "Certidão negativa de feitos sobre falência, expedida pelo distribuidor da sede do"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R45",
+      "documento": "balanco",
+      "descricao": "Balanço patrimonial, DRE e demais demonstrações contábeis dos 2 últimos exercícios sociais (último exercício se constituída há menos de 2 anos; balanço de abertura se criada no exercício)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "Balanço patrimonial, demonstração de resultado de exercício e demais demonstrações"
+        },
+        {
+          "seq": 1,
+          "pagina": 43,
+          "trecho": "Balanço patrimonial, demonstração de resultado do exercício e demais"
+        },
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "poderão substituir os demonstrativos contábeis pelo balanço de"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R46",
+      "documento": "balanco",
+      "descricao": "Índices de Liquidez Geral, Liquidez Corrente e Solvência Geral superiores a 1",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "Índices de Liquidez Geral (LG), Liquidez Corrente (LC), e Solvência Geral (SG)"
+        },
+        {
+          "seq": 1,
+          "pagina": 43,
+          "trecho": "comprovando índices de Liquidez Geral (LG), Solvência"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "As fórmulas do TR (p. 43) saem linearizadas no texto (numerador e denominador em linhas soltas)."
+    },
+    {
+      "id": "R47",
+      "documento": "balanco",
+      "descricao": "Declaração assinada por profissional habilitado da área contábil atestando o atendimento dos índices",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "deverá ser atestado mediante declaração assinada por profissional habilitado da área contábil"
+        },
+        {
+          "seq": 1,
+          "pagina": 44,
+          "trecho": "deverá ser comprovado mediante declaração assinada por profissional legalmente"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R48",
+      "documento": "balanco",
+      "descricao": "Patrimônio líquido mínimo de 5% (do valor estimado; base divergente entre edital e TR; cumulativo se vencer mais de um lote)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "patrimônio líquido mínimo de 5% do valor total estimado da"
+        },
+        {
+          "seq": 1,
+          "pagina": 43,
+          "trecho": "correspondente a 5% (cinco por cento) do valor estimado do respectivo lote"
+        },
+        {
+          "seq": 1,
+          "pagina": 44,
+          "trecho": "deverá considerar cumulativamente os valores"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se algum índice LG, SG ou LC for igual ou inferior a 1",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Edital: 5% do valor total estimado da contratação; TR: 5% do valor do respectivo lote."
+    },
+    {
+      "id": "R49",
+      "documento": "declaracoes",
+      "descricao": "Declaração da relação de compromissos contratuais assumidos (públicos e privados), com valores, saldos e prazos",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 44,
+          "trecho": "O licitante deverá apresentar declaração contendo a relação dos compromissos"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Só no TR (9.32)."
+    },
+    {
+      "id": "R50",
+      "documento": "declaracoes",
+      "descricao": "Declaração expressa de inexistência de compromissos contratuais em execução",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 44,
+          "trecho": "Caso não possua compromissos contratuais em execução, o licitante deverá"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se não possuir compromissos em execução",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Alternativa à declaração anterior (TR 9.32.1)."
+    },
+    {
+      "id": "R51",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que tomou conhecimento de todas as informações e condições locais (substituível por declaração do responsável técnico)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "Declaração de que o licitante tomou conhecimento de todas as informações e das"
+        },
+        {
+          "seq": 1,
+          "pagina": 44,
+          "trecho": "Declaração de que o licitante tomou conhecimento de todas as informações e"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Não há visita técnica prevista; a declaração cumpre esse papel."
+    },
+    {
+      "id": "R52",
+      "documento": "registro_conselho",
+      "descricao": "Registro ou inscrição da empresa no CREA (ou CAU/outro conselho competente), em plena validade",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "Registro ou inscrição da empresa e do responsável técnico na entidade profissional"
+        },
+        {
+          "seq": 1,
+          "pagina": 44,
+          "trecho": "Registro ou inscrição da empresa no Conselho Regional de Engenharia e"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R53",
+      "documento": "registro_conselho",
+      "descricao": "Registro do responsável técnico na entidade profissional competente (CREA/CAU)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "Registro ou inscrição da empresa e do responsável técnico na entidade profissional"
+        },
+        {
+          "seq": 1,
+          "pagina": 46,
+          "trecho": "Apresentação de profissional devidamente registrado no conselho profissional"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R54",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado técnico-operacional – Lote 1: execução de pavimentação em blocos de concreto, mínimo 359,79 m²",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 15,
+          "trecho": "Comprovação de aptidão para execução de serviço de complexidade tecnológica e"
+        },
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "1 - Jabuticabal Execução de pavimentação em blocos de"
+        },
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "concreto m² 359,79"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só para o lote 1",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Somatório de atestados permitido; vencendo mais de um lote, soma-se o quantitativo (TR 9.36.7)."
+    },
+    {
+      "id": "R55",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado técnico-operacional – Lote 2: execução de pavimentação em blocos de concreto, mínimo 335,94 m²",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "Execução de pavimentação em blocos de"
+        },
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "concreto m² 335,94"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só para o lote 2",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R56",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado técnico-operacional – Lote 3: pavimentação em blocos de concreto, mínimo 576,36 m²",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "concreto m² 576,36"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só para o lote 3",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R57",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado técnico-operacional – Lote 3: rede de drenagem pluvial subterrânea, mínimo 17,38 m",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "3 - São José Execução de rede de drenagem pluvial"
+        },
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "subterrânea m 17,38"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só para o lote 3",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R58",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado técnico-operacional – Lote 4: pavimentação em blocos de concreto, mínimo 319,33 m²",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "concreto m² 319,33"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só para o lote 4",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R59",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado técnico-operacional – Lote 4: rede de drenagem pluvial subterrânea, mínimo 47,57 m",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "4 - Lagoa e Pipa Execução de rede de drenagem pluvial"
+        },
+        {
+          "seq": 1,
+          "pagina": 45,
+          "trecho": "subterrânea m 47,57"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só para o lote 4",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R60",
+      "documento": "equipe_tecnica",
+      "descricao": "Profissional com CAT (Engenharia Civil) e atestado de responsabilidade técnica em pavimentação em blocos de concreto",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "detentor de Certificado de Acervo"
+        },
+        {
+          "seq": 1,
+          "pagina": 46,
+          "trecho": "em execução de obras de pavimentação em blocos de concreto, admitidas soluções"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R61",
+      "documento": "equipe_tecnica",
+      "descricao": "Profissional(is) com CAT e atestado de responsabilidade técnica em sistemas de drenagem pluvial subterrânea",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 46,
+          "trecho": "em execução de obras de pavimentação em blocos de concreto e sistemas de"
+        },
+        {
+          "seq": 1,
+          "pagina": 46,
+          "trecho": "drenagem pluvial subterrânea, admitida a apresentação de acervos de mais de um"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só para os lotes 3 e 4",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R62",
+      "documento": "equipe_tecnica",
+      "descricao": "Comprovação do vínculo ou disponibilidade do profissional: ficha de registro, contrato de trabalho, CTPS, contrato de prestação de serviços, contrato social (sócio) ou declaração de contratação futura com anuência do profissional",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "A Licitante deverá comprovar do vínculo ou disponibilidade mediante declaração de"
+        },
+        {
+          "seq": 1,
+          "pagina": 16,
+          "trecho": "A comprovação de que esse profissional indicado pertence ao quadro permanente da"
+        },
+        {
+          "seq": 1,
+          "pagina": 46,
+          "trecho": "A comprovação do vínculo ou da disponibilidade do profissional indicado"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R63",
+      "documento": "atestado_capacidade",
+      "descricao": "Documentos complementares que comprovem a legitimidade dos atestados (cópia do contrato, endereço da contratante, local da obra)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 15,
+          "trecho": "cópia do contrato que deu suporte à contratação, endereço atual da contratante e local"
+        },
+        {
+          "seq": 1,
+          "pagina": 46,
+          "trecho": "fornecendo, quando solicitado pela"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se a Administração solicitar",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R64",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que disponibilizará pessoal técnico, equipamentos, ferramentas e recursos para a execução (inclusive simultânea, se mais de um lote)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 47,
+          "trecho": "O licitante deverá apresentar declaração de que disponibilizará pessoal técnico"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Só no TR (9.38)."
+    },
+    {
+      "id": "R65",
+      "documento": "outro",
+      "descricao": "Consulta ao Cadin sem registro impeditivo e comprovação das condições de habilitação na assinatura do contrato",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 16,
+          "trecho": "Na assinatura do contrato ou instrumento equivalente será exigido o Cadastro Informativo"
+        },
+        {
+          "seq": 1,
+          "pagina": 16,
+          "trecho": "A existência do registro do Cadin constitui fator impeditivo para a contratação."
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R66",
+      "documento": "registro_conselho",
+      "descricao": "Sociedade estrangeira: solicitação de registro perante a entidade profissional competente no Brasil, na assinatura do contrato",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "Sociedades empresárias estrangeiras atenderão à exigência por meio da apresentação, no"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": "só sociedade estrangeira",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R67",
+      "documento": "outro",
+      "descricao": "Empresa estrangeira que não funcione no País: documentos de habilitação com tradução juramentada e apostilamento/consularização",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "os documentos exigidos para a"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": "só empresa estrangeira que não funcione no País",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Garantia contratual ordinária (arts. 96 e seguintes)",
+      "por_que": "TR 4.7 diz expressamente que não será exigida; só a garantia adicional por proposta < 85% (R25)",
+      "fonte": {
+        "seq": 1,
+        "pagina": 28
+      }
+    },
+    {
+      "descricao": "Garantia de proposta",
+      "por_que": "citada só como penalidade genérica no item 11.9; o edital não a exige",
+      "fonte": {
+        "seq": 1,
+        "pagina": 19
+      }
+    },
+    {
+      "descricao": "Amostra",
+      "por_que": "citada só entre as infrações genéricas (11.1.2.4); nenhuma amostra é pedida",
+      "fonte": {
+        "seq": 1,
+        "pagina": 17
+      }
+    },
+    {
+      "descricao": "Documentos de sociedade cooperativa (ata de fundação, estatuto, registro art. 107 Lei 5.764)",
+      "por_que": "TR 9.12 lista, mas o edital 2.6.11 veda a participação de cooperativas e prevalece (13.9)",
+      "fonte": {
+        "seq": 1,
+        "pagina": 42
+      }
+    },
+    {
+      "descricao": "Compromisso de constituição de consórcio com empresa líder",
+      "por_que": "TR 9.13 lista, mas o edital 2.6.12 veda consórcios e prevalece (13.9)",
+      "fonte": {
+        "seq": 1,
+        "pagina": 42
+      }
+    },
+    {
+      "descricao": "Designação formal de preposto e manutenção no local da obra",
+      "por_que": "obrigação da contratada antes do início da execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 30
+      }
+    },
+    {
+      "descricao": "Documentação da subcontratada (identificação e capacidade técnica) para autorização de subcontratação",
+      "por_que": "obrigação na execução, só se houver subcontratação",
+      "fonte": {
+        "seq": 1,
+        "pagina": 28
+      }
+    },
+    {
+      "descricao": "Planilha de medição, memória de cálculo e documentos de procedência de produtos florestais a cada medição",
+      "por_que": "obrigação da contratada na execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 32
+      }
+    },
+    {
+      "descricao": "Gestão de resíduos (PGRCC) e conformidade ambiental dos insumos",
+      "por_que": "obrigação da contratada na execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 27
+      }
+    },
+    {
+      "descricao": "Comprovação de opção pelo Simples Nacional para não sofrer retenção",
+      "por_que": "relativa a pagamento, durante a execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 36
+      }
+    },
+    {
+      "descricao": "Nota fiscal com destaque de IRRF/retenções",
+      "por_que": "obrigação de faturamento na execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Assinatura do contrato em 5 dias úteis",
+      "por_que": "prazo do adjudicatário, não documento de participação",
+      "fonte": {
+        "seq": 1,
+        "pagina": 16
+      }
+    },
+    {
+      "descricao": "Ações de equidade entre homens e mulheres e programa de integridade",
+      "por_que": "apenas critérios de desempate, facultativos",
+      "fonte": {
+        "seq": 1,
+        "pagina": 8
+      }
+    },
+    {
+      "descricao": "Responsabilidade de 5 anos pela solidez e segurança da obra",
+      "por_que": "obrigação legal pós-execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 30
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [
+    {
+      "descricao": "Datas do certame: original recebimento a partir de 13/11/2026 16:00, abertura 21/12/2026 08:00 e disputa 08:30; a retificação muda para recebimento a partir de 16/11/2026 11:00, abertura 02/12/2026 08:00 e disputa 02/12/2026 08:30 (antecipa a abertura).",
+      "original": {
+        "seq": 1,
+        "pagina": 1
+      },
+      "vigente": {
+        "seq": 2,
+        "pagina": 1
+      }
+    },
+    {
+      "descricao": "Patrimônio líquido mínimo: TR 9.28 fixa 5% do valor estimado do respectivo lote (cumulativo por lote, 9.33.1); o edital 8.14.7 fixa 5% do valor total estimado da contratação. Pelo item 13.9 prevalece o edital, mas a regra por lote do TR é mais coerente com a disputa por lote.",
+      "original": {
+        "seq": 1,
+        "pagina": 43
+      },
+      "vigente": {
+        "seq": 1,
+        "pagina": 14
+      }
+    },
+    {
+      "descricao": "Cooperativas e consórcios: TR 9.12 e 9.13 listam documentos de cooperativa e de consórcio; o edital 2.6.11 e 2.6.12 veda ambos. Prevalece o edital (13.9).",
+      "original": {
+        "seq": 1,
+        "pagina": 42
+      },
+      "vigente": {
+        "seq": 1,
+        "pagina": 3
+      }
+    },
+    {
+      "descricao": "Inscrição e regularidade fiscal subnacional: TR 9.19/9.20 pedem cadastro e regularidade estadual, distrital ou municipal 'conforme aplicável'; o edital 8.13.3 a 8.13.6 pede inscrição e regularidade estadual E municipal.",
+      "original": {
+        "seq": 1,
+        "pagina": 42
+      },
+      "vigente": {
+        "seq": 1,
+        "pagina": 13
+      }
+    },
+    {
+      "descricao": "Vínculo do profissional: edital 8.15.4 e TR 9.37.3 aceitam declaração de contratação futura com anuência; edital 8.15.7 fala em comprovar que o profissional 'pertence ao quadro permanente' (ficha de registro, contrato de trabalho, CTPS, contrato de autônomo, contrato social).",
+      "original": {
+        "seq": 1,
+        "pagina": 16
+      },
+      "vigente": {
+        "seq": 1,
+        "pagina": 46
+      }
+    },
+    {
+      "descricao": "Registro em conselho: edital 8.15.2 pede registro da empresa e do responsável técnico no CAU ou CREA; TR 9.35 pede só o registro da empresa no CREA (admitido outro conselho competente).",
+      "original": {
+        "seq": 1,
+        "pagina": 44
+      },
+      "vigente": {
+        "seq": 1,
+        "pagina": 14
+      }
+    },
+    {
+      "descricao": "Plataforma: a capa indica AMM Licita (ammlicita.org.br); os itens 2.1, 10.10, 12.3 e 13.10 indicam Licitar Digital.",
+      "original": {
+        "seq": 1,
+        "pagina": 1
+      },
+      "vigente": {
+        "seq": 1,
+        "pagina": 2
+      }
+    }
+  ],
+  "perdas_de_extracao": [
+    {
+      "seq": 1,
+      "pagina": 43,
+      "o_que": "Fórmulas de LG, SG e LC saem linearizadas (numerador e denominador em linhas soltas, sem traço de fração); o sentido ainda é recuperável",
+      "afeta_exigencia": null
+    },
+    {
+      "seq": 1,
+      "pagina": 45,
+      "o_que": "Tabela de quantitativos mínimos dos atestados extraída linha a linha com quebras ('Execução de pavimentação em blocos de' / 'concreto m² 359,79'); valores e lotes preservados, conferido com a imagem",
+      "afeta_exigencia": null
+    },
+    {
+      "seq": 2,
+      "pagina": 1,
+      "o_que": "Retificação escaneada via OCR: a nova data de recebimento sai embaralhada na página 1 ('16 da etaiibro de 2026'); a página 2 (cópia) traz '16 de novembro de 2026' corretamente",
+      "afeta_exigencia": null
+    }
+  ],
+  "duvidas": [
+    "Momento dos documentos de habilitação: o edital 4.1/4.2 diz que a habilitação sucede o julgamento e que se envia só a proposta com preço; por isso a referência marca a habilitação como 'convocado'. Porém 6.2 e 4.4 falam em retirar/substituir 'documentos de habilitação anteriormente inseridos'; e o item 8.8 cita prazo de 2 horas para 'nova documentação' sem definir o prazo de envio da habilitação. Se a plataforma exigir upload com a proposta, todas as exigências de habilitação passam a 'envio_inicial'.",
+    "Planilha, BDI e cronograma: 5.1.2 exige anexá-los com a proposta inicial, mas a proposta deve ir 'sem identificação da empresa'; mantidas como envio_inicial obrigatórias (R4-R6), além das versões ajustadas do arrematante (R18-R22).",
+    "Base do patrimônio líquido mínimo (total da contratação x valor do lote) - ver conflitos.",
+    "Valores máximos por lote divergem: item 1.1/planilhas (L2 R$ 229.409,02; L3 R$ 311.575,08; total R$ 1.109.412,65) x tabela 10.1.1 (L2 R$ 229.443,44; L3 R$ 311.600,76; total R$ 1.109.472,75). Afeta o teto de preço (R9) e o PL mínimo.",
+    "Referências cruzadas quebradas: edital 8.15.4 fala de 'quadros abaixo' e 8.15.4.3 do 'subitem 8.36.1', que não existem no edital - os quantitativos estão no TR 9.36.1; TR 9.29/9.31 citam o 'subitem 9.22' e 9.33.1 o 'subitem 9.23' quando deveriam citar 9.27/9.28. Edital 8.15.4.3 também admite exigir até 50% das parcelas, mas os quantitativos do TR já são os valores fixos.",
+    "Declaração ME/EPP (R16): o edital não a pede expressamente; incluída como facultativa por conservadorismo.",
+    "CAT profissional: o edital pede 'execução e/ou coordenação' de serviços semelhantes sem quantitativo; o TR detalha por grupo de lotes. Separado em R60 (pavimentação, todos os lotes) e R61 (drenagem, lotes 3 e 4).",
+    "Pessoa física (R33) e MEI (R32) aparecem só no TR; o objeto é 'contratação de empresa especializada' e pode não admitir pessoa física.",
+    "SICAF: 2.2 manda atender ao cadastramento até o 3º dia útil anterior à data de recebimento das propostas, que pela retificação passou a 16/11/2026 - prazo possivelmente já impossível; pode ser erro de redação (provavelmente quis dizer abertura).",
+    "Declarações de menor, reserva de cargos e ciência são campos do sistema no cadastramento da proposta (envio_inicial); o TR as repete na habilitação. Mantidas como uma exigência cada, em envio_inicial."
+  ]
+}

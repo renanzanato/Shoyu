@@ -1,0 +1,495 @@
+{
+  "edital": "83e06680",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "portaria",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Ato que autoriza o credenciamento (art. 79). Sem exigências."
+    },
+    {
+      "seq": 2,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Edital nº 2/2026 retificado (SEI 1129548), com Anexo I (TR, p.9-14), Anexo II (modelo de declaração, p.14-15) e Anexo III (minuta de contrato, p.15-19). Habilitação no item 5.4 (p.3-4)."
+    },
+    {
+      "seq": 3,
+      "classe": "retificacao",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "1ª retificação (23/04/2026): acrescenta 6.4.1/6.4.2 (envio dos documentos só para licitacao@crfmg.org.br) e reescreve 6.9 (ordem pela habilitação efetiva). Não muda a lista de documentos."
+    },
+    {
+      "seq": 4,
+      "classe": "retificacao",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "2ª retificação (27/04/2026): primeira relação de credenciados com documentação completa até 09/05/2026. Não muda documentos."
+    },
+    {
+      "seq": 5,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Aviso de suspensão (11/05/2026) do edital para revisão dos critérios de distribuição/convocação; será republicado com reabertura de prazos. Documentos já enviados valem se atenderem o novo edital."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "documentos_dos_socios",
+      "descricao": "Documento de identificação oficial com foto do leiloeiro",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "a) Documento de identificação oficial com foto;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Credenciado é pessoa física (leiloeiro); catálogo não tem item para documento pessoal do próprio licitante."
+    },
+    {
+      "id": "R2",
+      "documento": "documentos_dos_socios",
+      "descricao": "Comprovante de inscrição no CPF do leiloeiro",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "b) Comprovante de inscrição no Cadastro de Pessoas Físicas (CPF);"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R3",
+      "documento": "registro_conselho",
+      "descricao": "Certidão de matrícula como leiloeiro oficial na Junta Comercial competente, dentro da validade",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "c) Certidão de matrícula como leiloeiro oficial emitida pela Junta Comercial competente, dentro do prazo de validade."
+        },
+        {
+          "seq": 2,
+          "pagina": 10,
+          "trecho": "5.1. O leiloeiro deverá estar devidamente matriculado na Junta Comercial competente"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Registro profissional na Junta Comercial (não é conselho, mas é o registro que habilita a profissão)."
+    },
+    {
+      "id": "R4",
+      "documento": "certidao_federal",
+      "descricao": "Certidão de regularidade relativa aos tributos federais e à Dívida Ativa da União",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "a) Certidão de regularidade relativa aos tributos federais e à Dívida Ativa da União;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item II (Regularidade Fiscal) vale para todos, inclusive leiloeiro pessoa física."
+    },
+    {
+      "id": "R5",
+      "documento": "certidao_estadual",
+      "descricao": "Certidão de regularidade junto à Fazenda Estadual",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "b) Certidão de regularidade junto à Fazenda Estadual;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R6",
+      "documento": "certidao_municipal",
+      "descricao": "Certidão de regularidade junto à Fazenda Municipal",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "c) Certidão de regularidade junto à Fazenda Municipal."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R7",
+      "documento": "certidao_fgts",
+      "descricao": "Certificado de regularidade do FGTS (CRF)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "d) Certificado de regularidade do FGTS (CRF), quando se tratar de pessoa jurídica;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R8",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado(s) de capacidade técnica que evidencie(m) a realização de leilões públicos de bens móveis e/ou imóveis",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "a) Comprovação de aptidão para o desempenho da atividade, mediante apresentação de atestado(s) de capacidade técnica que evidencie(m) a realização de leilões públicos de bens móveis e/ou imóveis."
+        },
+        {
+          "seq": 2,
+          "pagina": 10,
+          "trecho": "5.2. O leiloeiro deverá comprovar experiência na realização de leilões públicos, mediante apresentação de atestado(s) de capacidade técnica, nos termos do edital."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R9",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não se encontra suspenso, destituído ou impedido de exercer a atividade de leiloeiro oficial (modelo no Anexo II)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "a) Declaração de que não se encontra suspenso ou impedido de exercer a atividade de leiloeiro oficial;"
+        },
+        {
+          "seq": 2,
+          "pagina": 14,
+          "trecho": "DECLARO, sob as penas da Lei, que não me encontro destituído, suspenso, ou impedido de exercer a função de Leiloeiro Oficial"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Anexo II (modelo) acrescenta: matriculado na Junta, atende requisitos legais da profissão, veracidade das informações."
+    },
+    {
+      "id": "R10",
+      "documento": "declaracoes",
+      "descricao": "Declaração de cumprimento das condições estabelecidas no edital",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "b) Declaração de cumprimento das condições estabelecidas neste edital."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R11",
+      "documento": "outro",
+      "descricao": "Indicação do leiloeiro oficial pessoa física responsável técnico e legal pela execução dos serviços",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "hipótese em que deverá ser indicado o leiloeiro oficial responsável pela execução dos serviços, permanecendo este como responsável técnico e legal pela condução dos leilões."
+        },
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "5.2.1. A participação por PJ limita-se ao suporte operacional, sendo obrigatória a indicação do leiloeiro pessoa física, único responsável legal."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R12",
+      "documento": "contrato_social",
+      "descricao": "Ato constitutivo, estatuto ou contrato social em vigor, devidamente registrado, da pessoa jurídica",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "(I) Ato constitutivo, estatuto ou contrato social em vigor, devidamente registrado;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Adicional aos documentos do leiloeiro pessoa física."
+    },
+    {
+      "id": "R13",
+      "documento": "cnpj",
+      "descricao": "Comprovante de inscrição no CNPJ da pessoa jurídica",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "II) Comprovante de inscrição no Cadastro Nacional de Pessoas Jurídicas (CNPJ);"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R14",
+      "documento": "certidao_federal",
+      "descricao": "Certidão de regularidade fiscal da pessoa jurídica perante a Fazenda Federal",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "III) Certidões de regularidade fiscal perante as Fazendas Federal, Estadual e Municipal;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Certidões da empresa, adicionais às do leiloeiro (R4-R6)."
+    },
+    {
+      "id": "R15",
+      "documento": "certidao_estadual",
+      "descricao": "Certidão de regularidade fiscal da pessoa jurídica perante a Fazenda Estadual",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "III) Certidões de regularidade fiscal perante as Fazendas Federal, Estadual e Municipal;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R16",
+      "documento": "certidao_municipal",
+      "descricao": "Certidão de regularidade fiscal da pessoa jurídica perante a Fazenda Municipal",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "III) Certidões de regularidade fiscal perante as Fazendas Federal, Estadual e Municipal;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R17",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que a pessoa jurídica atuará exclusivamente como suporte operacional, sem substituir a responsabilidade legal do leiloeiro indicado",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "IV) Declaração de que a pessoa jurídica atuará exclusivamente como suporte operacional, não substituindo a responsabilidade legal do"
+        },
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "leiloeiro oficial indicado;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R18",
+      "documento": "outro",
+      "descricao": "Certidão negativa de improbidade administrativa e inelegibilidade (CNJ)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "V) Certidão negativa de improbidade administrativa e inelegibilidade (CNJ);"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se participar por intermédio de pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Está na lista de documentos adicionais da PJ (alínea c, item V); não fica claro se é da empresa, dos sócios ou do leiloeiro."
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Dispor de plataforma eletrônica própria de leilão com requisitos mínimos (cadastro, lances em tempo real, histórico, relatórios, segurança)",
+      "por_que": "requisito de execução do serviço; o edital não pede comprovação no credenciamento",
+      "fonte": {
+        "seq": 2,
+        "pagina": 10
+      }
+    },
+    {
+      "descricao": "Possuir estrutura operacional adequada (recursos humanos e tecnológicos)",
+      "por_que": "requisito de execução, sem documento exigido",
+      "fonte": {
+        "seq": 2,
+        "pagina": 11
+      }
+    },
+    {
+      "descricao": "Manter as condições de habilitação durante a vigência e comunicar alterações",
+      "por_que": "obrigação do credenciado/contratado",
+      "fonte": {
+        "seq": 2,
+        "pagina": 4
+      }
+    },
+    {
+      "descricao": "Assinar ou aceitar o instrumento de contratação em até 2 dias úteis após a convocação",
+      "por_que": "ato da contratação de cada leilão, sem documento",
+      "fonte": {
+        "seq": 2,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Observar a LGPD",
+      "por_que": "obrigação da contratada",
+      "fonte": {
+        "seq": 2,
+        "pagina": 8
+      }
+    },
+    {
+      "descricao": "Relatório detalhado do leilão e prestação de contas",
+      "por_que": "obrigação da contratada",
+      "fonte": {
+        "seq": 2,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Não estar impedido de licitar, inidôneo, suspenso como leiloeiro ou com conflito de interesses (5.3)",
+      "por_que": "condição de participação verificada pela Administração, coberta pela declaração R9; não pede documento próprio",
+      "fonte": {
+        "seq": 2,
+        "pagina": 3
+      }
+    },
+    {
+      "descricao": "Enviar os documentos exclusivamente para licitacao@crfmg.org.br",
+      "por_que": "forma de envio, não documento",
+      "fonte": {
+        "seq": 3,
+        "pagina": 1
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [
+    {
+      "descricao": "Item 6.9: original registra a ordem de inclusão só para organização/distribuição; a 1ª retificação passa a contar a ordem pela data da habilitação efetiva (documentação completa e aprovada), não pelo envio inicial.",
+      "original": {
+        "seq": 2,
+        "pagina": 4
+      },
+      "vigente": {
+        "seq": 3,
+        "pagina": 1
+      }
+    },
+    {
+      "descricao": "Item 6.4 ganha 6.4.1/6.4.2: envio exclusivo por e-mail licitacao@crfmg.org.br, recebimento comprovado pelo e-mail institucional (edital original só dizia que podiam ser eletrônicos, 5.5).",
+      "original": {
+        "seq": 2,
+        "pagina": 4
+      },
+      "vigente": {
+        "seq": 3,
+        "pagina": 1
+      }
+    },
+    {
+      "descricao": "2ª retificação cria data de corte (09/05/2026) para a primeira relação de credenciados; o edital original não tinha prazo.",
+      "original": {
+        "seq": 2,
+        "pagina": 1
+      },
+      "vigente": {
+        "seq": 4,
+        "pagina": 1
+      }
+    },
+    {
+      "descricao": "Aviso de suspensão: o edital está suspenso desde 11/05/2026 até republicação com reabertura de prazos; nenhum documento novo publicado depois.",
+      "original": {
+        "seq": 2,
+        "pagina": 1
+      },
+      "vigente": {
+        "seq": 5,
+        "pagina": 1
+      }
+    }
+  ],
+  "perdas_de_extracao": [],
+  "duvidas": [
+    "O edital está SUSPENSO (seq 5, 11/05/2026) e ainda não foi republicado; a lista vale para o texto suspenso. Decidir se o edital entra na medição ou se o feed deveria tratá-lo como não aberto.",
+    "R18 (certidão de improbidade/inelegibilidade CNJ) está como item V da lista adicional da PJ, mas a numeração do edital é confusa (duas alíneas 'c)'); pode ter sido pensada para o leiloeiro também.",
+    "R14-R16 (certidões fiscais da PJ) repetem o tipo das certidões R4-R6 do leiloeiro; mantidas separadas porque se referem à empresa. Um leitor que junte as duas não deve ser punido em excesso.",
+    "R7 (FGTS) só para pessoa jurídica: fica 'quando se tratar de pessoa jurídica' na seção geral de regularidade fiscal.",
+    "A 2ª retificação fala em 'requerimentos de credenciamento', mas o edital não traz modelo nem pede requerimento formal; não listado como exigência.",
+    "R1/R2 classificados como documentos_dos_socios por falta de item para documento pessoal do licitante pessoa física; R3 (matrícula na Junta Comercial) como registro_conselho.",
+    "Plataforma eletrônica própria (TR 5.3) ficou fora como requisito de execução; se a Administração verificar no credenciamento, viraria exigência."
+  ]
+}

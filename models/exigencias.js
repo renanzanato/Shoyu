@@ -13,8 +13,10 @@ const { DOCUMENTOS } = require("./documentos.js");
 
 // Muda quando a leitura muda de um jeito que exige ler de novo os editais já
 // lidos. 2: cada exigência diz a qual documento do catálogo se refere
-// (models/documentos.js), para o checklist da empresa.
-const VERSAO = 2;
+// (models/documentos.js), para o checklist da empresa. 3: junta as
+// exigências de todos os arquivos candidatos (a 2 parava no primeiro que
+// trazia alguma e perdia as que só o TR pede), cada uma com o seu arquivo.
+const VERSAO = 3;
 
 const FORMATO_DE_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -291,6 +293,17 @@ async function lerComIa(paginas) {
   return { validada, modelo: resposta.modelo };
 }
 
+// As exigências das duas listas, sem repetir a que cita o mesmo trecho (o
+// TR costuma copiar a habilitação do edital).
+function juntar(antes, novas) {
+  const trechos = new Set(antes.map(({ trecho }) => compactar(trecho)));
+
+  return [
+    ...antes,
+    ...novas.filter(({ trecho }) => !trechos.has(compactar(trecho))),
+  ];
+}
+
 function resultado(situacao, campos = {}) {
   return {
     situacao,
@@ -300,6 +313,7 @@ function resultado(situacao, campos = {}) {
     modelo: null,
     lidas_em: new Date().toISOString(),
     versao: VERSAO,
+    tentativas: [],
     ...campos,
   };
 }
@@ -311,9 +325,20 @@ async function guardar(editalId, lido) {
   });
 }
 
-// "Longo demais" guardado com a mensagem antiga, antes de semPlanilhas,
-// quando as planilhas de números contavam no tamanho: não vale, lê de novo.
-const MENSAGENS_SEM_VALER = ["O edital é longo demais para ler aqui."];
+// Quantos arquivos do edital tentar, na ordem de models/arquivo.js (Edital,
+// Aviso de Contratação Direta, Termo de Referência): se um não serve
+// (minuta, escaneado, sem a lista), o próximo pode servir.
+const ARQUIVOS_NO_MAXIMO = 3;
+
+// Guardados que não valem, por um defeito nosso já corrigido: lê de novo.
+// - "PDF com defeito": antes de não ficar guardado, e o leitor já recusou
+//   todo PDF por um defeito nosso.
+// - "longo demais" com a mensagem antiga: guardado antes de semPlanilhas,
+//   quando as planilhas de números contavam no tamanho.
+const MENSAGENS_SEM_VALER = [
+  new documento.ErroDocumentoIlegivel("corrompido").message,
+  "O edital é longo demais para ler aqui.",
+];
 
 function guardadoSemValer(guardado) {
   return (
@@ -322,16 +347,55 @@ function guardadoSemValer(guardado) {
   );
 }
 
-// Lê as exigências do arquivo principal do edital e guarda. Se já foram
-// lidas desse mesmo arquivo, nesta VERSAO, devolve o guardado sem baixar nem
-// chamar a IA.
-// Devolve null se o edital não existe, ou
-// { situacao, mensagem, arquivo, exigencias, modelo, lidas_em, versao }:
+// O guardado ainda vale para estes candidatos? Lido: se o arquivo de onde
+// leu continua entre eles. Não lido: se já tentou exatamente estes (o
+// guardado de antes das tentativas tentou só o arquivo dele).
+function guardadoVale(guardado, candidatos) {
+  if (!guardado || guardado.versao !== VERSAO || guardadoSemValer(guardado)) {
+    return false;
+  }
+
+  const urls = candidatos.map((candidato) => candidato.url);
+
+  if (guardado.situacao === "lidas") {
+    return urls.includes(guardado.arquivo?.url);
+  }
+
+  const tentados = guardado.tentativas
+    ? guardado.tentativas.map((tentativa) => tentativa.url)
+    : [guardado.arquivo?.url];
+
+  return (
+    tentados.length === urls.length &&
+    tentados.every((url, indice) => url === urls[indice])
+  );
+}
+
+function tentativa(lido, { etapa, motivo, mensagem }) {
+  return { titulo: lido.titulo, url: lido.url, etapa, motivo, mensagem };
+}
+
+function temporaria({ motivo }) {
+  return documento.ehTemporario(motivo);
+}
+
+// Lê as exigências de cada um dos até ARQUIVOS_NO_MAXIMO arquivos do edital
+// e junta as listas: o TR costuma pedir o que o edital não repete. Minuta,
+// projeto e planilha só entram se nenhum arquivo antes trouxe a lista. Se
+// já foram lidas (ou já tentou estes arquivos) nesta VERSAO, devolve o
+// guardado sem baixar nem chamar a IA. Devolve null se o edital não existe,
+// ou { situacao, mensagem, arquivo, exigencias, modelo, lidas_em, versao,
+// tentativas }:
 // - "lidas": exigencias tem a lista (cada uma com categoria, documento,
-//   descricao, trecho e pagina);
-// - "sem_exigencias": o arquivo não traz a lista;
-// - "ilegivel": não deu para ler o arquivo (mensagem diz por quê);
+//   descricao, trecho, pagina e o arquivo { titulo, url } de onde saiu);
+//   `arquivo` é o primeiro que trouxe exigências;
+// - "sem_exigencias": nenhum arquivo traz a lista;
+// - "ilegivel": não deu para ler nenhum (mensagem diz por quê, a do
+//   primeiro);
 // - "sem_arquivo": o edital não tem arquivo no PNCP.
+// tentativas: os arquivos que não serviram, cada um com a etapa (download,
+// leitura ou ia), o motivo e a mensagem. Se algum falhou por motivo
+// temporário, não guarda: tenta de novo depois.
 // Lança ErroIaNaoConfigurada, ErroLimiteDaIa e ErroIaIndisponivel.
 async function ler(editalId) {
   if (typeof editalId !== "string" || !FORMATO_DE_UUID.test(editalId)) {
@@ -346,68 +410,122 @@ async function ler(editalId) {
   if (encontrado.rowCount === 0) return null;
 
   const guardado = encontrado.rows[0].exigencias;
-  const principal = await arquivo.principal(editalId);
+  const candidatos = await arquivo.candidatos(editalId, ARQUIVOS_NO_MAXIMO);
 
-  if (principal === null) {
+  if (candidatos.length === 0) {
     return resultado("sem_arquivo", { mensagem: MENSAGENS.sem_arquivo });
   }
 
-  if (
-    guardado?.arquivo?.url === principal.url &&
-    guardado.versao === VERSAO &&
-    !guardadoSemValer(guardado)
-  ) {
-    return guardado;
-  }
+  if (guardadoVale(guardado, candidatos)) return guardado;
 
   if (!ia.configurada()) throw new ia.ErroIaNaoConfigurada();
 
-  const lido = { titulo: principal.titulo, url: principal.url, no_zip: null };
-  let extraido;
+  const tentativas = [];
+  let semExigencias = null;
+  let lidas = null;
 
-  try {
-    extraido = await documento.extrairTexto(
-      await documento.baixar(principal.url),
+  for (const candidato of candidatos) {
+    // Minuta, projeto ou planilha (pelo nome) só servem se nenhum arquivo
+    // antes trouxe a lista: as obrigações do contrato não são exigências.
+    if (lidas && documento.prioridadeDoNome(candidato.titulo ?? "") === 3) {
+      continue;
+    }
+
+    const lido = {
+      titulo: candidato.titulo,
+      url: candidato.url,
+      no_zip: null,
+      paginas_com_ocr: [],
+    };
+    let extraido;
+
+    try {
+      extraido = await documento.extrairTexto(
+        await documento.baixar(candidato.url),
+      );
+    } catch (erro) {
+      if (!(erro instanceof documento.ErroDocumentoIlegivel)) throw erro;
+
+      tentativas.push(
+        tentativa(lido, {
+          etapa: erro.etapa,
+          motivo: erro.motivo,
+          mensagem: erro.message,
+        }),
+      );
+      continue;
+    }
+
+    lido.no_zip = extraido.arquivoNoZip;
+    // As páginas que eram imagem e vieram do OCR (infra/ocr.js).
+    lido.paginas_com_ocr = extraido.paginasComOcr;
+
+    const paginas = semPlanilhas(extraido.paginas);
+    const caracteres = paginas.reduce((soma, p) => soma + p.length, 0);
+
+    if (caracteres > CARACTERES_NO_MAXIMO) {
+      tentativas.push(
+        tentativa(lido, {
+          etapa: "leitura",
+          motivo: "longo_demais",
+          mensagem: MENSAGENS.grande_demais,
+        }),
+      );
+      continue;
+    }
+
+    const { validada, modelo } = await lerComIa(paginas);
+
+    if (validada.traz_exigencias && validada.exigencias.length > 0) {
+      const doArquivo = validada.exigencias.map((exigencia) => ({
+        ...exigencia,
+        arquivo: { titulo: lido.titulo, url: lido.url },
+      }));
+
+      lidas ??= resultado("lidas", { arquivo: lido, modelo, tentativas });
+      lidas.exigencias = juntar(lidas.exigencias, doArquivo);
+      continue;
+    }
+
+    tentativas.push(
+      tentativa(lido, {
+        etapa: "ia",
+        motivo: "sem_exigencias",
+        mensagem: MENSAGENS.sem_exigencias,
+      }),
     );
-  } catch (erro) {
-    if (!(erro instanceof documento.ErroDocumentoIlegivel)) throw erro;
-
-    const ilegivel = resultado("ilegivel", {
-      mensagem: erro.message,
-      arquivo: lido,
-    });
-
-    // Falha no download pode passar: não guarda, para tentar de novo.
-    if (erro.motivo !== "download") await guardar(editalId, ilegivel);
-
-    return ilegivel;
+    semExigencias ??= { lido, modelo };
   }
 
-  lido.no_zip = extraido.arquivoNoZip;
+  // Algum arquivo falhou por motivo temporário: não guarda, nem a lista
+  // dos outros, que pode estar sem o que só ele pede. Lê de novo depois.
+  const guardavel = !tentativas.some(temporaria);
 
-  const paginas = semPlanilhas(extraido.paginas);
-  const caracteres = paginas.reduce((soma, p) => soma + p.length, 0);
+  if (lidas) {
+    if (guardavel) await guardar(editalId, lidas);
 
-  if (caracteres > CARACTERES_NO_MAXIMO) {
-    const longo = resultado("ilegivel", {
-      mensagem: MENSAGENS.grande_demais,
-      arquivo: lido,
-    });
-
-    await guardar(editalId, longo);
-    return longo;
+    return lidas;
   }
 
-  const { validada, modelo } = await lerComIa(paginas);
-  const lidas = validada.traz_exigencias && validada.exigencias.length > 0;
-  const final = resultado(lidas ? "lidas" : "sem_exigencias", {
-    mensagem: lidas ? null : MENSAGENS.sem_exigencias,
-    arquivo: lido,
-    exigencias: lidas ? validada.exigencias : [],
-    modelo,
-  });
+  const final = semExigencias
+    ? resultado("sem_exigencias", {
+        mensagem: MENSAGENS.sem_exigencias,
+        arquivo: semExigencias.lido,
+        modelo: semExigencias.modelo,
+        tentativas,
+      })
+    : resultado("ilegivel", {
+        mensagem: tentativas[0].mensagem,
+        arquivo: {
+          titulo: tentativas[0].titulo,
+          url: tentativas[0].url,
+          no_zip: null,
+          paginas_com_ocr: [],
+        },
+        tentativas,
+      });
 
-  await guardar(editalId, final);
+  if (guardavel) await guardar(editalId, final);
 
   return final;
 }

@@ -1,0 +1,872 @@
+{
+  "edital": "d521720b",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Edital RETIFICADO de Chamamento Público 001/2026 (credenciamento, inexigibilidade). Contém também os modelos dos Anexos II a VIII (requerimento, declarações, termo de credenciamento) nas págs. 29-40. A versão original não foi publicada neste conjunto."
+    },
+    {
+      "seq": 2,
+      "classe": "termo de referência",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo I - TR RETIFICADO. Repete a qualificação técnica (3.1.3) e traz requisitos de RQE/CREA por item na tabela 1.2."
+    },
+    {
+      "seq": 3,
+      "classe": "ETP",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Estudo Técnico Preliminar; só remete genericamente ao art. 62 da Lei 14.133 (3.2) e ao instrumento convocatório."
+    },
+    {
+      "seq": 4,
+      "classe": "minuta de contrato",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Minuta PMCO (Prefeitura). Só obrigações de execução; sem garantia (cl. 8.1)."
+    },
+    {
+      "seq": 5,
+      "classe": "minuta de contrato",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Minuta FMASCO (Assistência Social). Só obrigações de execução."
+    },
+    {
+      "seq": 6,
+      "classe": "minuta de contrato",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Minuta FMECO (Educação). Só obrigações de execução."
+    },
+    {
+      "seq": 7,
+      "classe": "minuta de contrato",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Minuta FMSCO (Saúde). Só obrigações de execução."
+    },
+    {
+      "seq": 8,
+      "classe": "portaria",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Portaria 19/2026 que ratifica a inexigibilidade e homologa/adjudica as empresas já credenciadas (resultado). Escaneada, texto com ruído de OCR."
+    },
+    {
+      "seq": 9,
+      "classe": "portaria",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Publicação de portaria de designação de gestor de contratos do Fundo Municipal de Educação. Escaneada."
+    },
+    {
+      "seq": 10,
+      "classe": "outro",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Parecer de regularidade do Controle Interno. Escaneado."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "contrato_social",
+      "descricao": "Ato constitutivo (estatuto/contrato social e alterações ou consolidação, registrado; para S.A., com eleição dos administradores; sociedade civil com prova da diretoria; empresário individual: inscrição na Junta; MEI: CCMEI), com objeto social compatível com o objeto",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "Ato constitutivo – Estatuto ou Contrato Social e alterações em vigor, devidamente registradas e arquivadas na repartição competente"
+        },
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "O objeto social descrito no ato constitutivo deverá possuir ramo de atividade compatível com o objeto deste edital."
+        },
+        {
+          "seq": 2,
+          "pagina": 14,
+          "trecho": "O interessado em contratar deve atuar no ramo de atividade compatível com o objeto deste Termo de Referência"
+        },
+        {
+          "seq": 3,
+          "pagina": 2,
+          "trecho": "a interessada deverá ser comprovadamente pessoa jurídica atuante no ramo das atividades"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Alternativas conforme o tipo societário (6.10.1.1.1 a 6.10.1.1.6) e 6.10.1.1.5 (segundo): acompanhado de todas as alterações ou da consolidação."
+    },
+    {
+      "id": "R2",
+      "documento": "contrato_social",
+      "descricao": "Decreto de autorização e ato de registro/autorização para funcionamento, para empresa ou sociedade estrangeira em funcionamento no País",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "Decreto de autorização, em se tratando de empresas ou sociedade estrangeira em funcionamento no País, e ato de registro ou autorização para funcionamento expedido pelo órgão competente"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só empresa estrangeira",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R3",
+      "documento": "documentos_dos_socios",
+      "descricao": "Cópia do documento de identidade e do CPF do(s) representante(s) legal(is)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "6.10.1.1.4. Cópia do documento de identidade e do CPF do(s) representante(s) legal(ais)."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Numeração duplicada no edital (segundo 6.10.1.1.4)."
+    },
+    {
+      "id": "R4",
+      "documento": "cnpj",
+      "descricao": "Prova de inscrição no CNPJ (ou CPF, conforme o caso)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "Prova de inscrição no Cadastro Nacional de Pessoas Jurídicas (CNPJ) ou no Cadastro de Pessoas Físicas (CPF), conforme o caso"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R5",
+      "documento": "certidao_federal",
+      "descricao": "Certidão conjunta RFB/PGFN de regularidade com a Fazenda Nacional, inclusive Seguridade Social (positiva com efeito de negativa aceita)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "certidão expedida conjuntamente pela Secretaria da Receita Federal do Brasil (RFB) e pela Procuradoria-Geral da Fazenda Nacional (PGFN), referente a todos os créditos tributários federais e à Dívida Ativa da União"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R6",
+      "documento": "certidao_fgts",
+      "descricao": "Prova de regularidade com o FGTS (CRF)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "6.10.1.2.3. Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS);"
+        },
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "6.10.1.2.8. Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS);"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Pedido duas vezes no edital (6.10.1.2.3 e 6.10.1.2.8)."
+    },
+    {
+      "id": "R7",
+      "documento": "certidao_fgts",
+      "descricao": "Documento comprobatório de autorização para centralização do recolhimento do FGTS, quando o CRF for de CNPJ diferente (matriz/filial)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 10,
+          "trecho": "quando a interessada tenha o recolhimento dos encargos centralizado, devendo, desta forma, apresentar o documento comprobatório de autorização para a centralização."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se o recolhimento do FGTS for centralizado em outro estabelecimento (matriz/filial)",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R8",
+      "documento": "certidao_municipal",
+      "descricao": "Certidão Negativa (ou positiva com efeito de negativa) de tributos municipais (mobiliários)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "Prova de regularidade para com a Fazenda Municipal que se fará mediante a apresentação de Certidão Negativa (ou Positiva com Efeitos de Negativa) de Tributos (Mobiliários)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R9",
+      "documento": "certidao_estadual",
+      "descricao": "Prova de regularidade com a Fazenda Estadual/Distrital do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "Prova de regularidade com a Fazenda Estadual/Distrital do domicílio ou sede do fornecedor, relativa à atividade em cujo exercício contrata ou concorre."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R10",
+      "documento": "declaracoes",
+      "descricao": "Declaração da Fazenda estadual/municipal comprovando isenção de tributos relacionados ao objeto, em substituição à prova de regularidade",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "Caso o fornecedor seja considerado isento dos tributos estaduais/distritais relacionados ao objeto contratual, deverá comprovar tal condição mediante a apresentação de declaração da Fazenda"
+        },
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "Caso o licitante seja considerado isento de tributos estaduais ou municipais relacionados ao objeto licitatório"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se a empresa for isenta de tributos estaduais/municipais",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R11",
+      "documento": "inscricao_estadual_municipal",
+      "descricao": "Prova de inscrição no cadastro de contribuintes municipal/estadual/distrital, se houver, pertinente ao ramo de atividade (MEI dispensado)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "Prova de inscrição no cadastro de contribuintes municipal/estadual/distrital, se houver, relativo ao domicílio ou sede do fornecedor"
+        },
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "estará dispensado da prova de inscrição nos cadastros de contribuintes estadual e municipal."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "se houver inscrição; MEI que queira o tratamento da LC 123 está dispensado",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R12",
+      "documento": "certidao_trabalhista",
+      "descricao": "CNDT - Certidão Negativa de Débitos Trabalhistas (positiva com efeito de negativa aceita)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 11,
+          "trecho": "Prova de inexistência de débitos perante a Justiça do Trabalho, mediante a apresentação de Certidão Negativa de Débitos Trabalhistas – CNDT"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R13",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência expedida pelo distribuidor da sede",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Certidão negativa de falência expedida pelo distribuidor da sede do licitante (inciso II do art. 69 da Lei nº 14.133, de 2021)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R14",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão da instância judicial competente atestando aptidão econômico-financeira da empresa em recuperação judicial",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 8,
+          "trecho": "é possível a participação de empresa em recuperação judicial, desde que amparada em certidão emitida pela instância judicial competente, que certifique que a interessada está apta econômica e financeiramente"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só empresa em recuperação judicial",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R15",
+      "documento": "registro_conselho",
+      "descricao": "Certidão de Regularidade da Pessoa Física do Responsável Técnico em Medicina do Trabalho junto ao conselho (CRM), em vigor (sem validade expressa: 90 dias)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Certidão de Regularidade da Pessoa Física (profissional Responsável Técnico em Medicina do Trabalho), junto ao Conselho respectivo, em vigor"
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.1. Certidão de Regularidade da Pessoa Física (profissional Responsável Técnico em Medicina do Trabalho), junto ao Conselho respectivo"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R16",
+      "documento": "registro_conselho",
+      "descricao": "Registro de Qualificação de Especialista (RQE) em Medicina do Trabalho registrado no CRM (médico das perícias e dos ASO)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Registro de Qualificação de Especialista (RQE) em Medicina do Trabalho, devidamente registrado no Conselho Regional de Medicina – CRM."
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.2. Registro de Qualificação de Especialista (RQE) em Medicina do Trabalho"
+        },
+        {
+          "seq": 2,
+          "pagina": 15,
+          "trecho": "O médico responsável pela realização das perícias médicas, bem como o profissional responsável pela emissão do Atestado de Saúde Ocupacional – ASO, deverá possuir Registro de Qualificação de Especialista (RQE)"
+        },
+        {
+          "seq": 2,
+          "pagina": 1,
+          "trecho": "Médico responsável deverá possuir Registro de Qualificação de Especialista (RQE) em Medicina do Trabalho"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R17",
+      "documento": "registro_conselho",
+      "descricao": "Comprovação de registro e quitação, em certidão(ões) dos conselhos de classe (CRM, CREA, CAU etc.) da empresa e dos profissionais envolvidos (Eng. de Segurança com registro regular no CREA/CAU)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Comprovação de Registo e Quitação em certidão(es) emitida(s) nos conselhos de classe correspondentes (CRM, CREA, CAU, etc.), conforme os profissionais envolvidos."
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.4. Comprovação de Registo e Quitação em certidão(es) emitida(s) nos conselhos de classe correspondentes"
+        },
+        {
+          "seq": 2,
+          "pagina": 14,
+          "trecho": "deverá possuir registo nos conselhos de classe correspondentes (CRM, CREA, CAU, etc.), conforme os profissionais envolvidos, bem como comprovar que detém responsável técnico com inscrição regular"
+        },
+        {
+          "seq": 1,
+          "pagina": 7,
+          "trecho": "As empresas interessadas deverão possuir profissionais inscritos nos seus respectivos Conselhos Profissionais"
+        },
+        {
+          "seq": 2,
+          "pagina": 2,
+          "trecho": "graduação reconhecida pelo MEC em Engenharia de Segurança do Trabalho e registro regular no CREA (ou CAU, conforme o caso)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Não fica claro se exige registro da pessoa jurídica no CRM/CREA ou só dos profissionais; ver dúvidas."
+    },
+    {
+      "id": "R18",
+      "documento": "equipe_tecnica",
+      "descricao": "Diploma/certificado de especialização em Medicina do Trabalho do Responsável Técnico médico (e certificados de cursos, se houver)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Diploma/Certificado de Especialização devidamente aprovado da especialidade pertinente ao objeto deste Termo de Referência (profissional Responsável Técnico em Medicina do Trabalho)"
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.3. Diploma/Certificado de Especialização devidamente aprovado da especialidade pertinente"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O 'se houver' refere-se aos certificados de cursos; o diploma é obrigatório."
+    },
+    {
+      "id": "R19",
+      "documento": "equipe_tecnica",
+      "descricao": "Diploma/certificado de especialização (pós-graduação reconhecida pelo MEC) em Engenharia de Segurança do Trabalho do Responsável Técnico engenheiro (e certificados de cursos, se houver)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Diploma/Certificado de Especialização devidamente aprovado da especialidade pertinente ao objeto deste Termo de Referência (Engenheiro de Segurança do Trabalho)"
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.5. Diploma/Certificado de Especialização devidamente aprovado da especialidade pertinente ao objeto deste Termo de Referência (Engenheiro de Segurança do Trabalho)"
+        },
+        {
+          "seq": 2,
+          "pagina": 2,
+          "trecho": "graduação reconhecida pelo MEC em Engenharia de Segurança do Trabalho"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R20",
+      "documento": "equipe_tecnica",
+      "descricao": "Quadro técnico mínimo: Engenheiro de Segurança do Trabalho e Médico do Trabalho",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Obrigatoriamente as credenciadas deveram dispor em seu quadro técnico, no mínimo, dos seguintes profissionais: a) Engenheiro de Segurança do Trabalho; c) Médico do Trabalho;"
+        },
+        {
+          "seq": 2,
+          "pagina": 14,
+          "trecho": "a) Engenheiros de Segurança do Trabalho; b) Médicos do Trabalho;"
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.7. Obrigatoriamente as credenciadas deveram dispor em seu quadro técnico"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "A lista salta de a) para c) no original (edital p.12 e TR p.20), conferido na imagem: não é perda de extração. Forma de comprovar o vínculo não é especificada além da Declaração de Responsabilidade (Anexo VII)."
+    },
+    {
+      "id": "R21",
+      "documento": "atestado_capacidade",
+      "descricao": "No mínimo 1 atestado/declaração de capacidade técnica de serviços da mesma natureza ou similares, emitido por PJ pública ou privada",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "No mínimo, 01 (um) atestado/declaração de capacidade técnica, compatível com o objeto deste Edital, expedido por pessoa jurídica de direito público ou privado"
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.6. No mínimo, 01 (um) atestado/declaração de capacidade técnica, compatível com o objeto deste Edital"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R22",
+      "documento": "declaracoes",
+      "descricao": "Declaração de conhecimento e aceitação do teor do edital e do local dos trabalhos (Anexo III)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 12,
+          "trecho": "Declaração que conhece e aceita o inteiro teor do Edital e que tem conhecimento do local onde será realizado o trabalho"
+        },
+        {
+          "seq": 1,
+          "pagina": 31,
+          "trecho": "DECLARA, sob as penas da lei, que conhece e aceita o inteiro teor do Edital"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R23",
+      "documento": "declaracoes",
+      "descricao": "Declaração de Pleno Atendimento (Anexo IV): inexistência de fato impeditivo, não emprega menor, regularidade com INSS/FGTS/Fazendas, obrigação de informar ocorrências",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "6.10.1.5.2. Declaração de Pleno Atendimento, conforme modelo no ANEXO IV."
+        },
+        {
+          "seq": 1,
+          "pagina": 32,
+          "trecho": "Que, até a presente data, inexistem fatos impeditivos para contratação com a Administração Pública"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R24",
+      "documento": "declaracoes",
+      "descricao": "Declaração de não parentesco/vínculo dos sócios com dirigentes ou agentes do órgão (Anexo V)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Declaração de que os sócios da interessada não possuem vínculo de natureza técnica, comercial, econômica, financeira, trabalhista ou civil com dirigente do órgão Credenciante"
+        },
+        {
+          "seq": 1,
+          "pagina": 33,
+          "trecho": "ANEXO V – DECLARAÇÃO DE NÃO PARENTESCO"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R25",
+      "documento": "declaracoes",
+      "descricao": "Declaração de cumprimento da reserva de cargos para pessoa com deficiência e reabilitado da Previdência (Anexo VI)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "Declaração de que cumpre as exigências de reserva de cargos para pessoa com deficiência e para reabilitado da previdência social"
+        },
+        {
+          "seq": 1,
+          "pagina": 34,
+          "trecho": "MODELO DE DECLARAÇÃO DE RESERVA DE CARGOS PARA PESSOA COM DEFICIÊNCIA"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R26",
+      "documento": "declaracoes",
+      "descricao": "Declaração de disponibilidade imediata de recursos humanos, equipamentos, instalações físicas e estrutura necessária",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "DECLARAÇÃO de que terá disponibilidade imediata de recursos humanos, equipamentos, instalações físicas e toda estrutura necessária"
+        },
+        {
+          "seq": 2,
+          "pagina": 20,
+          "trecho": "3.1.3.2.9. DECLARAÇÃO de que terá disponibilidade imediata de recursos humanos"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Sem modelo anexo."
+    },
+    {
+      "id": "R27",
+      "documento": "declaracoes",
+      "descricao": "Declaração de Responsabilidade (Anexo VII): autenticidade dos documentos, manutenção das condições de habilitação, repasse de reduções tributárias, e indicação dos responsáveis técnicos (nome, especialidade, registro) com compromisso de mantê-los",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "o termo de autorização/anuência contido na Declaração de Responsabilidades, conforme ANEXO VII"
+        },
+        {
+          "seq": 1,
+          "pagina": 36,
+          "trecho": "caso venha a se credenciar no referido Chamamento Público o (s) responsável (is) técnico (s) pela (s) serviços será (ão)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O edital não lista a Declaração de Responsabilidade como item próprio; ela é exigida implicitamente em 6.10.1.5.6 (o termo de anuência está 'contido' nela) e consta no rol de anexos 24.1.8."
+    },
+    {
+      "id": "R28",
+      "documento": "equipe_tecnica",
+      "descricao": "Termo de autorização/anuência assinado pelo(s) responsável(is) técnico(s) indicado(s), autorizando a empresa a indicá-lo(s), sob pena de inabilitação técnica",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "O (s) responsável (is) técnico (s) indicado (s) pela proponente deverão assinar, obrigatoriamente, sob pena de inabilitação técnica, o termo de autorização/anuência"
+        },
+        {
+          "seq": 1,
+          "pagina": 37,
+          "trecho": "AUTORIZO expressamente a empresa ________ inscrita no CNPJ sob nº_____ a indicar meu nome como profissional técnico"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "dispensado se o responsável técnico for o próprio representante legal",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R29",
+      "documento": "proposta",
+      "descricao": "Requerimento de Credenciamento (Anexo II) com dados da empresa, e-mail, dados bancários e aceitação dos preços de referência do TR por item",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "6.10.15.7. Requerimento de Credenciamento – ANEXO II."
+        },
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "O envelope contendo a documentação e o requerimento de credenciamento – Anexo II deste Edital"
+        },
+        {
+          "seq": 1,
+          "pagina": 29,
+          "trecho": "Cotamos como preço para a prestação dos serviços, os preços referenciais constantes no subitem 1.2 do Termo de Referência"
+        },
+        {
+          "seq": 1,
+          "pagina": 7,
+          "trecho": "Os interessados deverão aceitar os valores de referência para prestação dos serviços constantes no Termo de Referência"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Numeração '6.10.15.7' é erro do edital (6.10.1.5.7)."
+    },
+    {
+      "id": "R30",
+      "documento": "outro",
+      "descricao": "Certidões com prazo de validade atualizadas e manutenção das condições de habilitação no momento da assinatura do Termo de Credenciamento/contrato",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 13,
+          "trecho": "deverão estar válidas na data da inscrição, devendo ser atualizadas no momento da assinatura do Termo de Credenciamento e durante toda a sua vigência"
+        },
+        {
+          "seq": 1,
+          "pagina": 16,
+          "trecho": "A Credenciada no ato da assinatura do Contrato, não comprovar que mantém as mesmas condições de habilitação"
+        },
+        {
+          "seq": 2,
+          "pagina": 27,
+          "trecho": "O Credenciado no ato da assinatura do Termo de Contrato, não comprovar que mantém as mesmas condições de habilitação"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R31",
+      "documento": "declaracoes",
+      "descricao": "Informação por escrito da capacidade de atendimento do credenciado, para a distribuição da demanda",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 25,
+          "trecho": "O credenciado deve informar por escrito a sua capacidade de atendimento."
+        },
+        {
+          "seq": 1,
+          "pagina": 39,
+          "trecho": "O credenciado deve informar por escrito a sua capacidade de atendimento."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "relevante quando o credenciado não tiver capacidade para toda a parcela que lhe couber",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": "Está no critério de distribuição de demanda, não na lista de habilitação."
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Visita técnica de levantamento de riscos ocupacionais",
+      "por_que": "é parte do objeto (serviço a executar), não vistoria prévia de participação",
+      "fonte": {
+        "seq": 2,
+        "pagina": 16
+      }
+    },
+    {
+      "descricao": "ART/CREA recolhida antes do início dos trabalhos e laudos com ART/CREA/TO",
+      "por_que": "obrigação da contratada na execução",
+      "fonte": {
+        "seq": 2,
+        "pagina": 18
+      }
+    },
+    {
+      "descricao": "Equipamentos calibrados em laboratório aferido pelo INMETRO",
+      "por_que": "obrigação da contratada na execução",
+      "fonte": {
+        "seq": 2,
+        "pagina": 19
+      }
+    },
+    {
+      "descricao": "Disponibilidade presencial dos médicos de segunda a sexta, 07h15-11h15 ou 13h15-17h15",
+      "por_que": "obrigação da contratada na execução",
+      "fonte": {
+        "seq": 2,
+        "pagina": 15
+      }
+    },
+    {
+      "descricao": "Nota fiscal acompanhada de certidões federal, estadual, municipal, trabalhista e FGTS",
+      "por_que": "condição de pagamento durante a execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 18
+      }
+    },
+    {
+      "descricao": "Garantia contratual",
+      "por_que": "expressamente dispensada",
+      "fonte": {
+        "seq": 2,
+        "pagina": 39
+      }
+    },
+    {
+      "descricao": "Balanço patrimonial / índices / capital mínimo",
+      "por_que": "não exigidos; qualificação econômico-financeira só pede certidão de falência",
+      "fonte": {
+        "seq": 1,
+        "pagina": 12
+      }
+    },
+    {
+      "descricao": "Consulta ao CEIS, CNJ (improbidade) e TCU/CADICON",
+      "por_que": "verificação feita pela comissão, não documento a apresentar",
+      "fonte": {
+        "seq": 1,
+        "pagina": 9
+      }
+    },
+    {
+      "descricao": "Assinatura do Termo de Credenciamento (Anexo VIII) e do contrato em até 5 dias úteis",
+      "por_que": "ato de formalização após o credenciamento, não documento de habilitação",
+      "fonte": {
+        "seq": 1,
+        "pagina": 16
+      }
+    },
+    {
+      "descricao": "Vedação a consórcio e a subcontratação",
+      "por_que": "condição de participação/execução, não documento",
+      "fonte": {
+        "seq": 1,
+        "pagina": 8
+      }
+    },
+    {
+      "descricao": "Apresentar cópia do contrato que deu suporte ao atestado, quando solicitado",
+      "por_que": "diligência eventual a pedido da Administração",
+      "fonte": {
+        "seq": 1,
+        "pagina": 12
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [],
+  "perdas_de_extracao": [],
+  "duvidas": [
+    "Edital e TR são versões 'RETIFICADO', mas os originais e eventual errata não estão entre os arquivos publicados; não há como apontar o que mudou. Tratados como vigentes.",
+    "Validade de certidões sem prazo expresso: 7.5 do edital diz 60 dias; 6.10.1.4.1 (e TR 3.1.3.2.1) diz 90 dias para a certidão de regularidade do RT médico. Conflito interno, não entre versões.",
+    "Registro e quitação nos conselhos (R17): não está claro se exige registro da pessoa jurídica no CRM/CREA além dos profissionais; TR 3.1.4 diz que 'a empresa credenciada ... deverá possuir registo nos conselhos de classe'.",
+    "Quadro técnico mínimo (R20): a lista pula de a) para c) no original; o item b) pode ter sido suprimido na retificação. Também não se diz como comprovar o vínculo dos profissionais (CTPS, contrato, sócio).",
+    "Declaração de Responsabilidade (R27) não é item expresso da lista 6.10.1.5, mas o termo de anuência que a lista exige está contido nela; mantida como exigência obrigatória.",
+    "Requerimento de Credenciamento (R29) classificado como 'proposta' por trazer a tabela de preços aceitos; poderia ser 'declaracoes'.",
+    "Informação escrita da capacidade de atendimento (R31): incluída por conservadorismo; pode não ser exigência de credenciamento.",
+    "Regularidade fiscal estadual/municipal exigida de forma genérica; o edital admite registro cadastral oficial (6.5) em substituição aos documentos.",
+    "TR e ETP mencionam 'apresentação dos documentos previstos no art. 62 da Lei 14.133' de forma genérica, sem acrescentar itens."
+  ]
+}

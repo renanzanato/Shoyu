@@ -1,0 +1,1059 @@
+{
+  "edital": "10b3d857",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "outro",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Capa do processo no ComprasBR gerada em 08/07/2026, com datas antigas (propostas 14/07 a 28/07/2026); superada pelo edital republicado em 06/11/2026 (seq 10). Só itens e valores."
+    },
+    {
+      "seq": 5,
+      "classe": "anexo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo III – modelo de declarações unificadas (10 itens). Publicado em 08/07, mas o edital de 06/11 o mantém como Anexo 3. Não cobre todas as declarações do item 11.2.5."
+    },
+    {
+      "seq": 6,
+      "classe": "anexo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo IV – declaração de enquadramento ME/EPP."
+    },
+    {
+      "seq": 7,
+      "classe": "anexo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo V – declaração de faturamento ME/EPP."
+    },
+    {
+      "seq": 8,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo VI – formulário de dados para o contrato, enviado por e-mail (fase de assinatura)."
+    },
+    {
+      "seq": 10,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Edital nº 05/2026, Pregão Eletrônico nº 04/2026, republicado em 06/11/2026; sessão em 25/11/2026. Prevalece sobre os anexos (25.11)."
+    },
+    {
+      "seq": 11,
+      "classe": "anexo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo I – modelo de proposta comercial (planilha). O texto extraído sai fora de ordem, mas completo."
+    },
+    {
+      "seq": 12,
+      "classe": "termo_de_referencia",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo 2 – TR (50 p.), com habilitação replicada (p. 33-38), PoC (p. 31-32) e Anexo I roteiro da PoC (p. 46-50)."
+    },
+    {
+      "seq": 13,
+      "classe": "minuta_de_contrato",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Anexo 7 – minuta de contrato + Termo de Ciência e Notificação do TCE-SP; só obrigações da contratada e formalidades da assinatura."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "outro",
+      "descricao": "Cadastramento e credenciamento no Portal de Licitações ComprasBR (chave e senha) para participar",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 4,
+          "trecho": "estejam devidamente cadastrados e credenciados no Portal de Licitações Compras BR através do site: http://comprasbr.com.br"
+        },
+        {
+          "seq": 10,
+          "pagina": 5,
+          "trecho": "Para participar desta licitação, o licitante deverá se credenciar no Portal de Licitações através do site http://comprasbr.com.br"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R2",
+      "documento": "proposta",
+      "descricao": "Proposta Comercial Inicial anexada no cadastramento da proposta no ComprasBR: em papel timbrado, escaneada em PDF, conforme modelo do Anexo 1, com declaração de que os preços incluem tributos, encargos e demais custos; proposta não apresentada ou fora das exigências é desclassificada",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 5,
+          "trecho": "deverá ser anexada, juntamente com a documentação de habilitação, a proposta comercial inicial (contida em papel timbrado, escaneada e em formato PDF)"
+        },
+        {
+          "seq": 10,
+          "pagina": 9,
+          "trecho": "No ato de cadastramento da proposta na plataforma ComprasBR, os licitantes deverão anexar exclusivamente a Proposta Comercial Inicial"
+        },
+        {
+          "seq": 12,
+          "pagina": 33,
+          "trecho": "No ato de cadastramento da proposta na plataforma ComprasBR, os licitantes deverão anexar exclusivamente a Proposta Comercial Inicial"
+        },
+        {
+          "seq": 11,
+          "pagina": 1,
+          "trecho": "Declaramos expressamente que os preços apresentados nesta proposta financeira contemplam todos os custos diretos e indiretos incorridos"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Anexo 1 (seq 11) traz ainda a declaração de que os serviços atendem a todas as especificações do TR e os dados da proponente (razão social, CNPJ, IE, responsável, CPF, validade). O item 7.2 diz 'juntamente com a documentação de habilitação', mas 11.1 fixa o envio no cadastramento da proposta."
+    },
+    {
+      "id": "R3",
+      "documento": "proposta",
+      "descricao": "Validade mínima da proposta inicial de 60 dias, contados da sessão de abertura",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 6,
+          "trecho": "A proposta inicial também deverá apresentar sua validade, que deverá ser de no mínimo 60 (sessenta) dias, a contar da data da sessão de abertura"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R4",
+      "documento": "proposta",
+      "descricao": "Cotar todos os itens do lote único, com preços unitários de cada item (não zerados) e quantitativos iguais aos do TR, sem exceder o preço máximo",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 3,
+          "trecho": "devendo o licitante oferecer proposta para todos os itens que o compõem o lote"
+        },
+        {
+          "seq": 10,
+          "pagina": 6,
+          "trecho": "Serão desclassificadas as propostas que que não apresentarem os preços unitários de cada produto cotado"
+        },
+        {
+          "seq": 10,
+          "pagina": 7,
+          "trecho": "Apresentar quantitativo dos itens, diferente do que foi estipulado no Termo de Referência."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R5",
+      "documento": "proposta",
+      "descricao": "Proposta deve indicar o provedor de infraestrutura (próprio ou contratado), com descrição mínima do modelo de hospedagem, localidade, certificações ou práticas de segurança, política de backup, disponibilidade e suporte; e conter as composições/condições exigidas no TR",
+      "fontes": [
+        {
+          "seq": 12,
+          "pagina": 7,
+          "trecho": "A proposta deverá indicar o provedor de infraestrutura utilizado, próprio ou contratado, com descrição mínima do modelo de hospedagem, localidade, certificações ou práticas de segurança, política de backup"
+        },
+        {
+          "seq": 10,
+          "pagina": 9,
+          "trecho": "A proposta inicial também deverá apresentar, como condição de classificação, as composições e condições exigidas no Termo de Referência e edital"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Só no TR; o modelo do Anexo 1 não tem campo para isso."
+    },
+    {
+      "id": "R6",
+      "documento": "declaracoes",
+      "descricao": "Indicar no sistema, antes do envio da proposta, a condição de ME/EPP/cooperativa para ter o tratamento diferenciado (desempate)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 14,
+          "trecho": "Os licitantes deverão indicar no sistema eletrônico de licitações, antes do encaminhamento da proposta"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só ME/EPP/cooperativa que queira o benefício",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": "Quem não informa perde o direito ao tratamento diferenciado (12.3)."
+    },
+    {
+      "id": "R7",
+      "documento": "proposta",
+      "descricao": "Proposta realinhada/recomposta ao valor final, enviada pela arrematante no ComprasBR em até 2 horas após o fim dos lances",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 6,
+          "trecho": "o licitante vencedor será convocado a enviar a proposta realinhada ou readequada"
+        },
+        {
+          "seq": 10,
+          "pagina": 9,
+          "trecho": "declarado a empresa melhor classificada a mesma deverá submeter proposta recomposta na Plataforma do ComprasBR no prazo de 2 (duas) horas"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R8",
+      "documento": "proposta",
+      "descricao": "Planilha analítica de composição de custos e documentos complementares em até 24 horas, se o pregoeiro abrir diligência por suspeita de inexequibilidade",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 9,
+          "trecho": "Em caso de diligência a planilha analítica de composição de custos deverá ser submetida na plataforma do ComprasBR, bem como documentos complementares solicitados pelo pregoeiro no prazo de 24"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se houver diligência de inexequibilidade",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R9",
+      "documento": "amostra",
+      "descricao": "Prova de Conceito (PoC) da solução pela primeira colocada: configurar ambiente em até 2 dias úteis após a convocação, demonstração pública em até 3 dias úteis, atender no mínimo 90% das funcionalidades obrigatórias do Anexo I do TR e nota ponderada mínima 1,40; infraestrutura por conta da licitante",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 20,
+          "trecho": "O rito da Prova de Conceito seguirá o disposto no item 7.1 do Anexo 2 – Termo de Referência"
+        },
+        {
+          "seq": 12,
+          "pagina": 31,
+          "trecho": "A licitante vencedora na etapa de lances será submetida à prova de conceito a fim de comprovação de atendimento as exigências técnicas e demais requisitos obrigatórios."
+        },
+        {
+          "seq": 12,
+          "pagina": 31,
+          "trecho": "Nota Mínima Ponderada na Matriz Única (0 a 2) 1,40 (um vírgula quarenta) pontos"
+        },
+        {
+          "seq": 12,
+          "pagina": 27,
+          "trecho": "exigindo-se, no mínimo, 90% de todas as funcionalidades obrigatórias exigidas pelo presente Termo de Referência"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Roteiro/planilha no Anexo I do TR (seq 12, p. 46-50)."
+    },
+    {
+      "id": "R10",
+      "documento": "documentos_dos_socios",
+      "descricao": "Documentos de identificação dos sócios",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "11.2.1.1. Documentos de identificação dos sócios;"
+        },
+        {
+          "seq": 12,
+          "pagina": 33,
+          "trecho": "8.2.3.1.1. Documentos de identificação dos sócios;"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R11",
+      "documento": "contrato_social",
+      "descricao": "Registro comercial (empresa individual) ou ato constitutivo/estatuto/contrato social em vigor registrado (S.A. com eleição dos administradores; sociedade civil com prova da diretoria), com objeto social compatível com o objeto, sob pena de inabilitação",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Ato Constitutivo, Estatuto ou Contrato Social em vigor, devidamente registrado, em se tratando de sociedades comerciais"
+        },
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Será obrigatório, sob pena de inabilitação, que o licitante tenha em seus atos constitutivos/objeto social, as atividades compatíveis com o objeto deste Edital"
+        },
+        {
+          "seq": 12,
+          "pagina": 33,
+          "trecho": "Ato Constitutivo, Estatuto ou Contrato Social em vigor, devidamente registrado"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R12",
+      "documento": "outro",
+      "descricao": "Decreto de autorização e ato de registro/autorização para funcionamento, para empresa ou sociedade estrangeira em funcionamento no país",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Decreto de Autorização, em se tratando de empresa ou sociedade estrangeira em funcionamento no País, e Ato de Registro ou Autorização para funcionamento"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só empresa estrangeira",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R13",
+      "documento": "cnpj",
+      "descricao": "Comprovante de inscrição e situação cadastral no CNPJ, emitido há no máximo 180 dias",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Prova de inscrição da empresa no Cadastro Nacional de Pessoa Jurídica (CNPJ), através de Comprovante de Situação Cadastral emitida pela Receita Federal"
+        },
+        {
+          "seq": 12,
+          "pagina": 33,
+          "trecho": "Prova de inscrição da empresa no Cadastro Nacional de Pessoa Jurídica (CNPJ)"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R14",
+      "documento": "certidao_federal",
+      "descricao": "Certidão conjunta RFB/PGFN de regularidade com a Fazenda Federal (180 dias se sem validade expressa); aceita positiva com efeito de negativa",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Prova de regularidade com a Fazenda Federal, através de Certidão emitida pela Secretaria da Receita Federal conjuntamente com a Procuradora Geral da Fazenda Nacional"
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Prova de regularidade com a Fazenda Federal, através de Certidão emitida pela Secretaria da Receita Federal"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R15",
+      "documento": "certidao_estadual",
+      "descricao": "Prova de regularidade com a Fazenda Estadual (débitos tributários e dívida ativa), 60 dias se sem validade expressa",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Prova de regularidade para com a Fazenda Estadual, de débitos tributários e dívida ativa, com data de emissão não superior a 60 (sessenta) dias"
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Prova de regularidade para com a Fazenda Estadual, de débitos tributários e dívida ativa"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R16",
+      "documento": "certidao_municipal",
+      "descricao": "Prova de regularidade com a Fazenda Municipal da sede da licitante, 60 dias se sem validade expressa",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Prova de regularidade para com a Fazenda Municipal, emitida pela Prefeitura Municipal da sede da empresa licitante"
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Prova de regularidade para com a Fazenda Municipal, emitida pela Prefeitura Municipal da sede"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R17",
+      "documento": "certidao_fgts",
+      "descricao": "Certificado de Regularidade do FGTS (CRF)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Prova de regularidade relativa ao Fundo de Garantia por Tempo de Serviço – FGTS (CRF)"
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Prova de regularidade relativa ao Fundo de Garantia por Tempo de Serviço – FGTS (CRF)"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R18",
+      "documento": "certidao_trabalhista",
+      "descricao": "Certidão Negativa de Débitos Trabalhistas (CNDT) do TST, 180 dias se sem validade expressa",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 10,
+          "trecho": "Certidão Negativa de Débitos Trabalhistas (CNDT), emitida pelo TST - Tribunal Superior do Trabalho"
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Certidão Negativa de Débitos Trabalhistas (CNDT), emitida pelo TST"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R19",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência do distribuidor da sede (90 dias se sem validade)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 11,
+          "trecho": "Certidão negativa de feitos sobre falência, expedida pelo distribuidor da sede da licitante, dentro do respectivo prazo de validade."
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Certidão negativa de feitos sobre falência, expedida pelo distribuidor da sede da licitante"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R20",
+      "documento": "balanco",
+      "descricao": "Balanço patrimonial e demonstrações contábeis dos dois últimos exercícios sociais (vedados balancetes/provisórios); empresa com menos de 2 anos pode apresentar o último; com menos de 1 ano, balanço de abertura",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 11,
+          "trecho": "Balanço patrimonial e demonstrações contábeis dos dois últimos exercícios sociais exigíveis na forma da lei"
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Balanço patrimonial e demonstrações contábeis dos dois últimos exercícios sociais"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R21",
+      "documento": "balanco",
+      "descricao": "Declaração de capacidade financeira em papel timbrado, assinada pelo representante legal e por contabilista habilitado, com os índices LG ≥ 1,0, LC ≥ 1,0 e Endividamento ≤ 1,0",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 11,
+          "trecho": "Declaração de Capacidade financeira, obrigatoriamente em papel timbrado da empresa, apresentando as demonstrações contábeis do último exercício social"
+        },
+        {
+          "seq": 10,
+          "pagina": 11,
+          "trecho": "Liquidez Geral, igual ou maior a 1,0 (um vírgula zero);"
+        },
+        {
+          "seq": 10,
+          "pagina": 12,
+          "trecho": "Endividamento, menor ou igual a 1,0 (um vírgula zero)."
+        },
+        {
+          "seq": 12,
+          "pagina": 34,
+          "trecho": "Declaração de Capacidade financeira, obrigatoriamente em papel timbrado da empresa"
+        },
+        {
+          "seq": 12,
+          "pagina": 35,
+          "trecho": "Para efeito de habilitação, serão exigidos índices de:"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "A lista de índices é um bloco de marcadores; o texto extraído confere com a imagem."
+    },
+    {
+      "id": "R22",
+      "documento": "balanco",
+      "descricao": "Patrimônio líquido mínimo de R$ 11.280,00 (10% do valor anual estimado da Fase 2), apurado no balanço do último exercício",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 12,
+          "trecho": "Comprovação de patrimônio líquido mínimo equivalente a R$ 11.280,00 (onze mil, duzentos e oitenta reais)"
+        },
+        {
+          "seq": 12,
+          "pagina": 35,
+          "trecho": "Comprovação de patrimônio líquido mínimo equivalente a R$ 11.280,00"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R23",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado(s) de capacidade técnico-operacional (PJ pública ou privada) de implantação/operação de sistema de gestão previdenciária para RPPS com as 7 funcionalidades mínimas (cadastro, aposentadoria, pensão, dados contributivos, folha de inativos/pensionistas, relatórios, integração), atendendo no mínimo 1.364 beneficiários; somatório admitido",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 12,
+          "trecho": "A licitante deverá apresentar atestado(s) de capacidade técnica, emitido(s) por pessoa jurídica de direito público ou privado"
+        },
+        {
+          "seq": 10,
+          "pagina": 13,
+          "trecho": "mediante sistema informatizado de gestão previdenciária que tenha atendido, no mínimo, 1.364 (hum mil trezentos e sessenta e quatro) beneficiários"
+        },
+        {
+          "seq": 12,
+          "pagina": 36,
+          "trecho": "Atestado de capacidade técnico-operacional: A licitante deverá apresentar atestado(s) de capacidade técnica"
+        },
+        {
+          "seq": 12,
+          "pagina": 27,
+          "trecho": "A empresa licitante deverá apresentar, juntamente com sua proposta, Atestados de Capacidade Técnica"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "TR 5.3 manda apresentar 'juntamente com sua proposta'; edital 11.1/11.1.1 e TR 8.2.1/8.2.2 deixam só a proposta no cadastramento e a habilitação para o convocado; o edital prevalece (25.11)."
+    },
+    {
+      "id": "R24",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que atende a todos os requisitos de habilitação e não há fato impeditivo (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 13,
+          "trecho": "11.2.5.1. Atende a todos os requisitos de Habilitação, assumindo inteira responsabilidade por quaisquer erros ou omissões"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.2. Atende a todos os requisitos de Habilitação, assumindo inteira responsabilidade por quaisquer erros ou omissões"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Exigida no edital/TR mas ausente do modelo unificado do Anexo III (seq 5); a licitante precisa acrescentá-la."
+    },
+    {
+      "id": "R25",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não emprega menor (art. 7º, XXXIII, CF) (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 13,
+          "trecho": "que não emprega menor de 18 (dezoito) anos em trabalho noturno, perigoso ou insalubre e não emprega menor de 16 (dezesseis) anos"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "que não emprega menor de 18 (dezoito) anos em trabalho noturno, perigoso ou insalubre"
+        },
+        {
+          "seq": 5,
+          "pagina": 1,
+          "trecho": "ANEXO III – DECLARAÇÕES DA LICITANTE"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R26",
+      "documento": "declaracoes",
+      "descricao": "Declaração de inexistência de trabalho degradante ou forçado na cadeia produtiva (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 13,
+          "trecho": "Declaração de que não possui, em sua cadeia produtiva, empregados executando trabalho degradante ou forçado"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.4. Declaração de que não possui, em sua cadeia produtiva, empregados executando trabalho degradante ou forçado"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Exigida no edital/TR mas ausente do modelo unificado do Anexo III (seq 5); a licitante precisa acrescentá-la."
+    },
+    {
+      "id": "R27",
+      "documento": "declaracoes",
+      "descricao": "Declaração de cumprimento da reserva de cargos para PcD e reabilitados (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 13,
+          "trecho": "Declaração de que está ciente do cumprimento da reserva de cargos prevista em lei para pessoa com deficiência ou para reabilitado da Previdência Social"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.5. Declaração de que está ciente do cumprimento da reserva de cargos prevista em lei para pessoa com deficiência ou para re"
+        },
+        {
+          "seq": 5,
+          "pagina": 1,
+          "trecho": "ANEXO III – DECLARAÇÕES DA LICITANTE"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R28",
+      "documento": "declaracoes",
+      "descricao": "Declaração de cumprimento da cota de aprendizagem (art. 116 da Lei 14.133) (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 14,
+          "trecho": "Declaração de que cumpre a cota de aprendizagem nos termos estabelecidos no artigo 116 da Lei nº 14.133"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.6. Declaração de que cumpre a cota de aprendizagem nos termos estabelecidos no artigo 116 da Lei nº 14.133"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Exigida no edital/TR mas ausente do modelo unificado do Anexo III (seq 5); a licitante precisa acrescentá-la."
+    },
+    {
+      "id": "R29",
+      "documento": "declaracoes",
+      "descricao": "Declaração de não ter sido declarada inidônea nem suspensa de licitar/contratar (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 14,
+          "trecho": "Declaração de que não foram declarados inidôneos por ato do Poder Público ou foram suspensos do direito de licitar ou contratar"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.7. Declaração de que não foram declarados inidôneos por ato do Poder Público ou foram suspensos do direito de licitar ou co"
+        },
+        {
+          "seq": 5,
+          "pagina": 1,
+          "trecho": "ANEXO III – DECLARAÇÕES DA LICITANTE"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R30",
+      "documento": "declaracoes",
+      "descricao": "Declaração de não estar em falência, concurso de credores, dissolução ou liquidação (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 14,
+          "trecho": "Declaração de que a empresa não se encontra em processo de falência, concurso de credores, dissolução e liquidação"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.8. Declaração de que a empresa não se encontra em processo de falência, concurso de credores, dissolução e liquidação"
+        },
+        {
+          "seq": 5,
+          "pagina": 1,
+          "trecho": "ANEXO III – DECLARAÇÕES DA LICITANTE"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R31",
+      "documento": "declaracoes",
+      "descricao": "Declaração de não ter sido punida com suspensão pelo IPML (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 14,
+          "trecho": "Declaração de que não foram punidos com suspensão do direito de licitar ou contratar com o IPML"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.9. Declaração de que não foram punidos com suspensão do direito de licitar ou contratar com o IPML"
+        },
+        {
+          "seq": 5,
+          "pagina": 1,
+          "trecho": "ANEXO III – DECLARAÇÕES DA LICITANTE"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R32",
+      "documento": "declaracoes",
+      "descricao": "Declaração de inexistência de participação societária ou sócios comuns com outra proponente (modelo do Anexo 3, subscrita pelo representante legal, na documentação de habilitação)",
+      "fontes": [
+        {
+          "seq": 10,
+          "pagina": 14,
+          "trecho": "Declaração de que a empresa não possui qualquer participação societária ou tem sócios comum, independente da participação societária, com outra proponente"
+        },
+        {
+          "seq": 12,
+          "pagina": 37,
+          "trecho": "8.2.3.5.10. Declaração de que a empresa não possui qualquer participação societária ou tem sócios comum, independente da participaçã"
+        },
+        {
+          "seq": 5,
+          "pagina": 1,
+          "trecho": "ANEXO III – DECLARAÇÕES DA LICITANTE"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R33",
+      "documento": "declaracoes",
+      "descricao": "Declaração de enquadramento como ME/EPP (Anexo IV) e declaração de faturamento ME/EPP (Anexo V) para usufruir do tratamento favorecido da LC 123/2006",
+      "fontes": [
+        {
+          "seq": 6,
+          "pagina": 1,
+          "trecho": "DECLARA, sob as penas da lei, para fins de parAcipação no presente certame, que se enquadra como Microempresa (ME) ou Empresa de Pequeno Porte (EPP)"
+        },
+        {
+          "seq": 7,
+          "pagina": 1,
+          "trecho": "DECLARAÇÃO DE FATURAMENTO PARA ENQUADRAMENTO COMO MICROEMPRESA (ME) OU EMPRESA DE PEQUENO PORTE (EPP)"
+        },
+        {
+          "seq": 10,
+          "pagina": 16,
+          "trecho": "observando-se o preenchimento do ANEXO 05 com relação ao faturamento da empresa."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só ME/EPP que queira o benefício",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O edital não diz em que momento entregar os Anexos IV e V; presumido junto com a habilitação. O texto extraído tem ligaduras trocadas ('parAcipação', 'úlKmo'), mas o conteúdo confere com a imagem."
+    },
+    {
+      "id": "R34",
+      "documento": "outro",
+      "descricao": "Preencher e enviar por e-mail o Anexo VI – Dados para preenchimento do contrato (dados da empresa, do sócio/administrador signatário e bancários)",
+      "fontes": [
+        {
+          "seq": 8,
+          "pagina": 1,
+          "trecho": "solicitamos o preenchimento das informações abaixo"
+        },
+        {
+          "seq": 8,
+          "pagina": 2,
+          "trecho": "PREZADO FORNECEDOR, É DE EXTREMA IMPORTÂNCIA PREENCHER ESTE DOCUMENTO E ENVIAR POR E-MAIL"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Não diz o prazo; destina-se à minuta do contrato e ao Termo de Ciência e Notificação do TCE-SP."
+    },
+    {
+      "id": "R35",
+      "documento": "outro",
+      "descricao": "Assinar o Termo de Ciência e de Notificação do TCE-SP (anexo à minuta de contrato) e manter cadastro atualizado",
+      "fontes": [
+        {
+          "seq": 13,
+          "pagina": 15,
+          "trecho": "TERMO DE CIÊNCIA E DE NOTIFICAÇÃO"
+        },
+        {
+          "seq": 13,
+          "pagina": 15,
+          "trecho": "É de exclusiva responsabilidade do contratado manter seus dados sempre atualizados."
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Formalidade do contrato; incluída por conservadorismo."
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Garantia de proposta",
+      "por_que": "o edital diz expressamente que não haverá",
+      "fonte": {
+        "seq": 10,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Garantia contratual (art. 96)",
+      "por_que": "dispensada pelo TR",
+      "fonte": {
+        "seq": 12,
+        "pagina": 28
+      }
+    },
+    {
+      "descricao": "Comprovação das certificações do data center/provedor (ISO 27001, SOC, Tier III) ou laudos de infraestrutura própria",
+      "por_que": "está escrito como obrigação da 'contratada' e 'sempre que solicitado', durante o contrato; na licitação só se pede a indicação do provedor na proposta (R5)",
+      "fonte": {
+        "seq": 12,
+        "pagina": 8
+      }
+    },
+    {
+      "descricao": "Cronograma detalhado de implantação em até 5 dias úteis após a assinatura",
+      "por_que": "obrigação da contratada",
+      "fonte": {
+        "seq": 12,
+        "pagina": 28
+      }
+    },
+    {
+      "descricao": "Comprovar o depósito dos códigos-fonte no INPI em até 30 dias após a assinatura e semestralmente",
+      "por_que": "obrigação da contratada",
+      "fonte": {
+        "seq": 12,
+        "pagina": 43
+      }
+    },
+    {
+      "descricao": "CND federal, CRF e CNDT na fiscalização e a cada pagamento",
+      "por_que": "obrigação da contratada, de manter a regularidade",
+      "fonte": {
+        "seq": 10,
+        "pagina": 19
+      }
+    },
+    {
+      "descricao": "Participação em consórcio",
+      "por_que": "vedada; restrição de participação, não um documento",
+      "fonte": {
+        "seq": 12,
+        "pagina": 2
+      }
+    },
+    {
+      "descricao": "Subcontratação parcial (só hospedagem/datacenter)",
+      "por_que": "regra de execução",
+      "fonte": {
+        "seq": 10,
+        "pagina": 18
+      }
+    },
+    {
+      "descricao": "Visita técnica",
+      "por_que": "não é prevista em nenhum documento",
+      "fonte": {
+        "seq": 10,
+        "pagina": 1
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [
+    {
+      "descricao": "Capa do processo (08/07/2026) com propostas de 14/07 a 28/07/2026; o edital republicado em 06/11/2026 fixa propostas de 09/11 a 25/11/2026 e sessão em 25/11/2026. Não muda as exigências.",
+      "original": {
+        "seq": 1,
+        "pagina": 1
+      },
+      "vigente": {
+        "seq": 10,
+        "pagina": 1
+      }
+    },
+    {
+      "descricao": "O modelo do Anexo III (publicado em 08/07) não traz as declarações do edital de 06/11 sobre requisitos de habilitação (11.2.5.1), trabalho degradante/forçado (11.2.5.3) e cota de aprendizagem (11.2.5.5); vale o edital.",
+      "original": {
+        "seq": 5,
+        "pagina": 1
+      },
+      "vigente": {
+        "seq": 10,
+        "pagina": 13
+      }
+    },
+    {
+      "descricao": "O TR 5.3 manda apresentar os atestados 'juntamente com sua proposta'; o edital 11.1/11.1.1 (e o próprio TR 8.2.1) manda anexar no cadastramento só a proposta comercial inicial e deixa a habilitação para o convocado. O edital prevalece (25.11).",
+      "original": {
+        "seq": 12,
+        "pagina": 27
+      },
+      "vigente": {
+        "seq": 10,
+        "pagina": 9
+      }
+    },
+    {
+      "descricao": "Edital 7.2: proposta inicial 'anexada juntamente com a documentação de habilitação'; edital 11.1: no cadastramento anexa-se 'exclusivamente a Proposta Comercial Inicial'. Conflito interno; adotado o 11.1 (envio inicial só da proposta).",
+      "original": {
+        "seq": 10,
+        "pagina": 5
+      },
+      "vigente": {
+        "seq": 10,
+        "pagina": 9
+      }
+    }
+  ],
+  "perdas_de_extracao": [
+    {
+      "seq": 11,
+      "pagina": 1,
+      "o_que": "Planilha do Anexo I extraída fora de ordem (rodapé e dados da proponente antes dos itens), mas sem perda de conteúdo",
+      "afeta_exigencia": "R2"
+    },
+    {
+      "seq": 6,
+      "pagina": 1,
+      "o_que": "Ligaduras trocadas ('parAcipação'); conteúdo íntegro conferido com a imagem",
+      "afeta_exigencia": "R33"
+    },
+    {
+      "seq": 7,
+      "pagina": 1,
+      "o_que": "Ligaduras trocadas ('par>cipação', 'úlKmo', 'administraKvas'); conteúdo íntegro conferido com a imagem",
+      "afeta_exigencia": "R33"
+    }
+  ],
+  "duvidas": [
+    "Capa (seq 1): 'PREFERÊNCIA ME/EPP: NÃO' e 'Benefícios Selecionados: Nenhum', mas os itens 9.9-9.13 e 12 do edital dão o desempate ficto a ME/EPP; mantive R6 e R33 como condicionais.",
+    "Em que momento entregar os Anexos IV e V (ME/EPP): o edital não diz; presumi junto com a habilitação (convocado).",
+    "As declarações do Anexo 3 foram separadas uma por exigência (9); um avaliador pode preferir contá-las como um único documento 'declarações (Anexo 3)'.",
+    "A indicação do provedor de infraestrutura na proposta (R5) está só no TR; o modelo do Anexo 1 não tem campo. É exigência de classificação?",
+    "Comprovação das certificações do data center: classifiquei como obrigação de execução (texto fala em 'contratada' e 'sempre que solicitado'), mas pode ser cobrada na PoC ou no aceite.",
+    "Anexo VI e Termo de Ciência do TCE-SP (R34, R35) são formalidades de assinatura; podem ser descartados do gabarito se só interessa a habilitação.",
+    "Arquivos seq 2, 3, 4 e 9 não estão no índice; provavelmente são versões anteriores do edital, do TR, do Anexo 1 e da minuta, substituídas em 06/11/2026. Não foi possível conferir o que mudou."
+  ]
+}

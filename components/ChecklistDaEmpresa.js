@@ -30,15 +30,43 @@ const VERIFICACOES = {
   nao_conferido: "Não conferido",
 };
 
+// As páginas de cada arquivo de onde saíram as exigências do item: o
+// principal aparece como "edital"; os outros (o TR, por exemplo), pelo nome.
 function Paginas({ exigencias, arquivo }) {
-  const paginas = [...new Set(exigencias.map((e) => e.pagina))].sort(
-    (a, b) => a - b,
-  );
+  const porArquivo = new Map();
+
+  for (const exigencia of exigencias) {
+    const deOnde = exigencia.arquivo ?? arquivo;
+
+    if (!porArquivo.has(deOnde.url)) {
+      porArquivo.set(deOnde.url, { arquivo: deOnde, paginas: new Set() });
+    }
+
+    porArquivo.get(deOnde.url).paginas.add(exigencia.pagina);
+  }
 
   return (
     <span className="suave">
-      {" "}
-      (edital, página{paginas.length > 1 ? "s" : ""}{" "}
+      {" ("}
+      {[...porArquivo.values()].map(({ arquivo: deOnde, paginas }, indice) => (
+        <span key={deOnde.url}>
+          {indice > 0 && "; "}
+          <PaginasDoArquivo
+            nome={deOnde.url === arquivo.url ? "edital" : deOnde.titulo}
+            arquivo={deOnde.url === arquivo.url ? arquivo : deOnde}
+            paginas={[...paginas].sort((a, b) => a - b)}
+          />
+        </span>
+      ))}
+      )
+    </span>
+  );
+}
+
+function PaginasDoArquivo({ nome, arquivo, paginas }) {
+  return (
+    <>
+      {nome}, página{paginas.length > 1 ? "s" : ""}{" "}
       {paginas.map((pagina, indice) => (
         <span key={pagina}>
           {indice > 0 && ", "}
@@ -55,8 +83,7 @@ function Paginas({ exigencias, arquivo }) {
           )}
         </span>
       ))}
-      )
-    </span>
+    </>
   );
 }
 

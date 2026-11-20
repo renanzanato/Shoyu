@@ -1,0 +1,867 @@
+{
+  "edital": "d7ed1c0c",
+  "arquivos": [
+    {
+      "seq": 2,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Edital retificado (29/10/2026) com TR (Anexo I, p.16-31), minuta de contrato (Anexo II, p.32-38), modelo de declaração de integralidade de custos (Anexo III, p.39) e modelo de proposta (p.39-41). Único arquivo publicado."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "outro",
+      "descricao": "Estar credenciado no SICAF e no Compras.gov.br com certificado digital ICP-Brasil, atendendo às condições do cadastro no SICAF até o 3º dia útil anterior ao recebimento das propostas",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "Poderão participar deste Pregão os interessados que estiverem previamente credenciados no Sistema de Cadastramento Unificado de Fornecedores - SICAF e no Sistema de Compras do Governo Federal"
+        },
+        {
+          "seq": 2,
+          "pagina": 3,
+          "trecho": "deverão atender às condições exigidas no cadastramento no Sicaf até o terceiro dia útil anterior à data prevista para recebimento das propostas"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R2",
+      "documento": "proposta",
+      "descricao": "Proposta cadastrada no sistema com percentual de desconto do item e descrição do objeto conforme o TR (no sistema lança-se o menor preço global sobre o referencial de R$ 1.440.000,00; taxa negativa aceita, incidindo só no item 01)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 5,
+          "trecho": "Os licitantes encaminharão, exclusivamente por meio do sistema eletrônico, a proposta com o preço ou o percentual de desconto"
+        },
+        {
+          "seq": 2,
+          "pagina": 6,
+          "trecho": "Percentual de desconto do item;"
+        },
+        {
+          "seq": 2,
+          "pagina": 6,
+          "trecho": "Descrição do objeto, contendo as informações similares à especificação do Termo de Referência;"
+        },
+        {
+          "seq": 2,
+          "pagina": 7,
+          "trecho": "A TAXA SOMENTE INCIDIRÁ NO ITEM 01 (NÃO CELETISTA)."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "TR p.17: não incidirão descontos negativos na taxa do item 02 (celetistas); descontos ajustados só no item 01."
+    },
+    {
+      "id": "R3",
+      "documento": "proposta",
+      "descricao": "Indicação da marca na proposta (\"Marca, obrigatória apresentação\")",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 6,
+          "trecho": "Marca, obrigatória apresentação."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Objeto é serviço; campo provavelmente herdado do modelo. Ver dúvidas."
+    },
+    {
+      "id": "R4",
+      "documento": "proposta",
+      "descricao": "Validade da proposta não inferior a 60 dias",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 7,
+          "trecho": "O prazo de validade da proposta não será inferior a 60 (sessenta) dias, a contar da data de sua apresentação."
+        },
+        {
+          "seq": 2,
+          "pagina": 41,
+          "trecho": "A validade desta proposta é de 60 (sessenta) dias corridos, contados da data da abertura da sessão pública"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R5",
+      "documento": "declaracoes",
+      "descricao": "Declaração em campo próprio do sistema de ciência e concordância com o edital, de que a proposta compreende a integralidade dos custos trabalhistas e de que cumpre plenamente os requisitos de habilitação",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 5,
+          "trecho": "Está ciente e concorda com as condições contidas no edital e seus anexos, bem como de que a proposta apresentada compreende a integralidade dos custos"
+        },
+        {
+          "seq": 2,
+          "pagina": 12,
+          "trecho": "Será verificado se o licitante apresentou declaração de que atende aos requisitos de habilitação"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R6",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre nem menor de 16 (salvo aprendiz a partir de 14) — art. 7º, XXXIII, CF",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 5,
+          "trecho": "Não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre e não emprega menor de 16 anos"
+        },
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Declaração de que não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Pedida também no TR (16.1.4) entre os documentos de habilitação fiscal e trabalhista."
+    },
+    {
+      "id": "R7",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não possui, na cadeia produtiva, empregados em trabalho degradante ou forçado",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 5,
+          "trecho": "Não possui, em sua cadeia produtiva, empregados executando trabalho degradante ou forçado"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R8",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que cumpre a reserva de cargos para pessoa com deficiência e reabilitado da Previdência Social (sob pena de inabilitação)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 5,
+          "trecho": "Cumpre as exigências de reserva de cargos para pessoa com deficiência e para reabilitado da Previdência Social"
+        },
+        {
+          "seq": 2,
+          "pagina": 12,
+          "trecho": "Será verificado se o licitante apresentou no sistema, sob pena de inabilitação, a declaração de que cumpre as exigências de reserva de cargos"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R9",
+      "documento": "declaracoes",
+      "descricao": "Declaração em campo próprio de que a cooperativa cumpre os requisitos do art. 16 da Lei 14.133/2021",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 5,
+          "trecho": "O licitante organizado em cooperativa deverá declarar, ainda, em campo próprio do sistema eletrônico, que cumpre os requisitos estabelecidos no artigo 16"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só cooperativa",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R10",
+      "documento": "declaracoes",
+      "descricao": "Declaração em campo próprio de enquadramento como ME/EPP/cooperativa (art. 3º LC 123/2006) para usufruir do tratamento favorecido",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 5,
+          "trecho": "deverá declarar, ainda, em campo próprio do sistema eletrônico, que cumpre os requisitos estabelecidos no artigo 3° da Lei Complementar nº 123, de 2006"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só ME/EPP/cooperativa que queira o tratamento favorecido",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": "Assinalar 'não' apenas retira o direito ao benefício (3.5.2); a licitação não é exclusiva ME/EPP."
+    },
+    {
+      "id": "R11",
+      "documento": "outro",
+      "descricao": "Não incorrer nos impedimentos de participação do item 2.5 nem possuir sanção impeditiva (consulta SICAF, CEIS e CNEP); vedada participação em consórcio",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "Não poderão disputar esta licitação:"
+        },
+        {
+          "seq": 2,
+          "pagina": 4,
+          "trecho": "Pessoas jurídicas reunidas em consórcio;"
+        },
+        {
+          "seq": 2,
+          "pagina": 10,
+          "trecho": "especialmente quanto à existência de sanção que impeça a participação no certame ou a futura contratação, mediante a consulta aos seguintes cadastros:"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Verificação feita pelo pregoeiro sobre o primeiro colocado (6.1); condição de participação, não documento a enviar."
+    },
+    {
+      "id": "R12",
+      "documento": "declaracoes",
+      "descricao": "Declaração de integralidade de custos da proposta econômica (modelo Anexo III), sob pena de desclassificação",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 6,
+          "trecho": "O licitante deverá apresentar, sob pena de desclassificação, declaração de que suas propostas econômicas compreendem a integralidade dos custos"
+        },
+        {
+          "seq": 2,
+          "pagina": 14,
+          "trecho": "exceto à declaração econômica de que o preço proposto compreende a integralidade dos custos, serão verificadas por meio do sistema"
+        },
+        {
+          "seq": 2,
+          "pagina": 39,
+          "trecho": "ANEXO III – MODELO DECLARAÇÃO INTEGRALIDADE DE CUSTOS"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Única declaração que não é só verificada no sistema (11.2); momento de envio não explícito — ver dúvidas."
+    },
+    {
+      "id": "R13",
+      "documento": "proposta",
+      "descricao": "Proposta ajustada ao último lance/negociação, enviada em até 2 horas, constando obrigatoriamente o percentual de desconto, no modelo padrão de proposta comercial (Anexo IV/'Anexo VI', uso obrigatório)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 10,
+          "trecho": "no prazo de 2 (duas) horas, envie a proposta adequada ao último lance ofertado após a negociação realizada"
+        },
+        {
+          "seq": 2,
+          "pagina": 1,
+          "trecho": "sendo obrigatório, na proposta ajustada, constar o percentual de desconto."
+        },
+        {
+          "seq": 2,
+          "pagina": 39,
+          "trecho": "ANEXO VI – Modelo Padrão de Proposta Comercial (uso obrigatório por todas as licitantes)"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R14",
+      "documento": "proposta",
+      "descricao": "Informar na proposta de preços o e-mail oficial para recebimento das solicitações de entrega",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 21,
+          "trecho": "a licitante deverá informar, em sua proposta de preços, o endereço eletrônico (e-mail) oficial para recebimento das solicitações."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Conteúdo obrigatório da proposta; consideramos a proposta ajustada do convocado."
+    },
+    {
+      "id": "R15",
+      "documento": "proposta",
+      "descricao": "Planilha de custos e formação de preços adequada ao valor final, se a Administração tiver decomposto o custo em planilha",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 11,
+          "trecho": "o licitante classificado em primeiro lugar será convocado para apresentar Planilha por ele elaborada, com os respectivos valores adequados ao valor final da sua proposta"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se houver Planilha de Custos da Administração",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": "O processo não traz planilha de custos da Administração; cláusula padrão provavelmente inaplicável."
+    },
+    {
+      "id": "R16",
+      "documento": "contrato_social",
+      "descricao": "Ato constitutivo, estatuto ou contrato social inscrito na Junta Comercial (sociedade empresária, SLU, EIRELI) ou no Registro Civil de Pessoas Jurídicas (sociedade simples), com todas as alterações ou consolidação",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "inscrição do ato constitutivo, estatuto ou contrato social no Registro Público de Empresas Mercantis"
+        },
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Sociedade simples: inscrição do ato constitutivo no Registro Civil de Pessoas Jurídicas do local de sua sede"
+        },
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Os documentos apresentados deverão estar acompanhados de todas as alterações ou da consolidação respectiva."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "sociedade empresária/SLU/EIRELI/sociedade simples",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Habilitação jurídica pode ser substituída pelo SICAF (7.1.1)."
+    },
+    {
+      "id": "R17",
+      "documento": "documentos_dos_socios",
+      "descricao": "Documento comprobatório dos administradores (acompanhando o registro/ato constitutivo)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "acompanhada de documento comprobatório de seus administradores"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R18",
+      "documento": "contrato_social",
+      "descricao": "Empresário individual: inscrição no Registro Público de Empresas Mercantis (Junta Comercial)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Empresário individual: inscrição no Registro Público de Empresas Mercantis, a cargo da Junta Comercial da respectiva sede"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só empresário individual",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R19",
+      "documento": "contrato_social",
+      "descricao": "MEI: Certificado da Condição de Microempreendedor Individual (CCMEI)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Microempreendedor Individual - MEI: Certificado da Condição de Microempreendedor Individual - CCMEI"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só MEI",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R20",
+      "documento": "contrato_social",
+      "descricao": "Sociedade estrangeira em funcionamento no País: portaria de autorização de funcionamento publicada no DOU e arquivada na Junta Comercial",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Sociedade empresária estrangeira com atuação permanente no País: portaria de autorização de funcionamento no Brasil, publicada no Diário Oficial da União"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só sociedade estrangeira com atuação permanente no País",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R21",
+      "documento": "contrato_social",
+      "descricao": "Filial, sucursal ou agência: inscrição do ato constitutivo da filial com averbação no registro da matriz",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "inscrição do ato constitutivo da filial, sucursal ou agência da sociedade simples ou empresária"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se participar por filial/sucursal/agência",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R22",
+      "documento": "outro",
+      "descricao": "Empresa estrangeira que não funcione no País: documentos de habilitação traduzidos por tradutor juramentado e apostilados/consularizados para assinatura",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 12,
+          "trecho": "os documentos exigidos para a habilitação serão traduzidos por tradutor juramentado no País e apostilados"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": "só empresa estrangeira que não funcione no País",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R23",
+      "documento": "cnpj",
+      "descricao": "Prova de inscrição no CNPJ",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Prova de inscrição no Cadastro Nacional da Pessoa Jurídica (CNPJ);"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R24",
+      "documento": "certidao_federal",
+      "descricao": "Certidão conjunta RFB/PGFN de regularidade com a Fazenda Nacional, inclusive Seguridade Social",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Prova de regularidade fiscal perante a Fazenda Nacional, mediante apresentação de certidão expedida conjuntamente pela Secretaria da Receita Federal do Brasil (RFB)"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "ME/EPP: regularidade fiscal e trabalhista só exigida para efeito de contratação (7.16)."
+    },
+    {
+      "id": "R25",
+      "documento": "certidao_fgts",
+      "descricao": "Prova de regularidade com o FGTS",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS);"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R26",
+      "documento": "certidao_trabalhista",
+      "descricao": "Certidão negativa (ou positiva com efeito de negativa) de débitos trabalhistas — CNDT",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 23,
+          "trecho": "Prova de inexistência de débitos inadimplidos perante a Justiça do Trabalho, mediante a apresentação de certidão negativa ou positiva com efeito de negativa"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R27",
+      "documento": "inscricao_estadual_municipal",
+      "descricao": "Prova de inscrição no cadastro de contribuintes estadual ou municipal, se houver, pertinente ao ramo de atividade (MEI que queira benefícios da LC 123 dispensado)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "Prova de inscrição no cadastro de contribuintes estadual ou municipal, se houver, relativo ao domicílio ou sede do fornecedor"
+        },
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "estará dispensado da prova de inscrição nos cadastros de contribuintes estadual e municipal."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "se houver inscrição; MEI dispensado",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R28",
+      "documento": "certidao_estadual",
+      "descricao": "Prova de regularidade com a Fazenda Estadual (ou Distrital) do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "Prova de regularidade com a Fazenda Estadual e Municipal ou Distrital do domicílio ou sede do fornecedor"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R29",
+      "documento": "certidao_municipal",
+      "descricao": "Prova de regularidade com a Fazenda Municipal do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "Prova de regularidade com a Fazenda Estadual e Municipal ou Distrital do domicílio ou sede do fornecedor"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R30",
+      "documento": "declaracoes",
+      "descricao": "Se isento de tributos estaduais/municipais: certidão ou declaração da Fazenda respectiva comprovando a isenção",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "deverá comprovar tal condição mediante a apresentação de certidão ou declaração da Fazenda respectiva do seu domicílio ou sede"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se isento dos tributos estaduais/municipais",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Substitui as certidões estadual/municipal no caso de isenção."
+    },
+    {
+      "id": "R31",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência expedida pelo distribuidor da sede",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "Certidão negativa de falência expedida pelo distribuidor da sede do fornecedor;"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Marcado '☒ Aplica' no TR."
+    },
+    {
+      "id": "R32",
+      "documento": "balanco",
+      "descricao": "Balanço patrimonial, DRE e demais demonstrações contábeis dos 2 últimos exercícios sociais (vedados balancetes; último exercício se constituída há menos de 2 anos; balanço de abertura para empresas criadas no exercício)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "Balanço patrimonial, demonstração de resultado de exercício e demais demonstrações contábeis dos 2 (dois) últimos exercícios sociais"
+        },
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "limitar-se-ão ao último exercício social, caso a empresa tenha sido constituída há menos de 2 (dois) anos;"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Sem índices contábeis nem capital/patrimônio mínimo exigidos."
+    },
+    {
+      "id": "R33",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado de capacidade técnica (experiência em gerenciamento/administração de benefícios por instrumentos eletrônicos de pagamento)",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "Atestado de capacidade técnica;"
+        },
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "A exigência destina-se a comprovar que a licitante possui experiência anterior na execução de serviços de natureza compatível com o objeto"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Sem quantitativo mínimo definido."
+    },
+    {
+      "id": "R34",
+      "documento": "outro",
+      "descricao": "Comprovação de autorização, registro ou enquadramento regulatório perante o Banco Central do Brasil da licitante ou da instituição responsável pela emissão/gestão dos instrumentos de pagamento",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "possui a autorização, registro ou enquadramento regulatório exigível perante o Banco Central do Brasil"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R35",
+      "documento": "outro",
+      "descricao": "Comprovação de participação regular no respectivo arranjo de pagamento",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 24,
+          "trecho": "bem como comprovação de sua participação regular no respectivo arranjo de pagamento."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 21.1 exige arranjo de pagamento aberto; 19.2 diz que se admitem arranjos aberto e fechado (ver dúvidas)."
+    },
+    {
+      "id": "R36",
+      "documento": "outro",
+      "descricao": "Comprovar rede mínima credenciada em Presidente Castelo Branco (≥2 mercados/supermercados, 1 açougue, 1 padaria) em até 15 dias úteis da convocação, como condição para formalizar a contratação",
+      "fontes": [
+        {
+          "seq": 2,
+          "pagina": 25,
+          "trecho": "A licitante vencedora deverá comprovar, no prazo máximo de 15 (quinze) dias úteis contados da convocação/notificação da Administração e como condição para a formalização da contratação"
+        },
+        {
+          "seq": 2,
+          "pagina": 25,
+          "trecho": "não constituindo requisito de participação ou habilitação prévia de todos os licitantes."
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": "só a licitante classificada em primeiro lugar",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Amostra",
+      "por_que": "6.12 só se aplica se o TR exigir amostra; o TR não exige",
+      "fonte": {
+        "seq": 2,
+        "pagina": 11
+      }
+    },
+    {
+      "descricao": "Garantia de execução contratual",
+      "por_que": "Minuta 10.1: não haverá exigência de garantia; a menção a 'perda da garantia de proposta' (11.5.8) é texto padrão sem garantia de proposta exigida",
+      "fonte": {
+        "seq": 2,
+        "pagina": 35
+      }
+    },
+    {
+      "descricao": "Requisitos de consórcio (somatório, acréscimo de 10%)",
+      "por_que": "Participação em consórcio vedada (2.5.9); itens 7.3/7.3.1 são texto padrão",
+      "fonte": {
+        "seq": 2,
+        "pagina": 12
+      }
+    },
+    {
+      "descricao": "Equipe técnica qualificada com experiência comprovada, treinamento, sistema de autogestão e app iOS/Android, atendimento 24x7",
+      "por_que": "Obrigação da contratada na execução (TR 1.3), não documento de habilitação",
+      "fonte": {
+        "seq": 2,
+        "pagina": 17
+      }
+    },
+    {
+      "descricao": "Cartão com chip, PVC personalizado, crédito/bloqueio on-line, validade mínima 12 meses",
+      "por_que": "Especificação do objeto/execução",
+      "fonte": {
+        "seq": 2,
+        "pagina": 17
+      }
+    },
+    {
+      "descricao": "Entrega dos cartões em até 15 dias úteis; novos beneficiários em até 10 dias úteis",
+      "por_que": "Obrigação da contratada",
+      "fonte": {
+        "seq": 2,
+        "pagina": 20
+      }
+    },
+    {
+      "descricao": "Manter a rede mínima credenciada durante a vigência",
+      "por_que": "Obrigação da contratada (20.3)",
+      "fonte": {
+        "seq": 2,
+        "pagina": 25
+      }
+    },
+    {
+      "descricao": "Operar por arranjo de pagamento aberto",
+      "por_que": "Regra de execução (21.1); a comprovação documental está em R34/R35",
+      "fonte": {
+        "seq": 2,
+        "pagina": 25
+      }
+    },
+    {
+      "descricao": "Certidões (Seguridade, federal, estadual, FGTS, CNDT) junto com a Nota Fiscal quando o SICAF não permitir verificar",
+      "por_que": "Obrigação da contratada no pagamento (minuta 9.8)",
+      "fonte": {
+        "seq": 2,
+        "pagina": 34
+      }
+    },
+    {
+      "descricao": "Comprovar a reserva de cargos PcD/reabilitado com a indicação dos empregados",
+      "por_que": "Obrigação da contratada no prazo do fiscal (minuta 9.14)",
+      "fonte": {
+        "seq": 2,
+        "pagina": 35
+      }
+    },
+    {
+      "descricao": "Autorizações junto a órgãos fiscalizadores (CREA/CAU, ANVISA, SUSEP) e ART",
+      "por_que": "Obrigação da contratada na execução (minuta 9.23), texto genérico",
+      "fonte": {
+        "seq": 2,
+        "pagina": 35
+      }
+    },
+    {
+      "descricao": "Manter durante a vigência as condições de habilitação",
+      "por_que": "Obrigação da contratada (minuta 9.12)",
+      "fonte": {
+        "seq": 2,
+        "pagina": 34
+      }
+    },
+    {
+      "descricao": "Assinar o contrato em até 7 dias úteis após a convocação",
+      "por_que": "Prazo procedimental, não documento",
+      "fonte": {
+        "seq": 2,
+        "pagina": 14
+      }
+    },
+    {
+      "descricao": "Apresentação de documentos em original, cópia autenticada ou cópia com original (7.4)",
+      "por_que": "Forma de apresentação, não exigência autônoma; habilitação é por SICAF/sistema",
+      "fonte": {
+        "seq": 2,
+        "pagina": 12
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [],
+  "perdas_de_extracao": [
+    {
+      "seq": 2,
+      "pagina": 16,
+      "o_que": "Tabela de itens do TR (e repetida no modelo de proposta, p.40-41) achatada em linhas: colunas Quantidade/Valor/Taxa/Total aparecem em sequência e o item 02 fica sem número (também sem número na imagem). Valores legíveis; nenhuma exigência perdida.",
+      "afeta_exigencia": null
+    },
+    {
+      "seq": 2,
+      "pagina": 24,
+      "o_que": "Destaques em cor/negrito (ex.: '2 (dois) últimos exercícios sociais' em vermelho) e caixas de seleção viram ☒/☐; conteúdo preservado.",
+      "afeta_exigencia": null
+    }
+  ],
+  "duvidas": [
+    "Só há um arquivo no PNCP ('EDITAL RETIFICADO PE 50-2026.pdf'); o edital original não foi publicado aqui, então não dá para listar o que a retificação mudou. conflitos_entre_versoes ficou vazio.",
+    "Momento da declaração de integralidade de custos (Anexo III, item 4.3): o edital a coloca na seção de preenchimento da proposta, mas o sistema só recebe anexos do convocado; marcada como 'convocado'. Pode ser vista como 'envio_inicial'.",
+    "'Marca, obrigatória apresentação' (4.1.2) num objeto de serviço: provável sobra de modelo; mantida como exigência de proposta.",
+    "Item 18.2: exigência regulatória do Banco Central dividida em duas (autorização/registro BCB e participação no arranjo). 19.2 diz que se admitem arranjos aberto e fechado, mas 21.1 exige arranjo aberto — contradição interna.",
+    "Rede credenciada mínima (20.1): classificada como 'assinatura' (condição para formalizar a contratação, só do primeiro colocado, 15 dias úteis); poderia ser vista como 'convocado'.",
+    "Item 1.2 fala em licitação dividida em itens, mas a disputa é pelo valor global e a taxa só incide no item 01; a habilitação não muda por item.",
+    "Modelo de proposta: o edital chama de 'ANEXO IV' (11.12.4) e a página diz 'ANEXO VI'; o texto do modelo menciona 'abastecimento direto dos veículos da frota' (erro de cópia).",
+    "Planilha de custos (6.10) e empresas estrangeiras (7.2/7.2.1) são cláusulas padrão de aplicação duvidosa; incluídas como condicionais.",
+    "17.1.4 fala em 'contratação direta' (texto padrão); tratado como regra de balanço de abertura para empresas recém-criadas.",
+    "Impedimentos/sanções (R11) incluídos como condição de participação verificada pelo pregoeiro, não documento enviado."
+  ]
+}

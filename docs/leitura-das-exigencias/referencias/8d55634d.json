@@ -1,0 +1,642 @@
+{
+  "edital": "8d55634d",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Edital de credenciamento 04/2025/FMS com Anexo II (tabela de preços), III (solicitação + declarações), IV (declaração de capacidade) e V (minuta do termo). O Anexo I remete ao TR publicado à parte (seq 4)."
+    },
+    {
+      "seq": 2,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "DFD. Só justifica a exigência de estrutura em Joaçaba, que o TR repete."
+    },
+    {
+      "seq": 3,
+      "classe": "ETP",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "ETP de 2 páginas, sem requisitos de habilitação."
+    },
+    {
+      "seq": 4,
+      "classe": "termo de referência",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "TR (Anexo I do edital). Item 5 'Documentação complementar' repete alvará, registro no conselho, atestado e declaração de capacidade; Anexos II (modelo de atestado) e III (modelo de declaração de capacidade)."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "contrato_social",
+      "descricao": "CCMEI (Certificado da Condição de Microempreendedor Individual), sujeito a verificação no Portal do Empreendedor",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "Em se tratando de Microempreendedor Individual – MEI: Certificado da Condição de Microempreendedor Individual - CCMEI, cuja aceitação ficará condicionada à verificação da autenticidade no sítio"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só MEI",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R2",
+      "documento": "contrato_social",
+      "descricao": "Ato constitutivo, estatuto ou contrato social em vigor registrado na Junta Comercial, com todas as alterações ou consolidação, acompanhado de documento comprobatório de seus administradores",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "No caso de Sociedade Empresária ou Empresa Individual de Responsabilidade Limitada - EIRELI: ato constitutivo, estatuto ou contrato social em vigor, devidamente registrado na Junta Comercial da respectiva sede, acompanhado de documento comprobatório de seus administradores"
+        },
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "Os documentos acima deverão estar acompanhados de todas as alterações ou da consolidação respectiva."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só sociedade empresária ou EIRELI",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O 'documento comprobatório de seus administradores' foi tratado como parte do ato constitutivo (prova de quem administra), não como documento pessoal dos sócios."
+    },
+    {
+      "id": "R3",
+      "documento": "contrato_social",
+      "descricao": "Inscrição do ato constitutivo no Registro Civil das Pessoas Jurídicas, com prova da indicação dos administradores e todas as alterações ou consolidação",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "No caso de Sociedade Simples: inscrição do ato constitutivo no Registro Civil das Pessoas Jurídicas do local de sua sede, acompanhada de prova da indicação dos seus administradores"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só sociedade simples",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R4",
+      "documento": "cnpj",
+      "descricao": "Prova de inscrição no CNPJ, pertinente e compatível com o objeto",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "CNPJ – Prova de inscrição no Cadastro Nacional de Pessoas Jurídicas ou no Cadastro de Pessoas Físicas, conforme o caso, pertinente e compatível com o objeto desta licitação."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Cita CPF 'conforme o caso', mas o item 2.1 só admite pessoas jurídicas."
+    },
+    {
+      "id": "R5",
+      "documento": "certidao_federal",
+      "descricao": "Certidão conjunta RFB/PGFN de regularidade com a Fazenda Nacional, incluindo Seguridade Social",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Prova de regularidade fiscal perante a Fazenda Nacional, mediante apresentação de certidão expedida conjuntamente pela Secretaria da Receita Federal do Brasil (RFB) e pela Procuradoria-Geral da Fazenda Nacional (PGFN)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R6",
+      "documento": "certidao_estadual",
+      "descricao": "Certidão negativa de tributos estaduais da sede da empresa",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Prova de regularidade junto à Fazenda Estadual, através da Certidão Negativa conjunta junto aos Tributos Estaduais, emitida pela Secretaria da Fazenda Estadual onde a empresa for sediada."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R7",
+      "documento": "certidao_municipal",
+      "descricao": "Certidão negativa de tributos municipais da sede da empresa",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Prova de regularidade junto à Fazenda Municipal, através da Certidão Negativa junto aos Tributos Municipais, emitida pela Secretaria da Fazenda Municipal onde a empresa for sediada."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R8",
+      "documento": "certidao_fgts",
+      "descricao": "Prova de regularidade com o FGTS (CRF)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS)."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R9",
+      "documento": "certidao_trabalhista",
+      "descricao": "CNDT ou certidão positiva com efeito de negativa",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Prova de inexistência de débitos inadimplidos perante a Justiça do Trabalho, mediante a apresentação de Certidão Negativa de Débitos Trabalhistas (CNDT), ou Certidão Positiva com Efeito de Negativa"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R10",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência, concordata, recuperação judicial ou extrajudicial do distribuidor da sede, dos últimos 90 dias ou dentro da validade",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Certidão Negativa de falência, de concordata, de recuperação judicial ou extrajudicial (Lei Federal nº 11.101/2005), expedida pelo distribuidor da sede da empresa, datado dos últimos 90 (noventa) dias"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R11",
+      "documento": "certidao_falencia",
+      "descricao": "Se a certidão de falência/recuperação for positiva: comprovação de que o plano de recuperação foi acolhido judicialmente",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Nas hipóteses em que a certidão encaminhada for positiva, deve o licitante apresentar comprovação de que o respectivo plano de recuperação foi acolhido judicialmente, na forma do Art. 58, da Lei nº 11.101/2005, sob pena de inabilitação"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se a certidão de falência/recuperação for positiva",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R12",
+      "documento": "alvaras",
+      "descricao": "Alvará Sanitário ou autorização de funcionamento equivalente, compatível com o objeto",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Cópia do Alvará Sanitário ou autorização de funcionamento equivalente, expedido pelo órgão federal, estadual ou municipal, responsável pelo controle sanitário das atividades prestadas"
+        },
+        {
+          "seq": 4,
+          "pagina": 5,
+          "trecho": "Alvará Sanitário ou autorização de funcionamento equivalente, expedido pelo órgão federal, estadual ou municipal, responsável pelo controle sanitário das atividades prestadas"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R13",
+      "documento": "registro_conselho",
+      "descricao": "Registro dos profissionais que prestarão o serviço no Conselho de Classe de Santa Catarina, vigente na entrega",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Registro dos profissionais que prestarão o serviço junto ao Conselho de Classe do Estado de Santa Catarina, vigente na data de entrega dos documentos."
+        },
+        {
+          "seq": 4,
+          "pagina": 6,
+          "trecho": "Registro dos profissionais que executarão o serviço credenciado junto ao conselho de fiscalização profissional competente."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Edital exige conselho de SC; o TR fala só em conselho competente. É registro dos profissionais (pessoas físicas), não da empresa."
+    },
+    {
+      "id": "R14",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestado de capacidade técnica: documento de PJ de direito público ou privado atestando execução de serviço igual ou semelhante",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Comprovação de capacidade para a execução do objeto, mediante apresentação de documento no qual se ateste que a empresa executou a qualquer tempo, serviço igual ou semelhante ao da contratação"
+        },
+        {
+          "seq": 4,
+          "pagina": 6,
+          "trecho": "Comprovação de capacidade para o fornecimento dos itens pretendidos, constantes do objeto deste Edital, mediante atestado ou certidão, emitida por pessoa jurídica de direito público ou privado."
+        },
+        {
+          "seq": 4,
+          "pagina": 12,
+          "trecho": "DECLARAÇÃO DE CAPACIDADE PARA O FORNECIMENTO DOS ITENS PRETENDIDOS"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O TR traz no Anexo II (p.12) um modelo do atestado, a ser emitido pela instituição onde a empresa prestou serviços."
+    },
+    {
+      "id": "R15",
+      "documento": "proposta",
+      "descricao": "Solicitação de Credenciamento (Anexo III) indicando os itens/exames para os quais se credencia, com dados da empresa, em papel timbrado e assinada pelo representante legal",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Solicitação de Credenciamento e Declarações diversas, conforme modelo Anexo III."
+        },
+        {
+          "seq": 1,
+          "pagina": 16,
+          "trecho": "SOLICITA seu CREDENCIAMENTO* para prestação de serviços de:"
+        },
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "A declaração deverá ser apresentada em papel timbrado da empresa."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Não há proposta de preço: os valores são fixos (Anexo II); a solicitação faz o papel de proposta."
+    },
+    {
+      "id": "R16",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não emprega menor (art. 7º, XXXIII, CF), no Anexo III",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "que não emprega menor de dezoito anos em trabalho noturno, perigoso ou insalubre e não emprega menor de dezesseis anos, salvo menor, a partir de 14 anos, na condição de aprendiz"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R17",
+      "documento": "declaracoes",
+      "descricao": "Declaração de inexistência de fatos impeditivos à habilitação/credenciamento, no Anexo III",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "que até a presente data, inexistem fatos impeditivos para sua habilitação/credenciamento, estando ciente da obrigatoriedade de declarar ocorrências posteriores;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R18",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não foi declarada inidônea nem está impedida de licitar/contratar com o Município, no Anexo III",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "que a mesma não foi declarada inidônea por Ato do Poder Público de Joaçaba, ou que esteja temporariamente impedida de licitar, contratar ou transacionar com a Administração Pública Municipal"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R19",
+      "documento": "declaracoes",
+      "descricao": "Declaração de ciência e concordância com as condições do edital, no Anexo III",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "que está ciente e concorda com as condições contidas no Edital de Credenciamento, que está ciente de todos os requisitos de habilitação e execução, acatando-os em sua totalidade."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R20",
+      "documento": "declaracoes",
+      "descricao": "Declaração de aceitação dos preços da Tabela de Valores do Anexo II, no Anexo III",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "que concorda e aceita prestar os serviços/fornecer produtos para os quais se credencia pelos preços estipulados na Tabela de Valores prevista no Anexo II"
+        },
+        {
+          "seq": 1,
+          "pagina": 7,
+          "trecho": "cuja aceitação deverá ser expressa por meio da Declaração do Anexo III."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R21",
+      "documento": "declaracoes",
+      "descricao": "Declaração de capacidade técnica, estrutural e operacional (Anexo IV): atender no mínimo 5 pacientes/dia e informar o número máximo de atendimentos diários",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Declaração formal assinada por seu representante legal, atestando que a empresa possui capacidade técnica, estrutural e operacional para atender, caso necessário, a uma demanda, mínima, de 05 (cinco) pacientes por dia"
+        },
+        {
+          "seq": 1,
+          "pagina": 19,
+          "trecho": "Possui capacidade técnica, estrutural e operacional para atender a uma demanda mínima de 5 (cinco) pacientes por dia"
+        },
+        {
+          "seq": 4,
+          "pagina": 6,
+          "trecho": "A empresa, ao se credenciar, deverá apresentar declaração formal assinada por seu representante legal, atestando que possui capacidade técnica, estrutural e operacional para atender a uma demanda mínima de 5 (cinco) pacientes por dia"
+        },
+        {
+          "seq": 4,
+          "pagina": 13,
+          "trecho": "DECLARAÇÃO DE CAPACIDADE TÉCNICA, ESTRUTURAL E OPERACIONAL"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O modelo do TR (Anexo III, p.13) pede também RG do representante; o do edital (Anexo IV) não."
+    },
+    {
+      "id": "R22",
+      "documento": "outro",
+      "descricao": "Consulta de sanções no Portal da Transparência (CGU), feita no CPF do sócio majoritário",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Consulta de Sanções no Portal da Transparência da Controladoria-Geral da União"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "As consultas referentes aos itens 4.1.6.1.1, 4.1.6.1.2 e 4.1.6.1.3, deverão ser realizadas no CPF do sócio majoritário da empresa."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R23",
+      "documento": "outro",
+      "descricao": "Consulta no CNIA (improbidade administrativa, CNJ), feita no CPF do sócio majoritário",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Consulta no Cadastro Nacional de Condenações Cíveis por Ato de Improbidade Administrativa e Inelegibilidade – CNIA, mantido pelo Conselho Nacional de Justiça – CNJ"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R24",
+      "documento": "outro",
+      "descricao": "Consulta na Lista de Inidôneos do TCU, feita no CPF do sócio majoritário",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Consulta na Lista de Inidôneos, mantida pelo Tribunal de Contas da União – TCU"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R25",
+      "documento": "outro",
+      "descricao": "Consulta Consolidada de Pessoa Jurídica do TCU, feita no CNPJ da empresa",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Consulta Consolidada de Pessoa Jurídica, mantido pelo Tribunal de Contas da União (certidoes- apf.apps.tcu.gov.br)."
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "A consulta a que se refere o item 4.1.6.1.4, deverá ser realizada no CNPJ da empresa."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R26",
+      "documento": "outro",
+      "descricao": "Estabelecimento próprio localizado no Município de Joaçaba onde os exames serão realizados",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 3,
+          "trecho": "A credenciada deverá realizar os procedimentos em estabelecimento localizado no Município de Joaçaba."
+        },
+        {
+          "seq": 4,
+          "pagina": 1,
+          "trecho": "A exigência de que os prestadores possuam estrutura física localizada no município de Joaçaba justifica-"
+        },
+        {
+          "seq": 1,
+          "pagina": 21,
+          "trecho": "A credenciada deverá realizar os procedimentos em estabelecimento localizado no Município de Joaçaba."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Não há documento específico pedido na fase de credenciamento; aparece como regra de execução (TR 3.4, minuta 2.4), mas o TR e o DFD a tratam como exigência de quem pode se credenciar. Na prática, o alvará sanitário mostra o endereço."
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Entregar a documentação em envelope único lacrado com a etiqueta do item 3.1.1 (só no protocolo presencial)",
+      "por_que": "forma de entrega, não documento; o protocolo online dispensa",
+      "fonte": {
+        "seq": 1,
+        "pagina": 2
+      }
+    },
+    {
+      "descricao": "Documentos com validade vigente ou emitidos há no máximo 90 dias; matriz/filial no mesmo nome",
+      "por_que": "regra de validade dos documentos já listados",
+      "fonte": {
+        "seq": 1,
+        "pagina": 4
+      }
+    },
+    {
+      "descricao": "Usar o sistema da Secretaria de Saúde, entregar laudos em até 15 dias, confirmar agendamentos em até 3 dias úteis, entregar resultados fisicamente na SMS",
+      "por_que": "obrigação da credenciada na execução",
+      "fonte": {
+        "seq": 4,
+        "pagina": 3
+      }
+    },
+    {
+      "descricao": "Manter durante o termo todas as condições de habilitação e atualizar documentos quando solicitado",
+      "por_que": "obrigação da credenciada na execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Empregados uniformizados e com EPI, mão de obra especializada, vedada subcontratação",
+      "por_que": "obrigação da credenciada na execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Nota fiscal com mesma razão social/CNPJ da habilitação, dados bancários em papel timbrado, retenção de IR",
+      "por_que": "condição de pagamento, na execução",
+      "fonte": {
+        "seq": 1,
+        "pagina": 7
+      }
+    },
+    {
+      "descricao": "Assinar o Termo de Credenciamento em 5 dias úteis (presencialmente se não tiver assinatura digital)",
+      "por_que": "ato de assinatura, sem documento adicional exigido",
+      "fonte": {
+        "seq": 1,
+        "pagina": 5
+      }
+    },
+    {
+      "descricao": "Informar se possui assinatura digital no Anexo III",
+      "por_que": "campo informativo do formulário, não condiciona o credenciamento",
+      "fonte": {
+        "seq": 1,
+        "pagina": 18
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [],
+  "perdas_de_extracao": [
+    {
+      "seq": 1,
+      "pagina": 2,
+      "o_que": "O quadro da etiqueta do envelope (item 3.1.1) saiu fora de lugar no texto, depois do título 4.1.2 'REGULARIDADE FISCAL E TRABALHISTA', separando o título dos subitens 4.1.2.1 a 4.1.2.6 (que estão na página 3). O conteúdo está todo lá; só a ordem muda.",
+      "afeta_exigencia": "R4"
+    },
+    {
+      "seq": 4,
+      "pagina": 9,
+      "o_que": "Tabela do Anexo I do TR: as células de várias linhas foram quebradas (descrições divididas em várias linhas, coluna de valor vazia também na imagem). Não traz exigência de habilitação.",
+      "afeta_exigencia": null
+    }
+  ],
+  "duvidas": [
+    "R26 (estabelecimento em Joaçaba): é regra de execução (TR 3.4 e minuta 2.4) sem documento pedido no item 4 do edital, mas o TR/DFD a chamam de 'exigência' para os prestadores. Mantida como exigência de participação; decidir se o gabarito a conta.",
+    "R13 (registro no conselho): o edital exige registro no Conselho de Classe de SC; o TR fala só em conselho competente. Não há retificação; o edital (posterior, 27/08) foi tomado como o texto que vale.",
+    "R14 (atestado): o edital pede serviço igual ou semelhante 'a qualquer tempo'; o TR fala em capacidade para os itens pretendidos e dá um modelo de atestado. Tratados como a mesma exigência.",
+    "R1-R3: as três formas de habilitação jurídica dependem do tipo de empresa; o edital não cita EI (empresário individual) nem fala de documento pessoal dos sócios/administradores.",
+    "R22-R25: consultas de idoneidade (CGU, CNIA, TCU) aparecem como 'deverão ser apresentadas'; classificadas como 'outro' e obrigatórias, embora em outros editais sejam feitas pela própria Administração.",
+    "Não há exigência econômico-financeira além da certidão de falência (sem balanço ou índices).",
+    "Divergências edital x TR sem efeito na habilitação: dotação (órgão 18.001 x 08.001) e prazo de pagamento (10º dia do mês subsequente x 10º dia após a nota)."
+  ]
+}

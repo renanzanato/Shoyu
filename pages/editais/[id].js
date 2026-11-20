@@ -207,6 +207,27 @@ function LinkDaPagina({ arquivo, pagina }) {
   );
 }
 
+// "do arquivo X" ou "dos arquivos X e Y": de onde saíram as exigências
+// (a leitura junta as do edital, do TR e do aviso).
+function nomesDosArquivos(lidas) {
+  // Pelo URL: do ZIP, o nome que vale é o do PDF lido dentro dele.
+  const porUrl = new Map([
+    [lidas.arquivo.url, lidas.arquivo.no_zip ?? lidas.arquivo.titulo],
+  ]);
+
+  for (const { arquivo } of lidas.exigencias) {
+    if (arquivo && !porUrl.has(arquivo.url)) {
+      porUrl.set(arquivo.url, arquivo.titulo);
+    }
+  }
+
+  const nomes = [...porUrl.values()];
+
+  if (nomes.length === 1) return `do arquivo ${nomes[0]}`;
+
+  return `dos arquivos ${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
+}
+
 function ListaDeExigencias({ lidas }) {
   return (
     <>
@@ -225,7 +246,7 @@ function ListaDeExigencias({ lidas }) {
                 <li key={exigencia.trecho} title={exigencia.trecho}>
                   {exigencia.descricao}{" "}
                   <LinkDaPagina
-                    arquivo={lidas.arquivo}
+                    arquivo={exigencia.arquivo ?? lidas.arquivo}
                     pagina={exigencia.pagina}
                   />
                 </li>
@@ -235,9 +256,8 @@ function ListaDeExigencias({ lidas }) {
         );
       })}
       <p className="suave" style={{ margin: "16px 0 0" }}>
-        Lido por IA do arquivo {lidas.arquivo.no_zip ?? lidas.arquivo.titulo}.
-        Cada item aponta o trecho de onde saiu, mas confira no edital antes de
-        enviar a proposta.
+        Lido por IA {nomesDosArquivos(lidas)}. Cada item aponta o trecho de onde
+        saiu, mas confira no edital antes de enviar a proposta.
       </p>
     </>
   );

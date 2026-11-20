@@ -1,4 +1,5 @@
 const database = require("../infra/database.js");
+const { prioridadeDoNome } = require("../infra/documento.js");
 const detalhe = require("./detalhe.js");
 const edital = require("./edital.js");
 
@@ -66,28 +67,51 @@ function substituirDoEdital(numeroControlePncp, arquivosPncp) {
   });
 }
 
-// O arquivo principal do edital ({ titulo, url }), na ordem de
-// TIPOS_DO_ARQUIVO_PRINCIPAL e, no mesmo tipo, o mais recente. É o mesmo que
-// a lista de editais mostra (models/filtro.js). null se não houver arquivo.
-async function principal(editalId) {
+// Os arquivos do edital ({ titulo, url }), na ordem de
+// TIPOS_DO_ARQUIVO_PRINCIPAL; no mesmo tipo, pelo nome (o edital antes do
+// TR, e minuta, projeto e planilha por último: infra/documento.js) e, no
+// mesmo nome, o mais recente; até `limite`. O nome conta porque há órgão
+// que publica tudo com o mesmo tipo, e as minutas costumam vir por último.
+async function candidatos(editalId, limite) {
   const resultado = await database.query({
     text: `
-      SELECT titulo, url
+      SELECT
+        titulo,
+        url,
+        array_position($2::int[], tipo_documento_id) AS posicao_do_tipo
       FROM arquivos
       WHERE edital_id = $1
       ORDER BY
         array_position($2::int[], tipo_documento_id) NULLS LAST,
         data_publicacao_pncp DESC NULLS LAST,
-        sequencial_documento DESC
-      LIMIT 1;
+        sequencial_documento DESC;
     `,
     values: [editalId, TIPOS_DO_ARQUIVO_PRINCIPAL],
   });
 
-  return resultado.rows[0] ?? null;
+  // sort é estável: no mesmo tipo e nome, fica a ordem do banco.
+  return resultado.rows
+    .map((linha, ordem) => ({ ...linha, ordem }))
+    .sort(
+      (a, b) =>
+        (a.posicao_do_tipo ?? Infinity) - (b.posicao_do_tipo ?? Infinity) ||
+        prioridadeDoNome(a.titulo ?? "") - prioridadeDoNome(b.titulo ?? "") ||
+        a.ordem - b.ordem,
+    )
+    .slice(0, limite)
+    .map(({ titulo, url }) => ({ titulo, url }));
+}
+
+// O arquivo principal: o primeiro dessa ordem. É o mesmo que a lista de
+// editais mostra (models/filtro.js). null se não houver arquivo.
+async function principal(editalId) {
+  return (await candidatos(editalId, 1))[0] ?? null;
 }
 
 exports.TIPOS_DO_ARQUIVO_PRINCIPAL = TIPOS_DO_ARQUIVO_PRINCIPAL;
 exports.principal = principal;
+// Os `limite` primeiros arquivos, na ordem do principal: de onde ler as
+// exigências quando o primeiro não serve (models/exigencias.js).
+exports.candidatos = candidatos;
 exports.converter = converter;
 exports.substituirDoEdital = substituirDoEdital;

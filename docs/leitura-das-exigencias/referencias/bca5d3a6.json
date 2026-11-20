@@ -1,0 +1,593 @@
+{
+  "edital": "bca5d3a6",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "PDF único com termo de autuação (p.1), edital (p.2-26), Anexo I - Termo de Referência só com a capa (p.27, sem conteúdo, confirmado na imagem), Apêndice I - exigência dos documentos de habilitação (p.28-29) e Anexo II - minuta de contrato (p.30-35). Vigente no que não foi alterado pelo adendo."
+    },
+    {
+      "seq": 2,
+      "classe": "retificacao",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Adendo nº 01 (09/11/2026) + aviso de republicação: atualiza valores estimados (total R$ 177.260,00) e redesigna a sessão para 26/11/2026 10h; mantém as demais cláusulas. Não altera exigências."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "outro",
+      "descricao": "Estar previamente credenciado no sistema eletrônico do Portal de Compras Públicas (www.portaldecompraspublicas.com.br)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 2,
+          "trecho": "Poderão participar deste Pregão interessados pertencentes ao ramo de atividade relacionado ao objeto da licitação e que estiverem previamente credenciadas perante o sistema eletrônico provido pelo Portal de Compras Públicas"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Condição de participação; também exige ramo de atividade compatível com o objeto."
+    },
+    {
+      "id": "R2",
+      "documento": "proposta",
+      "descricao": "Proposta cadastrada no sistema com valor unitário e total do item e descrição do objeto conforme o TR (marca/fabricante quando for o caso), validade mínima de 60 dias, sem identificar o licitante",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "Os licitantes encaminharão, exclusivamente por meio do sistema eletrônico, a proposta com o preço ou o percentual de desconto"
+        },
+        {
+          "seq": 1,
+          "pagina": 7,
+          "trecho": "O licitante deverá enviar sua proposta mediante o preenchimento, no sistema eletrônico, dos seguintes campos: 5.1.1. valor unitário e total do item;"
+        },
+        {
+          "seq": 1,
+          "pagina": 8,
+          "trecho": "Descrição do objeto, contendo as informações similares à especificação do Termo de Referência"
+        },
+        {
+          "seq": 1,
+          "pagina": 8,
+          "trecho": "O prazo de validade da proposta não será inferior a 60 (sessenta) dias, a contar da data de sua apresentação."
+        },
+        {
+          "seq": 1,
+          "pagina": 9,
+          "trecho": "Será desclassificada a proposta que identifique o licitante."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Valores estimados que servem de teto foram atualizados pelo Adendo nº 01 (seq 2): item 01 R$ 49,83/cm, item 02 R$ 55,93/cm, item 03 R$ 71,50/cm; total R$ 177.260,00."
+    },
+    {
+      "id": "R3",
+      "documento": "declaracoes",
+      "descricao": "Declaração (campo próprio do sistema) de ciência e concordância com o edital, de que a proposta compreende a integralidade dos custos trabalhistas e de que cumpre os requisitos de habilitação",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 5,
+          "trecho": "No cadastramento da proposta inicial, o licitante declarará, em campo próprio do sistema, que: 4.3.1. está ciente e concorda com as condições contidas no edital e seus anexos"
+        },
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "O licitante deverá apresentar, sob pena de desclassificação, declaração de que suas propostas econômicas compreendem a integralidade dos custos para atendimento dos direitos trabalhistas"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "8.7 repete a declaração de integralidade de custos de 4.3.1."
+    },
+    {
+      "id": "R4",
+      "documento": "declaracoes",
+      "descricao": "Declaração (campo próprio do sistema) de que não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre nem menor de 16, salvo aprendiz a partir de 14",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre e não emprega menor de 16 anos, salvo menor, a partir de 14 anos, na condição de aprendiz"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R5",
+      "documento": "declaracoes",
+      "descricao": "Declaração (campo próprio do sistema) de que não possui empregados em trabalho degradante ou forçado",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "não possui empregados executando trabalho degradante ou forçado, observando o disposto nos incisos III e IV do art. 1º"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R6",
+      "documento": "declaracoes",
+      "descricao": "Declaração (campo próprio do sistema) de cumprimento da reserva de cargos para pessoa com deficiência e reabilitado da Previdência Social",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "cumpre as exigências de reserva de cargos para pessoa com deficiência e para reabilitado da Previdência Social, previstas em lei"
+        },
+        {
+          "seq": 1,
+          "pagina": 18,
+          "trecho": "Será verificado se o licitante declarou em campo próprio no sistema, sob pena de inabilitação, a declaração de que cumpre as exigências de reserva de cargos"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R7",
+      "documento": "declaracoes",
+      "descricao": "Declaração (campo próprio do sistema) de que a cooperativa cumpre os requisitos do art. 16 da Lei 14.133/2021",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "O licitante organizado em cooperativa deverá declarar, ainda, em campo próprio do sistema eletrônico, que cumpre os requisitos estabelecidos no artigo 16 da Lei nº 14.133"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só cooperativa",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R8",
+      "documento": "declaracoes",
+      "descricao": "Declaração (campo próprio do sistema) de enquadramento como ME/EPP/cooperativa (art. 3º da LC 123/2006) para usufruir do tratamento favorecido",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 6,
+          "trecho": "O fornecedor enquadrado como microempresa, empresa de pequeno porte ou sociedade cooperativa deverá declarar, ainda, em campo próprio do sistema eletrônico, que cumpre os requisitos estabelecidos no artigo 3°"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só ME/EPP/cooperativa que queira o benefício",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": "Assinalar 'não' apenas tira o direito ao tratamento favorecido (4.5.2); não há item exclusivo."
+    },
+    {
+      "id": "R9",
+      "documento": "proposta",
+      "descricao": "Proposta adequada ao último lance/negociação, enviada em até 2 horas, com documentos complementares se necessário",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 14,
+          "trecho": "O pregoeiro solicitará ao licitante mais bem classificado que, no prazo de 2 (duas) horas, envie a proposta adequada ao último lance ofertado após a negociação realizada"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R10",
+      "documento": "documentos_dos_socios",
+      "descricao": "Pessoa física: cédula de identidade (RG) ou documento oficial equivalente",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Pessoa física: cédula de identidade (RG) ou documento oficial equivalente que, por força de lei, possua validade para fins de identificação em todo o território nacional."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só pessoa física",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. Documento do próprio licitante pessoa física, não de sócios."
+    },
+    {
+      "id": "R11",
+      "documento": "contrato_social",
+      "descricao": "Empresário individual: inscrição no Registro Público de Empresas Mercantis (Junta Comercial)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Empresário individual: inscrição no Registro Público de Empresas Mercantis, a cargo da Junta Comercial da respectiva sede."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só empresário individual",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado."
+    },
+    {
+      "id": "R12",
+      "documento": "contrato_social",
+      "descricao": "Sociedade empresária/SLU/EIRELI: ato constitutivo, estatuto ou contrato social registrado, com todas as alterações ou consolidação, e documento de eleição/designação dos administradores quando aplicável",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "inscrição do ato constitutivo, estatuto ou contrato social no Registro Público de Empresas Mercantis da respectiva sede, acompanhado de documento comprobatório da eleição ou designação dos administradores, quando aplicável."
+        },
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Os documentos constitutivos deverão estar acompanhados de todas as alterações contratuais ou da respectiva consolidação."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só sociedade empresária, SLU ou EIRELI",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado."
+    },
+    {
+      "id": "R13",
+      "documento": "contrato_social",
+      "descricao": "Filial, sucursal ou agência: inscrição do ato constitutivo da filial no registro competente, com averbação no registro da matriz",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Filial, sucursal ou agência de sociedade simples ou empresária: inscrição do ato constitutivo da filial, sucursal ou agência no Registro competente, com averbação no registro da sede da matriz."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se participar por filial/sucursal/agência",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado."
+    },
+    {
+      "id": "R14",
+      "documento": "alvaras",
+      "descricao": "Ato de autorização para o exercício da atividade, expedido pelo órgão competente, quando a atividade for sujeita a regulamentação específica",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Ato de autorização para o exercício da atividade, expedido pelo órgão competente, quando se tratar de atividade sujeita à regulamentação específica."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se a atividade for regulamentada",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. Não fica claro se se aplica a serviço de publicação de atos (ver dúvidas)."
+    },
+    {
+      "id": "R15",
+      "documento": "cnpj",
+      "descricao": "Prova de inscrição no CNPJ (ou CPF, conforme o caso)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Prova de inscrição no Cadastro Nacional da Pessoa Jurídica (CNPJ) ou no Cadastro de Pessoas Físicas (CPF), conforme o caso."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado."
+    },
+    {
+      "id": "R16",
+      "documento": "certidao_federal",
+      "descricao": "Certidão Conjunta RFB/PGFN de regularidade com a Fazenda Nacional, incluindo contribuições previdenciárias",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Prova de regularidade perante a Fazenda Nacional, mediante apresentação de Certidão Conjunta expedida pela Secretaria da Receita Federal do Brasil (RFB) e pela Procuradoria-Geral da Fazenda Nacional (PGFN)"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. ME/EPP com restrição tem 5 dias úteis (prorrogáveis) para regularizar (8.16), mas deve apresentar a certidão (8.16.1)."
+    },
+    {
+      "id": "R17",
+      "documento": "certidao_fgts",
+      "descricao": "Certificado de Regularidade do FGTS (CRF)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "2.3. Certificado de Regularidade do FGTS (CRF)."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado."
+    },
+    {
+      "id": "R18",
+      "documento": "certidao_trabalhista",
+      "descricao": "Certidão Negativa de Débitos Trabalhistas (CNDT) ou positiva com efeitos de negativa",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Certidão Negativa de Débitos Trabalhistas (CNDT), ou Certidão Positiva com efeitos de Negativa, expedida pela Justiça do Trabalho."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado."
+    },
+    {
+      "id": "R19",
+      "documento": "inscricao_estadual_municipal",
+      "descricao": "Prova de inscrição no cadastro de contribuintes municipal (objeto é prestação de serviços), pertinente ao ramo de atividade",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Prova de inscrição no cadastro de contribuintes estadual, quando o objeto envolver fornecimento de bens, ou municipal, quando envolver prestação de serviços, pertinente ao ramo de atividade."
+        },
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "O Microempreendedor Individual (MEI) que pretenda usufruir dos benefícios previstos na Lei Complementar nº 123/2006 ficará dispensado da comprovação de inscrição nos cadastros de contribuintes estadual e municipal"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "dispensada para MEI que use os benefícios da LC 123",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. Objeto é serviço, logo inscrição municipal."
+    },
+    {
+      "id": "R20",
+      "documento": "certidao_municipal",
+      "descricao": "Prova de regularidade com a Fazenda Municipal do domicílio ou sede da licitante (objeto é serviço)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Prova de regularidade perante a Fazenda Estadual ou Municipal do domicílio ou sede da licitante, conforme a natureza do objeto."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. O texto diz 'Estadual ou Municipal, conforme a natureza do objeto'; sendo serviço, entende-se a municipal."
+    },
+    {
+      "id": "R21",
+      "documento": "certidao_estadual",
+      "descricao": "Prova de regularidade com a Fazenda Estadual (alternativa prevista no mesmo item; aplicável conforme a natureza do objeto)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Prova de regularidade perante a Fazenda Estadual ou Municipal do domicílio ou sede da licitante, conforme a natureza do objeto."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só se o objeto for considerado fornecimento de bens (alternativa à municipal)",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. Incluída por conservadorismo; ver dúvidas."
+    },
+    {
+      "id": "R22",
+      "documento": "outro",
+      "descricao": "Documento da autoridade fazendária comprovando isenção dos tributos relacionados ao objeto",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 28,
+          "trecho": "Caso a empresa seja isenta dos tributos relacionados ao objeto contratual, deverá apresentar documento comprobatório emitido pela autoridade fazendária competente."
+        }
+      ],
+      "fase": "convocado",
+      "condicao": "só empresa isenta dos tributos do objeto",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado."
+    },
+    {
+      "id": "R23",
+      "documento": "atestado_capacidade",
+      "descricao": "No mínimo 1 atestado de capacidade técnica (PJ de direito público ou privado) de execução satisfatória compatível em características, quantidades e complexidade com o objeto",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 29,
+          "trecho": "mínimo, 01 (um) Atestado de Capacidade Técnica emitido por pessoa jurídica de direito público ou privado, comprovando a execução satisfatória de fornecimento compatível em características, quantidades e complexidade"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. Texto fala em 'fornecimento compatível' embora o objeto seja serviço."
+    },
+    {
+      "id": "R24",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência, recuperação judicial ou extrajudicial expedida pelo distribuidor da sede",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 29,
+          "trecho": "Certidão Negativa de Falência, Recuperação Judicial ou Recuperação Extrajudicial expedida pelo distribuidor da sede da pessoa jurídica"
+        }
+      ],
+      "fase": "convocado",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Item 8.11/8.11.1: documentos de habilitação só são exigidos após o julgamento e apenas do licitante mais bem classificado. Única exigência econômico-financeira: não há balanço nem índices."
+    },
+    {
+      "id": "R25",
+      "documento": "outro",
+      "descricao": "Assinar o Termo de Contrato em até 5 dias da convocação (prorrogável uma vez)",
+      "fontes": [
+        {
+          "seq": 1,
+          "pagina": 21,
+          "trecho": "o licitante mais bem classificado terá o prazo de 5 (cinco) dias, contados a partir da data de sua convocação, para assinar o Termo de Contrato"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Assinatura digital ICP-Brasil é facultativa ('poderá ser assinado'). Não há garantia contratual (minuta, Cláusula Décima)."
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Consulta a CEIS, CNEP e Cadastro Geral do Município em nome da empresa e do sócio majoritário",
+      "por_que": "verificação feita pelo pregoeiro, não documento a apresentar (condição de não estar sancionado)",
+      "fonte": {
+        "seq": 1,
+        "pagina": 14
+      }
+    },
+    {
+      "descricao": "Amostra do licitante classificado em primeiro lugar",
+      "por_que": "cláusula genérica 'caso o Termo de Referência exija'; o TR publicado não tem conteúdo e nada exige amostra",
+      "fonte": {
+        "seq": 1,
+        "pagina": 17
+      }
+    },
+    {
+      "descricao": "Planilha de custos e formação de preços do vencedor",
+      "por_que": "só se a Administração tiver decomposto o custo em planilha; não há planilha publicada",
+      "fonte": {
+        "seq": 1,
+        "pagina": 16
+      }
+    },
+    {
+      "descricao": "Garantia adicional para proposta inferior a 85% do orçado",
+      "por_que": "aplica-se só a serviços de engenharia (item 7.9)",
+      "fonte": {
+        "seq": 1,
+        "pagina": 16
+      }
+    },
+    {
+      "descricao": "Tradução juramentada/apostilamento de documentos de empresa estrangeira",
+      "por_que": "só 'quando permitida' a participação de estrangeiras, o que o edital não prevê",
+      "fonte": {
+        "seq": 1,
+        "pagina": 18
+      }
+    },
+    {
+      "descricao": "Somatório/acréscimo de 20% para consórcio",
+      "por_que": "cláusula genérica; o edital não admite expressamente consórcio",
+      "fonte": {
+        "seq": 1,
+        "pagina": 18
+      }
+    },
+    {
+      "descricao": "Garantia contratual de execução",
+      "por_que": "a minuta diz que não haverá exigência de garantia",
+      "fonte": {
+        "seq": 1,
+        "pagina": 32
+      }
+    },
+    {
+      "descricao": "Regularização fiscal/trabalhista da ME/EPP em 5 dias úteis",
+      "por_que": "prazo de saneamento, não documento adicional",
+      "fonte": {
+        "seq": 1,
+        "pagina": 20
+      }
+    },
+    {
+      "descricao": "Publicação dos atos em jornal, DOE/RN e DOU; obrigações da contratada",
+      "por_que": "execução do contrato",
+      "fonte": {
+        "seq": 1,
+        "pagina": 32
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [
+    {
+      "descricao": "Data da sessão: original início das propostas 18/08/2026 10h01; adendo redesigna a sessão para 26/11/2026 10h e reabre prazos",
+      "original": {
+        "seq": 1,
+        "pagina": 2
+      },
+      "vigente": {
+        "seq": 2,
+        "pagina": 1
+      }
+    },
+    {
+      "descricao": "Valores estimados (preço máximo) atualizados pelo adendo para R$ 49,83 / 55,93 / 71,50 por cm (total R$ 177.260,00); o edital original não traz os valores (TR vazio)",
+      "original": {
+        "seq": 1,
+        "pagina": 27
+      },
+      "vigente": {
+        "seq": 2,
+        "pagina": 1
+      }
+    }
+  ],
+  "perdas_de_extracao": [],
+  "duvidas": [
+    "O Anexo I (Termo de Referência) foi publicado só com a capa (p.27, confirmado pela imagem). O edital (8.1) remete a habilitação ao TR; usei o Apêndice I como lista de habilitação. Se o TR completo existir no portal de origem, pode haver exigências adicionais (ex.: registro de jornal, comprovação de circulação).",
+    "Fase dos documentos de habilitação: 8.11/8.11.1 dizem que só o mais bem classificado apresenta após o julgamento (marcados 'convocado'), mas 4.7 e 6.2 falam em 'documentos de habilitação anteriormente inseridos no sistema'. Confirmar se o Portal de Compras Públicas exige upload junto com a proposta.",
+    "Item 2.6 do Apêndice: 'Fazenda Estadual ou Municipal ... conforme a natureza do objeto'. Tratei a municipal como obrigatória (serviço) e a estadual como não obrigatória. Uma pessoa deve decidir se o gabarito deve ter só a municipal.",
+    "Item 1.6 (ato de autorização para atividade regulamentada): não está claro se o serviço de publicação de atos é atividade regulamentada; marcado como condicional.",
+    "Atestado de capacidade fala em 'fornecimento compatível' para um objeto de serviços; não há quantitativo mínimo definido.",
+    "Referências cruzadas erradas no edital: 4.6 cita 'itens 3.3 ou 4.55', 7.5 cita 'item 3.5', 5.10.1 cita 'item 4.10'. Não mudam as exigências."
+  ]
+}

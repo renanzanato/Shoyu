@@ -1,0 +1,1375 @@
+[
+  {
+    "p": "d521720b",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 10,
+    "inc": 14,
+    "omit": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "cnpj",
+      "certidao_falencia",
+      "atestado_capacidade"
+    ],
+    "indev": ["visita_tecnica"],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "d521720b",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 10,
+    "inc": 14,
+    "omit": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "cnpj",
+      "certidao_falencia",
+      "atestado_capacidade",
+      "proposta"
+    ],
+    "indev": ["visita_tecnica", "garantia"],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "d521720b",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 6,
+    "inc": 14,
+    "omit": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "cnpj",
+      "certidao_municipal",
+      "certidao_estadual",
+      "certidao_falencia",
+      "atestado_capacidade",
+      "proposta"
+    ],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "d521720b",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 8,
+    "inc": 14,
+    "omit": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "cnpj",
+      "certidao_municipal",
+      "certidao_estadual",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "proposta"
+    ],
+    "indev": ["garantia", "visita_tecnica"],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "d521720b",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 0,
+    "inc": 14,
+    "omit": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_municipal",
+      "certidao_estadual",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "registro_conselho",
+      "equipe_tecnica",
+      "atestado_capacidade",
+      "declaracoes",
+      "proposta"
+    ],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "d521720b",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 16,
+    "inc": 14,
+    "omit": [],
+    "indev": ["alvaras"],
+    "soCond": ["inscricao_estadual_municipal"],
+    "foraEnvio": []
+  },
+  {
+    "p": "d521720b",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 14,
+    "omit": [],
+    "indev": [],
+    "soCond": ["inscricao_estadual_municipal"],
+    "foraEnvio": []
+  },
+  {
+    "p": "83e06680",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 9,
+    "inc": 7,
+    "omit": ["registro_conselho"],
+    "indev": [],
+    "soCond": ["contrato_social", "cnpj", "certidao_fgts"],
+    "foraEnvio": []
+  },
+  {
+    "p": "83e06680",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 9,
+    "inc": 7,
+    "omit": ["registro_conselho"],
+    "indev": [],
+    "soCond": ["contrato_social", "cnpj", "certidao_fgts"],
+    "foraEnvio": []
+  },
+  {
+    "p": "83e06680",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 10,
+    "inc": 7,
+    "omit": [],
+    "indev": [],
+    "soCond": ["contrato_social", "cnpj", "certidao_fgts"],
+    "foraEnvio": []
+  },
+  {
+    "p": "83e06680",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 9,
+    "inc": 7,
+    "omit": ["registro_conselho"],
+    "indev": [],
+    "soCond": ["contrato_social", "cnpj", "certidao_fgts"],
+    "foraEnvio": []
+  },
+  {
+    "p": "83e06680",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 9,
+    "inc": 7,
+    "omit": ["registro_conselho"],
+    "indev": [],
+    "soCond": ["cnpj", "contrato_social", "certidao_fgts"],
+    "foraEnvio": []
+  },
+  {
+    "p": "83e06680",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 9,
+    "inc": 7,
+    "omit": ["registro_conselho"],
+    "indev": [],
+    "soCond": ["contrato_social", "cnpj", "certidao_fgts"],
+    "foraEnvio": []
+  },
+  {
+    "p": "83e06680",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 12,
+    "inc": 7,
+    "omit": ["registro_conselho"],
+    "indev": ["certidao_falencia", "equipe_tecnica", "alvaras"],
+    "soCond": ["contrato_social", "cnpj", "certidao_fgts"],
+    "foraEnvio": []
+  },
+  {
+    "p": "c67e6534",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 7,
+    "omit": [],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_falencia",
+      "equipe_tecnica"
+    ],
+    "foraEnvio": []
+  },
+  {
+    "p": "c67e6534",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 7,
+    "omit": [],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "equipe_tecnica",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_falencia",
+      "documentos_dos_socios"
+    ],
+    "foraEnvio": []
+  },
+  {
+    "p": "c67e6534",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 7,
+    "omit": [],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "equipe_tecnica",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_falencia",
+      "documentos_dos_socios"
+    ],
+    "foraEnvio": []
+  },
+  {
+    "p": "c67e6534",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 12,
+    "inc": 7,
+    "omit": ["certidao_municipal"],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "equipe_tecnica",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_falencia",
+      "documentos_dos_socios"
+    ],
+    "foraEnvio": []
+  },
+  {
+    "p": "c67e6534",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 12,
+    "inc": 7,
+    "omit": ["certidao_municipal"],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "equipe_tecnica",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_falencia",
+      "documentos_dos_socios"
+    ],
+    "foraEnvio": []
+  },
+  {
+    "p": "c67e6534",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 12,
+    "inc": 7,
+    "omit": ["certidao_municipal"],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "equipe_tecnica",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_falencia",
+      "documentos_dos_socios"
+    ],
+    "foraEnvio": []
+  },
+  {
+    "p": "c67e6534",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 7,
+    "omit": [],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "equipe_tecnica",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_falencia",
+      "documentos_dos_socios"
+    ],
+    "foraEnvio": []
+  },
+  {
+    "p": "d7ed1c0c",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 12,
+    "omit": ["certidao_municipal"],
+    "indev": ["amostra", "equipe_tecnica"],
+    "soCond": ["contrato_social", "inscricao_estadual_municipal"],
+    "foraEnvio": [
+      "documentos_dos_socios",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "d7ed1c0c",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 12,
+    "omit": ["documentos_dos_socios"],
+    "indev": ["registro_conselho", "equipe_tecnica"],
+    "soCond": ["contrato_social", "inscricao_estadual_municipal"],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "d7ed1c0c",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 12,
+    "omit": ["documentos_dos_socios"],
+    "indev": ["registro_conselho", "equipe_tecnica"],
+    "soCond": ["contrato_social", "inscricao_estadual_municipal"],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "d7ed1c0c",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 12,
+    "omit": ["documentos_dos_socios", "certidao_municipal"],
+    "indev": ["registro_conselho", "equipe_tecnica"],
+    "soCond": ["contrato_social", "inscricao_estadual_municipal"],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "d7ed1c0c",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 16,
+    "inc": 12,
+    "omit": ["certidao_municipal"],
+    "indev": ["amostra", "equipe_tecnica", "alvaras"],
+    "soCond": ["contrato_social", "inscricao_estadual_municipal"],
+    "foraEnvio": [
+      "cnpj",
+      "documentos_dos_socios",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "d7ed1c0c",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 12,
+    "omit": ["documentos_dos_socios", "certidao_municipal"],
+    "indev": ["equipe_tecnica"],
+    "soCond": ["contrato_social", "inscricao_estadual_municipal"],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "d7ed1c0c",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 12,
+    "omit": ["documentos_dos_socios"],
+    "indev": ["alvaras", "equipe_tecnica"],
+    "soCond": ["contrato_social", "inscricao_estadual_municipal"],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "3b8cf95f",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 2,
+    "inc": 12,
+    "omit": [
+      "proposta",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ],
+    "indev": [],
+    "soCond": ["documentos_dos_socios"],
+    "foraEnvio": []
+  },
+  {
+    "p": "3b8cf95f",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 2,
+    "inc": 12,
+    "omit": [
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "3b8cf95f",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 3,
+    "inc": 12,
+    "omit": [
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ],
+    "indev": ["amostra"],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "3b8cf95f",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 3,
+    "inc": 12,
+    "omit": [
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ],
+    "indev": ["amostra"],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "3b8cf95f",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 2,
+    "inc": 12,
+    "omit": [
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "3b8cf95f",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 12,
+    "omit": ["proposta"],
+    "indev": ["equipe_tecnica"],
+    "soCond": ["documentos_dos_socios", "visita_tecnica"],
+    "foraEnvio": []
+  },
+  {
+    "p": "3b8cf95f",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 2,
+    "inc": 12,
+    "omit": [
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_municipal",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "8d55634d",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 12,
+    "omit": [],
+    "indev": ["documentos_dos_socios", "equipe_tecnica"],
+    "soCond": ["contrato_social"],
+    "foraEnvio": []
+  },
+  {
+    "p": "8d55634d",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 12,
+    "omit": ["proposta"],
+    "indev": ["documentos_dos_socios"],
+    "soCond": ["contrato_social"],
+    "foraEnvio": []
+  },
+  {
+    "p": "8d55634d",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 12,
+    "omit": [],
+    "indev": ["documentos_dos_socios"],
+    "soCond": ["contrato_social"],
+    "foraEnvio": []
+  },
+  {
+    "p": "8d55634d",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 12,
+    "inc": 12,
+    "omit": ["proposta"],
+    "indev": [],
+    "soCond": ["contrato_social"],
+    "foraEnvio": []
+  },
+  {
+    "p": "8d55634d",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 12,
+    "omit": [],
+    "indev": ["documentos_dos_socios", "equipe_tecnica"],
+    "soCond": ["contrato_social"],
+    "foraEnvio": []
+  },
+  {
+    "p": "8d55634d",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 12,
+    "omit": [],
+    "indev": ["equipe_tecnica"],
+    "soCond": ["contrato_social"],
+    "foraEnvio": []
+  },
+  {
+    "p": "8d55634d",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 12,
+    "omit": [],
+    "indev": ["documentos_dos_socios"],
+    "soCond": ["contrato_social"],
+    "foraEnvio": []
+  },
+  {
+    "p": "12e9ddd0",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 12,
+    "inc": 7,
+    "omit": [],
+    "indev": ["garantia", "amostra"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "inscricao_estadual_municipal"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_municipal"
+    ]
+  },
+  {
+    "p": "12e9ddd0",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 7,
+    "omit": [],
+    "indev": ["equipe_tecnica", "amostra"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "inscricao_estadual_municipal",
+      "balanco"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_municipal"
+    ]
+  },
+  {
+    "p": "12e9ddd0",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 11,
+    "inc": 7,
+    "omit": [],
+    "indev": ["amostra"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "inscricao_estadual_municipal"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_municipal"
+    ]
+  },
+  {
+    "p": "12e9ddd0",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 12,
+    "inc": 7,
+    "omit": [],
+    "indev": ["amostra", "certidao_estadual"],
+    "soCond": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "inscricao_estadual_municipal"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_municipal"
+    ]
+  },
+  {
+    "p": "12e9ddd0",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 15,
+    "inc": 7,
+    "omit": [],
+    "indev": [
+      "amostra",
+      "garantia",
+      "atestado_capacidade",
+      "certidao_estadual"
+    ],
+    "soCond": [
+      "documentos_dos_socios",
+      "balanco",
+      "contrato_social",
+      "inscricao_estadual_municipal"
+    ],
+    "foraEnvio": [
+      "certidao_federal",
+      "cnpj",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_municipal"
+    ]
+  },
+  {
+    "p": "12e9ddd0",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 11,
+    "inc": 7,
+    "omit": [],
+    "indev": ["atestado_capacidade"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "inscricao_estadual_municipal"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_municipal"
+    ]
+  },
+  {
+    "p": "12e9ddd0",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 11,
+    "inc": 7,
+    "omit": [],
+    "indev": ["amostra"],
+    "soCond": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "inscricao_estadual_municipal"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_municipal"
+    ]
+  },
+  {
+    "p": "10b3d857",
+    "n": "gravado",
+    "sit": "ilegivel",
+    "out": 0,
+    "inc": 14,
+    "omit": [
+      "proposta",
+      "amostra",
+      "documentos_dos_socios",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade",
+      "declaracoes"
+    ],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "10b3d857",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 14,
+    "omit": ["amostra"],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade",
+      "declaracoes"
+    ]
+  },
+  {
+    "p": "10b3d857",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 14,
+    "omit": ["amostra"],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade",
+      "declaracoes"
+    ]
+  },
+  {
+    "p": "10b3d857",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 14,
+    "omit": ["amostra"],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade",
+      "declaracoes"
+    ]
+  },
+  {
+    "p": "10b3d857",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 14,
+    "omit": [],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade",
+      "declaracoes",
+      "amostra"
+    ]
+  },
+  {
+    "p": "10b3d857",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 14,
+    "omit": ["amostra"],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": [
+      "declaracoes",
+      "documentos_dos_socios",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "10b3d857",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 14,
+    "omit": [],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "cnpj",
+      "certidao_federal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "atestado_capacidade",
+      "declaracoes",
+      "amostra"
+    ]
+  },
+  {
+    "p": "bca5d3a6",
+    "n": "gravado",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 9,
+    "omit": ["certidao_municipal"],
+    "indev": ["amostra"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "alvaras",
+      "inscricao_estadual_municipal",
+      "certidao_estadual"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "atestado_capacidade",
+      "certidao_falencia"
+    ]
+  },
+  {
+    "p": "bca5d3a6",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 9,
+    "omit": ["certidao_municipal"],
+    "indev": ["amostra"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "alvaras",
+      "inscricao_estadual_municipal",
+      "certidao_estadual"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "atestado_capacidade",
+      "certidao_falencia"
+    ]
+  },
+  {
+    "p": "bca5d3a6",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 9,
+    "omit": ["certidao_municipal"],
+    "indev": ["amostra"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "alvaras",
+      "inscricao_estadual_municipal",
+      "certidao_estadual"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "atestado_capacidade",
+      "certidao_falencia"
+    ]
+  },
+  {
+    "p": "bca5d3a6",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 9,
+    "omit": ["certidao_municipal"],
+    "indev": ["garantia"],
+    "soCond": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "alvaras",
+      "inscricao_estadual_municipal",
+      "certidao_estadual"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "atestado_capacidade",
+      "certidao_falencia"
+    ]
+  },
+  {
+    "p": "bca5d3a6",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 16,
+    "inc": 9,
+    "omit": ["certidao_municipal"],
+    "indev": ["amostra", "garantia", "balanco"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "alvaras",
+      "inscricao_estadual_municipal",
+      "certidao_estadual"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "atestado_capacidade",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia"
+    ]
+  },
+  {
+    "p": "bca5d3a6",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 13,
+    "inc": 9,
+    "omit": ["certidao_municipal", "certidao_falencia"],
+    "indev": ["amostra"],
+    "soCond": [
+      "documentos_dos_socios",
+      "contrato_social",
+      "alvaras",
+      "inscricao_estadual_municipal",
+      "certidao_estadual"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "atestado_capacidade"
+    ]
+  },
+  {
+    "p": "bca5d3a6",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 14,
+    "inc": 9,
+    "omit": ["certidao_municipal"],
+    "indev": ["amostra"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "alvaras",
+      "inscricao_estadual_municipal",
+      "certidao_estadual"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "atestado_capacidade",
+      "certidao_falencia"
+    ]
+  },
+  {
+    "p": "d2ad0e2d",
+    "n": "gravado",
+    "sit": "nao_lido",
+    "out": 0,
+    "inc": 13,
+    "omit": [
+      "proposta",
+      "declaracoes",
+      "cnpj",
+      "certidao_federal",
+      "inscricao_estadual_municipal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "registro_conselho",
+      "equipe_tecnica"
+    ],
+    "indev": [],
+    "soCond": [],
+    "foraEnvio": []
+  },
+  {
+    "p": "d2ad0e2d",
+    "n": "A-1",
+    "sit": "lidas",
+    "out": 17,
+    "inc": 13,
+    "omit": ["certidao_municipal"],
+    "indev": ["visita_tecnica"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "atestado_capacidade",
+      "garantia"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_estadual",
+      "certidao_falencia",
+      "balanco",
+      "registro_conselho",
+      "equipe_tecnica"
+    ]
+  },
+  {
+    "p": "d2ad0e2d",
+    "n": "A-2",
+    "sit": "lidas",
+    "out": 17,
+    "inc": 13,
+    "omit": [],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "atestado_capacidade",
+      "garantia"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "inscricao_estadual_municipal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "registro_conselho",
+      "equipe_tecnica"
+    ]
+  },
+  {
+    "p": "d2ad0e2d",
+    "n": "B-1",
+    "sit": "lidas",
+    "out": 17,
+    "inc": 13,
+    "omit": ["certidao_municipal"],
+    "indev": ["visita_tecnica"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "atestado_capacidade",
+      "garantia"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "inscricao_estadual_municipal",
+      "certidao_estadual",
+      "certidao_falencia",
+      "balanco",
+      "registro_conselho",
+      "equipe_tecnica"
+    ]
+  },
+  {
+    "p": "d2ad0e2d",
+    "n": "C-1",
+    "sit": "lidas",
+    "out": 16,
+    "inc": 13,
+    "omit": [],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "atestado_capacidade",
+      "documentos_dos_socios"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "registro_conselho",
+      "certidao_federal",
+      "inscricao_estadual_municipal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "equipe_tecnica"
+    ]
+  },
+  {
+    "p": "d2ad0e2d",
+    "n": "D-1",
+    "sit": "lidas",
+    "out": 17,
+    "inc": 13,
+    "omit": ["certidao_municipal"],
+    "indev": ["visita_tecnica"],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "atestado_capacidade",
+      "garantia"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "inscricao_estadual_municipal",
+      "certidao_federal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_estadual",
+      "certidao_falencia",
+      "balanco",
+      "registro_conselho",
+      "equipe_tecnica"
+    ]
+  },
+  {
+    "p": "d2ad0e2d",
+    "n": "N-1",
+    "sit": "lidas",
+    "out": 16,
+    "inc": 13,
+    "omit": [],
+    "indev": [],
+    "soCond": [
+      "contrato_social",
+      "documentos_dos_socios",
+      "atestado_capacidade"
+    ],
+    "foraEnvio": [
+      "cnpj",
+      "certidao_federal",
+      "inscricao_estadual_municipal",
+      "certidao_estadual",
+      "certidao_municipal",
+      "certidao_fgts",
+      "certidao_trabalhista",
+      "certidao_falencia",
+      "balanco",
+      "registro_conselho",
+      "equipe_tecnica"
+    ]
+  }
+]

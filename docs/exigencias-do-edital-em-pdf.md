@@ -78,3 +78,30 @@ de 2 a mais de 9.
    resultado: recarregar não lê de novo.
 3. Escaneado, ZIP sem PDF e arquivo grande demais viram aviso ("não deu para
    ler este edital, abra o documento"), nunca exigência inventada.
+
+## Medição de 20/11/2026: até 3 arquivos e OCR
+
+40 editais abertos sorteados no banco de desenvolvimento (`setseed(0.2011)`),
+lidos de verdade (download, OCR quando preciso e a IA `claude-haiku-5-5`).
+
+|                                               | Lidos | Sem exigências | Ilegíveis |
+| --------------------------------------------- | ----- | -------------- | --------- |
+| Fluxo antigo (só o primeiro arquivo, sem OCR) | 29    | 10             | 1         |
+| Fluxo novo (até 3 arquivos e OCR)             | 35    | 4              | 1         |
+
+- Os 6 recuperados vieram de tentar o próximo arquivo: em 5 o primeiro
+  não trazia a lista (minuta, aviso) e em 1 era um formato que não é PDF.
+- Nenhum dos 40 era escaneado: o OCR não entrou nesta amostra (na de 2025,
+  3 de 54 PDFs eram escaneados). Ele está coberto pelos testes com PDFs só
+  de imagem em `tests/fixtures/ocr/`.
+- O ilegível é um `.rar`, formato que o Shoyu ainda não abre.
+- Leva 15 s por edital, em média, com 20 exigências por edital lido.
+
+**Exigências que escapam.** Nos 35 lidos, procuramos no texto frases que
+quase sempre indicam um documento exigido (CND federal, FGTS, CNDT,
+falência, balanço, atestado de capacidade, contrato social) e que não
+estavam no checklist. Foram 11 casos, conferidos à mão: 10 não eram
+exigência (vedação de participação de empresa falida, obrigação do
+contratado, balanço expressamente dispensado). 1 era falta de verdade: a
+"prova de regularidade com a Fazenda Federal, relativa à Seguridade Social
+e ao FGTS", numa frase só, virou só o FGTS no checklist.

@@ -1,0 +1,1127 @@
+{
+  "edital": "3b8cf95f",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "DFD (Documento de Formalização da Demanda)"
+    },
+    {
+      "seq": 2,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Ato de autorização do credenciamento"
+    },
+    {
+      "seq": 3,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Referências bibliográficas (anexo do ETP); repetido dentro do seq 18"
+    },
+    {
+      "seq": 4,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Referências de contratações anteriores (anexo do ETP); repetido dentro do seq 18"
+    },
+    {
+      "seq": 5,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Artigo acadêmico (anexo do ETP); repetido dentro do seq 18"
+    },
+    {
+      "seq": 6,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Artigo sobre credenciamento em BH (anexo do ETP); repetido dentro do seq 18"
+    },
+    {
+      "seq": 7,
+      "classe": "etp",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "ETP 71/2025 (44 p.). A seção 6 descreve requisitos de habilitação que o TR consolidou, com divergências (ver conflitos). Usado só como fonte auxiliar."
+    },
+    {
+      "seq": 8,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Mapa de Riscos"
+    },
+    {
+      "seq": 9,
+      "classe": "termo_de_referencia",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "TR 403/2025 v0.13 'DISPONIBILIZADO'. Lido por inteiro; habilitação nas p.63-68 e parceria nas p.28-29."
+    },
+    {
+      "seq": 10,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Apêndice II do TR - IMR (execução)"
+    },
+    {
+      "seq": 11,
+      "classe": "anexo_modelo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Apêndice III - modelo de declaração de pleno conhecimento (copiado de pregão de 2022)"
+    },
+    {
+      "seq": 12,
+      "classe": "anexo_modelo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Apêndice IV - modelo de declaração de não emprego de menor"
+    },
+    {
+      "seq": 13,
+      "classe": "anexo_modelo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Apêndice V - modelo de declaração de contratos firmados; nenhum item manda apresentá-lo (ver dúvidas)"
+    },
+    {
+      "seq": 14,
+      "classe": "anexo_modelo_declaracao",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Apêndice VI - Termo de Ciência, entregue após a assinatura do contrato"
+    },
+    {
+      "seq": 15,
+      "classe": "termo_de_referencia",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo I do Edital - mesmo TR do seq 9 (v0.11 'ASSINADO'); texto idêntico salvo cabeçalho. Comparado palavra a palavra, não relido."
+    },
+    {
+      "seq": 16,
+      "classe": "minuta_de_contrato",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Minuta de contrato (modelo AGU de contratação direta); garantia em aberto; só obrigações de execução"
+    },
+    {
+      "seq": 17,
+      "classe": "anexo_modelo_declaracao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Anexo III do Edital - modelo de solicitação de credenciamento"
+    },
+    {
+      "seq": 18,
+      "classe": "etp",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Apêndice I do TR: p.1-44 = ETP do seq 7 (todas as palavras do seq 7 estão no 18) + p.45-94 = anexos seq 3-6. Não relido."
+    },
+    {
+      "seq": 19,
+      "classe": "anexo_modelo_declaracao",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Apêndice VII - Termo de Compromisso de Manutenção de Sigilo, assinado após o contrato"
+    },
+    {
+      "seq": 20,
+      "classe": "outro",
+      "vigente": true,
+      "traz_exigencias": false,
+      "obs": "Apêndice VIII - modelo de Termo de Recebimento Provisório (execução)"
+    },
+    {
+      "seq": 21,
+      "classe": "edital",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Edital de Credenciamento 01/2026 (Edital 23/2026), lido por inteiro"
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "outro",
+      "descricao": "Estar previamente cadastrado no Sicaf e no Sistema de Compras do Governo Federal (gov.br/compras)",
+      "fontes": [
+        {
+          "seq": 21,
+          "pagina": 3,
+          "trecho": "Poderão participar deste credenciamento os interessados que estiverem previamente cadastrados no Sistema de Cadastramento Unificado de Fornecedores (Sicaf)"
+        },
+        {
+          "seq": 21,
+          "pagina": 5,
+          "trecho": "Os interessados deverão estar previamente cadastrados no SICAF e encaminharão, exclusivamente por meio eletrônico"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Edital 4.1.1/4.10: a documentação jurídica, fiscal, social, trabalhista e econômico-financeira pode ser substituída/verificada pelo registro no Sicaf."
+    },
+    {
+      "id": "R2",
+      "documento": "proposta",
+      "descricao": "Requerimento/solicitação de credenciamento enviado por e-mail (credenciamento.nuvem@ifsp.edu.br), conforme modelo do Anexo III, com descrição detalhada dos itens e desconto concedido e, em mercado fluido, percentual mínimo de desconto sobre as cotações de mercado",
+      "fontes": [
+        {
+          "seq": 21,
+          "pagina": 5,
+          "trecho": "3.1.1. Descrição detalhada dos itens e desconto concedido;"
+        },
+        {
+          "seq": 21,
+          "pagina": 5,
+          "trecho": "percentual mínimo de desconto sobre asNa hipótese de contratação em mercados fluidos cotações de mercado registradas no momento da contratação"
+        },
+        {
+          "seq": 17,
+          "pagina": 1,
+          "trecho": "vem por meio desta SOLICITAR seu credenciamento junto ao Instituto Federal de São Paulo (IFSP)."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Modelo no Anexo III do Edital (seq 17), que pede qualificação completa do representante legal (nome, RG, CPF etc.). Os documentos de habilitação seguem por meio digital pelo mesmo e-mail (edital 4.5)."
+    },
+    {
+      "id": "R3",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que está ciente e concorda com o edital e anexos, de que o valor compreende a integralidade dos custos trabalhistas e de que cumpre plenamente os requisitos de habilitação (atestar cumprimento da habilitação)",
+      "fontes": [
+        {
+          "seq": 21,
+          "pagina": 5,
+          "trecho": "está ciente e concorda com as condições contidas no edital e seus anexos, bem como de que o valor da contraprestação compreende a integralidade dos custos para atendimento dos direitos trabalhistas"
+        },
+        {
+          "seq": 21,
+          "pagina": 5,
+          "trecho": "3.1.2. Atestar o cumprimento dos requisitos de habilitação para fornecimento dos bens ou para a prestação dos serviços conforme termo de referência"
+        },
+        {
+          "seq": 21,
+          "pagina": 7,
+          "trecho": "O interessado deverá apresentar, sob pena de desclassificação, declaração de que o valor da contratação compreende a integralidade dos custos para atendimento dos direitos trabalhistas"
+        },
+        {
+          "seq": 17,
+          "pagina": 1,
+          "trecho": "Declara, ainda, que leu integralmente o Edital de Credenciamento e todos os seus anexos e concorda com todos os seus termos e condições"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Edital 3.5.1 + 3.1.2 + 4.9; o modelo do Anexo III (seq 17) já traz a declaração de leitura/concordância."
+    },
+    {
+      "id": "R4",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre nem menor de 16 anos, salvo aprendiz a partir de 14",
+      "fontes": [
+        {
+          "seq": 21,
+          "pagina": 5,
+          "trecho": "não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre e não emprega menor de 16 anos, salvo menor, a partir de 14 anos, na condição de aprendiz"
+        },
+        {
+          "seq": 12,
+          "pagina": 1,
+          "trecho": "DECLARA, para fins do disposto no inciso V do art. 27 da Lei no 8.666, de 21 de junho de 1993"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Modelo no Apêndice IV do TR (seq 12), ainda citando a Lei 8.666."
+    },
+    {
+      "id": "R5",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que não possui empregados executando trabalho degradante ou forçado",
+      "fontes": [
+        {
+          "seq": 21,
+          "pagina": 6,
+          "trecho": "não possui empregados executando trabalho degradante ou forçado, observando o disposto nos incisos III e IV do art. 1º"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R6",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que cumpre as exigências de reserva de cargos para pessoa com deficiência e reabilitado da Previdência Social",
+      "fontes": [
+        {
+          "seq": 21,
+          "pagina": 6,
+          "trecho": "cumpre as exigências de reserva de cargos para pessoa com deficiência e para reabilitado da Previdência Social"
+        },
+        {
+          "seq": 21,
+          "pagina": 7,
+          "trecho": "Será verificado se o interessado apresentou, sob pena de inabilitação, a declaração de que cumpre as exigências de reserva de cargos"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R7",
+      "documento": "contrato_social",
+      "descricao": "Ato constitutivo, estatuto ou contrato social inscrito na Junta Comercial (ou no Registro Civil de PJ, se sociedade simples), com todas as alterações ou consolidação, acompanhado de documento comprobatório dos administradores",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "inscrição do ato constitutivo, estatuto ou contrato social no Registro Público de Empresas Mercantis, a cargo da Junta Comercial da respectiva sede, acompanhada de documento comprobatório de seus administradores"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "inscrição do ato constitutivo, estatuto ou contrato social no Registro Público de Empresas Mercantis, a cargo da Junta Comercial da respectiva sede, acompanhada de documento comprobatório de seus administradores"
+        },
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "Os documentos apresentados deverão estar acompanhados de todas as alterações ou da consolidação respectiva."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Variantes por tipo jurídico no TR 10.6 (empresário individual: inscrição na Junta), 10.7 (MEI: CCMEI), 10.10 (sociedade simples: Registro Civil de PJ), 10.11 (filial: inscrição com averbação na sede). Substituível pelo Sicaf (edital 4.1.1)."
+    },
+    {
+      "id": "R8",
+      "documento": "contrato_social",
+      "descricao": "Sociedade empresária estrangeira: portaria de autorização de funcionamento no Brasil publicada no DOU e arquivada na Junta Comercial",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "Sociedade empresária estrangeira: portaria de autorização de funcionamento no Brasil, publicada no Diário Oficial da União e arquivada na Junta Comercial"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "Sociedade empresária estrangeira: portaria de autorização de funcionamento no Brasil, publicada no Diário Oficial da União e arquivada na Junta Comercial"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só sociedade empresária estrangeira",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R9",
+      "documento": "documentos_dos_socios",
+      "descricao": "Pessoa física: cédula de identidade (RG) ou documento equivalente",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 63,
+          "trecho": "Pessoa física: cédula de identidade (RG) ou documento equivalente que, por força de lei, tenha validade para fins de identificação em todo o território nacional"
+        },
+        {
+          "seq": 15,
+          "pagina": 63,
+          "trecho": "Pessoa física: cédula de identidade (RG) ou documento equivalente que, por força de lei, tenha validade para fins de identificação em todo o território nacional"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa física",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Modelo de TR genérico; o objeto (broker de nuvem com balanço e atestados) praticamente exclui pessoa física."
+    },
+    {
+      "id": "R10",
+      "documento": "contrato_social",
+      "descricao": "Consórcio: contrato de consórcio arquivado ou compromisso de constituição subscrito pelos consorciados, com indicação da empresa líder",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "Consórcio de empresas: contrato de consórcio devidamente arquivado no Registro Civil das Pessoas Jurídicas ou no Registro Público de Empresas Mercantis"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "Consórcio de empresas: contrato de consórcio devidamente arquivado no Registro Civil das Pessoas Jurídicas ou no Registro Público de Empresas Mercantis"
+        },
+        {
+          "seq": 21,
+          "pagina": 4,
+          "trecho": "(NÃO SE APLICA)2.5.11. pessoas jurídicas reunidas em consórcio;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se for consórcio",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O consórcio é admitido: no PDF o item 2.5.11 do edital (vedação a consórcio) está riscado com '(NÃO SE APLICA)'; o risco se perde no texto extraído, que pode ser lido como vedação. Edital 4.4 trata do somatório para consórcios."
+    },
+    {
+      "id": "R11",
+      "documento": "cnpj",
+      "descricao": "Prova de inscrição no CNPJ (ou CPF, conforme o caso)",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "Prova de inscrição no Cadastro Nacional de Pessoas Jurídicas ou no Cadastro de Pessoas Físicas, conforme o caso"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "Prova de inscrição no Cadastro Nacional de Pessoas Jurídicas ou no Cadastro de Pessoas Físicas, conforme o caso"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R12",
+      "documento": "certidao_federal",
+      "descricao": "Certidão conjunta RFB/PGFN de regularidade com a Fazenda Nacional, incluindo Seguridade Social",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "certidão expedida conjuntamente pela Secretaria da Receita Federal do Brasil (RFB) e pela Procuradoria-Geral da Fazenda Nacional (PGFN), referente a todos os créditos tributários federais"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "certidão expedida conjuntamente pela Secretaria da Receita Federal do Brasil (RFB) e pela Procuradoria-Geral da Fazenda Nacional (PGFN), referente a todos os créditos tributários federais"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Edital 4.16: para ME/EPP a regularidade fiscal e trabalhista só é exigida para efeito de contratação, não para o credenciamento. TR 6.1.5 c: regularidade atualizada do vencedor é juntada no microprocesso."
+    },
+    {
+      "id": "R13",
+      "documento": "certidao_fgts",
+      "descricao": "Prova de regularidade com o FGTS",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS);"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "Prova de regularidade com o Fundo de Garantia do Tempo de Serviço (FGTS);"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Mesma ressalva ME/EPP do edital 4.16."
+    },
+    {
+      "id": "R14",
+      "documento": "certidao_trabalhista",
+      "descricao": "Certidão negativa (ou positiva com efeito de negativa) de débitos trabalhistas (CNDT)",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "Prova de inexistência de débitos inadimplidos perante a Justiça do Trabalho, mediante a apresentação de certidão negativa ou positiva com efeito de negativa"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "Prova de inexistência de débitos inadimplidos perante a Justiça do Trabalho, mediante a apresentação de certidão negativa ou positiva com efeito de negativa"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Mesma ressalva ME/EPP do edital 4.16."
+    },
+    {
+      "id": "R15",
+      "documento": "inscricao_estadual_municipal",
+      "descricao": "Prova de inscrição no cadastro de contribuintes distrital ou municipal do domicílio/sede, pertinente ao ramo e compatível com o objeto",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 64,
+          "trecho": "Prova de inscrição no cadastro de contribuintes Distrital ou Municipal relativo ao domicílio ou sede do fornecedor, pertinente ao seu ramo de atividade"
+        },
+        {
+          "seq": 15,
+          "pagina": 64,
+          "trecho": "Prova de inscrição no cadastro de contribuintes Distrital ou Municipal relativo ao domicílio ou sede do fornecedor, pertinente ao seu ramo de atividade"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "MEI que queira o tratamento da LC 123 fica dispensado (TR 10.22). Não há exigência de inscrição nem de certidão estadual."
+    },
+    {
+      "id": "R16",
+      "documento": "certidao_municipal",
+      "descricao": "Prova de regularidade com a Fazenda Distrital ou Municipal do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 65,
+          "trecho": "Prova de regularidade com a Fazenda Distrital ou Municipal do domicílio ou sede do fornecedor, relativa à atividade em cujo exercício contrata ou concorre"
+        },
+        {
+          "seq": 15,
+          "pagina": 65,
+          "trecho": "Prova de regularidade com a Fazenda Distrital ou Municipal do domicílio ou sede do fornecedor, relativa à atividade em cujo exercício contrata ou concorre"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Se isento, declaração da Fazenda respectiva (TR 10.21). Ressalva ME/EPP do edital 4.16."
+    },
+    {
+      "id": "R17",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência expedida pelo distribuidor da sede",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 65,
+          "trecho": "certidão negativa de falência expedida pelo distribuidor da sede do fornecedor;"
+        },
+        {
+          "seq": 15,
+          "pagina": 65,
+          "trecho": "certidão negativa de falência expedida pelo distribuidor da sede do fornecedor;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R18",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de insolvência civil do distribuidor do domicílio/sede",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 65,
+          "trecho": "certidão negativa de insolvência civil expedida pelo distribuidor do domicílio ou sede do interessado, caso se trate de pessoa física"
+        },
+        {
+          "seq": 15,
+          "pagina": 65,
+          "trecho": "certidão negativa de insolvência civil expedida pelo distribuidor do domicílio ou sede do interessado, caso se trate de pessoa física"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa física ou sociedade simples",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R19",
+      "documento": "balanco",
+      "descricao": "Balanço patrimonial, DRE e demais demonstrações dos dois últimos exercícios, com índices LG, LC e SG superiores a 1 em cada um dos dois exercícios",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 65,
+          "trecho": "balanço patrimonial, demonstração de resultado de exercício e demais demonstrações contábeis nos dois últimos exercícios sociais"
+        },
+        {
+          "seq": 15,
+          "pagina": 65,
+          "trecho": "balanço patrimonial, demonstração de resultado de exercício e demais demonstrações contábeis nos dois últimos exercícios sociais"
+        },
+        {
+          "seq": 9,
+          "pagina": 65,
+          "trecho": "Os indicadores fixados acima deverão ser atingidos em cada um dos dois últimos exercícios sociais, sob pena de inabilitação"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Empresa com menos de 2 anos: último exercício (10.28); criada no exercício: balanço de abertura (10.31). As fórmulas dos índices saem achatadas no texto (ver perdas)."
+    },
+    {
+      "id": "R20",
+      "documento": "balanco",
+      "descricao": "Capital mínimo de 10% do valor total estimado da contratação, caso algum índice (LG, SG, LC) seja igual ou inferior a 1",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 65,
+          "trecho": "será exigido, para fins de habilitação, capital mínimo de 10% do valor total estimado da contratação – aplicável para o contrato de escopo"
+        },
+        {
+          "seq": 15,
+          "pagina": 65,
+          "trecho": "será exigido, para fins de habilitação, capital mínimo de 10% do valor total estimado da contratação – aplicável para o contrato de escopo"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se algum dos índices LG, SG ou LC for ≤ 1",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Valor estimado R$ 1.080.000,00 → capital mínimo R$ 108.000,00. O trecho diz 'aplicável para o contrato de escopo', ambíguo num credenciamento de serviço contínuo."
+    },
+    {
+      "id": "R21",
+      "documento": "declaracoes",
+      "descricao": "Declaração assinada por profissional habilitado da área contábil atestando o atendimento dos índices econômicos",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 65,
+          "trecho": "O atendimento dos índices econômicos previstos neste termo de referência deverá ser atestado mediante declaração assinada por profissional habilitado da área contábil"
+        },
+        {
+          "seq": 15,
+          "pagina": 65,
+          "trecho": "O atendimento dos índices econômicos previstos neste termo de referência deverá ser atestado mediante declaração assinada por profissional habilitado da área contábil"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R22",
+      "documento": "declaracoes",
+      "descricao": "Declaração formal de pleno conhecimento das informações e condições locais (estrutura multicampi), assinada pelo responsável técnico, em substituição à vistoria",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "Declaração formal de que o fornecedor tomou pleno conhecimento de todas as informações e das condições locais, incluindo a estrutura geográfica descentralizada (multicampi)"
+        },
+        {
+          "seq": 15,
+          "pagina": 66,
+          "trecho": "Declaração formal de que o fornecedor tomou pleno conhecimento de todas as informações e das condições locais, incluindo a estrutura geográfica descentralizada (multicampi)"
+        },
+        {
+          "seq": 11,
+          "pagina": 1,
+          "trecho": "Tem pleno conhecimento das condições e peculiaridades inerentes à natureza do trabalho e que assume total responsabilidade por este fato"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Modelo no Apêndice III do TR (seq 11), copiado de um pregão de 2022 do câmpus Pirituba."
+    },
+    {
+      "id": "R23",
+      "documento": "visita_tecnica",
+      "descricao": "Vistoria técnica facultativa (substituível pela declaração de pleno conhecimento)",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "Em substituição à vistoria técnica, que é facultativa para este objeto, será aceita declaração formal assinada pelo responsável técnico"
+        },
+        {
+          "seq": 15,
+          "pagina": 66,
+          "trecho": "Em substituição à vistoria técnica, que é facultativa para este objeto, será aceita declaração formal assinada pelo responsável técnico"
+        },
+        {
+          "seq": 9,
+          "pagina": 26,
+          "trecho": "Não há necessidade de realização de avaliação prévia do local de execução dos serviços."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "facultativo",
+      "obrigatoria": false,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R24",
+      "documento": "declaracoes",
+      "descricao": "Declaração de conformidade com os processos de tratamento de dados pessoais exigidos na LGPD",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "a) Declaração de conformidade com os processos de tratamento de dados pessoais exigidos na LGPD;"
+        },
+        {
+          "seq": 15,
+          "pagina": 66,
+          "trecho": "a) Declaração de conformidade com os processos de tratamento de dados pessoais exigidos na LGPD;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R25",
+      "documento": "outro",
+      "descricao": "Comprovação de que os provedores de nuvem (CSPs) ofertados possuem certificações ISO/IEC 27001, 27017 e 27018, equivalentes ou relatórios SOC 2 Type II",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "Comprovação de que os Provedores de Nuvem (CSPs) ofertados possuem certificações de segurança reconhecidas, tais como ISO/IEC 27001, 27017 e 27018"
+        },
+        {
+          "seq": 15,
+          "pagina": 66,
+          "trecho": "Comprovação de que os Provedores de Nuvem (CSPs) ofertados possuem certificações de segurança reconhecidas, tais como ISO/IEC 27001, 27017 e 27018"
+        },
+        {
+          "seq": 9,
+          "pagina": 36,
+          "trecho": "devendo os provedores de nuvem possuir certificações reconhecidas internacionalmente, tais como ISO/IEC 27001"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O ETP (seq 7 p.11) pede também CSA STAR nível 3 e SOC 2 e liderança no Gartner CIPS 2023, mas o TR (vigente) não reproduz esses dois."
+    },
+    {
+      "id": "R26",
+      "documento": "atestado_capacidade",
+      "descricao": "Atestados/certidões de aptidão para serviço similar, de complexidade equivalente ou superior, demonstrando: intermediação/gestão de nuvem pública (IaaS, PaaS, SaaS) em pelo menos 2 provedores; ferramentas FinOps com faturamento por consumo; atendimento a estruturas descentralizadas com suporte e IAM centralizado",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "Comprovação de aptidão para execução de serviço similar, de complexidade tecnológica e operacional equivalente ou superior à do objeto desta contratação"
+        },
+        {
+          "seq": 15,
+          "pagina": 66,
+          "trecho": "Comprovação de aptidão para execução de serviço similar, de complexidade tecnológica e operacional equivalente ou superior à do objeto desta contratação"
+        },
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "Intermediação e gestão de serviços de nuvem pública (IaaS, PaaS e SaaS) em pelo menos 02 (dois) provedores de nuvem distintos (estratégia Multicloud)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Atestados estrangeiros exigem tradução juramentada (TR 10.36); aceitos atestados de consórcio (10.37) e da matriz ou filial (10.38)."
+    },
+    {
+      "id": "R27",
+      "documento": "atestado_capacidade",
+      "descricao": "Contrato(s) que comprovem experiência mínima de 3 anos na prestação de serviços similares, admitido somatório de períodos",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "Contrato(s) que comprove(m) a experiência mínima de 03 (três) anos do fornecedor na prestação de serviços similares aos deste Termo de Referência"
+        },
+        {
+          "seq": 15,
+          "pagina": 66,
+          "trecho": "Contrato(s) que comprove(m) a experiência mínima de 03 (três) anos do fornecedor na prestação de serviços similares aos deste Termo de Referência"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "O ETP (seq 7 p.12) pedia no mínimo 2 contratos de escopo similar com atuação nos últimos 3 anos; vale o TR."
+    },
+    {
+      "id": "R28",
+      "documento": "declaracoes",
+      "descricao": "Declaração de que dispõe de estrutura de suporte técnico e atendimento remoto em tempo real e de que a equipe técnica possui as certificações exigidas",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 66,
+          "trecho": "Declaração de que o fornecedor dispõe de estrutura de suporte técnico e atendimento remoto capaz de assegurar a comunicação em tempo real com a Contratante"
+        },
+        {
+          "seq": 15,
+          "pagina": 66,
+          "trecho": "Declaração de que o fornecedor dispõe de estrutura de suporte técnico e atendimento remoto capaz de assegurar a comunicação em tempo real com a Contratante"
+        },
+        {
+          "seq": 9,
+          "pagina": 29,
+          "trecho": "o fornecedor deverá comprovar, no momento da habilitação (conforme Item 10 deste TR), que possui estrutura de suporte técnico e atendimento remoto"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R29",
+      "documento": "outro",
+      "descricao": "Comprovação do nível mínimo de parceria com o provedor para o qual deseja se credenciar: AWS Advanced ou superior; Google Cloud Premier Partner ou superior; Microsoft Azure Solutions Partner ou superior",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 28,
+          "trecho": "possuindo os seguintes níveis mínimos de parceria, conforme o provedor para o qual deseja estar credenciado"
+        },
+        {
+          "seq": 15,
+          "pagina": 28,
+          "trecho": "possuindo os seguintes níveis mínimos de parceria, conforme o provedor para o qual deseja estar credenciado"
+        },
+        {
+          "seq": 9,
+          "pagina": 28,
+          "trecho": "AWS: Nível Advanced ou Superior"
+        },
+        {
+          "seq": 7,
+          "pagina": 12,
+          "trecho": "A licitante deve comprovar o nível de parceria oficial com o provedor ofertado, sendo exigido no mínimo"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "conforme o provedor (AWS, GCP ou Azure) para o qual se credencia",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Está no item 4.41 do TR (indicação de marcas), fora da lista do item 10. O ETP 6.2 B diz que é requisito de habilitação e que o não atendimento inabilita."
+    },
+    {
+      "id": "R30",
+      "documento": "declaracoes",
+      "descricao": "Declaração do provedor (CSP) de que a empresa é parceira autorizada a vender, prestar suporte e fornecer qualificação para o serviço público no Brasil",
+      "fontes": [
+        {
+          "seq": 9,
+          "pagina": 28,
+          "trecho": "Comprovação, por meio de declaração do provedor para o qual deseja estar credenciado, de que é parceiro autorizado a vender, prestar suporte e fornecer qualificação"
+        },
+        {
+          "seq": 15,
+          "pagina": 28,
+          "trecho": "Comprovação, por meio de declaração do provedor para o qual deseja estar credenciado, de que é parceiro autorizado a vender, prestar suporte e fornecer qualificação"
+        },
+        {
+          "seq": 17,
+          "pagina": 1,
+          "trecho": "comprovação de autorização para comercializar e prestar suporte técnico dos provedores de nuvem representados"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "para cada provedor para o qual se credencia",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R31",
+      "documento": "declaracoes",
+      "descricao": "Declaração de contratos firmados com a iniciativa privada e a Administração Pública, com cálculos de patrimônio líquido ≥ 1/12 dos contratos e variação em relação à receita bruta (justificar se > 10%)",
+      "fontes": [
+        {
+          "seq": 13,
+          "pagina": 1,
+          "trecho": "possui os seguintes contratos firmados com a Iniciativa Privada e a Administração Pública"
+        },
+        {
+          "seq": 13,
+          "pagina": 2,
+          "trecho": "Cálculo demonstrativo visando comprovar que o patrimônio líquido é igual ou superior a 1/12 (um doze avos) do valor dos contratos firmados"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Só aparece como modelo (Apêndice V do TR, listado no edital 13.5.1.5); nenhum item do edital ou do TR manda apresentá-la. É um modelo de 2022 (Pregão 02.750/2022) baseado na IN 05/2017."
+    },
+    {
+      "id": "R32",
+      "documento": "outro",
+      "descricao": "Empresa estrangeira que não funcione no País: documentos equivalentes em tradução livre na habilitação e, para assinar o contrato, tradução juramentada e apostilamento/consularização",
+      "fontes": [
+        {
+          "seq": 21,
+          "pagina": 6,
+          "trecho": "para fins de assinatura do contrato os documentos exigidos para a habilitação serão traduzidos por tradutor juramentado no País e apostilados"
+        },
+        {
+          "seq": 9,
+          "pagina": 67,
+          "trecho": "os documentos exigidos para a habilitação serão traduzidos por tradutor juramentado no País e apostilados"
+        }
+      ],
+      "fase": "assinatura",
+      "condicao": "só empresa estrangeira que não funcione no País",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Garantia de execução contratual",
+      "por_que": "TR 4.63 dispensa a garantia; a minuta (seq 16, cláusula 11) é um modelo não preenchido com as alternativas 'OU'; o edital 6.9 só cita 'perda da garantia' como texto padrão",
+      "fonte": {
+        "seq": 9,
+        "pagina": 29
+      }
+    },
+    {
+      "descricao": "Termo de Compromisso de Manutenção de Sigilo (representante legal) e Termos de Ciência (empregados)",
+      "por_que": "entregues pela contratada na reunião inicial, depois da assinatura do contrato (TR 6.7.3 e 7.10.2; modelos seq 14 e 19)",
+      "fonte": {
+        "seq": 9,
+        "pagina": 36
+      }
+    },
+    {
+      "descricao": "Designação formal de preposto e carta de apresentação",
+      "por_que": "obrigação da contratada antes do início da prestação, após a assinatura (TR 7.5 e 7.10.4)",
+      "fonte": {
+        "seq": 9,
+        "pagina": 36
+      }
+    },
+    {
+      "descricao": "Declarações/certificados do fabricante sobre garantia do produto",
+      "por_que": "entregues na reunião inicial após a assinatura (TR 7.10.5); texto de modelo",
+      "fonte": {
+        "seq": 9,
+        "pagina": 36
+      }
+    },
+    {
+      "descricao": "Documentação de sociedade cooperativa (ata de fundação, estatuto, DRSCI, relação de cooperados etc.) e declaração do art. 16 da Lei 14.133",
+      "por_que": "edital 2.5.3 veda a participação de cooperativas e prevalece sobre o TR (edital 13.3); TR 10.12/10.44 e edital 3.7 são texto de modelo",
+      "fonte": {
+        "seq": 21,
+        "pagina": 4
+      }
+    },
+    {
+      "descricao": "Instalação de escritório físico em município específico",
+      "por_que": "expressamente dispensada (TR 4.81)",
+      "fonte": {
+        "seq": 9,
+        "pagina": 29
+      }
+    },
+    {
+      "descricao": "Profissionais com qualificação atestada pelo provedor e instrutores com credenciais de instrutor em nuvem",
+      "por_que": "obrigação da contratada na execução (TR 4.8.1, 4.18.1, 10.3.4)",
+      "fonte": {
+        "seq": 9,
+        "pagina": 25
+      }
+    },
+    {
+      "descricao": "Ferramenta/plataforma de gestão multinuvem (CMP) com as funcionalidades listadas",
+      "por_que": "obrigação da contratada na execução (TR 4.1.9 a 4.1.19)",
+      "fonte": {
+        "seq": 9,
+        "pagina": 9
+      }
+    },
+    {
+      "descricao": "Comprovação de opção pelo Simples Nacional para não sofrer retenção",
+      "por_que": "condição de pagamento na execução (TR 8.37.2)",
+      "fonte": {
+        "seq": 9,
+        "pagina": 54
+      }
+    },
+    {
+      "descricao": "Regularidade fiscal acompanhando a nota fiscal e comprovação de quitação junto ao provedor",
+      "por_que": "condições de pagamento na execução (TR 8.27, 8.38.3)",
+      "fonte": {
+        "seq": 9,
+        "pagina": 53
+      }
+    },
+    {
+      "descricao": "Proposta/cotação no microprocesso (Solicitação de Proposta)",
+      "por_que": "ocorre depois do credenciamento, em cada contratação específica (TR 6.1.4, 10.2.2); não é exigência para ser credenciado",
+      "fonte": {
+        "seq": 9,
+        "pagina": 31
+      }
+    },
+    {
+      "descricao": "Amostra",
+      "por_que": "edital 6.1.2 e 6.1.7.3 só citam amostra em texto padrão de sanções; nada exige amostra",
+      "fonte": {
+        "seq": 21,
+        "pagina": 8
+      }
+    },
+    {
+      "descricao": "Requisitos do ETP para os provedores: liderança no Quadrante Mágico Gartner CIPS 2023, 2 data centers no Brasil, CSA STAR nível 3, calculadora pública de preços",
+      "por_que": "constam só do ETP (seq 7/18), que é estudo preliminar; o TR, que define a habilitação, não os repete",
+      "fonte": {
+        "seq": 7,
+        "pagina": 11
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [
+    {
+      "descricao": "Não há retificação nem errata. O TR aparece duas vezes (seq 9 'DISPONIBILIZADO' v0.13; seq 15 'Anexo I do Edital' 'ASSINADO' v0.11): o texto é idêntico, só mudam a versão, o status e o número da contratação no cabeçalho (41/2026 vs 48/2025).",
+      "original": {
+        "seq": 15,
+        "pagina": 1
+      },
+      "vigente": {
+        "seq": 9,
+        "pagina": 1
+      }
+    },
+    {
+      "descricao": "Experiência técnica: o ETP pede no mínimo 2 contratos similares com atuação nos últimos 3 anos; o TR pede contratos que comprovem 3 anos de experiência (somatório aceito) e atestados com 3 atividades específicas.",
+      "original": {
+        "seq": 7,
+        "pagina": 12
+      },
+      "vigente": {
+        "seq": 9,
+        "pagina": 66
+      }
+    },
+    {
+      "descricao": "Certificações dos provedores: o ETP exige ISO 27001/27017/27018, CSA STAR nível 3 e SOC 2 (cumulativas); o TR aceita ISO 27001/27017/27018, equivalentes ou SOC 2 Type II.",
+      "original": {
+        "seq": 7,
+        "pagina": 11
+      },
+      "vigente": {
+        "seq": 9,
+        "pagina": 66
+      }
+    },
+    {
+      "descricao": "Cooperativas: o TR (10.12, 10.44) e o edital 3.7 trazem documentos de cooperativa, mas o edital 2.5.3 veda cooperativas; prevalece o edital (13.3).",
+      "original": {
+        "seq": 9,
+        "pagina": 67
+      },
+      "vigente": {
+        "seq": 21,
+        "pagina": 4
+      }
+    },
+    {
+      "descricao": "Garantia: o edital 6.9 fala em 'perda da garantia' e a minuta de contrato traz a cláusula de garantia em aberto, mas o TR 4.63 dispensa a garantia.",
+      "original": {
+        "seq": 21,
+        "pagina": 10
+      },
+      "vigente": {
+        "seq": 9,
+        "pagina": 29
+      }
+    }
+  ],
+  "perdas_de_extracao": [
+    {
+      "seq": 21,
+      "pagina": 4,
+      "o_que": "O item 2.5.11 (vedação a consórcio) está riscado no PDF, com '(NÃO SE APLICA)'. O texto extraído perde o risco e põe '(NÃO SE APLICA)' antes do número, o que pode ser lido como vedação vigente.",
+      "afeta_exigencia": "R10"
+    },
+    {
+      "seq": 21,
+      "pagina": 7,
+      "o_que": "O item 4.7 (substituição por registro cadastral de outro órgão) está riscado no PDF; o texto perde o risco e só mantém '(Não se aplica)' deslocado para o meio da frase.",
+      "afeta_exigencia": null
+    },
+    {
+      "seq": 21,
+      "pagina": 5,
+      "o_que": "Trechos em negrito saem deslocados: e-mail quebrado ('credenciamento.nuvem@ifsp. , com o requerimento ... oedu.br') e item 3.1.3 embaralhado ('sobre asNa hipótese de contratação em mercados fluidos cotações').",
+      "afeta_exigencia": "R2"
+    },
+    {
+      "seq": 9,
+      "pagina": 65,
+      "o_que": "As fórmulas de LG, SG e LC estão em forma de fração; o texto achata numerador e denominador em linhas separadas ('LG = Passivo Circulante + Passivo Não Circulante'), perdendo a estrutura da divisão.",
+      "afeta_exigencia": "R19"
+    },
+    {
+      "seq": 21,
+      "pagina": 1,
+      "o_que": "Rótulos e valores do cabeçalho intercalados ('prestação deOBJETO:', '(quarta-VALIDADE DO CREDENCIAMENTO:'); sem efeito nas exigências.",
+      "afeta_exigencia": null
+    }
+  ],
+  "duvidas": [
+    "Apêndice V do TR (seq 13, declaração de contratos firmados com cálculo de patrimônio líquido ≥ 1/12) está anexado, mas nenhum item manda apresentá-lo. Incluí como R31, obrigatória; confirmar se é exigência ou sobra do modelo de 2022.",
+    "O nível mínimo de parceria (R29) e a declaração do provedor (R30) estão no item 4 do TR, não no item 10 (habilitação). O ETP e o Anexo III tratam como habilitação; marquei como envio_inicial, obrigatórias.",
+    "Capital mínimo de 10% (R20): o texto diz 'aplicável para o contrato de escopo', ambíguo num serviço contínuo. Mantive como condicional aos índices.",
+    "ME/EPP: o edital 4.16 só exige a regularidade fiscal e trabalhista na contratação. Mantive R12–R16 como envio_inicial, com ressalva no obs. Decidir se o gabarito deve separar uma fase 'assinatura' para ME/EPP.",
+    "Habilitação jurídica por tipo de empresa (empresário individual, MEI/CCMEI, sociedade simples, filial) foi fundida em R7. Pessoa física (R9) e insolvência civil (R18) vêm do TR modelo, embora o objeto praticamente as exclua.",
+    "Declaração de conformidade LGPD (R24) e declaração de suporte remoto (R28) não têm modelo próprio; são exigências textuais do TR 10.33 a) e 10.35.",
+    "Os documentos podem ser substituídos pelo Sicaf (edital 4.1.1). Decidir se a avaliação do leitor deve aceitar 'Sicaf' como forma de cumprir R7, R11–R19."
+  ]
+}

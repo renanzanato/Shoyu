@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
+import exigencias from "models/exigencias.js";
 import item from "models/item.js";
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
@@ -232,6 +233,52 @@ describe("o que o edital exige", () => {
     expect(html).toContain("confira no edital");
   });
 
+  test("lido de mais de um arquivo: cada exigência aponta a página no arquivo dela", async () => {
+    const id = await salvarEdital("exigencias-dois-arquivos");
+    const doEdital = {
+      titulo: "edital.pdf",
+      url: "https://pncp.gov.br/arquivos/1",
+    };
+    const tr = {
+      titulo: "termo-de-referencia.pdf",
+      url: "https://pncp.gov.br/arquivos/2",
+    };
+    await guardarExigencias(id, {
+      situacao: "lidas",
+      mensagem: null,
+      arquivo: { ...doEdital, no_zip: null },
+      exigencias: [
+        {
+          categoria: "fiscal",
+          documento: "certidao_federal",
+          descricao: "Certidão negativa de débitos federais.",
+          trecho: "Certidão Negativa de Débitos relativos aos Tributos",
+          pagina: 3,
+          arquivo: doEdital,
+        },
+        {
+          categoria: "economica",
+          documento: "balanco",
+          descricao: "Balanço patrimonial do último ano.",
+          trecho: "Balanço patrimonial do último exercício social",
+          pagina: 5,
+          arquivo: tr,
+        },
+      ],
+      modelo: "modelo-de-teste",
+      lidas_em: "2026-11-20T12:00:00.000Z",
+      versao: exigencias.VERSAO,
+    });
+
+    const { html } = await abrir(id);
+
+    expect(html).toContain('href="https://pncp.gov.br/arquivos/1#page=3"');
+    expect(html).toContain('href="https://pncp.gov.br/arquivos/2#page=5"');
+    expect(html).not.toContain('href="https://pncp.gov.br/arquivos/1#page=5"');
+    expect(html).toContain("edital.pdf");
+    expect(html).toContain("termo-de-referencia.pdf");
+  });
+
   test("não deu para ler: mostra o motivo", async () => {
     const id = await salvarEdital("exigencias-ilegivel");
     await guardarExigencias(id, {
@@ -314,7 +361,7 @@ describe("checklist da empresa", () => {
     ],
     modelo: "modelo-de-teste",
     lidas_em: "2026-11-18T12:00:00.000Z",
-    versao: 2,
+    versao: exigencias.VERSAO,
   };
 
   test("com as exigências lidas: o checklist com o que falta", async () => {
@@ -337,6 +384,34 @@ describe("checklist da empresa", () => {
     expect(html).toMatch(/<input[^>]+type="date"/);
     // As conferências pelo CNPJ.
     expect(html).toContain("CEIS");
+  });
+
+  test("exigência lida do TR: a página aponta para o TR, não para o edital", async () => {
+    const id = await salvarEdital("checklist-dois-arquivos");
+    const TR = {
+      titulo: "termo-de-referencia.pdf",
+      url: "https://pncp.gov.br/arquivos/2",
+    };
+    await database.query({
+      text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+      values: [
+        id,
+        JSON.stringify({
+          ...LIDAS,
+          exigencias: LIDAS.exigencias.map((exigencia) =>
+            exigencia.documento === "balanco"
+              ? { ...exigencia, arquivo: TR }
+              : exigencia,
+          ),
+        }),
+      ],
+    });
+
+    const { html } = await abrir(`${id}?cnpj=${CNPJ}`);
+
+    expect(html).toContain('href="https://pncp.gov.br/arquivos/2#page=3"');
+    expect(html).not.toContain('href="https://pncp.gov.br/arquivos/1#page=3"');
+    expect(html).toContain('href="https://pncp.gov.br/arquivos/1#page=2"');
   });
 
   test("certidão consultada pelo Shoyu: aparece conferida no checklist", async () => {

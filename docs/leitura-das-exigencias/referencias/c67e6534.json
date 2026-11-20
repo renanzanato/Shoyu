@@ -1,0 +1,741 @@
+{
+  "edital": "c67e6534",
+  "arquivos": [
+    {
+      "seq": 1,
+      "classe": "edital",
+      "vigente": false,
+      "traz_exigencias": true,
+      "obs": "Edital original (07/04/2026). Substituído pelas versões retificadas (seq 2 e 4); a lista de habilitação (5.1/5.2) é idêntica."
+    },
+    {
+      "seq": 2,
+      "classe": "retificacao",
+      "vigente": false,
+      "traz_exigencias": true,
+      "obs": "Edital retificado (13/04/2026): acrescenta 2.5 (distribuição da demanda) e o item 15 (forma de apresentação e entrega dos documentos). Substituído por seq 4."
+    },
+    {
+      "seq": 4,
+      "classe": "retificacao",
+      "vigente": true,
+      "traz_exigencias": true,
+      "obs": "Edital retificado mais recente (17/04/2026), com TR (Anexo I), minuta (Anexo II) e Anexos III–VII. Só muda quantitativos/vagas do TR em relação ao seq 2. Fonte principal."
+    },
+    {
+      "seq": 5,
+      "classe": "contrato_assinado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Contrato 057/2026 assinado, com certidões do credenciado anexas. Posterior à disputa."
+    },
+    {
+      "seq": 6,
+      "classe": "contrato_assinado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Contrato 058/2026 assinado (tipo PNCP 'Minuta de Ata' por engano)."
+    },
+    {
+      "seq": 7,
+      "classe": "contrato_assinado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Contrato 059/2026 assinado (tipo PNCP 'Ato que autoriza contratação direta' por engano)."
+    },
+    {
+      "seq": 8,
+      "classe": "contrato_assinado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Contrato 060/2026 assinado."
+    },
+    {
+      "seq": 9,
+      "classe": "resultado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Publicação de adjudicação/homologação no Diário Oficial + contrato (tipo PNCP 'Mapa de Riscos' por engano)."
+    },
+    {
+      "seq": 10,
+      "classe": "resultado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Adjudicação/homologação + Contrato 138/2026 (OCR em todas as páginas)."
+    },
+    {
+      "seq": 11,
+      "classe": "contrato_assinado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Contrato 139/2026 (OCR)."
+    },
+    {
+      "seq": 12,
+      "classe": "contrato_assinado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Contrato 140/2026 (OCR)."
+    },
+    {
+      "seq": 13,
+      "classe": "resultado",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Adjudicação + Contrato 142/2026 (OCR)."
+    },
+    {
+      "seq": 15,
+      "classe": "outro",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "1º Termo Aditivo do Contrato 039/2026 da Chamada Pública 001/2026 (PNAE, agricultura familiar): outro processo, anexado aqui por engano."
+    },
+    {
+      "seq": 16,
+      "classe": "outro",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Termo aditivo do Contrato 030/2026 (PNAE): outro processo."
+    },
+    {
+      "seq": 17,
+      "classe": "outro",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Termo aditivo do Contrato 035/2026 (PNAE): outro processo."
+    },
+    {
+      "seq": 18,
+      "classe": "outro",
+      "vigente": false,
+      "traz_exigencias": false,
+      "obs": "Termo aditivo do Contrato 041/2026 (PNAE): outro processo."
+    }
+  ],
+  "exigencias": [
+    {
+      "id": "R1",
+      "documento": "contrato_social",
+      "descricao": "Contrato social e alterações (ou última alteração consolidada), registrado no órgão competente",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "a) Contrato Social e respectivas alterações contratuais, podendo ser apresentada apenas a última alteração, desde que consolidada"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "a) Contrato Social e respectivas alterações contratuais, podendo ser apresentada apenas a última alteração, desde que consolidada"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R2",
+      "documento": "equipe_tecnica",
+      "descricao": "Relação nominal do corpo clínico com nome completo, CPF, nº de registro no Conselho Profissional e especialidade de cada profissional",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "b) Relação nominal do corpo clínico, contendo nome completo, CPF, número de registro no Conselho Profissional e especialidade"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "b) Relação nominal do corpo clínico, contendo nome completo, CPF, número de registro no Conselho Profissional e especialidade"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R3",
+      "documento": "cnpj",
+      "descricao": "Prova de inscrição no CNPJ",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "c) Prova de inscrição no Cadastro Nacional da Pessoa Jurídica – CNPJ;"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "c) Prova de inscrição no Cadastro Nacional da Pessoa Jurídica – CNPJ;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R4",
+      "documento": "certidao_estadual",
+      "descricao": "Prova de regularidade com a Fazenda Estadual do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "d) Prova de regularidade para com a Fazenda Estadual e a Fazenda Municipal do domicílio ou sede da licitante;"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "d) Prova de regularidade para com a Fazenda Estadual e a Fazenda Municipal do domicílio ou sede da licitante;"
+        },
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "d) Prova de regularidade para com a Fazenda Estadual e a Fazenda Municipal do domicílio do licitante;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Exigida tanto de PJ (5.1 d) quanto de PF (5.2 d)."
+    },
+    {
+      "id": "R5",
+      "documento": "certidao_municipal",
+      "descricao": "Prova de regularidade com a Fazenda Municipal do domicílio ou sede",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "d) Prova de regularidade para com a Fazenda Estadual e a Fazenda Municipal do domicílio ou sede da licitante;"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "d) Prova de regularidade para com a Fazenda Estadual e a Fazenda Municipal do domicílio ou sede da licitante;"
+        },
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "d) Prova de regularidade para com a Fazenda Estadual e a Fazenda Municipal do domicílio do licitante;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Exigida tanto de PJ (5.1 d) quanto de PF (5.2 d)."
+    },
+    {
+      "id": "R6",
+      "documento": "certidao_federal",
+      "descricao": "Certidão Conjunta Negativa de Débitos relativos a Tributos Federais e à Dívida Ativa da União, inclusive contribuições previdenciárias (RFB/PGFN)",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "e) Prova de regularidade para com a Fazenda Federal, mediante apresentação de Certidão Conjunta Negativa de Débitos relativos a Tributos Federais e à Dívida Ativa da União"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "e) Prova de regularidade para com a Fazenda Federal, mediante apresentação de Certidão Conjunta Negativa de Débitos relativos a Tributos Federais e à Dívida Ativa da União"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Mesmo texto em 5.1 e) (PJ) e 5.2 e) (PF), ambos na página 4."
+    },
+    {
+      "id": "R7",
+      "documento": "certidao_fgts",
+      "descricao": "Certificado de Regularidade do FGTS (CRF)",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "f) Prova de regularidade com o Fundo de Garantia do Tempo de Serviço – FGTS, mediante apresentação do Certificado de Regularidade do FGTS (CRF);"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "f) Prova de regularidade com o Fundo de Garantia do Tempo de Serviço – FGTS, mediante apresentação do Certificado de Regularidade do FGTS (CRF);"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "A lista de pessoa física (5.2) não pede FGTS."
+    },
+    {
+      "id": "R8",
+      "documento": "certidao_trabalhista",
+      "descricao": "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "Prova de inexistência de débitos perante a Justiça do Trabalho, mediante apresentação de Certidão Negativa de Débitos Trabalhistas (CNDT)"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "Prova de inexistência de débitos perante a Justiça do Trabalho, mediante apresentação de Certidão Negativa de Débitos Trabalhistas (CNDT)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Exigida de PJ (5.1 g) e PF (5.2 f)."
+    },
+    {
+      "id": "R9",
+      "documento": "certidao_falencia",
+      "descricao": "Certidão negativa de falência, recuperação judicial ou extrajudicial, expedida pelo distribuidor da sede",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "h) Certidão negativa de falência, recuperação judicial ou extrajudicial, expedida pelo distribuidor da sede da pessoa jurídica;"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "h) Certidão negativa de falência, recuperação judicial ou extrajudicial, expedida pelo distribuidor da sede da pessoa jurídica;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R10",
+      "documento": "documentos_dos_socios",
+      "descricao": "Cópia dos diplomas, títulos, RG e CPF dos profissionais do corpo clínico, ou apenas a identidade profissional expedida pelo Conselho",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "i) Cópia dos diplomas, títulos, RG e CPF dos profissionais integrantes do corpo clínico, ou, alternativamente, apenas da identidade profissional"
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "i) Cópia dos diplomas, títulos, RG e CPF dos profissionais integrantes do corpo clínico, ou, alternativamente, apenas da identidade profissional"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa jurídica",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "São documentos dos profissionais do corpo clínico (não necessariamente sócios); poderia também ser lido como equipe_tecnica."
+    },
+    {
+      "id": "R11",
+      "documento": "registro_conselho",
+      "descricao": "Certidão/declaração do Conselho Profissional comprovando a regularidade da anuidade do ano vigente",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "j) Certidão ou declaração emitida pelo Conselho Profissional competente, comprovando a regularidade da anuidade referente ao ano vigente."
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "j) Certidão ou declaração emitida pelo Conselho Profissional competente, comprovando a regularidade da anuidade referente ao ano vigente."
+        },
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "g) Cópia da carteira profissional, certidão ou declaração emitida pelo respectivo Conselho Profissional, comprovando a regularidade da anuidade"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "PJ: 5.1 j); PF: 5.2 g) (cópia da carteira profissional, certidão ou declaração do Conselho)."
+    },
+    {
+      "id": "R12",
+      "documento": "declaracoes",
+      "descricao": "Solicitação de Credenciamento e Declarações conforme Anexo III (não emprega menor; inexistência de fatos impeditivos; ciência e aceitação do edital; conhecimento dos serviços e das formas de seleção/pagamento; aceitação dos preços da Tabela do TR; dispõe de EPIs/equipamentos)",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "K) Apresentar declaração conforme modelo do anexo III desse edital."
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "K) Apresentar declaração conforme modelo do anexo III desse edital."
+        },
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "i) Apresentar declaração conforme modelo do anexo III desse edital."
+        },
+        {
+          "seq": 4,
+          "pagina": 25,
+          "trecho": "QUE não emprega menor de dezoito anos em trabalho noturno, perigoso ou insalubre"
+        },
+        {
+          "seq": 4,
+          "pagina": 5,
+          "trecho": "cuja aceitação deverá ser expressa por meio da Declaração do Anexo III;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "PJ 5.1 K) e PF 5.2 i). O 10.1 reforça que a aceitação dos preços se dá pela Declaração do Anexo III."
+    },
+    {
+      "id": "R13",
+      "documento": "outro",
+      "descricao": "Cópia do diploma ou certificado/declaração de conclusão de curso (comprovação da formação exigida)",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "a) Cópia do diploma ou certificado/declaração de conclusão de curso, emitido pela unidade de ensino"
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "a) Cópia do diploma ou certificado/declaração de conclusão de curso, emitido pela unidade de ensino"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa física",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Qualificação técnica do profissional pessoa física; poderia ser classificado como atestado_capacidade/registro_conselho."
+    },
+    {
+      "id": "R14",
+      "documento": "registro_conselho",
+      "descricao": "Cópia do título de especialista registrado no Conselho Profissional (exceto Clínico Geral – Odontologia)",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "b) Cópia do título de especialista devidamente registrado no respectivo Conselho Profissional, exceto para Clínico Geral (Odontologia)"
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "b) Cópia do título de especialista devidamente registrado no respectivo Conselho Profissional, exceto para Clínico Geral (Odontologia)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa física que se credencia em especialidade (dispensado para Clínico Geral – Odontologia)",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R15",
+      "documento": "documentos_dos_socios",
+      "descricao": "Cópia do RG, do CPF ou da identidade profissional expedida pelo Conselho de Classe",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "c) Cópia do documento de identidade (RG), do CPF ou da identidade profissional expedida pelo Conselho"
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "c) Cópia do documento de identidade (RG), do CPF ou da identidade profissional expedida pelo Conselho"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa física",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Documento pessoal do próprio licitante pessoa física."
+    },
+    {
+      "id": "R16",
+      "documento": "outro",
+      "descricao": "Comprovante de residência atualizado",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "h) Comprovante de residência atualizado."
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "h) Comprovante de residência atualizado."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só pessoa física",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R17",
+      "documento": "proposta",
+      "descricao": "Proposta de adesão ao credenciamento (Envelope nº 02): indicar especialidades/procedimentos/serviços do Anexo I, em papel timbrado (PJ), páginas numeradas, datada e assinada",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "6.1 O interessado no Credenciamento de Médicos deverá apresentar, juntamente com a documentação prevista no item 03 deste Edital, a proposta de adesão ao credenciamento."
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "6.1 O interessado no Credenciamento de Médicos deverá apresentar, juntamente com a documentação prevista no item 03 deste Edital, a proposta de adesão ao credenciamento."
+        },
+        {
+          "seq": 4,
+          "pagina": 3,
+          "trecho": "ENVELOPE Nº 02 – PROPOSTA (modelo anexo IV)"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Envelope 02 diz 'modelo anexo IV', mas o Anexo IV é de critérios de desempate; não há modelo de proposta."
+    },
+    {
+      "id": "R18",
+      "documento": "outro",
+      "descricao": "Instrumento de procuração, quando a proposta for assinada por procurador",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 4,
+          "trecho": "ou ainda por procurador legalmente constituído, com a devida juntada do instrumento de procuração, quando aplicável."
+        },
+        {
+          "seq": 1,
+          "pagina": 4,
+          "trecho": "ou ainda por procurador legalmente constituído, com a devida juntada do instrumento de procuração, quando aplicável."
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só se a proposta for assinada por procurador",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R19",
+      "documento": "outro",
+      "descricao": "Plano de recuperação judicial aprovado e homologado judicialmente",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 3,
+          "trecho": "A participação de empresas em processo de recuperação judicial fica condicionada à apresentação, na fase de habilitação, do plano de recuperação aprovado e homologado judicialmente"
+        },
+        {
+          "seq": 1,
+          "pagina": 3,
+          "trecho": "A participação de empresas em processo de recuperação judicial fica condicionada à apresentação, na fase de habilitação, do plano de recuperação aprovado e homologado judicialmente"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": "só empresa em recuperação judicial",
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": ""
+    },
+    {
+      "id": "R20",
+      "documento": "declaracoes",
+      "descricao": "Declaração de Atendimento (Anexo V): concordância com o edital, não inidoneidade, compromisso de comunicar fatos supervenientes e disponibilidade de carga horária, indicando item e área/função",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 27,
+          "trecho": "O(A) interessado(a) deverá especificar o item, bem como a área e/ou função de interesse para fins de credenciamento."
+        },
+        {
+          "seq": 4,
+          "pagina": 8,
+          "trecho": "Anexo V – Declaração de Atendimento;"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Não citada nas listas de habilitação (5.1/5.2); só existe como anexo. Incluída por cautela."
+    },
+    {
+      "id": "R21",
+      "documento": "outro",
+      "descricao": "Ficha de Inscrição (Anexo VI – pessoa física / Anexo VII – pessoa jurídica)",
+      "fontes": [
+        {
+          "seq": 4,
+          "pagina": 28,
+          "trecho": "FICHA DE INSCRIÇÃO – PESSOA FÍSICA"
+        },
+        {
+          "seq": 4,
+          "pagina": 29,
+          "trecho": "FICHA DE INSCRIÇÃO – PESSOA JURÍDICA"
+        }
+      ],
+      "fase": "envio_inicial",
+      "condicao": null,
+      "obrigatoria": true,
+      "no_texto_extraido": true,
+      "obs": "Não citada nas listas de habilitação; só existe como anexo. Incluída por cautela."
+    }
+  ],
+  "nao_exigencias": [
+    {
+      "descricao": "Comprovação de opção pelo SIMPLES junto com a Nota Fiscal",
+      "por_que": "obrigação na fase de pagamento, só para optante do Simples",
+      "fonte": {
+        "seq": 4,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Manter as condições de habilitação durante o contrato; verificação das certidões fiscais e trabalhista antes de cada pagamento",
+      "por_que": "obrigação da contratada na execução",
+      "fonte": {
+        "seq": 4,
+        "pagina": 6
+      }
+    },
+    {
+      "descricao": "Comprovar as mesmas condições habilitatórias na prorrogação do contrato",
+      "por_que": "só na prorrogação, durante a execução",
+      "fonte": {
+        "seq": 4,
+        "pagina": 13
+      }
+    },
+    {
+      "descricao": "Relação atualizada dos profissionais envolvidos na execução, quando solicitada",
+      "por_que": "obrigação da contratada (TR 8.11)",
+      "fonte": {
+        "seq": 4,
+        "pagina": 14
+      }
+    },
+    {
+      "descricao": "Relatório de atividades e documentação fiscal para faturamento",
+      "por_que": "obrigação na execução/pagamento",
+      "fonte": {
+        "seq": 4,
+        "pagina": 13
+      }
+    },
+    {
+      "descricao": "Assinar o contrato em até 5 dias úteis após o deferimento do credenciamento",
+      "por_que": "prazo de assinatura, não documento",
+      "fonte": {
+        "seq": 4,
+        "pagina": 5
+      }
+    },
+    {
+      "descricao": "Documentos em original, cópia autenticada ou cópia simples com original; enviados pelos Correios já autenticados; envelopes lacrados; validade de até 3 meses quando não expressa; proibido envio por e-mail",
+      "por_que": "regra de forma de apresentação, não um documento a mais",
+      "fonte": {
+        "seq": 4,
+        "pagina": 7
+      }
+    },
+    {
+      "descricao": "Comprovação de experiência profissional e titulação acadêmica (critérios de desempate do Anexo IV)",
+      "por_que": "só usada para desempate entre interessados da mesma especialidade; não é condição de credenciamento",
+      "fonte": {
+        "seq": 4,
+        "pagina": 26
+      }
+    },
+    {
+      "descricao": "Dispor de EPIs, equipamentos e materiais para os serviços",
+      "por_que": "declarado no Anexo III (já em R12); a posse efetiva é obrigação de execução",
+      "fonte": {
+        "seq": 4,
+        "pagina": 25
+      }
+    }
+  ],
+  "conflitos_entre_versoes": [
+    {
+      "descricao": "O original não tinha o item 15 (forma de apresentação e entrega: só presencial ou Correios com AR, proibido envio eletrônico, documentos por Correios já autenticados, envelopes lacrados). A retificação incluiu.",
+      "original": {
+        "seq": 1,
+        "pagina": 7
+      },
+      "vigente": {
+        "seq": 4,
+        "pagina": 7
+      }
+    },
+    {
+      "descricao": "2.4: o original remete o critério de julgamento ao Anexo V; a retificação corrige para Anexo IV (critérios de desempate).",
+      "original": {
+        "seq": 1,
+        "pagina": 2
+      },
+      "vigente": {
+        "seq": 4,
+        "pagina": 2
+      }
+    },
+    {
+      "descricao": "Quantitativos/vagas do TR mudaram na última retificação (ex.: gastroenterologia 1→2 vagas, neurologia 2→3, pediatria 2→3, ginecologia 1→2; vários procedimentos e consultas). Sem efeito sobre os documentos exigidos.",
+      "original": {
+        "seq": 2,
+        "pagina": 10
+      },
+      "vigente": {
+        "seq": 4,
+        "pagina": 10
+      }
+    }
+  ],
+  "perdas_de_extracao": [
+    {
+      "seq": 4,
+      "pagina": 10,
+      "o_que": "Tabelas de preços/vagas do TR (lotes I e II) quebradas em uma célula por linha ('CARGA'/'HORÁRIA', 'MÉTRIC'/'A'); valores legíveis, nenhuma exigência afetada",
+      "afeta_exigencia": null
+    }
+  ],
+  "duvidas": [
+    "R11 (PJ, 5.1 j): a anuidade do Conselho é da própria empresa ou de cada profissional do corpo clínico? O texto não diz.",
+    "R20 e R21 (Anexo V – Declaração de Atendimento e Anexos VI/VII – Ficha de Inscrição): estão no edital como anexos, mas as listas de habilitação 5.1/5.2 não os citam. Marquei como obrigatórios por cautela.",
+    "O edital remete a 'documentação exigida no Item 3' (3.2, 6.1, 16.1), mas a lista está no item 5 — erro de numeração, sem efeito.",
+    "O Envelope nº 02 diz 'PROPOSTA (modelo anexo IV)', mas o Anexo IV é de critérios de desempate e não há modelo de proposta; a proposta pode ser a própria Solicitação de Credenciamento do Anexo III.",
+    "A pessoa física não precisa de FGTS nem de certidão de falência pela lista 5.2; R7 e R9 ficaram como 'só pessoa jurídica'.",
+    "R13 (diploma da PF) e R10 (diplomas do corpo clínico da PJ) poderiam ser classificados como atestado_capacidade/registro_conselho em vez de outro/documentos_dos_socios."
+  ]
+}
