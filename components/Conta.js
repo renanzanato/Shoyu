@@ -22,6 +22,7 @@ export default function Conta({ usuario, onSair }) {
 
   return (
     <nav className="conta" aria-label="Conta">
+      <a href="/documentos">Documentos</a>
       <span>{nome}</span>
       <button className="link" type="button" onClick={onSair}>
         Sair

@@ -147,6 +147,8 @@ describe("busca", () => {
         detalhes_coletados_em: null,
         itens_encontrados: [],
         total_itens_encontrados: 0,
+        // Nada no PNCP impede uma proposta nova (models/elegibilidade.js).
+        elegibilidade: null,
       },
     ]);
   });

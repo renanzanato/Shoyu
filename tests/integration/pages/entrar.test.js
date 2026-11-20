@@ -168,6 +168,15 @@ describe("Conta, no topo das páginas", () => {
     expect(topo).not.toContain('href="/entrar"');
   });
 
+  test("quem entrou tem o link para os documentos da empresa", () => {
+    const topo = html(
+      <Conta usuario={{ nome: "Maria Souza", email: null, telefone: null }} />,
+    );
+
+    expect(topo).toContain('href="/documentos"');
+    expect(html(<Conta usuario={null} />)).not.toContain('href="/documentos"');
+  });
+
   test("entrou pelo WhatsApp: o telefone formatado", () => {
     const topo = html(
       <Conta

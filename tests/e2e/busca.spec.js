@@ -165,3 +165,63 @@ test("'Ver o que falta' leva ao checklist da empresa no edital", async ({
   );
   await expect(page.getByText("Checklist da EMPRESA E2E LTDA")).toBeVisible();
 });
+
+test("com o token da Infosimples, consulta as certidões ao achar a empresa, sem abrir edital", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.INFOSIMPLES_TOKEN,
+    "Sem INFOSIMPLES_TOKEN o servidor não consulta certidões.",
+  );
+
+  await responderEmpresa(page);
+  await responderResumos(page);
+
+  // A consulta leva até 2 minutos: aqui ela só responde quando o teste
+  // mandar, para ver os editais aparecerem antes dela.
+  const pedidos = [];
+  let responder;
+  const respondida = new Promise((resolver) => (responder = resolver));
+
+  await page.route("**/api/v1/empresas/*/certidoes", async (rota) => {
+    pedidos.push(rota.request().method());
+    await respondida;
+    await rota.fulfill({
+      json: {
+        certidoes: {
+          certidao_fgts: {
+            documento: "certidao_fgts",
+            situacao: "regular",
+            tipo: "negativa",
+            validade: "2099-12-31",
+            emissao: "2026-11-18",
+            codigo: "2026111",
+            comprovante: "https://www.exemplo.com/comprovante",
+            consultada_em: new Date().toISOString(),
+          },
+        },
+        falhas: { certidao_federal: "O site oficial não respondeu agora." },
+      },
+    });
+  });
+
+  await buscar(page);
+
+  const empresa = page.getByRole("region", { name: "Empresa" });
+
+  await expect(empresa).toContainText("Consultando nos sites oficiais");
+  await expect(card(page, dados.OBJETOS.jaLido)).toContainText(
+    "Faltam 2 de 3 documentos",
+  );
+
+  responder();
+
+  await expect(empresa).toContainText("Regular, vale até 31/12/2099");
+  await expect(empresa).toContainText("O site oficial não respondeu agora.");
+  await expect(empresa).not.toContainText("Consultando nos sites oficiais");
+  // Com o FGTS consultado, o card do edital já lido atualiza a conta.
+  await expect(card(page, dados.OBJETOS.jaLido)).toContainText(
+    "Faltam 1 de 3 documentos",
+  );
+  expect(pedidos).toEqual(["POST"]);
+});

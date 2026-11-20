@@ -168,6 +168,16 @@ test("401 não é repetido: o segredo está errado", async () => {
   expect(cron).toHaveBeenCalledTimes(1);
 });
 
+test("o erro traz o status da resposta do cron", async () => {
+  // O agendador (agendar-coletas.js) troca a incremental pela completa
+  // quando o cron responde 409: não há coleta anterior.
+  simularCron([409]);
+
+  await expect(disparar({ modo: "incremental" })).rejects.toMatchObject({
+    status: 409,
+  });
+});
+
 test("falha quando a coleta é interrompida", async () => {
   simularCron([lote({ interrompida: true })]);
 
@@ -193,4 +203,114 @@ test("sem url ou sem segredo, nem tenta", async () => {
   await expect(disparar({ url: "" })).rejects.toThrow("CRON_URL");
   await expect(disparar({ segredo: undefined })).rejects.toThrow("CRON_SECRET");
   expect(cron).not.toHaveBeenCalled();
+});
+
+// modo "origem": confere a fase nas plataformas de origem
+// (models/conferencia-na-origem.js), em lotes, até não restar nenhum.
+describe("conferência na origem", () => {
+  test("chama ?modo=origem&limite=100 até não restar nenhum e soma o que conferiu", async () => {
+    const cron = simularCron([
+      {
+        modo: "origem",
+        conferidos: 100,
+        fases: { aberta: 90, encerrada: 10 },
+        restantes: 20,
+      },
+      {
+        modo: "origem",
+        conferidos: 20,
+        fases: { aberta: 18, suspensa: 2 },
+        restantes: 0,
+      },
+    ]);
+
+    const total = await disparar({ modo: "origem" });
+
+    expect(cron).toHaveBeenCalledTimes(2);
+    const url = new URL(cron.mock.calls[0][0]);
+    expect(url.searchParams.get("modo")).toBe("origem");
+    expect(url.searchParams.get("limite")).toBe("100");
+    expect(url.searchParams.has("paginaInicial")).toBe(false);
+    expect(total).toEqual({
+      chamadas: 2,
+      conferidos: 120,
+      fases: { aberta: 108, encerrada: 10, suspensa: 2 },
+    });
+  });
+
+  test("uma chamada que não conferiu nenhum encerra, mesmo com restantes", async () => {
+    // Evita repetir para sempre se a mesma página ficar travada.
+    const cron = simularCron([
+      { modo: "origem", conferidos: 0, fases: {}, restantes: 5 },
+    ]);
+
+    await disparar({ modo: "origem" });
+
+    expect(cron).toHaveBeenCalledTimes(1);
+  });
+
+  test("para no limite de chamadas", async () => {
+    simularCron(
+      Array.from({ length: 5 }, () => ({
+        modo: "origem",
+        conferidos: 100,
+        fases: { aberta: 100 },
+        restantes: 1000,
+      })),
+    );
+
+    await expect(
+      disparar({ modo: "origem", limiteDeChamadas: 3 }),
+    ).rejects.toThrow(/limite de 3 chamadas/);
+  });
+});
+
+// modo "atos": os contratos e atas atualizados no PNCP, em lotes, até o
+// cron dizer que não há próxima.
+describe("contratos e atas", () => {
+  test("atualizados: repete com o coletaId até não haver próxima, somando o que salvou", async () => {
+    const cron = simularCron([
+      {
+        modo: "atos",
+        coleta_id: "id-dos-atos",
+        salvos: 10,
+        proxima: { tipo: "contratos", pagina: 11 },
+      },
+      { modo: "atos", coleta_id: "id-dos-atos", salvos: 3, proxima: null },
+    ]);
+
+    const total = await disparar({ modo: "atos" });
+
+    expect(total).toEqual({ chamadas: 2, salvos: 13 });
+    const primeira = new URL(cron.mock.calls[0][0]);
+    const segunda = new URL(cron.mock.calls[1][0]);
+    expect(primeira.searchParams.get("modo")).toBe("atos");
+    expect(primeira.searchParams.get("limiteDePaginas")).toBe("10");
+    expect(primeira.searchParams.has("coletaId")).toBe(false);
+    expect(segunda.searchParams.get("coletaId")).toBe("id-dos-atos");
+  });
+
+  test("antigos: carrega 20 órgãos por chamada até não restar nenhum", async () => {
+    const cron = simularCron([
+      { modo: "atos-antigos", orgaos: 20, salvos: 40, erros: 0, restantes: 5 },
+      { modo: "atos-antigos", orgaos: 5, salvos: 2, erros: 0, restantes: 0 },
+    ]);
+
+    const total = await disparar({ modo: "atos-antigos" });
+
+    expect(total).toEqual({ chamadas: 2, orgaos: 25, salvos: 42, erros: 0 });
+    expect(new URL(cron.mock.calls[0][0]).searchParams.get("limite")).toBe(
+      "20",
+    );
+  });
+
+  test("antigos: chamada que não carregou nenhum órgão encerra", async () => {
+    const cron = simularCron([
+      { modo: "atos-antigos", orgaos: 0, salvos: 0, erros: 3, restantes: 3 },
+    ]);
+
+    await disparar({ modo: "atos-antigos" });
+
+    expect(cron).toHaveBeenCalledTimes(1);
+  });
 });

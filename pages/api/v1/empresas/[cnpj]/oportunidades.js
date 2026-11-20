@@ -71,10 +71,19 @@ async function oportunidades(request, response) {
       palavras_chave: cadastrada.palavras_chave,
     },
     motivo_da_lista_vazia: resultado.motivoDaListaVazia,
+    // Os que combinam, mas a empresa não pode (ou o Shoyu não confirmou que
+    // pode) mandar uma proposta nova agora, cada um com a situação, o
+    // motivo e a fonte (models/elegibilidade.js).
+    fora_das_novas: resultado.foraDasNovas,
     // As certidões já consultadas (models/certidoes.js): com as exigências
     // de cada edital e as marcações do navegador, o card diz quantos
     // documentos faltam.
     certidoes: await certidoes.daEmpresa(cadastrada.cnpj),
+    // Falta certidão válida e a consulta não foi feita há pouco: a página
+    // consulta sozinha (POST /api/v1/empresas/<cnpj>/certidoes) assim que
+    // acha a empresa, sem esperar a pessoa abrir um edital.
+    consultar_certidoes:
+      (await certidoes.aConsultar(cadastrada.cnpj)).length > 0,
     editais: resultado.editais.map((encontrado) => ({
       ...encontrado,
       ramos: edital.ramosComNome(encontrado.ramos),

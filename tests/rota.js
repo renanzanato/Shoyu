@@ -22,6 +22,8 @@ async function chamar(
     corpo: null,
     redirecionamento: null,
     texto: null,
+    // O que a rota mandou com send, como veio (o PDF baixado é um Buffer).
+    bruto: null,
     cabecalhos: {},
     cookies: {},
   };
@@ -58,6 +60,7 @@ async function chamar(
     },
     send(texto) {
       resposta.texto = String(texto);
+      resposta.bruto = Buffer.isBuffer(texto) ? texto : null;
       return response;
     },
     end() {

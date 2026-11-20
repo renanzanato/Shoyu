@@ -1,14 +1,22 @@
 import Head from "next/head";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AcompanharEmpresa from "components/AcompanharEmpresa.js";
+import CertidoesDaEmpresa from "components/CertidoesDaEmpresa.js";
 import { ContaDoTopo } from "components/Conta.js";
+import { ForaDasNovas } from "components/Elegibilidade.js";
 import ListaDeEditais from "components/ListaDeEditais.js";
 import apresentacao from "models/apresentacao.js";
 import busca from "models/busca-por-cnpj.js";
 import marcacoes from "models/marcacoes.js";
 import minhaEmpresa from "models/minha-empresa.js";
 
-function Empresa({ empresa, aviso, acompanhar }) {
+function Empresa({
+  empresa,
+  aviso,
+  acompanhar,
+  certidoes,
+  consultaDeCertidoes,
+}) {
   return (
     <section className="cartao" aria-label="Empresa">
       <h2>{empresa.nome_fantasia || empresa.razao_social}</h2>
@@ -38,6 +46,10 @@ function Empresa({ empresa, aviso, acompanhar }) {
           {aviso}
         </p>
       )}
+      <CertidoesDaEmpresa
+        certidoes={certidoes ?? {}}
+        {...consultaDeCertidoes}
+      />
       <AcompanharEmpresa {...acompanhar} />
     </section>
   );
@@ -50,6 +62,7 @@ function Resultado({
   resumindo,
   marcados,
   acompanhar,
+  consultaDeCertidoes,
 }) {
   // CNPJ inválido, empresa não encontrada ou a consulta com problema.
   if (!resultado.empresa) {
@@ -66,6 +79,8 @@ function Resultado({
         empresa={resultado.empresa}
         aviso={resultado.aviso}
         acompanhar={acompanhar}
+        certidoes={resultado.certidoes}
+        consultaDeCertidoes={consultaDeCertidoes}
       />
       {resultado.estado === "sem_editais" ? (
         <div className="mensagem mensagem-alerta">
@@ -76,8 +91,8 @@ function Resultado({
         <section aria-label="Editais">
           <h2 style={{ fontSize: "1.1rem" }}>
             {resultado.total === 1
-              ? "1 edital aberto"
-              : `${resultado.total} editais abertos`}
+              ? "1 nova oportunidade"
+              : `${resultado.total} novas oportunidades`}
             , do que mais combina com a empresa para o que menos combina
           </h2>
           <ListaDeEditais
@@ -100,9 +115,16 @@ function Resultado({
           )}
         </section>
       )}
+      <ForaDasNovas editais={resultado.foraDasNovas} />
     </>
   );
 }
+
+const SEM_CONSULTA_DE_CERTIDOES = {
+  consultando: false,
+  falhas: {},
+  erro: null,
+};
 
 function Home() {
   const [cnpj, setCnpj] = useState("");
@@ -110,6 +132,11 @@ function Home() {
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [resultado, setResultado] = useState(null);
   const [resumindo, setResumindo] = useState([]);
+  // A consulta das certidões que a página faz sozinha ao achar a empresa.
+  const [consultaDeCertidoes, setConsultaDeCertidoes] = useState(
+    SEM_CONSULTA_DE_CERTIDOES,
+  );
+  const cnpjDaUltimaBusca = useRef(null);
   // A empresa de quem entrou (models/minha-empresa.js). undefined enquanto
   // pergunta ao servidor.
   const [conta, setConta] = useState(undefined);
@@ -200,6 +227,30 @@ function Home() {
     setResumindo((atuais) => atuais.filter((id) => !ids.includes(id)));
   }
 
+  // Assim que acha a empresa, consulta as certidões federal, FGTS e
+  // trabalhista que faltam, sem esperar a pessoa abrir um edital. Leva até
+  // 2 minutos: os editais aparecem antes, e as certidões entram no cartão
+  // da empresa (e na conta dos documentos que faltam) quando chegam.
+  async function consultarCertidoes(cnpjDaBusca) {
+    setConsultaDeCertidoes({ ...SEM_CONSULTA_DE_CERTIDOES, consultando: true });
+
+    const { certidoes, falhas, erro } = await busca.consultarCertidoes(
+      cnpjDaBusca,
+      { fetch },
+    );
+
+    // A pessoa pode ter buscado outro CNPJ enquanto isso.
+    if (cnpjDaUltimaBusca.current !== cnpjDaBusca) return;
+
+    setConsultaDeCertidoes({ consultando: false, falhas, erro });
+
+    if (certidoes) {
+      setResultado((atual) =>
+        atual?.empresa?.cnpj === cnpjDaBusca ? { ...atual, certidoes } : atual,
+      );
+    }
+  }
+
   function buscar(evento) {
     evento.preventDefault();
     consultar(cnpj);
@@ -210,6 +261,8 @@ function Home() {
     setCarregando(true);
     setResultado(null);
     setResumindo([]);
+    setConsultaDeCertidoes(SEM_CONSULTA_DE_CERTIDOES);
+    cnpjDaUltimaBusca.current = null;
 
     let encontrado;
 
@@ -220,6 +273,11 @@ function Home() {
       setCarregando(false);
     }
 
+    if (encontrado?.empresa)
+      cnpjDaUltimaBusca.current = encontrado.empresa.cnpj;
+    if (encontrado?.consultarCertidoes) {
+      consultarCertidoes(encontrado.empresa.cnpj);
+    }
     if (encontrado?.editais) resumirNaTela(encontrado.editais);
   }
 
@@ -298,6 +356,7 @@ function Home() {
               guardando,
               erro: erroAoGuardar,
             }}
+            consultaDeCertidoes={consultaDeCertidoes}
           />
         )}
       </div>

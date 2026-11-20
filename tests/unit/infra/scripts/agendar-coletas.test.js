@@ -1,0 +1,296 @@
+const {
+  proximaRodada,
+  modoDaRodada,
+  rodar,
+  rodadaDaHora,
+  agendar,
+} = require("../../../../infra/scripts/agendar-coletas.js");
+
+// Um erro como o que disparar-coleta.js lança quando o cron responde com
+// erro.
+function erroDoCron(status) {
+  const erro = new Error(`O cron respondeu com status ${status}.`);
+
+  erro.status = status;
+
+  return erro;
+}
+
+describe("quando roda", () => {
+  test("a próxima rodada é na próxima hora cheia", () => {
+    expect(proximaRodada(new Date("2026-11-19T21:15:30Z"))).toEqual(
+      new Date("2026-11-19T22:00:00Z"),
+    );
+  });
+
+  test("na hora cheia exata, a próxima é a hora seguinte", () => {
+    expect(proximaRodada(new Date("2026-11-19T22:00:00Z"))).toEqual(
+      new Date("2026-11-19T23:00:00Z"),
+    );
+  });
+
+  test("domingo às 06:00 de Brasília: completa", () => {
+    // 22/11/2026 é domingo; 09:00 em UTC são 06:00 em Brasília.
+    expect(modoDaRodada(new Date("2026-11-22T09:00:00Z"))).toBe("completa");
+  });
+
+  test("nas outras horas, e nos outros dias às 06:00: incremental", () => {
+    expect(modoDaRodada(new Date("2026-11-22T10:00:00Z"))).toBe("incremental");
+    expect(modoDaRodada(new Date("2026-11-23T09:00:00Z"))).toBe("incremental");
+  });
+
+  test("o domingo é o de Brasília: sábado 23:00 em Brasília ainda é sábado", () => {
+    // 22/11 02:00 em UTC é sábado, 21/11, 23:00 em Brasília.
+    expect(modoDaRodada(new Date("2026-11-22T02:00:00Z"))).toBe("incremental");
+  });
+});
+
+describe("uma rodada", () => {
+  test("dispara a coleta no modo pedido e diz que deu certo", async () => {
+    const disparar = jest.fn().mockResolvedValue({ novos: 1 });
+
+    expect(await rodar("incremental", { disparar, avisar: () => {} })).toBe(
+      true,
+    );
+
+    expect(disparar.mock.calls).toEqual([
+      ["incremental"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+  });
+
+  test("depois da coleta, confere a fase nas plataformas de origem", async () => {
+    const avisos = [];
+    const disparar = jest
+      .fn()
+      .mockResolvedValueOnce({ novos: 1 })
+      .mockResolvedValueOnce({ salvos: 30 })
+      .mockResolvedValueOnce({ orgaos: 0 })
+      .mockResolvedValueOnce({ conferidos: 120, fases: { aberta: 110 } });
+
+    await rodar("incremental", {
+      disparar,
+      avisar: (texto) => avisos.push(texto),
+    });
+
+    expect(avisos.join("\n")).toMatch(/Conferência na origem terminou/);
+    expect(avisos.join("\n")).toMatch(/"conferidos":120/);
+  });
+
+  test("a coleta falhou: confere a origem mesmo assim, mas a rodada falha", async () => {
+    const disparar = jest
+      .fn()
+      .mockRejectedValueOnce(erroDoCron(500))
+      .mockResolvedValue({});
+
+    expect(await rodar("incremental", { disparar, avisar: () => {} })).toBe(
+      false,
+    );
+    expect(disparar.mock.calls).toEqual([
+      ["incremental"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+  });
+
+  test("depois da coleta, os contratos e atas das compras, antes da origem", async () => {
+    const avisos = [];
+    const disparar = jest.fn().mockResolvedValue({ salvos: 7 });
+
+    await rodar("incremental", {
+      disparar,
+      avisar: (texto) => avisos.push(texto),
+    });
+
+    expect(avisos.join("\n")).toMatch(/Contratos e atas terminaram/);
+    expect(avisos.join("\n")).toMatch(/Contratos e atas antigos terminaram/);
+  });
+
+  test("contratos e atas falharam: segue para a origem, mas a rodada falha", async () => {
+    const disparar = jest.fn().mockImplementation(async (modo) => {
+      if (modo === "atos") throw erroDoCron(503);
+
+      return {};
+    });
+
+    expect(await rodar("incremental", { disparar, avisar: () => {} })).toBe(
+      false,
+    );
+    expect(disparar.mock.calls).toEqual([
+      ["incremental"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+  });
+
+  test("a conferência na origem falhou: a rodada falha", async () => {
+    const avisos = [];
+    const disparar = jest
+      .fn()
+      .mockResolvedValueOnce({ novos: 1 })
+      .mockResolvedValueOnce({ salvos: 30 })
+      .mockResolvedValueOnce({ orgaos: 0 })
+      .mockRejectedValueOnce(erroDoCron(502));
+
+    expect(
+      await rodar("incremental", {
+        disparar,
+        avisar: (texto) => avisos.push(texto),
+      }),
+    ).toBe(false);
+    expect(avisos.join("\n")).toMatch(/conferência na origem falhou.*502/i);
+  });
+
+  test("incremental sem coleta anterior (409): faz a completa no lugar", async () => {
+    const disparar = jest
+      .fn()
+      .mockRejectedValueOnce(erroDoCron(409))
+      .mockResolvedValueOnce({ novos: 10 });
+
+    await rodar("incremental", { disparar, avisar: () => {} });
+
+    expect(disparar.mock.calls).toEqual([
+      ["incremental"],
+      ["completa"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+  });
+
+  test("outro erro não derruba o agendador: avisa e segue", async () => {
+    const avisos = [];
+    const disparar = jest.fn().mockRejectedValue(erroDoCron(500));
+
+    await expect(
+      rodar("incremental", {
+        disparar,
+        avisar: (texto) => avisos.push(texto),
+      }),
+    ).resolves.toBe(false);
+
+    expect(disparar.mock.calls).toEqual([
+      ["incremental"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+    expect(avisos.join("\n")).toMatch(/status 500/);
+  });
+});
+
+// O workflow do GitHub (.github/workflows/coleta.yaml) dispara uma rodada
+// por hora: o modo sai da hora em que ela roda.
+describe("a rodada da hora (workflow)", () => {
+  test("domingo às 06:00 de Brasília: completa", async () => {
+    const disparar = jest.fn().mockResolvedValue({});
+
+    const ok = await rodadaDaHora({
+      agora: () => new Date("2026-11-22T09:07:00Z"),
+      disparar,
+      avisar: () => {},
+    });
+
+    expect(ok).toBe(true);
+    expect(disparar.mock.calls).toEqual([
+      ["completa"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+  });
+
+  test("nas outras horas: incremental", async () => {
+    const disparar = jest.fn().mockResolvedValue({});
+
+    await rodadaDaHora({
+      agora: () => new Date("2026-11-19T21:03:00Z"),
+      disparar,
+      avisar: () => {},
+    });
+
+    expect(disparar.mock.calls).toEqual([
+      ["incremental"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+  });
+
+  test("a falha volta como false, para o workflow ficar vermelho", async () => {
+    const disparar = jest.fn().mockRejectedValue(erroDoCron(500));
+
+    expect(
+      await rodadaDaHora({
+        agora: () => new Date("2026-11-19T21:03:00Z"),
+        disparar,
+        avisar: () => {},
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("o agendamento", () => {
+  test("roda já ao começar e depois a cada hora cheia, no modo de cada hora", async () => {
+    let agora = new Date("2026-11-22T07:30:00Z");
+    const esperas = [];
+    const disparar = jest.fn().mockResolvedValue({});
+
+    await agendar({
+      agora: () => agora,
+      esperar: async (ms) => {
+        esperas.push(ms);
+        agora = new Date(agora.getTime() + ms);
+      },
+      disparar,
+      avisar: () => {},
+      limiteDeRodadas: 3,
+    });
+
+    // 07:30 UTC (já), 08:00 UTC e 09:00 UTC (domingo, 06:00 em Brasília).
+    expect(disparar.mock.calls).toEqual([
+      ["incremental"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+      ["incremental"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+      ["completa"],
+      ["atos"],
+      ["atos-antigos"],
+      ["origem"],
+    ]);
+    expect(esperas).toEqual([30 * 60 * 1000, 60 * 60 * 1000]);
+  });
+
+  test("a rodada que passou da hora não acumula: espera a próxima hora cheia", async () => {
+    let agora = new Date("2026-11-19T10:00:00Z");
+    const esperas = [];
+    // Cada coleta leva 90 minutos: a das 11:00 já passou quando ela acaba.
+    const disparar = jest.fn().mockImplementation(async (modo) => {
+      if (["incremental", "completa"].includes(modo)) {
+        agora = new Date(agora.getTime() + 90 * 60 * 1000);
+      }
+    });
+
+    await agendar({
+      agora: () => agora,
+      esperar: async (ms) => {
+        esperas.push(ms);
+        agora = new Date(agora.getTime() + ms);
+      },
+      disparar,
+      avisar: () => {},
+      limiteDeRodadas: 2,
+    });
+
+    // Terminou às 11:30: espera até 12:00.
+    expect(esperas).toEqual([30 * 60 * 1000]);
+  });
+});

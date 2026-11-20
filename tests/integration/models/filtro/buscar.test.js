@@ -165,6 +165,8 @@ describe("sem filtro", () => {
       detalhes_coletados_em: null,
       itens_encontrados: [],
       total_itens_encontrados: 0,
+      // Nada no PNCP impede uma proposta nova (models/elegibilidade.js).
+      elegibilidade: null,
     });
     expect(resultado.editais[1].valor_total_estimado).toBeNull();
     expect(resultado.editais[3].data_encerramento_proposta).toBeNull();

@@ -2,6 +2,8 @@ import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import pncp from "infra/pncp.js";
 import coleta from "models/coleta.js";
+import conferenciaNaOrigem from "models/conferencia-na-origem.js";
+import atosDaCompra from "models/atos-da-compra.js";
 import edital from "models/edital.js";
 import cron from "pages/api/v1/cron/index.js";
 
@@ -448,6 +450,128 @@ describe("com o segredo certo", () => {
     }
 
     expect(executar).not.toHaveBeenCalled();
+  });
+
+  test("?modo=origem confere a fase nas plataformas de origem, não coleta o PNCP", async () => {
+    const executar = jest.spyOn(coleta, "executar");
+    const conferir = jest
+      .spyOn(conferenciaNaOrigem, "conferir")
+      .mockResolvedValue({
+        conferidos: 100,
+        fases: { aberta: 90, encerrada: 10 },
+        restantes: 35,
+      });
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "origem" },
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(conferir).toHaveBeenCalledWith({});
+    expect(executar).not.toHaveBeenCalled();
+    expect(resposta.corpo).toEqual({
+      modo: "origem",
+      conferidos: 100,
+      fases: { aberta: 90, encerrada: 10 },
+      restantes: 35,
+    });
+  });
+
+  test("?modo=origem&limite=20: o limite vai para a conferência", async () => {
+    const conferir = jest
+      .spyOn(conferenciaNaOrigem, "conferir")
+      .mockResolvedValue({ conferidos: 0, fases: {}, restantes: 0 });
+
+    await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "origem", limite: "20" },
+    });
+
+    expect(conferir).toHaveBeenCalledWith({ limite: 20 });
+  });
+
+  test("?modo=origem com limite inválido: 400", async () => {
+    const conferir = jest.spyOn(conferenciaNaOrigem, "conferir");
+
+    for (const limite of ["0", "-1", "dez", "1001"]) {
+      const resposta = await chamarCron({
+        ...comSegredo(),
+        consulta: { modo: "origem", limite },
+      });
+
+      expect(resposta.status).toBe(400);
+    }
+
+    expect(conferir).not.toHaveBeenCalled();
+  });
+
+  test("?modo=atos coleta os contratos e atas atualizados no PNCP, em lotes", async () => {
+    const executar = jest.spyOn(coleta, "executar");
+    const coletarAtualizados = jest
+      .spyOn(atosDaCompra, "coletarAtualizados")
+      .mockResolvedValue({
+        coleta_id: "00000000-0000-4000-8000-000000000001",
+        salvos: 12,
+        proxima: { tipo: "contratos", pagina: 6 },
+      });
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: {
+        modo: "atos",
+        limiteDePaginas: "5",
+        coletaId: "00000000-0000-4000-8000-000000000001",
+      },
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(executar).not.toHaveBeenCalled();
+    expect(coletarAtualizados).toHaveBeenCalledWith({
+      limiteDePaginas: 5,
+      coletaId: "00000000-0000-4000-8000-000000000001",
+    });
+    expect(resposta.corpo).toEqual({
+      modo: "atos",
+      coleta_id: "00000000-0000-4000-8000-000000000001",
+      salvos: 12,
+      proxima: { tipo: "contratos", pagina: 6 },
+    });
+  });
+
+  test("?modo=atos com coletaId que não existe ou já terminou: 404", async () => {
+    jest.spyOn(atosDaCompra, "coletarAtualizados").mockResolvedValue(null);
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: {
+        modo: "atos",
+        coletaId: "00000000-0000-4000-8000-000000000009",
+      },
+    });
+
+    expect(resposta.status).toBe(404);
+  });
+
+  test("?modo=atos-antigos carrega os contratos e atas antigos dos órgãos do feed", async () => {
+    const carregarOrgaos = jest
+      .spyOn(atosDaCompra, "carregarOrgaos")
+      .mockResolvedValue({ orgaos: 20, salvos: 41, erros: 0, restantes: 500 });
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "atos-antigos", limite: "20" },
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(carregarOrgaos).toHaveBeenCalledWith({ limite: 20 });
+    expect(resposta.corpo).toEqual({
+      modo: "atos-antigos",
+      orgaos: 20,
+      salvos: 41,
+      erros: 0,
+      restantes: 500,
+    });
   });
 
   test("incremental sem coleta anterior terminada: 409, com a explicação", async () => {

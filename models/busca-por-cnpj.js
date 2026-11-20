@@ -20,6 +20,8 @@ class ErroDaApi extends Error {
   constructor(status, corpo) {
     super(corpo?.erro ?? `A API respondeu ${status}.`);
     this.status = status;
+    // O que a API explicou para a pessoa, se explicou.
+    this.explicacao = corpo?.erro ?? null;
   }
 }
 
@@ -61,10 +63,15 @@ function estadoDoErro(erro) {
 
 // Devolve o estado para a página mostrar:
 // - "encontrou": { empresa, aviso, total, pagina, totalPaginas, editais,
-//   certidoes }; certidoes são as já consultadas da empresa, para o card
-//   contar os documentos que faltam
-// - "sem_editais": { empresa, aviso, mensagem, sugestao }
+//   foraDasNovas, certidoes, consultarCertidoes }; certidoes são as já
+//   consultadas da empresa, para o card contar os documentos que faltam
+// - "sem_editais": { empresa, aviso, mensagem, sugestao, foraDasNovas,
+//   consultarCertidoes }
+// foraDasNovas: os que combinam, mas a empresa não pode (ou o Shoyu não
+// confirmou que pode) mandar proposta nova agora (models/elegibilidade.js).
 // - "cnpj_invalido", "nao_encontrada" ou "erro": { mensagem }
+// consultarCertidoes diz que falta certidão válida: a página chama
+// consultarCertidoes assim que acha a empresa.
 async function buscarOportunidades(cnpj, { fetch }) {
   const caracteres = String(cnpj ?? "").replace(/[^A-Za-z0-9]/g, "");
 
@@ -88,6 +95,8 @@ async function buscarOportunidades(cnpj, { fetch }) {
         aviso,
         mensagem: corpo.motivo_da_lista_vazia ?? MENSAGENS.semEditais,
         sugestao: MENSAGENS.sugestao,
+        foraDasNovas: corpo.fora_das_novas ?? [],
+        consultarCertidoes: Boolean(corpo.consultar_certidoes),
       };
     }
 
@@ -99,7 +108,9 @@ async function buscarOportunidades(cnpj, { fetch }) {
       pagina: corpo.pagina,
       totalPaginas: corpo.total_paginas,
       editais: corpo.editais,
+      foraDasNovas: corpo.fora_das_novas ?? [],
       certidoes: corpo.certidoes ?? {},
+      consultarCertidoes: Boolean(corpo.consultar_certidoes),
     };
   } catch (erro) {
     return estadoDoErro(erro);
@@ -135,6 +146,36 @@ async function buscarResumos(ids, { fetch }) {
   return resumos;
 }
 
+const ERRO_DAS_CERTIDOES = "Não conseguimos consultar as certidões agora.";
+
+// Consulta as certidões federal, FGTS e trabalhista da empresa (POST
+// /api/v1/empresas/<cnpj>/certidoes). Leva até 2 minutos. Devolve
+// { certidoes, falhas, erro }: certidoes como em buscarOportunidades (null
+// se a consulta falhou); falhas é { [documento]: mensagem } das que não
+// vieram; erro explica por que a consulta inteira falhou.
+async function consultarCertidoes(cnpj, { fetch }) {
+  try {
+    const corpo = await chamar(
+      fetch,
+      `/api/v1/empresas/${encodeURIComponent(cnpj)}/certidoes`,
+      { method: "POST" },
+    );
+
+    return {
+      certidoes: corpo.certidoes,
+      falhas: corpo.falhas ?? {},
+      erro: null,
+    };
+  } catch (erro) {
+    return {
+      certidoes: null,
+      falhas: {},
+      erro: erro.explicacao ?? ERRO_DAS_CERTIDOES,
+    };
+  }
+}
+
+exports.consultarCertidoes = consultarCertidoes;
 exports.buscarResumos = buscarResumos;
 exports.buscarOportunidades = buscarOportunidades;
 exports.buscarPagina = buscarPagina;

@@ -25,6 +25,7 @@
     "services:down": "docker compose -f infra/compose.yaml down",
     "migrations:create": "node-pg-migrate -m infra/migrations create",
     "migrations:up": "node --env-file=.env.development node_modules/.bin/node-pg-migrate -m infra/migrations up",
+    "coleta:agendar": "node --env-file=.env.development infra/scripts/agendar-coletas.js",
     "ramos:reclassificar": "node --env-file=.env.development infra/scripts/reclassificar-ramos.js"
   },
   "dependencies": {

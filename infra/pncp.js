@@ -17,11 +17,15 @@ function erroDoPncp(resposta, url) {
   return erro;
 }
 
-function buscarNoPncp(url) {
+function buscarNoPncp(url, tempoMaximoMs = TEMPO_MAXIMO_DA_CHAMADA_MS) {
   return fetch(url, {
-    signal: AbortSignal.timeout(TEMPO_MAXIMO_DA_CHAMADA_MS),
+    signal: AbortSignal.timeout(tempoMaximoMs),
   });
 }
+
+// A consulta de contratos por órgão leva de 30 a 70 s no PNCP (medido em
+// 20/11/2026), qualquer que seja o tamanho da página.
+const TEMPO_MAXIMO_DOS_CONTRATOS_DO_ORGAO_MS = 120_000;
 
 function montarUrlPropostasAbertas({ dataFinal, pagina, tamanhoPagina }) {
   const url = new URL(`${URL_BASE}/contratacoes/proposta`);
@@ -135,6 +139,88 @@ function buscarArquivos(contratacao) {
   return buscarDetalhes("arquivos", contratacao);
 }
 
+// Uma página de uma listagem da API de consulta. O PNCP responde 204 (sem
+// corpo) quando não há nada.
+async function buscarPagina(caminho, parametros, tempoMaximoMs) {
+  const url = new URL(`${URL_BASE}/${caminho}`);
+
+  for (const [nome, valor] of Object.entries(parametros)) {
+    url.searchParams.set(nome, valor);
+  }
+
+  const resposta = await buscarNoPncp(url.toString(), tempoMaximoMs);
+
+  if (resposta.status === 204) return { data: [], totalPaginas: 0 };
+  if (!resposta.ok) throw erroDoPncp(resposta, url.toString());
+
+  return await resposta.json();
+}
+
+// Contratos (e atas, abaixo) que o PNCP incluiu ou atualizou entre
+// dataInicial e dataFinal ("AAAAMMDD"), no país todo. Cada um traz o
+// numeroControlePncpCompra da compra de onde saiu. tamanhoPagina: até 500.
+function buscarContratosAtualizados({
+  dataInicial,
+  dataFinal,
+  pagina,
+  tamanhoPagina,
+}) {
+  return buscarPagina("contratos/atualizacao", {
+    dataInicial,
+    dataFinal,
+    pagina,
+    tamanhoPagina,
+  });
+}
+
+function buscarAtasAtualizadas({
+  dataInicial,
+  dataFinal,
+  pagina,
+  tamanhoPagina,
+}) {
+  return buscarPagina("atas/atualizacao", {
+    dataInicial,
+    dataFinal,
+    pagina,
+    tamanhoPagina,
+  });
+}
+
+// Contratos de um órgão publicados entre dataInicial e dataFinal. O PNCP
+// recusa (422) janelas de mais de 365 dias.
+function buscarContratosDoOrgao({
+  cnpj,
+  dataInicial,
+  dataFinal,
+  pagina,
+  tamanhoPagina,
+}) {
+  return buscarPagina(
+    "contratos",
+    { dataInicial, dataFinal, cnpjOrgao: cnpj, pagina, tamanhoPagina },
+    TEMPO_MAXIMO_DOS_CONTRATOS_DO_ORGAO_MS,
+  );
+}
+
+// As atas de registro de preço de uma compra. Não trazem o número da
+// compra: quem chama já sabe.
+async function buscarAtasDaCompra({ cnpj, ano, sequencial }) {
+  const url = `${URL_BASE_DAS_CONTRATACOES}/orgaos/${cnpj}/compras/${ano}/${sequencial}/atas`;
+  const resposta = await buscarNoPncp(url);
+
+  if (resposta.status === 204) return [];
+  if (!resposta.ok) throw erroDoPncp(resposta, url);
+
+  const corpo = await resposta.json();
+
+  return Array.isArray(corpo) ? corpo : (corpo.data ?? []);
+}
+
+exports.buscarContratosAtualizados = buscarContratosAtualizados;
+exports.buscarAtasAtualizadas = buscarAtasAtualizadas;
+exports.buscarContratosDoOrgao = buscarContratosDoOrgao;
+exports.buscarAtasDaCompra = buscarAtasDaCompra;
 exports.buscarPropostasAbertas = buscarPropostasAbertas;
 exports.buscarAtualizadas = buscarAtualizadas;
 exports.buscarItens = buscarItens;

@@ -124,6 +124,23 @@ describe("consultar", () => {
     expect(await quantasConsultas()).toBe(3);
   });
 
+  // A página inicial consulta ao achar a empresa e a página do edital
+  // consulta ao abrir: se a pessoa abre um edital antes de a primeira
+  // terminar (leva até 2 minutos), as duas pagariam as mesmas certidões.
+  test("duas consultas ao mesmo tempo da mesma empresa: paga uma vez só", async () => {
+    await criarEmpresa();
+    const consulta = simularInfosimples();
+
+    const [primeira, segunda] = await Promise.all([
+      certidoes.consultar(CNPJ, { hoje: HOJE }),
+      certidoes.consultar(CNPJ, { hoje: HOJE }),
+    ]);
+
+    expect(consulta).toHaveBeenCalledTimes(3);
+    expect(await quantasConsultas()).toBe(3);
+    expect(segunda).toEqual(primeira);
+  });
+
   test("certidão positiva: irregular", async () => {
     await criarEmpresa();
     simularInfosimples({

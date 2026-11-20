@@ -1,6 +1,7 @@
 import database from "infra/database.js";
 import coleta from "models/coleta.js";
 import edital from "models/edital.js";
+import filtro from "models/filtro.js";
 
 async function status(request, response) {
   const versao = await database.query("SHOW server_version;");
@@ -21,6 +22,10 @@ async function status(request, response) {
     },
     editais: {
       abertos: await edital.contarAbertos(),
+      // Os abertos que a busca mostra: conferidos no PNCP nas últimas
+      // horasDeGarantia. Se a coleta parar, este número cai.
+      comGarantia: await edital.contarComGarantia(filtro.HORAS_DE_GARANTIA),
+      horasDeGarantia: filtro.HORAS_DE_GARANTIA,
     },
     ultimaColeta: await coleta.ultima(),
   });

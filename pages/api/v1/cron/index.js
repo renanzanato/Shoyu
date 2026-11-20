@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import coleta from "models/coleta.js";
+import conferenciaNaOrigem from "models/conferencia-na-origem.js";
+import atosDaCompra from "models/atos-da-compra.js";
 
 // Só quem conhece o CRON_SECRET pode disparar a coleta. O segredo vem no
 // cabeçalho "Authorization: Bearer <segredo>".
@@ -20,10 +22,91 @@ function estaAutorizado(request) {
   );
 }
 
-const MODOS = ["completa", "incremental"];
+const MODOS = ["completa", "incremental", "atos", "atos-antigos", "origem"];
+
+// O máximo por chamada: com a pausa de 1 segundo entre as páginas, 1000
+// já passam de 15 minutos.
+const LIMITE_MAXIMO = 1000;
 
 const FORMATO_DE_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// O número inteiro de 1 a LIMITE_MAXIMO do parâmetro `nome`, undefined se
+// não veio, ou null se veio inválido.
+function limiteDa(request, nome) {
+  const valor = request.query[nome];
+
+  if (valor === undefined) return undefined;
+  if (!/^[1-9]\d*$/.test(valor) || Number(valor) > LIMITE_MAXIMO) return null;
+
+  return Number(valor);
+}
+
+function limiteInvalido(response, nome) {
+  return response.status(400).json({
+    erro: `${nome} deve ser um número inteiro de 1 a ${LIMITE_MAXIMO}.`,
+  });
+}
+
+// "origem": confere a fase dos editais nas plataformas de origem
+// (models/conferencia-na-origem.js), até `limite` páginas. Devolve quantos
+// faltam, para quem chama repetir.
+async function conferirNaOrigem(request, response) {
+  const limite = limiteDa(request, "limite");
+
+  if (limite === null) return limiteInvalido(response, "limite");
+
+  const resultado = await conferenciaNaOrigem.conferir(
+    limite === undefined ? {} : { limite },
+  );
+
+  return response.status(200).json({ modo: "origem", ...resultado });
+}
+
+// "atos": os contratos e atas que o PNCP atualizou desde a última coleta
+// terminada (models/atos-da-compra.js), em lotes de `limiteDePaginas`.
+// Devolve `proxima` (onde continuar, com o coletaId) ou null.
+async function coletarAtos(request, response) {
+  const limiteDePaginas = limiteDa(request, "limiteDePaginas");
+  const { coletaId } = request.query;
+  const opcoes = {};
+
+  if (limiteDePaginas === null) {
+    return limiteInvalido(response, "limiteDePaginas");
+  }
+
+  if (limiteDePaginas !== undefined) opcoes.limiteDePaginas = limiteDePaginas;
+
+  if (coletaId !== undefined) {
+    if (!FORMATO_DE_UUID.test(coletaId)) {
+      return response.status(400).json({ erro: "coletaId inválido." });
+    }
+
+    opcoes.coletaId = coletaId;
+  }
+
+  const resultado = await atosDaCompra.coletarAtualizados(opcoes);
+
+  if (resultado === null) {
+    return response.status(404).json({ erro: "Coleta não encontrada." });
+  }
+
+  return response.status(200).json({ modo: "atos", ...resultado });
+}
+
+// "atos-antigos": os contratos e atas antigos de até `limite` órgãos com
+// edital aberto no feed, uma vez por órgão. Devolve quantos faltam.
+async function carregarAtosAntigos(request, response) {
+  const limite = limiteDa(request, "limite");
+
+  if (limite === null) return limiteInvalido(response, "limite");
+
+  const resultado = await atosDaCompra.carregarOrgaos(
+    limite === undefined ? {} : { limite },
+  );
+
+  return response.status(200).json({ modo: "atos-antigos", ...resultado });
+}
 
 async function cron(request, response) {
   if (!estaAutorizado(request)) {
@@ -41,13 +124,19 @@ async function cron(request, response) {
   const opcoes = {};
 
   // "completa" (o padrão) percorre todos os editais abertos; "incremental"
-  // só o que o PNCP atualizou desde a última coleta.
+  // só o que o PNCP atualizou desde a última coleta; "atos" e
+  // "atos-antigos", os contratos e atas das compras; "origem" confere as
+  // plataformas de origem.
   if (modo !== undefined) {
     if (!MODOS.includes(modo)) {
-      return response
-        .status(400)
-        .json({ erro: `modo deve ser ${MODOS.join(" ou ")}.` });
+      return response.status(400).json({
+        erro: `modo deve ser ${MODOS.slice(0, -1).join(", ")} ou ${MODOS.at(-1)}.`,
+      });
     }
+
+    if (modo === "origem") return conferirNaOrigem(request, response);
+    if (modo === "atos") return coletarAtos(request, response);
+    if (modo === "atos-antigos") return carregarAtosAntigos(request, response);
 
     opcoes.modo = modo;
   }

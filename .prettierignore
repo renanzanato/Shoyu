@@ -1,1 +1,3 @@
 .next
+# Páginas reais das plataformas de origem, como foram baixadas.
+tests/fixtures/origem/

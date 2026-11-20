@@ -5,7 +5,14 @@ Nacional de Contratações Públicas) e guarda em um banco Postgres.
 
 ## Rodando no seu computador
 
-Precisa de Node (versão do `.nvmrc`) e Docker.
+Precisa de Node (versão do `.nvmrc`), Docker e, para ler edital escaneado,
+o OCR em português (Ubuntu/Debian; também na máquina de produção):
+
+```bash
+sudo apt install ocrmypdf tesseract-ocr-por
+```
+
+Sem ele o Shoyu funciona, mas trata o PDF escaneado como ilegível.
 
 ```bash
 npm install
@@ -13,7 +20,13 @@ cp .env.development.example .env.development   # troque a senha e o CRON_SECRET
 npm run services:up                            # sobe o Postgres
 npm run migrations:up                          # cria as tabelas
 npm run dev                                    # sobe o servidor em localhost:3000
+npm run coleta:agendar                         # mantém a coleta rodando, se o workflow não estiver
 ```
+
+A busca só mostra editais conferidos no PNCP nas últimas 3 horas (ver
+"Garantia de que o edital está aberto"). Sem a coleta rodando de hora em
+hora, pelo workflow do GitHub ("Coleta pelo GitHub Actions") ou pelo
+`coleta:agendar`, ela esvazia.
 
 ## Testes
 
@@ -79,20 +92,32 @@ CRON_URL=http://localhost:3000/api/v1/cron CRON_SECRET=... \
 Variáveis opcionais do script: `PAGINAS_POR_CHAMADA` (padrão 5) e
 `LIMITE_DE_CHAMADAS` (padrão 1000).
 
-### Agendamento diário
+### Coleta pelo GitHub Actions
 
-O workflow `.github/workflows/coleta-diaria.yaml` roda o script todo dia às
-06:00 de Brasília. Também dá para disparar à mão na aba **Actions** do GitHub.
+O workflow `.github/workflows/coleta.yaml` roda a coleta a cada hora cheia:
+incremental, e completa aos domingos às 06:00 de Brasília (o mesmo
+`agendar-coletas.js`, com `--uma-vez`). Também dá para disparar à mão na aba
+**Actions**, escolhendo o modo.
 
-Para ele funcionar, configure no repositório, em **Settings > Secrets and
-variables > Actions**:
+Ele roda num **runner self-hosted**, na máquina onde o Shoyu está: o servidor
+e o banco não são acessíveis de fora, e os runners da nuvem do GitHub não os
+alcançariam. Runner próprio também não gasta os minutos do GitHub Actions.
 
-- **Variables** > `CRON_URL`: endereço completo do endpoint em produção, por
-  exemplo `https://seu-dominio/api/v1/cron`.
-- **Secrets** > `CRON_SECRET`: o mesmo valor configurado no servidor.
+Para ele funcionar:
 
-O servidor em produção também precisa da variável de ambiente `CRON_SECRET`.
-Gere um valor com `openssl rand -hex 32`.
+1. Registre o runner na máquina do Shoyu. Em **Settings > Actions > Runners >
+   New self-hosted runner** (Linux), rode os comandos de download e de
+   `./config.sh` que o GitHub mostra, acrescentando `--labels shoyu` ao
+   `./config.sh`. Depois deixe o runner rodando com `./run.sh` (ou instale
+   como serviço com `sudo ./svc.sh install && sudo ./svc.sh start`).
+2. Em **Settings > Secrets and variables > Actions > Secrets**, crie o
+   `CRON_SECRET` com o mesmo valor do `.env.development`.
+3. Opcional: em **Variables**, `CRON_URL`, se o servidor não estiver em
+   `http://localhost:3000/api/v1/cron`.
+
+O servidor (`npm run dev`) precisa estar no ar na mesma máquina. Com o
+workflow funcionando, não rode também o `npm run coleta:agendar`: a mesma
+coleta rodaria duas vezes.
 
 Se a hospedagem corta requisições longas, diminua o `PAGINAS_POR_CHAMADA` no
 workflow para cada chamada terminar dentro do limite.
@@ -116,10 +141,76 @@ aparece no mesmo trecho (o objeto ou o nome de um item), a palavra não vale
 ali. Depois de mudar o `config/ramos.json`, rode `npm run ramos:reclassificar`
 para refazer os ramos dos editais já salvos.
 
+### Garantia de que o edital está aberto
+
+O Shoyu só apresenta como aberto o que conferiu. Uma busca ou uma
+oportunidade nunca mostra:
+
+- **edital sem conferência recente**: a tabela `conferencias` guarda quando
+  cada edital foi conferido no PNCP pela última vez. A busca só mostra o que
+  foi conferido nas últimas 3 horas (`HORAS_DE_GARANTIA` em
+  `models/filtro.js`). A coleta confere o edital que o PNCP manda, mesmo sem
+  mudança. Uma incremental que termina sem nenhum erro também renova a
+  conferência dos editais que a janela dela cobre: se o PNCP tivesse mudado
+  algum, ele viria nela. Se a coleta parar ou falhar, os editais saem da
+  busca em vez de aparecer com dado velho.
+- **edital que o PNCP diz que não recebe proposta nova**: revogado, anulado,
+  suspenso, com item que já tem resultado (a disputa já aconteceu; no
+  credenciamento, não) ou sem nenhum item em andamento, mesmo com o prazo no
+  futuro.
+- **edital que o Shoyu não consegue garantir que está aberto**: prazo de 9
+  meses ou mais numa modalidade com disputa (a data está errada no PNCP),
+  sem prazo numa modalidade com disputa e, no pregão do Compras.gov.br,
+  aviso de revogação, pré-análise ou aviso novo depois da última
+  atualização do prazo.
+- **edital encerrado ou suspenso na plataforma de origem**: a cada hora,
+  depois da coleta, o Shoyu abre a página pública do edital nas plataformas
+  que entregam a fase sem captcha (Portal de Compras Públicas, BLL e BNC;
+  `models/fase-na-origem.js`) e guarda a fase na tabela
+  `conferencias_na_origem`. Conferida nas últimas 3 horas, ela vale mais que
+  o PNCP, que atrasa: "Cancelado", "Sessão pública iniciada" ou
+  "HOMOLOGADO" tiram o edital; "Recebendo propostas" confirma que está
+  aberto, com o prazo da plataforma, mesmo que o do PNCP seja outro. Só não
+  desfaz o que o próprio PNCP já diz que fechou.
+
+O Shoyu nunca manda a pessoa "confirmar no portal": o que ele não garante
+sai do feed. As regras estão em `models/elegibilidade.js` e, iguais, em SQL
+em `models/filtro.js` (para sair também do total e da paginação). Cada
+edital da busca traz a `elegibilidade`, a mesma das oportunidades.
+
+Plataformas com captcha ou desafio do Cloudflare (Compras.gov.br, Licitar
+Digital, ContratosGov) não são lidas: o Shoyu não contorna bloqueio. Nelas
+valem só as regras do PNCP.
+
+`/api/v1/cron?modo=origem&limite=100` confere até 100 páginas e devolve
+`{ modo, conferidos, fases, restantes }`; o `agendar-coletas.js` repete até
+não restar nenhum.
+
+A amostra que mediu o problema está em `docs/qualidade-do-feed/`.
+
+### Agendador local
+
+Para quando o workflow do GitHub não estiver funcionando (sem runner
+registrado, por exemplo). Use um ou outro, nunca os dois juntos.
+
+`npm run coleta:agendar` roda uma incremental já ao começar e depois a cada
+hora cheia; aos domingos às 06:00 (Brasília), a completa. Depois de cada
+coleta, confere a fase nas plataformas de origem. Se não houver
+coleta anterior terminada sem erro, a incremental vira completa. Uma coleta
+que falha não derruba o agendador: a hora seguinte tenta de novo. Ele chama
+o servidor local (`CRON_URL`, padrão `http://localhost:3000/api/v1/cron`)
+com o `CRON_SECRET` do `.env.development`.
+
+A janela da incremental começa no dia da última coleta que terminou sem
+interrupção e sem erro: depois de uma coleta com erro, a seguinte cobre o
+mesmo período de novo.
+
 ## Consulta de editais
 
-`GET /api/v1/editais` lista os editais abertos, do prazo mais próximo para o
-mais distante. Não exige segredo.
+`GET /api/v1/editais` lista os editais abertos e conferidos no PNCP nas
+últimas 3 horas, do prazo mais próximo para o mais distante. O que não está
+aberto, ou que o Shoyu não consegue garantir que está, fica de fora (ver
+"Garantia de que o edital está aberto"). Não exige segredo.
 
 ```bash
 curl "http://localhost:3000/api/v1/editais?uf=SP&palavra=luva&prazo_dias=7"
@@ -489,13 +580,23 @@ exigências da proposta. Usa a mesma configuração do resumo (`IA_PROVEDOR`,
   acento, pontuação e quebra de linha). A que não está é descartada, a IA
   recebe o motivo e tem uma segunda chance. A página mostra a página do PDF
   de onde saiu cada exigência, com link.
-- **PDF e ZIP:** `infra/documento.js` lê PDF direto ou dentro de ZIP (o com
-  "edital" no nome ou o maior). PDF escaneado, Word e arquivo acima de 40 MB
-  viram aviso na página, nunca exigência inventada. O PDF é lido numa
-  worker thread (`infra/pdf-em-texto.js`), para não travar o servidor.
+- **Até 3 arquivos:** se o primeiro (Edital, Aviso de Contratação Direta,
+  Termo de Referência, nessa ordem) não serve (minuta, ilegível, sem a
+  lista), tenta o próximo. O guardado traz as `tentativas`: cada arquivo
+  que não serviu, com a etapa (download, leitura, ocr ou ia) e o motivo.
+- **PDF e ZIP:** `infra/documento.js` lê PDF direto ou dentro de ZIP (pelo
+  nome: o edital, depois termo de referência ou aviso; minuta, projeto e
+  planilha por último). Word e arquivo acima de 40 MB viram aviso na
+  página, nunca exigência inventada. O PDF é lido numa worker thread
+  (`infra/pdf-em-texto.js`), para não travar o servidor.
+- **PDF escaneado:** as páginas que são só imagem passam pelo OCR em
+  português (`infra/ocr.js`, OCRmyPDF + Tesseract, de 1 a 3 s por página);
+  as que têm texto ficam como estão. O guardado diz quais páginas vieram do
+  OCR (`arquivo.paginas_com_ocr`). OCR de mais de 5 minutos desiste.
 - **Erros:** sem a IA configurada, com limite de uso ou fora do ar, a API
-  responde 503 com uma mensagem para a pessoa, e nada é guardado. Falha no
-  download também não é guardada, para tentar de novo.
+  responde 503 com uma mensagem para a pessoa, e nada é guardado. Falha
+  temporária (download, leitura que passou do tempo) também não é
+  guardada, para tentar de novo.
 
 ## Checklist da empresa
 
@@ -533,10 +634,13 @@ aparecem como "não conferido". A consulta fica guardada por 24 horas em
 
 ### Certidões automáticas
 
-Com `INFOSIMPLES_TOKEN` configurado, o checklist consulta as certidões
-federal, FGTS e trabalhista sozinho ao abrir, quando falta alguma válida
-(`certidoes.aConsultar`), e também tem o botão "Consultar certidões federal,
-FGTS e trabalhista". Os dois chamam
+Com `INFOSIMPLES_TOKEN` configurado, a página inicial consulta as certidões
+federal, FGTS e trabalhista assim que acha a empresa pelo CNPJ, quando falta
+alguma válida (`consultar_certidoes` nas oportunidades, de
+`certidoes.aConsultar`): os editais aparecem antes, e as certidões entram no
+cartão da empresa (e na conta dos documentos que faltam) quando chegam. O
+checklist do edital também consulta sozinho ao abrir, se ainda faltar, e tem
+o botão "Consultar certidões federal, FGTS e trabalhista". Todos chamam
 `POST /api/v1/empresas/<cnpj>/certidoes`. A Infosimples consulta os sites
 oficiais (Receita/PGFN, Caixa e TST) e cada consulta custa, então
 `models/certidoes.js` guarda todas na tabela `certidoes` e:
@@ -547,6 +651,8 @@ oficiais (Receita/PGFN, Caixa e TST) e cada consulta custa, então
   cada visita); falha passageira, não cobrada, pode repetir logo;
 - faz no máximo `CERTIDOES_POR_DIA` consultas (padrão 60) em 24 horas no
   Shoyu inteiro, porque qualquer pessoa pode digitar qualquer CNPJ.
+- duas consultas da mesma empresa ao mesmo tempo (a da página inicial e a do
+  edital aberto logo depois) viram uma só.
 
 No checklist, a certidão consultada vale mais que a marcação à mão:
 negativa ou positiva com efeito de negativa válida até o prazo da proposta
@@ -567,7 +673,7 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
   "dependencias": {
     "banco": { "versao": "17.6", "conexoesMaximas": 100, "conexoesAbertas": 1 }
   },
-  "editais": { "abertos": 34120 },
+  "editais": { "abertos": 34120, "comGarantia": 33870, "horasDeGarantia": 3 },
   "ultimaColeta": {
     "iniciadaEm": "2026-11-16T09:00:04.512Z",
     "finalizadaEm": "2026-11-16T10:21:40.170Z",
@@ -585,6 +691,9 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
 
 - `editais.abertos`: editais salvos cujo prazo de proposta ainda não venceu
   (edital sem prazo conta como aberto).
+- `editais.comGarantia`: os abertos conferidos no PNCP nas últimas
+  `horasDeGarantia` horas, os únicos que a busca pode mostrar. Se este número
+  cai, a coleta parou: confira o `npm run coleta:agendar`.
 - `ultimaColeta`: a coleta mais recente, ou `null` se nenhuma rodou.
   `situacao` é `em_andamento` (ainda há lotes por vir, ou a coleta foi cortada
   no meio), `finalizada` ou `interrompida` (desistiu por muitas páginas

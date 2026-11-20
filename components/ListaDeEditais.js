@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Elegibilidade from "components/Elegibilidade.js";
 import apresentacao from "models/apresentacao.js";
 import documentos from "models/documentos.js";
 import encaixe from "models/encaixe.js";
@@ -93,6 +94,8 @@ function CardDeEdital({ edital, cnpj, resumindo, ...daEmpresa }) {
           <Prazo prazo={edital.data_encerramento_proposta} />
         </dd>
       </dl>
+
+      <Elegibilidade decisao={edital.elegibilidade} />
 
       <ul className="motivos" aria-label="Por que combinou">
         {edital.motivos.map((motivo) => (

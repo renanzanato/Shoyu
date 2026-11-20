@@ -72,9 +72,53 @@ test("cadastra pela rota de empresas e depois lista as oportunidades", async () 
     pagina: 1,
     totalPaginas: 1,
     editais: [EDITAL],
+    foraDasNovas: [],
     certidoes: {},
+    consultarCertidoes: false,
   });
 });
+
+test.each([
+  ["com editais", OPORTUNIDADES],
+  [
+    "sem nenhum aberto para nova proposta",
+    { ...OPORTUNIDADES, total: 0, editais: [] },
+  ],
+])("%s: traz os que ficaram fora das novas oportunidades", async (_, corpo) => {
+  const FORA = [
+    {
+      id: "e2",
+      objeto_compra: "MEDICAMENTOS",
+      nota: 80,
+      elegibilidade: { status: "restrito_a_convocados" },
+    },
+  ];
+  const api = simularApi({
+    empresas: [201, { empresa: EMPRESA, aviso: null }],
+    oportunidades: [200, { ...corpo, fora_das_novas: FORA }],
+  });
+
+  const resultado = await busca.buscarOportunidades(EMPRESA.cnpj, api);
+
+  expect(resultado.foraDasNovas).toEqual(FORA);
+});
+
+test.each([
+  ["com editais", OPORTUNIDADES],
+  ["sem editais", { ...OPORTUNIDADES, total: 0, editais: [] }],
+])(
+  "%s: diz se a página deve consultar as certidões sozinha",
+  async (_, corpo) => {
+    const api = simularApi({
+      empresas: [201, { empresa: EMPRESA, aviso: null }],
+      oportunidades: [200, { ...corpo, consultar_certidoes: true }],
+    });
+
+    const resultado = await busca.buscarOportunidades(EMPRESA.cnpj, api);
+
+    expect(resultado.consultarCertidoes).toBe(true);
+  },
+);
 
 test("traz as certidões da empresa, para o card contar os documentos", async () => {
   const CERTIDOES = { certidao_fgts: { situacao: "regular" } };
@@ -296,4 +340,60 @@ describe("buscarResumos", () => {
       ).toEqual({});
     },
   );
+});
+
+describe("consultarCertidoes", () => {
+  function simularCertidoes(resposta) {
+    const chamadas = [];
+
+    async function fetch(url, opcoes = {}) {
+      chamadas.push({ url, metodo: opcoes.method });
+
+      if (resposta instanceof Error) throw resposta;
+
+      const [status, corpo] = resposta;
+
+      return { ok: status < 400, status, json: async () => corpo };
+    }
+
+    return { fetch, chamadas };
+  }
+
+  const CERTIDOES = { certidao_fgts: { situacao: "regular" } };
+
+  test("consulta pela rota de certidões e devolve as certidões e as falhas", async () => {
+    const api = simularCertidoes([
+      200,
+      { certidoes: CERTIDOES, falhas: { cndt: "Tente de novo mais tarde." } },
+    ]);
+
+    expect(await busca.consultarCertidoes(EMPRESA.cnpj, api)).toEqual({
+      certidoes: CERTIDOES,
+      falhas: { cndt: "Tente de novo mais tarde." },
+      erro: null,
+    });
+    expect(api.chamadas).toEqual([
+      { url: "/api/v1/empresas/12345678000195/certidoes", metodo: "POST" },
+    ]);
+  });
+
+  test("a API explicou o erro: devolve a explicação", async () => {
+    const api = simularCertidoes([503, { erro: "Marque à mão." }]);
+
+    expect(await busca.consultarCertidoes(EMPRESA.cnpj, api)).toEqual({
+      certidoes: null,
+      falhas: {},
+      erro: "Marque à mão.",
+    });
+  });
+
+  test("rede fora: mensagem genérica", async () => {
+    const api = simularCertidoes(new TypeError("rede"));
+
+    expect(await busca.consultarCertidoes(EMPRESA.cnpj, api)).toEqual({
+      certidoes: null,
+      falhas: {},
+      erro: "Não conseguimos consultar as certidões agora.",
+    });
+  });
 });

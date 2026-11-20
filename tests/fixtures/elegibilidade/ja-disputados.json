@@ -1,0 +1,342 @@
+{
+  "18094839000100-1-000040/2024": {
+    "edital": {
+      "numero_controle_pncp": "18094839000100-1-000040/2024",
+      "objeto_compra": "Registro de Preços para aquisição eventual e futura de material de construção em geral para manutenção, construção e reformas.",
+      "informacao_complementar": "",
+      "modalidade_id": 6,
+      "modalidade_nome": "Pregão - Eletrônico",
+      "situacao_compra_id": 1,
+      "situacao_compra_nome": "Divulgada no PNCP",
+      "data_abertura_proposta": "2024-07-02T20:00:00.000Z",
+      "data_encerramento_proposta": "2027-07-16T12:00:00.000Z",
+      "data_atualizacao": "2024-07-02T17:48:46.000Z",
+      "link_sistema_origem": null,
+      "orgao_cnpj": "18094839000100",
+      "ano_compra": 2024,
+      "sequencial_compra": 40
+    },
+    "itens": [
+      {
+        "numero_item": 1,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 2,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 3,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 4,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 5,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 6,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 7,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 8,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 9,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 10,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 11,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 12,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 13,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 14,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 15,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 16,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 17,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 18,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 19,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 20,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 21,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 22,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 23,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 24,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 25,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 26,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 27,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 28,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 29,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 30,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 31,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 32,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 33,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 34,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 35,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 36,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 37,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 38,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 39,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 40,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 41,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 42,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 43,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 44,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 45,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 46,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 47,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 48,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 49,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      },
+      {
+        "numero_item": 50,
+        "tem_resultado": true,
+        "situacao": "Homologado"
+      }
+    ]
+  },
+  "09067562000127-1-000039/2024": {
+    "edital": {
+      "numero_controle_pncp": "09067562000127-1-000039/2024",
+      "objeto_compra": "Aquisição de ares-condicionados com instalação, para atender as necessidades das Secretarias do Município",
+      "informacao_complementar": "",
+      "modalidade_id": 6,
+      "modalidade_nome": "Pregão - Eletrônico",
+      "situacao_compra_id": 1,
+      "situacao_compra_nome": "Divulgada no PNCP",
+      "data_abertura_proposta": "2024-03-26T11:00:00.000Z",
+      "data_encerramento_proposta": "2027-03-26T11:00:00.000Z",
+      "data_atualizacao": "2024-03-11T20:12:48.000Z",
+      "link_sistema_origem": "",
+      "orgao_cnpj": "09067562000127",
+      "ano_compra": 2024,
+      "sequencial_compra": 39
+    },
+    "itens": [
+      {
+        "numero_item": 1,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 2,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 3,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 4,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 5,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 6,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 7,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 8,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 9,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      },
+      {
+        "numero_item": 10,
+        "tem_resultado": true,
+        "situacao": "Em andamento"
+      }
+    ]
+  }
+}

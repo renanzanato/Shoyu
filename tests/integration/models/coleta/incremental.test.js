@@ -162,6 +162,13 @@ describe("janela", () => {
       finalizada_em: new Date("2030-05-11T14:00:00Z"),
       interrompida: true,
     });
+    // Terminou, mas com erro: alguma página (ou edital) pode não ter vindo,
+    // e a janela seguinte precisa cobrir o mesmo período de novo.
+    await inserirColeta({
+      iniciada_em: new Date("2030-05-11T15:00:00Z"),
+      finalizada_em: new Date("2030-05-11T16:00:00Z"),
+      erros: 2,
+    });
 
     const busca = simularPncp({});
 

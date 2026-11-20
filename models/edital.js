@@ -187,12 +187,24 @@ function valorDaColuna(coluna, valor) {
   return JSON.stringify(valor);
 }
 
+async function conferirAgora(numeroControlePncp) {
+  await database.query({
+    text: `
+      INSERT INTO conferencias (edital_id, conferido_em)
+      SELECT id, now() FROM editais WHERE numero_controle_pncp = $1
+      ON CONFLICT (edital_id) DO UPDATE SET conferido_em = EXCLUDED.conferido_em;
+    `,
+    values: [numeroControlePncp],
+  });
+}
+
 // Salva um item cru do PNCP na tabela editais, sem duplicar: o edital é
 // identificado pelo numeroControlePNCP. Devolve o que aconteceu:
 // - "novo": o edital não existia e foi criado.
 // - "atualizado": já existia e o PNCP mudou a dataAtualizacaoGlobal.
-// - "inalterado": já existia com a mesma dataAtualizacaoGlobal; o registro
-//   não é tocado.
+// - "inalterado": já existia com a mesma dataAtualizacaoGlobal; só a
+//   conferência é renovada.
+// Nos três casos o edital fica conferido agora: o PNCP acabou de mandá-lo.
 async function salvar(itemPncp) {
   const edital = converter(itemPncp);
 
@@ -233,6 +245,10 @@ async function salvar(itemPncp) {
     values: valores,
   });
 
+  // O PNCP acabou de mandar o edital: ele está conferido agora (tabela
+  // conferencias, ver models/filtro.js).
+  await conferirAgora(edital.numeroControlePNCP);
+
   if (resultado.rowCount === 0) return "inalterado";
 
   await atualizarBusca(edital.numeroControlePNCP);
@@ -271,6 +287,27 @@ async function atualizarBusca(numeroControlePncp) {
     `,
     values: [numeroControlePncp],
   });
+}
+
+// Quantos editais abertos (como contarAbertos) foram conferidos no PNCP nas
+// últimas `horas`: os que a busca pode mostrar com garantia.
+async function contarComGarantia(horas) {
+  const resultado = await database.query({
+    text: `
+      SELECT count(*)::int AS total
+      FROM editais
+      WHERE (data_encerramento_proposta IS NULL
+          OR data_encerramento_proposta >= now())
+        AND EXISTS (
+          SELECT 1 FROM conferencias
+          WHERE conferencias.edital_id = editais.id
+            AND conferencias.conferido_em >= now() - make_interval(hours => $1)
+        );
+    `,
+    values: [horas],
+  });
+
+  return resultado.rows[0].total;
 }
 
 // Quantos editais salvos ainda aceitam proposta. Segue a regra de estaAberto:
@@ -459,6 +496,7 @@ exports.pendentesDeDetalhes = pendentesDeDetalhes;
 exports.existentes = existentes;
 exports.marcarDetalhesColetados = marcarDetalhesColetados;
 exports.contarAbertos = contarAbertos;
+exports.contarComGarantia = contarComGarantia;
 exports.salvar = salvar;
 exports.situacaoDoPrazo = situacaoDoPrazo;
 exports.estaAberto = estaAberto;

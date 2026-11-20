@@ -1,6 +1,8 @@
 import { execSync } from "node:child_process";
 import database from "infra/database.js";
+import infosimples from "infra/infosimples.js";
 import edital from "models/edital.js";
+import exigencias from "models/exigencias.js";
 import oportunidades from "pages/api/v1/empresas/[cnpj]/oportunidades.js";
 
 // Precisa do banco no ar (npm run services:up).
@@ -126,6 +128,9 @@ test("lista as oportunidades, com total, filtros aplicados e motivo de cada uma"
     por_pagina: 20,
     total_paginas: 1,
     motivo_da_lista_vazia: null,
+    // Os que combinam mas a empresa não pode entrar agora
+    // (models/elegibilidade.js). Estes editais estão fora do escopo dela.
+    fora_das_novas: [],
     filtros: {
       ramos: [SAUDE],
       ufs: ["SP"],
@@ -152,6 +157,7 @@ test("lista as oportunidades, com total, filtros aplicados e motivo de cada uma"
     unidade_uf_sigla: "SP",
     valor_total_estimado: 1000,
     ramos: [{ id: SAUDE, nome: null }],
+    elegibilidade: null,
   });
 });
 
@@ -266,7 +272,7 @@ describe("o que o card precisa para dizer quantos documentos faltam", () => {
       exigencias: [EXIGENCIA],
       modelo: "modelo-de-teste",
       lidas_em: "2026-11-18T12:00:00.000Z",
-      versao: 2,
+      versao: exigencias.VERSAO,
     });
 
     const { corpo } = await chamar(CNPJ_SAUDE);
@@ -297,7 +303,7 @@ describe("o que o card precisa para dizer quantos documentos faltam", () => {
     await guardarExigencias("sp-10d", {
       situacao: "lidas",
       exigencias: [EXIGENCIA],
-      versao: 2,
+      versao: exigencias.VERSAO,
       ...campos,
     });
 
@@ -313,5 +319,27 @@ describe("o que o card precisa para dizer quantos documentos faltam", () => {
     const { corpo } = await chamar(CNPJ_SAUDE);
 
     expect(corpo.certidoes).toEqual({});
+  });
+
+  // A página inicial consulta as certidões assim que acha a empresa, sem
+  // esperar a pessoa abrir um edital.
+  describe("consultar_certidoes", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    test("falta certidão válida: true", async () => {
+      jest.spyOn(infosimples, "configurada").mockReturnValue(true);
+
+      const { corpo } = await chamar(CNPJ_SAUDE);
+
+      expect(corpo.consultar_certidoes).toBe(true);
+    });
+
+    test("sem o token da Infosimples: false", async () => {
+      jest.spyOn(infosimples, "configurada").mockReturnValue(false);
+
+      const { corpo } = await chamar(CNPJ_SAUDE);
+
+      expect(corpo.consultar_certidoes).toBe(false);
+    });
   });
 });

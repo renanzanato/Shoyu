@@ -1,6 +1,8 @@
 const database = require("../infra/database.js");
 const arquivo = require("./arquivo.js");
 const edital = require("./edital.js");
+const elegibilidade = require("./elegibilidade.js");
+const faseNaOrigem = require("./fase-na-origem.js");
 const ramo = require("./ramo.js");
 
 const UFS = [
@@ -245,9 +247,233 @@ const COLUNAS_DO_RESUMO = [
   "ramos",
 ];
 
-// Sempre só editais abertos; edital sem prazo conta como aberto.
-const CONDICAO_DE_ABERTO =
-  "(data_encerramento_proposta IS NULL OR data_encerramento_proposta >= now())";
+// Por quantas horas a conferência de um edital no PNCP vale como garantia.
+// A coleta incremental roda de hora em hora: 3 horas aguentam duas falhas
+// seguidas.
+const HORAS_DE_GARANTIA = 3;
+
+// A fase lida na plataforma de origem há pouco (tabela
+// conferencias_na_origem), na mesma janela de garantia do PNCP. A
+// desconhecida não decide nada.
+function daOrigem(coluna) {
+  return `(
+    SELECT conferencias_na_origem.${coluna}
+    FROM conferencias_na_origem
+    WHERE conferencias_na_origem.edital_id = editais.id
+      AND conferencias_na_origem.conferido_em >= now() - interval '${HORAS_DE_GARANTIA} hours'
+      AND conferencias_na_origem.fase <> 'desconhecida'
+  )`;
+}
+
+const FASE_NA_ORIGEM = daOrigem("fase");
+const ENCERRAMENTO_NA_ORIGEM = daOrigem("encerramento");
+const ABERTA_NA_ORIGEM = `coalesce(
+  ${FASE_NA_ORIGEM} = 'aberta'
+    AND (${ENCERRAMENTO_NA_ORIGEM} IS NULL OR ${ENCERRAMENTO_NA_ORIGEM} >= now()),
+  false
+)`;
+
+// O contrato ou a ata (não cancelada) mais recente da compra, para a
+// elegibilidade (models/elegibilidade.js).
+const ATO_DA_COMPRA = `(
+  SELECT jsonb_build_object(
+    'tipo', atos_da_compra.tipo,
+    'numero_controle_pncp', atos_da_compra.numero_controle_pncp,
+    'data_assinatura', atos_da_compra.data_assinatura,
+    'fornecedor', atos_da_compra.fornecedor
+  )
+  FROM atos_da_compra
+  WHERE atos_da_compra.numero_controle_pncp_compra = editais.numero_controle_pncp
+    AND NOT atos_da_compra.cancelado
+  ORDER BY atos_da_compra.data_assinatura DESC NULLS LAST
+  LIMIT 1
+) AS ato_da_compra`;
+
+// O que a elegibilidade recebe como `origem` (models/elegibilidade.js).
+const ORIGEM_PARA_A_ELEGIBILIDADE = `(
+  SELECT jsonb_build_object(
+    'plataforma', conferencias_na_origem.plataforma,
+    'url', conferencias_na_origem.url,
+    'fase', conferencias_na_origem.fase,
+    'texto', conferencias_na_origem.texto,
+    'encerramento', conferencias_na_origem.encerramento,
+    'conferido_em', conferencias_na_origem.conferido_em
+  )
+  FROM conferencias_na_origem
+  WHERE conferencias_na_origem.edital_id = editais.id
+    AND conferencias_na_origem.conferido_em >= now() - interval '${HORAS_DE_GARANTIA} hours'
+    AND conferencias_na_origem.fase <> 'desconhecida'
+) AS origem`;
+
+// A linha do banco tem o id da plataforma; a elegibilidade mostra o nome.
+function origemParaAElegibilidade(origem) {
+  if (!origem) return null;
+
+  const plataforma = faseNaOrigem.PLATAFORMAS.find(
+    ({ id }) => id === origem.plataforma,
+  );
+
+  return { ...origem, plataforma: plataforma?.nome ?? origem.plataforma };
+}
+
+// Sempre só editais abertos (edital sem prazo conta como aberto) e
+// conferidos há pouco, no PNCP (models/coleta.js) ou na plataforma de
+// origem (models/conferencia-na-origem.js): se as conferências pararem, o
+// edital some da busca em vez de aparecer com dado velho. Aberta na origem
+// vale mesmo com o prazo do PNCP vencido: o prazo da plataforma é o que
+// vale.
+const CONDICAO_DE_ABERTO = `(
+  ${ABERTA_NA_ORIGEM}
+  OR (
+    (data_encerramento_proposta IS NULL OR data_encerramento_proposta >= now())
+    AND EXISTS (
+      SELECT 1 FROM conferencias
+      WHERE conferencias.edital_id = editais.id
+        AND conferencias.conferido_em >= now() - interval '${HORAS_DE_GARANTIA} hours'
+    )
+  )
+)`;
+
+// Os itens do edital que models/elegibilidade.js conta. Item sem a situação
+// conta como em andamento: sem saber, não tira o edital.
+const CONTAGEM_DOS_ITENS = `
+  (
+    SELECT count(*)::int
+    FROM itens
+    WHERE itens.edital_id = editais.id
+      AND (itens.dados_pncp->>'temResultado')::boolean
+  ) AS itens_com_resultado,
+  (
+    SELECT count(*)::int FROM itens WHERE itens.edital_id = editais.id
+  ) AS total_itens,
+  (
+    SELECT count(*)::int
+    FROM itens
+    WHERE itens.edital_id = editais.id
+      AND coalesce(itens.dados_pncp->>'situacaoCompraItem', '1') = '1'
+  ) AS itens_em_andamento`;
+
+// Os mesmos padrões do texto e dos avisos de models/elegibilidade.js, no
+// texto sem acento e em minúsculas.
+function semAcentosEmSql(coluna) {
+  return `lower(unaccent(coalesce(${coluna}, '')))`;
+}
+
+const NO_ESCOPO_DO_COMPRAS_GOV = `(
+  modalidade_id = ${elegibilidade.PREGAO_ELETRONICO}
+  AND coalesce(link_sistema_origem, '') ~* '^https?://([^/?#:@]*\\.)?(${elegibilidade.DOMINIOS_DO_COMPRAS_GOV.map((dominio) => dominio.replaceAll(".", "\\.")).join("|")})([/:?#]|$)'
+)`;
+
+function avisoDoTipo(tipos) {
+  return elegibilidade.TIPOS_DE_AVISO.filter(({ tipo }) => tipos.includes(tipo))
+    .map(({ padrao }) => padrao.source)
+    .join("|");
+}
+
+// Tudo o que models/elegibilidade.js decide que não está aberto (encerrado,
+// suspenso ou não confirmado), em SQL e na mesma ordem, para sair também
+// do total e da paginação. Fica só o que ela deixa aberto, sem decisão ou
+// com uma restrição que a pessoa precisa ver (convocados,
+// pré-qualificação).
+//
+// 1. Os fatos do PNCP que fecham a licitação: nem a origem desfaz.
+const FATOS_DO_PNCP = `(
+  -- Contrato ou ata que o PNCP liga à compra: a disputa já aconteceu. Só
+  -- nas modalidades com disputa.
+  (
+    modalidade_id IS NULL
+    OR modalidade_id NOT IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
+    OR NOT EXISTS (
+      SELECT 1 FROM atos_da_compra
+      WHERE atos_da_compra.numero_controle_pncp_compra = editais.numero_controle_pncp
+        AND NOT atos_da_compra.cancelado
+    )
+  )
+  AND (
+    situacao_compra_id IS NULL
+    OR situacao_compra_id NOT IN (${elegibilidade.SITUACOES_SEM_PROPOSTA.join(", ")})
+  )
+  -- Item com resultado: a disputa já aconteceu. No credenciamento, não.
+  AND (
+    modalidade_id IS NOT DISTINCT FROM ${elegibilidade.CREDENCIAMENTO}
+    OR NOT EXISTS (
+      SELECT 1 FROM itens
+      WHERE itens.edital_id = editais.id
+        AND (itens.dados_pncp->>'temResultado')::boolean
+    )
+  )
+  -- Algum item em andamento (ou nenhum item conhecido).
+  AND (
+    NOT EXISTS (SELECT 1 FROM itens WHERE itens.edital_id = editais.id)
+    OR EXISTS (
+      SELECT 1 FROM itens
+      WHERE itens.edital_id = editais.id
+        AND (
+          coalesce(itens.dados_pncp->>'situacaoCompraItem', '1') = '1'
+          OR (
+            modalidade_id = ${elegibilidade.CREDENCIAMENTO}
+            AND (itens.dados_pncp->>'temResultado')::boolean
+          )
+        )
+    )
+  )
+)`;
+
+// 2. A fase na origem: encerrada, suspensa ou com o prazo dela vencido.
+const NADA_FECHOU_NA_ORIGEM = `(
+  coalesce(${FASE_NA_ORIGEM}, '') NOT IN ('encerrada', 'suspensa')
+  AND NOT coalesce(
+    ${FASE_NA_ORIGEM} = 'aberta' AND ${ENCERRAMENTO_NA_ORIGEM} < now(),
+    false
+  )
+)`;
+
+// 3. Os prazos do PNCP e, no pregão do Compras.gov.br, o texto e os
+// avisos. Não valem quando a origem diz que está aberta.
+const PRAZOS_E_AVISOS_DO_PNCP = `(
+  -- Sem prazo, só o que não tem disputa (credenciamento...).
+  (
+    data_encerramento_proposta IS NOT NULL
+    OR modalidade_id IS NULL
+    OR modalidade_id NOT IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
+  )
+  -- Prazo impossível para a modalidade: a data está errada.
+  AND NOT (
+    modalidade_id IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
+    AND data_abertura_proposta IS NOT NULL
+    AND data_encerramento_proposta
+      >= data_abertura_proposta + interval '${elegibilidade.MESES_DE_PRAZO_IMPOSSIVEL} months'
+  )
+  -- No pregão do Compras.gov.br: aviso de revogação, pré-análise ou aviso
+  -- novo depois da última atualização do prazo.
+  AND NOT (
+    ${NO_ESCOPO_DO_COMPRAS_GOV}
+    AND (
+      ${semAcentosEmSql("objeto_compra")} || ' ' || ${semAcentosEmSql("informacao_complementar")}
+        ~ '${elegibilidade.PRE_ANALISE.source}'
+      OR EXISTS (
+        SELECT 1 FROM arquivos
+        WHERE arquivos.edital_id = editais.id
+          AND (
+            ${semAcentosEmSql("arquivos.titulo")} ~ '${avisoDoTipo(["revogacao"])}'
+            OR (
+              ${semAcentosEmSql("arquivos.titulo")} ~ '${avisoDoTipo(["suspensao", "alteracao"])}'
+              AND (
+                editais.data_atualizacao IS NULL
+                OR arquivos.data_publicacao_pncp > editais.data_atualizacao
+              )
+            )
+          )
+      )
+    )
+  )
+)`;
+
+const CONDICAO_SEM_IMPEDIMENTO = `(
+  ${FATOS_DO_PNCP}
+  AND ${NADA_FECHOU_NA_ORIGEM}
+  AND (${FASE_NA_ORIGEM} IS NOT DISTINCT FROM 'aberta' OR ${PRAZOS_E_AVISOS_DO_PNCP})
+)`;
 
 // Condição do filtro palavra; `parametro` é o $n com o texto digitado.
 // websearch_to_tsquery entende o que a pessoa digitou: todas as palavras
@@ -341,6 +567,15 @@ const COLUNAS_DOS_LINKS = [
   "sequencial_compra",
 ];
 
+// O que models/elegibilidade.js confere, além do resumo e dos links; não vai
+// na resposta.
+const COLUNAS_DA_ELEGIBILIDADE = [
+  "situacao_compra_id",
+  "data_abertura_proposta",
+  "data_atualizacao",
+  "informacao_complementar",
+];
+
 // Quantos itens que bateram com a palavra vão junto de cada edital.
 const ITENS_ENCONTRADOS_POR_EDITAL = 3;
 
@@ -393,7 +628,10 @@ async function buscarOnde(
     text: `
       WITH pagina AS (
         SELECT
-          ${[...COLUNAS_DO_RESUMO, ...COLUNAS_DOS_LINKS, "detalhes_coletados_em"].join(", ")}
+          ${[...COLUNAS_DO_RESUMO, ...COLUNAS_DOS_LINKS, ...COLUNAS_DA_ELEGIBILIDADE, "detalhes_coletados_em"].join(", ")},
+          ${CONTAGEM_DOS_ITENS},
+          ${ORIGEM_PARA_A_ELEGIBILIDADE},
+          ${ATO_DA_COMPRA}
         FROM editais
         WHERE ${onde}
         -- Sem prazo vai para o fim. O id desempata, para a paginação não
@@ -412,8 +650,24 @@ async function buscarOnde(
       SELECT
         pagina.*,
         principal.arquivo AS arquivo_principal,
-        coalesce(encontrados.itens, '[]'::jsonb) AS itens_encontrados
+        coalesce(encontrados.itens, '[]'::jsonb) AS itens_encontrados,
+        coalesce(avisos.avisos, '[]'::jsonb) AS avisos
       FROM pagina
+      LEFT JOIN LATERAL (
+        -- Os avisos que a elegibilidade lê: só no pregão eletrônico, o
+        -- escopo dela.
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'titulo', arquivos.titulo,
+            'url', arquivos.url,
+            'data_publicacao_pncp', arquivos.data_publicacao_pncp
+          )
+          ORDER BY arquivos.sequencial_documento
+        ) AS avisos
+        FROM arquivos
+        WHERE arquivos.edital_id = pagina.id
+          AND pagina.modalidade_id = 6
+      ) AS avisos ON true
       LEFT JOIN LATERAL (
         SELECT jsonb_build_object(
           'titulo', arquivos.titulo,
@@ -491,11 +745,22 @@ async function buscarOnde(
           linha.valor_total_estimado === null
             ? null
             : Number(linha.valor_total_estimado),
+        // Aberta na origem, o prazo que vale é o da plataforma.
+        data_encerramento_proposta:
+          linha.origem?.fase === "aberta" && linha.origem.encerramento
+            ? new Date(linha.origem.encerramento)
+            : linha.data_encerramento_proposta,
         ...edital.links(linha),
         arquivo_principal: linha.arquivo_principal,
         detalhes_coletados_em: linha.detalhes_coletados_em,
         itens_encontrados: itens.slice(0, ITENS_ENCONTRADOS_POR_EDITAL),
         total_itens_encontrados: itens.length,
+        // A decisão vem com o motivo e a fonte; null quando nada no PNCP
+        // impede uma proposta nova.
+        elegibilidade: elegibilidade.avaliarElegibilidade(linha, {
+          avisos: linha.avisos,
+          origem: origemParaAElegibilidade(linha.origem),
+        }),
       };
     }),
   };
@@ -504,9 +769,12 @@ async function buscarOnde(
 // Busca os editais abertos que passam pelos filtros (já validados). Ver
 // buscarOnde.
 function buscar(filtros = {}, paginacao) {
+  const { condicoes, valores } = montarCondicoes(filtros);
+
   return buscarOnde(
     {
-      ...montarCondicoes(filtros),
+      condicoes: [...condicoes, CONDICAO_SEM_IMPEDIMENTO],
+      valores,
       consultaDeItens: consultaDosItens(filtros.palavra),
       ramos: filtros.ramo === undefined ? [] : [filtros.ramo],
     },
@@ -532,7 +800,13 @@ async function buscarParaEmpresa(
 
   if (montada === null) return { total: 0, editais: [] };
 
-  return buscarOnde(montada, paginacao);
+  return buscarOnde(
+    {
+      ...montada,
+      condicoes: [...montada.condicoes, CONDICAO_SEM_IMPEDIMENTO],
+    },
+    paginacao,
+  );
 }
 
 // Monta as condições de buscarParaEmpresa. Devolve { condicoes, valores,
@@ -623,7 +897,29 @@ async function candidatosParaEmpresa(
         editais.id, editais.ramos, editais.objeto_compra,
         editais.unidade_uf_sigla, editais.unidade_municipio_nome,
         editais.unidade_codigo_ibge, editais.data_encerramento_proposta,
-        editais.resumo,
+        editais.resumo, editais.numero_controle_pncp,
+        -- O que a elegibilidade (models/elegibilidade.js) confere. O texto
+        -- e os avisos só dos pregões, a modalidade do escopo dela; os itens
+        -- com resultado (a disputa já aconteceu), de qualquer edital.
+        editais.modalidade_id, editais.link_sistema_origem,
+        editais.situacao_compra_id, editais.data_atualizacao,
+        editais.data_abertura_proposta,
+        editais.orgao_cnpj, editais.ano_compra, editais.sequencial_compra,
+        ${CONTAGEM_DOS_ITENS},
+        ${ORIGEM_PARA_A_ELEGIBILIDADE},
+        ${ATO_DA_COMPRA},
+        CASE WHEN editais.modalidade_id = 6
+          THEN editais.informacao_complementar END AS informacao_complementar,
+        CASE WHEN editais.modalidade_id = 6 THEN coalesce((
+          SELECT jsonb_agg(
+            jsonb_build_object(
+              'titulo', titulo, 'url', url,
+              'data_publicacao_pncp', data_publicacao_pncp
+            )
+            ORDER BY sequencial_documento
+          )
+          FROM arquivos WHERE arquivos.edital_id = editais.id
+        ), '[]'::jsonb) ELSE '[]'::jsonb END AS avisos,
         ${
           comItens
             ? `coalesce((
@@ -677,6 +973,7 @@ function palavrasDaEmpresa(palavrasChave = []) {
 }
 
 exports.ErroDeValidacao = ErroDeValidacao;
+exports.HORAS_DE_GARANTIA = HORAS_DE_GARANTIA;
 exports.LIMITE_DE_CANDIDATOS = LIMITE_DE_CANDIDATOS;
 exports.candidatosParaEmpresa = candidatosParaEmpresa;
 exports.buscarPorIds = buscarPorIds;
@@ -684,4 +981,5 @@ exports.FILTROS_ACEITOS = FILTROS_ACEITOS;
 exports.validar = validar;
 exports.consultaDosItens = consultaDosItens;
 exports.buscar = buscar;
+exports.origemParaAElegibilidade = origemParaAElegibilidade;
 exports.buscarParaEmpresa = buscarParaEmpresa;

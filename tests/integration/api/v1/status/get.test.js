@@ -91,6 +91,33 @@ test("mostra o total de editais abertos", async () => {
   expect(depois.editais.abertos).toBe(antes.editais.abertos + 2);
 });
 
+test("mostra quantos abertos têm garantia: conferidos no PNCP nas últimas 3 horas", async () => {
+  const antes = await buscarStatus();
+
+  await inserirEdital("conferido-agora", daquiAHoras(24));
+  await inserirEdital("conferido-ha-4-horas", daquiAHoras(24));
+  await inserirEdital("nunca-conferido", daquiAHoras(24));
+  await database.query({
+    text: `
+      INSERT INTO conferencias (edital_id, conferido_em)
+      SELECT id,
+        CASE WHEN numero_controle_pncp = $1 THEN now()
+          ELSE now() - interval '4 hours' END
+      FROM editais
+      WHERE numero_controle_pncp IN ($1, $2);
+    `,
+    values: [PREFIXO + "conferido-agora", PREFIXO + "conferido-ha-4-horas"],
+  });
+
+  const depois = await buscarStatus();
+
+  expect(depois.editais.horasDeGarantia).toBe(3);
+  expect(depois.editais.abertos).toBe(antes.editais.abertos + 3);
+  // Se a coleta parar, este número cai e a busca mostra menos: dado velho
+  // não é apresentado como garantido.
+  expect(depois.editais.comGarantia).toBe(antes.editais.comGarantia + 1);
+});
+
 test("mostra a data e o resultado da última coleta", async () => {
   // Datas no futuro para serem as mais recentes mesmo com coletas de verdade
   // no banco.

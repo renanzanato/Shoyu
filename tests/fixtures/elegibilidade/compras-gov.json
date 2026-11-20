@@ -1,0 +1,180 @@
+{
+  "03273207000128-1-000035/2026": {
+    "edital": {
+      "numero_controle_pncp": "03273207000128-1-000035/2026",
+      "objeto_compra": "Contratação para fornecimento de 13 (treze) computadores de mesa (desktops) com licenças, incluindo transporte, entrega e garantia dos produtos, 7 (sete) impressoras, 1 (uma) impressora multifuncional lazer, 1 (um) scanner e 4 (quatro) licenças de software Adobe Acrobat Pro for Teams por 36 meses para atender às necessidades do Consórcio Intergestores Paraná Saúde.",
+      "informacao_complementar": null,
+      "modalidade_id": 6,
+      "modalidade_nome": "Pregão - Eletrônico",
+      "situacao_compra_id": 2,
+      "situacao_compra_nome": "Revogada",
+      "data_abertura_proposta": "2026-11-10T11:00:00.000Z",
+      "data_encerramento_proposta": "2026-11-30T11:30:00.000Z",
+      "data_atualizacao": "2026-11-09T15:53:00.000Z",
+      "link_sistema_origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=93005605000232026",
+      "orgao_cnpj": "03273207000128",
+      "ano_compra": 2026,
+      "sequencial_compra": 35
+    },
+    "arquivos": [
+      {
+        "titulo": "aviso de licitacao pregao 15-2026 - REVOGACAO.docx",
+        "tipo_documento_nome": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/03273207000128/compras/2026/35/arquivos/2",
+        "data_publicacao_pncp": "2026-11-09T15:45:17.000Z"
+      }
+    ]
+  },
+  "00394494000136-1-000738/2026": {
+    "edital": {
+      "numero_controle_pncp": "00394494000136-1-000738/2026",
+      "objeto_compra": "Aquisição de equipamento do tipo arma portátil para a neutralização de drones",
+      "informacao_complementar": null,
+      "modalidade_id": 6,
+      "modalidade_nome": "Pregão - Eletrônico",
+      "situacao_compra_id": 4,
+      "situacao_compra_nome": "Suspensa",
+      "data_abertura_proposta": "2026-11-17T13:00:00.000Z",
+      "data_encerramento_proposta": "2026-12-02T13:00:00.000Z",
+      "data_atualizacao": "2026-11-17T11:13:01.000Z",
+      "link_sistema_origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=20033405003522026",
+      "orgao_cnpj": "00394494000136",
+      "ano_compra": 2026,
+      "sequencial_compra": 738
+    },
+    "arquivos": [
+      {
+        "titulo": "Publicacao - EBC - Suspensao 03.doc.pdf",
+        "tipo_documento_nome": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394494000136/compras/2026/738/arquivos/4",
+        "data_publicacao_pncp": "2026-11-17T07:01:03.000Z"
+      }
+    ]
+  },
+  "05818935000101-1-000057/2026": {
+    "edital": {
+      "numero_controle_pncp": "05818935000101-1-000057/2026",
+      "objeto_compra": "Contratação de empresa para o fornecimento, transporte, montagem, instalação de mobiliários e equipamentos e testes de funcionamento quando aplicável, destinados à estruturação e operacionalização de uma Cozinha semi-industrial, do Restaurante Institucional e do Estúdio de Comunicação Institucional do Anexo III do Tribunal de Contas do Estado do Piauí, conforme condições, quantidades e exigências estabelecidas neste Termo de Referência e seus anexos.",
+      "informacao_complementar": null,
+      "modalidade_id": 6,
+      "modalidade_nome": "Pregão - Eletrônico",
+      "situacao_compra_id": 1,
+      "situacao_compra_nome": "Divulgada no PNCP",
+      "data_abertura_proposta": "2026-11-23T11:00:00.000Z",
+      "data_encerramento_proposta": "2026-12-03T12:00:00.000Z",
+      "data_atualizacao": "2026-10-29T15:26:13.000Z",
+      "link_sistema_origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=92546605000472026",
+      "orgao_cnpj": "05818935000101",
+      "ano_compra": 2026,
+      "sequencial_compra": 57
+    },
+    "arquivos": [
+      {
+        "titulo": "ANEXO 05 DO EDITAL - MEMORIAIS DESCRITIVOS COZINHA - RESTAURANTE E ESTUDIO.pdf",
+        "tipo_documento_nome": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/05818935000101/compras/2026/57/arquivos/1",
+        "data_publicacao_pncp": "2026-07-28T12:08:05.000Z"
+      },
+      {
+        "titulo": "Aviso de Revogacao do Pregao 90013-2026 e Compras GOV n. 47-2026.pdf",
+        "tipo_documento_nome": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/05818935000101/compras/2026/57/arquivos/5",
+        "data_publicacao_pncp": "2026-10-07T14:26:15.000Z"
+      }
+    ]
+  },
+  "01674973000179-1-000039/2026": {
+    "edital": {
+      "numero_controle_pncp": "01674973000179-1-000039/2026",
+      "objeto_compra": "Registro de Preços para Futura e Eventual Contratação de Empresa especializada em Tecnologia da Informação plataforma única de Gestão Pública com Módulos web, suporte técnico e manutenção, incluindo a implantação, a migração de dados, a custodia, a parametrização e treinamento, para atender a demanda da Prefeitura Municipal de Tarauacá",
+      "informacao_complementar": null,
+      "modalidade_id": 6,
+      "modalidade_nome": "Pregão - Eletrônico",
+      "situacao_compra_id": 1,
+      "situacao_compra_nome": "Divulgada no PNCP",
+      "data_abertura_proposta": "2026-11-17T11:00:00.000Z",
+      "data_encerramento_proposta": "2026-12-04T13:30:00.000Z",
+      "data_atualizacao": "2026-11-16T14:37:44.000Z",
+      "link_sistema_origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98014705000452026",
+      "orgao_cnpj": "01674973000179",
+      "ano_compra": 2026,
+      "sequencial_compra": 39
+    },
+    "arquivos": [
+      {
+        "titulo": "04 - MINUTA DO CONTRATO - PE 045-2026.pdf",
+        "tipo_documento_nome": "Minuta do Contrato",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/01674973000179/compras/2026/39/arquivos/3",
+        "data_publicacao_pncp": "2026-07-03T14:56:13.000Z"
+      },
+      {
+        "titulo": "03 - MINUTA DA ARP - PE 045-2026.pdf",
+        "tipo_documento_nome": "Minuta de Ata de Registro de Preços",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/01674973000179/compras/2026/39/arquivos/4",
+        "data_publicacao_pncp": "2026-07-03T14:56:15.000Z"
+      },
+      {
+        "titulo": "TR PE SRP 045.2026 - RETIFICADO (1).docx",
+        "tipo_documento_nome": "Termo de Referência",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/01674973000179/compras/2026/39/arquivos/6",
+        "data_publicacao_pncp": "2026-11-16T14:34:43.000Z"
+      },
+      {
+        "titulo": "ETP PE SRP 045.2026 - RETIFICADO (1).docx",
+        "tipo_documento_nome": "Estudo Técnico Preliminar",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/01674973000179/compras/2026/39/arquivos/7",
+        "data_publicacao_pncp": "2026-11-16T14:34:43.000Z"
+      },
+      {
+        "titulo": "EDITAL E ANEXOS - PE 045-2026 - Retificado.pdf",
+        "tipo_documento_nome": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/01674973000179/compras/2026/39/arquivos/8",
+        "data_publicacao_pncp": "2026-11-16T14:34:44.000Z"
+      }
+    ]
+  },
+  "09283185000163-1-000033/2026": {
+    "edital": {
+      "numero_controle_pncp": "09283185000163-1-000033/2026",
+      "objeto_compra": "Registro de Preços para futura e eventual aquisição de motobombas, com o objetivo de promover o abastecimento de água das unidades administrativas e forenses do Tribunal de Justiça do Estado da Paraíba, conforme especificações técnicas, quantidades, exigências e estimativas estabelecidas neste Termo de Referência",
+      "informacao_complementar": null,
+      "modalidade_id": 6,
+      "modalidade_nome": "Pregão - Eletrônico",
+      "situacao_compra_id": 4,
+      "situacao_compra_nome": "Suspensa",
+      "data_abertura_proposta": "2026-08-10T11:00:00.000Z",
+      "data_encerramento_proposta": "2026-12-18T12:00:00.000Z",
+      "data_atualizacao": "2026-08-07T19:50:12.000Z",
+      "link_sistema_origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=92622205000172026",
+      "orgao_cnpj": "09283185000163",
+      "ano_compra": 2026,
+      "sequencial_compra": 33
+    },
+    "arquivos": [
+      {
+        "titulo": "851_Cotacao_26-03-05_16-39-23.pdf",
+        "tipo_documento_nome": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/09283185000163/compras/2026/33/arquivos/2",
+        "data_publicacao_pncp": "2026-07-23T18:32:59.000Z"
+      },
+      {
+        "titulo": "851_Cotacao_26-03-05_16-39-23.pdf-23072026-153959.zip",
+        "tipo_documento_nome": "Outros Documentos",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/09283185000163/compras/2026/33/arquivos/3",
+        "data_publicacao_pncp": "2026-07-23T18:39:59.000Z"
+      },
+      {
+        "titulo": "13/2026.pdf",
+        "tipo_documento_nome": "Termo de Referência",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/09283185000163/compras/2026/33/arquivos/4",
+        "data_publicacao_pncp": "2026-07-23T18:39:59.000Z"
+      },
+      {
+        "titulo": "Aviso de adiamento  motobombas.pdf",
+        "tipo_documento_nome": "Edital",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/09283185000163/compras/2026/33/arquivos/5",
+        "data_publicacao_pncp": "2026-08-07T17:47:41.000Z"
+      }
+    ]
+  }
+}

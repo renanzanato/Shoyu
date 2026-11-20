@@ -1,11 +1,14 @@
 // Dispara a coleta de editais chamando /api/v1/cron em lotes, até o endpoint
-// dizer que não há próxima página. É o que o agendamento diário roda
-// (.github/workflows/coleta-diaria.yaml).
+// dizer que não há próxima página. O workflow de coleta o usa no disparo à mão
+// (.github/workflows/coleta.yaml).
 //
 // Uso: CRON_URL=https://.../api/v1/cron CRON_SECRET=... node infra/scripts/disparar-coleta.js
 //
 // Variáveis opcionais:
-// - MODO_DA_COLETA: "completa" (padrão do servidor) ou "incremental".
+// - MODO_DA_COLETA: "completa" (padrão do servidor), "incremental",
+//   "atos" (contratos e atas atualizados no PNCP), "atos-antigos" (os dos
+//   órgãos do feed, uma vez) ou "origem" (a fase nas plataformas de
+//   origem).
 // - PAGINAS_POR_CHAMADA: páginas do PNCP coletadas a cada chamada (padrão 5).
 // - LIMITE_DE_CHAMADAS: para depois deste tanto de chamadas (padrão 1000).
 
@@ -23,6 +26,9 @@ async function chamarCron(url, segredo) {
 
   if (!resposta.ok) {
     const erro = new Error(`O cron respondeu com status ${resposta.status}.`);
+
+    // 409: a incremental não tem coleta anterior de onde partir.
+    erro.status = resposta.status;
 
     // Erro de quem chama (segredo errado, parâmetro inválido): repetir não
     // adianta.
@@ -47,6 +53,157 @@ async function chamarCronComRepeticao(url, segredo, { esperar, avisar }) {
   }
 }
 
+// Páginas da origem conferidas a cada chamada ao cron (modo "origem").
+const PAGINAS_DA_ORIGEM_POR_CHAMADA = 100;
+
+// modo "origem": chama o cron até não restar edital a conferir na origem
+// (models/conferencia-na-origem.js). Uma chamada que não conferiu nenhum
+// encerra, para não repetir para sempre.
+async function dispararConferenciaNaOrigem({
+  url,
+  segredo,
+  limiteDeChamadas,
+  esperar,
+  avisar,
+}) {
+  const total = { chamadas: 0, conferidos: 0, fases: {} };
+
+  for (;;) {
+    if (total.chamadas === limiteDeChamadas) {
+      throw new Error(
+        `A conferência na origem não terminou dentro do limite de ${limiteDeChamadas} chamadas.`,
+      );
+    }
+
+    const urlDoLote = new URL(url);
+
+    urlDoLote.searchParams.set("modo", "origem");
+    urlDoLote.searchParams.set("limite", PAGINAS_DA_ORIGEM_POR_CHAMADA);
+
+    const lote = await chamarCronComRepeticao(urlDoLote.toString(), segredo, {
+      esperar,
+      avisar,
+    });
+
+    total.chamadas++;
+    total.conferidos += lote.conferidos;
+
+    for (const [fase, quantos] of Object.entries(lote.fases ?? {})) {
+      total.fases[fase] = (total.fases[fase] ?? 0) + quantos;
+    }
+
+    avisar(
+      `Origem: ${lote.conferidos} conferidos (${JSON.stringify(lote.fases ?? {})}), ${lote.restantes} restantes.`,
+    );
+
+    if (lote.restantes === 0 || lote.conferidos === 0) return total;
+  }
+}
+
+// Páginas do PNCP (de 500) por chamada no modo "atos" e órgãos por chamada
+// no "atos-antigos".
+const PAGINAS_DE_ATOS_POR_CHAMADA = 10;
+const ORGAOS_POR_CHAMADA = 20;
+
+function urlDoModo(url, modo, parametros) {
+  const urlDoLote = new URL(url);
+
+  urlDoLote.searchParams.set("modo", modo);
+
+  for (const [nome, valor] of Object.entries(parametros)) {
+    if (valor !== null && valor !== undefined) {
+      urlDoLote.searchParams.set(nome, valor);
+    }
+  }
+
+  return urlDoLote.toString();
+}
+
+function semLimiteDeChamadas(limiteDeChamadas, oQue) {
+  return new Error(
+    `${oQue} não terminou dentro do limite de ${limiteDeChamadas} chamadas.`,
+  );
+}
+
+// modo "atos": os contratos e atas atualizados no PNCP, em lotes, até o
+// cron dizer que não há próxima.
+async function dispararAtos({
+  url,
+  segredo,
+  limiteDeChamadas,
+  esperar,
+  avisar,
+}) {
+  const total = { chamadas: 0, salvos: 0 };
+  let coletaId = null;
+
+  for (;;) {
+    if (total.chamadas === limiteDeChamadas) {
+      throw semLimiteDeChamadas(
+        limiteDeChamadas,
+        "A coleta de contratos e atas",
+      );
+    }
+
+    const lote = await chamarCronComRepeticao(
+      urlDoModo(url, "atos", {
+        limiteDePaginas: PAGINAS_DE_ATOS_POR_CHAMADA,
+        coletaId,
+      }),
+      segredo,
+      { esperar, avisar },
+    );
+
+    total.chamadas++;
+    total.salvos += lote.salvos;
+    coletaId = lote.coleta_id;
+
+    avisar(
+      `Contratos e atas: ${lote.salvos} salvos${lote.proxima ? `, continua em ${lote.proxima.tipo}, página ${lote.proxima.pagina}` : ""}.`,
+    );
+
+    if (!lote.proxima) return total;
+  }
+}
+
+// modo "atos-antigos": os contratos e atas antigos dos órgãos do feed, até
+// não restar órgão. Uma chamada que não carregou nenhum encerra.
+async function dispararAtosAntigos({
+  url,
+  segredo,
+  limiteDeChamadas,
+  esperar,
+  avisar,
+}) {
+  const total = { chamadas: 0, orgaos: 0, salvos: 0, erros: 0 };
+
+  for (;;) {
+    if (total.chamadas === limiteDeChamadas) {
+      throw semLimiteDeChamadas(
+        limiteDeChamadas,
+        "A carga de contratos e atas",
+      );
+    }
+
+    const lote = await chamarCronComRepeticao(
+      urlDoModo(url, "atos-antigos", { limite: ORGAOS_POR_CHAMADA }),
+      segredo,
+      { esperar, avisar },
+    );
+
+    total.chamadas++;
+    total.orgaos += lote.orgaos;
+    total.salvos += lote.salvos;
+    total.erros += lote.erros;
+
+    avisar(
+      `Contratos e atas antigos: ${lote.orgaos} órgãos, ${lote.salvos} salvos, ${lote.erros} erros, ${lote.restantes} restantes.`,
+    );
+
+    if (lote.restantes === 0 || lote.orgaos === 0) return total;
+  }
+}
+
 async function dispararColeta({
   url,
   segredo,
@@ -58,6 +215,22 @@ async function dispararColeta({
 }) {
   if (!url) throw new Error("Falta a URL do cron (CRON_URL).");
   if (!segredo) throw new Error("Falta o segredo do cron (CRON_SECRET).");
+
+  if (modo === "atos" || modo === "atos-antigos") {
+    const disparar = modo === "atos" ? dispararAtos : dispararAtosAntigos;
+
+    return disparar({ url, segredo, limiteDeChamadas, esperar, avisar });
+  }
+
+  if (modo === "origem") {
+    return dispararConferenciaNaOrigem({
+      url,
+      segredo,
+      limiteDeChamadas,
+      esperar,
+      avisar,
+    });
+  }
 
   const total = {
     chamadas: 0,

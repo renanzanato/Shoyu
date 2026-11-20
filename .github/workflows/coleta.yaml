@@ -1,26 +1,27 @@
-name: Coleta diária de editais
+name: Coleta de editais
 
+# A busca só mostra editais conferidos no PNCP nas últimas 3 horas
+# (models/filtro.js): esta coleta precisa rodar toda hora.
 on:
   schedule:
-    # 06:00 de Brasília (o horário do GitHub é UTC).
-    # Segunda a sábado: incremental, só o que o PNCP atualizou desde a
-    # última coleta.
-    - cron: "0 9 * * 1-6"
-    # Domingo: completa, percorre todos os editais abertos. É a rede de
-    # segurança para o que a incremental tenha perdido.
-    - cron: "0 9 * * 0"
+    # Toda hora cheia. O modo sai da hora em que roda
+    # (infra/scripts/agendar-coletas.js): domingo às 06:00 de Brasília,
+    # completa; nas outras, incremental. O GitHub pode atrasar o início em
+    # alguns minutos; o modo continua o da hora.
+    - cron: "0 * * * *"
   # Permite disparar à mão pela aba Actions, escolhendo o modo.
   workflow_dispatch:
     inputs:
       modo:
-        description: "completa ou incremental"
+        description: "da hora (padrão), incremental ou completa"
         type: choice
-        options: [incremental, completa]
-        default: incremental
+        options: [da-hora, incremental, completa]
+        default: da-hora
 
-# Não deixa duas coletas rodarem ao mesmo tempo.
+# Não deixa duas coletas rodarem ao mesmo tempo: a rodada que chegar com a
+# anterior ainda rodando espera ela acabar.
 concurrency:
-  group: coleta-diaria
+  group: coleta
   cancel-in-progress: false
 
 permissions:
@@ -28,9 +29,12 @@ permissions:
 
 jobs:
   coleta:
-    runs-on: ubuntu-latest
-    # A completa leva de 1 a 3 horas, conforme o PNCP; a incremental, bem
-    # menos. 330 fica abaixo do máximo de 6 horas do GitHub.
+    # Roda na máquina do Shoyu (runner self-hosted), não na nuvem do GitHub:
+    # o servidor e o banco não são acessíveis de fora. Como registrar o
+    # runner: README, "Coleta pelo GitHub Actions".
+    runs-on: [self-hosted, shoyu]
+    # A completa leva de 1 a 3 horas, conforme o PNCP; a incremental, poucos
+    # minutos. 330 fica abaixo do máximo de 6 horas do GitHub.
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
@@ -39,16 +43,19 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # O script não usa nenhuma dependência: não precisa de npm install.
-      - name: Disparar a coleta em lotes
+      # Os scripts não usam nenhuma dependência: não precisa de npm install.
+      - name: Coleta desta hora
+        if: ${{ (inputs.modo || 'da-hora') == 'da-hora' }}
+        run: node infra/scripts/agendar-coletas.js --uma-vez
+        env:
+          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
+          # O mesmo CRON_SECRET do servidor (aba Secrets do repositório).
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+
+      - name: Coleta no modo escolhido
+        if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' }}
         run: node infra/scripts/disparar-coleta.js
         env:
-          # Endereço completo do endpoint, por exemplo
-          # https://seu-dominio/api/v1/cron (Settings > Secrets and
-          # variables > Actions > Variables).
-          CRON_URL: ${{ vars.CRON_URL }}
-          # O mesmo CRON_SECRET configurado no servidor (aba Secrets).
+          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          # Domingo (ou escolhido à mão): completa. Nos outros dias:
-          # incremental.
-          MODO_DA_COLETA: ${{ inputs.modo || (github.event.schedule == '0 9 * * 0' && 'completa' || 'incremental') }}
+          MODO_DA_COLETA: ${{ inputs.modo }}

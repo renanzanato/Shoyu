@@ -1,4 +1,5 @@
 const database = require("../infra/database.js");
+const elegibilidade = require("./elegibilidade.js");
 const encaixe = require("./encaixe.js");
 const exigencias = require("./exigencias.js");
 const filtro = require("./filtro.js");
@@ -154,6 +155,7 @@ async function listar(
     return {
       total: 0,
       editais: [],
+      foraDasNovas: [],
       ufs,
       motivoDaListaVazia: MOTIVO_SEM_INTERESSE,
     };
@@ -168,6 +170,9 @@ async function listar(
   });
 
   const avaliados = [];
+  // Os que combinam, mas a empresa não pode (ou o Shoyu não confirmou que
+  // pode) mandar uma proposta nova agora.
+  const foraDasNovas = [];
 
   for (const candidato of candidatos) {
     const achados = encaixe.palavrasNoEdital(palavrasChave, candidato);
@@ -181,8 +186,35 @@ async function listar(
       continue;
     }
 
-    avaliados.push({ ...candidato, ...resultado, motivos: porque });
+    // Vale a pena olhar (a nota) não basta: a empresa ainda precisa poder
+    // entrar. Fora do escopo da elegibilidade, null, e segue como antes.
+    const decisao = elegibilidade.avaliarElegibilidade(candidato, {
+      agora,
+      avisos: candidato.avisos,
+      origem: filtro.origemParaAElegibilidade(candidato.origem),
+    });
+
+    if (decisao !== null && decisao.status !== "aberto") {
+      foraDasNovas.push({
+        id: candidato.id,
+        numero_controle_pncp: candidato.numero_controle_pncp,
+        objeto_compra: candidato.objeto_compra,
+        resumo: candidato.resumo ?? null,
+        nota: resultado.nota,
+        elegibilidade: decisao,
+      });
+      continue;
+    }
+
+    avaliados.push({
+      ...candidato,
+      ...resultado,
+      motivos: porque,
+      elegibilidade: decisao,
+    });
   }
+
+  foraDasNovas.sort((a, b) => b.nota - a.nota);
 
   avaliados.sort(comparar);
 
@@ -228,6 +260,7 @@ async function listar(
         detalhamento,
         motivos: porque,
         resumo,
+        elegibilidade: decisao,
       } = avaliacao.get(edital.id);
 
       // O resumo da IA (models/resumo.js), ou null se ainda não foi feito.
@@ -237,9 +270,11 @@ async function listar(
         nota,
         detalhamento,
         motivos: porque,
+        elegibilidade: decisao,
         exigencias: exigenciasPorId.get(edital.id) ?? null,
       };
     }),
+    foraDasNovas,
     ufs,
     motivoDaListaVazia: null,
   };

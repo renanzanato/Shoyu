@@ -99,6 +99,12 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "usuarios",
       "sessoes",
       "logins_whatsapp",
+      "documentos_empresa",
+      "conferencias",
+      "conferencias_na_origem",
+      "atos_da_compra",
+      "coletas_de_atos",
+      "cargas_de_atos",
     ]),
   );
 
@@ -109,17 +115,48 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
 
   expect(await colunas("usuarios")).toContain("empresa_id");
 
+  // Desfaz a dos atos da compra: as três tabelas saem, as outras ficam.
+  migrar("down", "1");
+  const semAtos = comLogin.filter(
+    (tabela) =>
+      !["atos_da_compra", "coletas_de_atos", "cargas_de_atos"].includes(tabela),
+  );
+  expect(await tabelas()).toEqual(semAtos);
+
+  // Desfaz a das conferências na origem: a tabela sai, as outras ficam.
+  migrar("down", "1");
+  const semConferenciasNaOrigem = semAtos.filter(
+    (tabela) => tabela !== "conferencias_na_origem",
+  );
+  expect(await tabelas()).toEqual(semConferenciasNaOrigem);
+
+  // Desfaz a das conferências dos editais: a tabela sai, as outras ficam.
+  migrar("down", "1");
+  const semConferencias = semConferenciasNaOrigem.filter(
+    (tabela) => tabela !== "conferencias",
+  );
+  expect(await tabelas()).toEqual(semConferencias);
+
+  // Desfaz a dos documentos da empresa: a tabela sai, as outras ficam.
+  migrar("down", "1");
+  const semDocumentos = semConferencias.filter(
+    (tabela) => tabela !== "documentos_empresa",
+  );
+  expect(await tabelas()).toEqual(semDocumentos);
+
   // Desfaz a que liga a empresa ao usuário: as colunas saem, o login fica.
   migrar("down", "1");
   expect(await colunas("usuarios")).not.toContain("empresa_id");
   expect(await colunas("usuarios")).not.toContain("documentos_marcados");
-  expect(await tabelas()).toEqual(comLogin);
+  expect(await tabelas()).toEqual(semDocumentos);
 
   // Desfaz a do login: as três tabelas saem, as outras ficam.
   migrar("down", "1");
   const login = ["usuarios", "sessoes", "logins_whatsapp"];
   const criadas = await tabelas();
-  expect(criadas).toEqual(comLogin.filter((tabela) => !login.includes(tabela)));
+  expect(criadas).toEqual(
+    semDocumentos.filter((tabela) => !login.includes(tabela)),
+  );
 
   // Desfaz a que tira os contadores de resumo da coleta: eles voltam.
   migrar("down", "1");

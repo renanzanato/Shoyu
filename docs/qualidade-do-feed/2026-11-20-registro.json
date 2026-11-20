@@ -1,0 +1,2524 @@
+[
+  {
+    "numero_controle_pncp": "05054937000163-1-000041/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "SECRETARIA DE ESTADO DE EDUCACAO",
+    "uf": "PA",
+    "objeto": "Prestação de serviço de Solução Integrada de Reconhecimento Facial, que compreende serviço especializado de suporte técnico avançado (fixo mensal) e serviço especializado de customização de software v",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/05054937000163/2026/41",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-06-08T14:00:00.000Z",
+      "encerramento": "2027-06-08T14:00:00.000Z",
+      "atualizado_em": "2026-11-18T13:31:42.939Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:08:43.054Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-06-08T21:00:08.000Z",
+      "abertura": "2026-06-08T14:00:00.000Z",
+      "encerramento": "2027-06-08T14:00:00.000Z",
+      "atualizacao": "2026-11-11T18:57:01.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "CONTRATO_020.2026_-_MI._Montreal_Informatica_S.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-06-08T21:00:09.000Z"
+        },
+        {
+          "titulo": "1_TA_CONT._020.2026-MI._MONTREAL_INFORM_TICA_S.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-11T18:57:01.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Não confirmado como aberto",
+      "motivo": "O PNCP diz que as propostas são recebidas de 08/06/2026 a 08/06/2027. Nenhuma licitação desta modalidade fica 9 meses ou mais recebendo propostas: a data está errada no PNCP."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "01612509000158-1-000372/2024",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "MUNICIPIO DE SARZEDO",
+    "uf": "MG",
+    "objeto": "CONFECÇÃO DE UNIFORMES PARA ATENDER AOS PROFISSIONAIS DA RECEPÇÃO/ADMINISTRATIVO E DE ENFERMAGEM DO CENTRO DE ESPECIALIDADES MEDICAS - CEM, COM EXCLUSIVIDADE DE DISPUTA E CONTRATAÇÃO DE MEI, ME e/ou E",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/01612509000158/2024/372",
+      "origem": "https://app2.licitardigital.com.br/pesquisa/37929",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2024-07-29T18:31:36.000Z",
+      "encerramento": "2027-08-13T12:00:00.000Z",
+      "atualizado_em": "2026-11-16T21:12:22.618Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:08:43.161Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2024-07-29T18:31:36.000Z",
+      "abertura": "2024-07-29T18:31:36.000Z",
+      "encerramento": "2027-08-13T12:00:00.000Z",
+      "atualizacao": "2024-12-18T15:34:02.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 2,
+        "situacao": {
+          "Em andamento": 2
+        },
+        "com_resultado": 0,
+        "em_andamento": 2
+      },
+      "avisos": [
+        {
+          "titulo": "Edital_PE_64_2024__Uniformes_CEM.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2024-12-16T17:05:00.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:08:51.581Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 403,
+      "resultado": "bloqueada_cloudflare",
+      "fase": "desconhecida",
+      "texto": "Um momento…",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Não confirmado como aberto",
+      "motivo": "O PNCP diz que as propostas são recebidas de 29/07/2024 a 13/08/2027. Nenhuma licitação desta modalidade fica 9 meses ou mais recebendo propostas: a data está errada no PNCP."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "15849540000111-1-000015/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "INSTITUTO DE PREV DOS SERV PUBLICOS DO EST DE RONDONIA",
+    "uf": "RO",
+    "objeto": "Aquisição de equipamentos de infraestrutura de rede de alto desempenho - Switches Concentradores e Switches de Acesso",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/15849540000111/2026/15",
+      "origem": "https://contratosgov.com.br/Transparencia/DetalhesContratacao?hsCliente=iperon&p_idContratacao=2623",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-07-12T03:00:00.000Z",
+      "encerramento": "2027-07-12T03:00:00.000Z",
+      "atualizado_em": "2026-11-18T13:59:34.636Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:08:50.780Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-07-21T12:44:04.000Z",
+      "abertura": "2026-07-12T03:00:00.000Z",
+      "encerramento": "2027-07-12T03:00:00.000Z",
+      "atualizacao": "2026-07-21T13:13:14.000Z",
+      "valor_homologado": 399800,
+      "itens": {
+        "total": 2,
+        "situacao": {
+          "Homologado": 2
+        },
+        "com_resultado": 2,
+        "em_andamento": 0
+      },
+      "avisos": [
+        {
+          "titulo": "Documento_740_2026",
+          "tipo": "Termo de Referência",
+          "data_publicacao_pncp": "2026-07-21T12:44:04.000Z"
+        }
+      ],
+      "fase": "encerrada",
+      "motivo": "Valor homologado publicado"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:08:58.566Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 403,
+      "resultado": "bloqueada_cloudflare",
+      "fase": "desconhecida",
+      "texto": "Attention Required! | Cloudflare",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Prazo de nova proposta encerrado",
+      "motivo": "O PNCP já tem resultado para 2 itens desta licitação: a disputa já aconteceu."
+    },
+    "fase_observada": {
+      "fase": "encerrada",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "50853555000154-1-000169/2024",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "SERVICO MUNICIPAL DE AGUA E ESGOTO",
+    "uf": "SP",
+    "objeto": "CONTRATAÇÃO DE EMPRESA PARA FORNECIMENTO DE BARRAS MACIÇAS, BUCHAS E TARUGOS.",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/50853555000154/2024/169",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2024-05-13T11:36:00.000Z",
+      "encerramento": "2027-05-27T11:30:00.000Z",
+      "atualizado_em": "2026-11-16T21:05:46.595Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:09:15.866Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2024-05-10T16:41:59.000Z",
+      "abertura": "2024-05-13T11:36:00.000Z",
+      "encerramento": "2027-05-27T11:30:00.000Z",
+      "atualizacao": "2024-05-10T16:41:59.000Z",
+      "valor_homologado": 71299.92,
+      "itens": {
+        "total": 14,
+        "situacao": {
+          "Em andamento": 14
+        },
+        "com_resultado": 14,
+        "em_andamento": 14
+      },
+      "avisos": [
+        {
+          "titulo": "2024011352",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2024-05-10T16:42:00.000Z"
+        },
+        {
+          "titulo": "Homologacao_assinada.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2024-05-28T17:08:26.000Z"
+        },
+        {
+          "titulo": "CONTRATO 100097-24 - FGB (BARRAS MACIÇAS).pdf",
+          "tipo": "Contrato",
+          "data_publicacao_pncp": "2024-06-18T18:16:00.000Z"
+        }
+      ],
+      "fase": "encerrada",
+      "motivo": "Valor homologado publicado"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Prazo de nova proposta encerrado",
+      "motivo": "O PNCP já tem resultado para 14 itens desta licitação: a disputa já aconteceu."
+    },
+    "fase_observada": {
+      "fase": "encerrada",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "13937032000160-1-002205/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "ESTADO DA BAHIA",
+    "uf": "BA",
+    "objeto": "Aquisição de testes imunológicos para o Hospital Geral Roberto Santos. Família 65.05.",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/13937032000160/2026/2205",
+      "origem": "https://licitacoes-e2.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1098459",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-08-12T20:00:00.000Z",
+      "encerramento": "2026-11-25T11:59:50.000Z",
+      "atualizado_em": "2026-11-17T16:10:31.235Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:09:24.294Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-08-12T21:31:25.000Z",
+      "abertura": "2026-08-12T20:00:00.000Z",
+      "encerramento": "2026-11-25T11:59:50.000Z",
+      "atualizacao": "2026-11-10T02:01:56.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 50,
+        "situacao": {
+          "Em andamento": 50
+        },
+        "com_resultado": 0,
+        "em_andamento": 50
+      },
+      "avisos": [
+        {
+          "titulo": "EDITAL.PE054.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-08-12T21:31:25.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:09:30.584Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "encerrada",
+      "texto": "026 10:07:43 item 0. edital.pe054.pdf. 11/08/2026 10:07:43. concluido baixar resp.esc.sg.pdf 19/08/2026 09:41:08 item 0. resp.esc.sg.pdf. 19",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "encerrada",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "87455531000157-1-000055/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "MUNICIPIO DE PELOTAS",
+    "uf": "RS",
+    "objeto": "[Portal de Compras Públicas] - CONTRATAÇÃO, SEM ÔNUS PARA O MUNICÍPIO, DE EMPRESA ESPECIALIZADA NA IMPLANTAÇÃO, GESTÃO E OPERACIONALIZAÇÃO DE SOLUÇÃO COMPLETA RESPONSÁVEL PELO CONTROLE ELETRÔNICO DE M",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/87455531000157/2026/55",
+      "origem": "https://www.portaldecompraspublicas.com.br/processos/RS/Prefeitura-Municipal-de-Pelotas-54/PMP-014-2026-2026-468231",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-04-01T11:00:00.000Z",
+      "encerramento": "2026-11-25T11:30:00.000Z",
+      "atualizado_em": "2026-11-17T19:28:33.091Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:09:35.111Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-03-31T12:34:18.000Z",
+      "abertura": "2026-04-01T11:00:00.000Z",
+      "encerramento": "2026-11-25T11:30:00.000Z",
+      "atualizacao": "2026-11-05T16:11:50.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "EDITAL_014_2026_.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-03-31T12:34:18.000Z"
+        },
+        {
+          "titulo": "EDITAL_014_2026_II.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-04-08T14:42:58.000Z"
+        },
+        {
+          "titulo": "Contrato_FHE.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-04-08T14:43:58.000Z"
+        },
+        {
+          "titulo": "Contrato_Guarulhos.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-04-08T14:44:14.000Z"
+        },
+        {
+          "titulo": "Contrato_Mato_grosso.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-04-08T14:44:39.000Z"
+        },
+        {
+          "titulo": "EDITAL_014_2026_III.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-08-07T12:56:33.000Z"
+        },
+        {
+          "titulo": "Pesquisa_de_Precos_margem_consign_vel.xlsx_-_Pesquisa_de_Pre_os_-_Estagi_rio.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-17T11:27:19.000Z"
+        },
+        {
+          "titulo": "_1506025_-_Exclus_o_de_Edital_III_doc._do_processo_PE_014_2026_Prefeitura_de_Pelotas.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-17T11:27:23.000Z"
+        },
+        {
+          "titulo": "EDITAL_014_2026_IV.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-09-17T11:50:03.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:09:36.183Z",
+      "como": "http",
+      "plataforma": "Portal de Compras Públicas",
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "aberta",
+      "texto": "Recebendo propostas",
+      "encerramento": "2026-11-25T14:30:00.000Z"
+    },
+    "shoyu": {
+      "status": "Aberto para nova proposta",
+      "motivo": "No Portal de Compras Públicas, a fase é “Recebendo propostas”, com propostas até 25/11/2026 às 11:30 (horário de Brasília). O PNCP diz 25/11/2026 às 08:30; vale o prazo da plataforma. Conferido em 20/11/2026 às 08:09."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "87849923000109-1-000533/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "MUNICIPIO DE BENTO GONCALVES",
+    "uf": "RS",
+    "objeto": "ABERTURA DE PREGÃO ELETRÔNICO PARA CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA FORNECIMENTO DE SISTEMA DE GESTÃO EDUCACIONAL MUNICIPAL, EM PLATAFORMA 100% WEB E HOSPEDAGEM EM NUVEM (CLOUD COMPUTING), IN",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/87849923000109/2026/533",
+      "origem": "https://pregaobanrisul.com.br/editais/0114_2026/355377",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-08-13T19:00:00.000Z",
+      "encerramento": "2026-11-27T11:30:00.000Z",
+      "atualizado_em": "2026-11-17T16:10:31.381Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:09:37.452Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-08-13T20:00:49.000Z",
+      "abertura": "2026-08-13T19:00:00.000Z",
+      "encerramento": "2026-11-27T11:30:00.000Z",
+      "atualizacao": "2026-11-11T15:40:51.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 20,
+        "situacao": {
+          "Anulado/Revogado/Cancelado": 10,
+          "Em andamento": 10
+        },
+        "com_resultado": 0,
+        "em_andamento": 10
+      },
+      "avisos": [
+        {
+          "titulo": "Edital",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-08-13T20:00:50.000Z"
+        },
+        {
+          "titulo": "Estudo-Tecnico-Preliminar",
+          "tipo": "Estudo Técnico Preliminar",
+          "data_publicacao_pncp": "2026-08-13T20:00:51.000Z"
+        },
+        {
+          "titulo": "Termo-de-referencia",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-13T20:00:56.000Z"
+        },
+        {
+          "titulo": "Minuta-do-Contrato",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-13T20:00:57.000Z"
+        },
+        {
+          "titulo": "Portaria-da-Comissao",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-13T20:00:57.000Z"
+        },
+        {
+          "titulo": "OFICIO-DE-SUSPENSAO",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-09T17:11:40.000Z"
+        },
+        {
+          "titulo": "Edital-alterado",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-11T15:40:45.000Z"
+        },
+        {
+          "titulo": "Minuta-de-contrato-alterada",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-11T15:40:45.000Z"
+        },
+        {
+          "titulo": "Estudo-tecnico-preliminar-alterado",
+          "tipo": "Estudo Técnico Preliminar",
+          "data_publicacao_pncp": "2026-11-11T15:40:47.000Z"
+        },
+        {
+          "titulo": "Termo-de-referencia-alterado",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-11T15:40:51.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:09:42.938Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "suspensa",
+      "texto": "xos edital alterado 299kb 10/11/2026 15:18 outros oficio de suspensao 877kb 09/09/2026 14:00 outros portaria da comissao 150kb 13/08/2026 16",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "suspensa",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "13606702000165-1-000010/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "MUNICIPIO DE AGUA FRIA",
+    "uf": "BA",
+    "objeto": "REGISTRO DE PREÇOS PARA FUTURA E EVENTUAL CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS TERCEIRIZADOS DE NATUREZA MATERIAL, ACESSÓRIA E INSTRUMENTAL, NECESSÁRIOS AO REGULAR FUNCIONAM",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/13606702000165/2026/10",
+      "origem": "https://licitacoes-e2.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1089594",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-03-30T12:00:00.000Z",
+      "encerramento": "2026-11-24T11:59:50.000Z",
+      "atualizado_em": "2026-11-17T19:23:10.288Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:09:38.426Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-03-23T21:30:22.000Z",
+      "abertura": "2026-03-30T12:00:00.000Z",
+      "encerramento": "2026-11-24T11:59:50.000Z",
+      "atualizacao": "2026-11-07T02:00:03.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "Edital-13606702000165-1089594.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-03-23T21:30:22.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:09:43.269Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "suspensa",
+      "texto": "e 006-2026.pdf. 16/03/2026 11:09:15. concluido baixar aviso suspensao - pe 006-2026.pdf 01/04/2026 11:37:08 item 0. aviso suspensao - pe 006",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "suspensa",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "05469845000144-1-000013/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "SECRETARIA DE ESTADO DE GOVERNO",
+    "uf": "GO",
+    "objeto": "SINALIZAÇÃO VIÁRIA - Registro de Preços visando à futura e eventual contratação de empresa(s) especializada(s) em sinalização viária horizontal, sinalização vertical, dispositivos auxiliares e de segu",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/05469845000144/2026/13",
+      "origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=92867705000072026",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-13T11:00:00.000Z",
+      "encerramento": "2026-11-30T13:00:00.000Z",
+      "atualizado_em": "2026-11-17T16:10:31.934Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:09:49.939Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-08-18T20:05:02.000Z",
+      "abertura": "2026-11-13T11:00:00.000Z",
+      "encerramento": "2026-11-30T13:00:00.000Z",
+      "atualizacao": "2026-11-05T20:21:42.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 5,
+        "situacao": {
+          "Anulado/Revogado/Cancelado": 1,
+          "Em andamento": 4
+        },
+        "com_resultado": 0,
+        "em_andamento": 4
+      },
+      "avisos": [
+        {
+          "titulo": "DFD.pdf",
+          "tipo": "Documento de Formalização da Demanda - DFD",
+          "data_publicacao_pncp": "2026-08-18T20:06:03.000Z"
+        },
+        {
+          "titulo": "AVISO DE SUSPENSAO SINALIZACAO.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-16T19:23:06.000Z"
+        },
+        {
+          "titulo": "Dados Bancarios Deposito em Caucao.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-18T12:57:53.000Z"
+        },
+        {
+          "titulo": "EDITAL - SINALIZACAO.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-05T20:18:42.000Z"
+        },
+        {
+          "titulo": "Termo de Referencia - Sinalizacao.pdf",
+          "tipo": "Termo de Referência",
+          "data_publicacao_pncp": "2026-11-05T20:18:42.000Z"
+        },
+        {
+          "titulo": "Proposta Modelo - Sinalizacao.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-05T20:18:43.000Z"
+        },
+        {
+          "titulo": "Minuta de Contrato - Sinalizacao.pdf",
+          "tipo": "Minuta do Contrato",
+          "data_publicacao_pncp": "2026-11-05T20:18:43.000Z"
+        },
+        {
+          "titulo": "Aviso de Licitacao - Sinalizacao.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-05T20:18:44.000Z"
+        },
+        {
+          "titulo": "Matriz de Risco - Sinalizacao.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-05T20:18:44.000Z"
+        },
+        {
+          "titulo": "Minuta de Ata - Sinalizacao.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-05T20:18:45.000Z"
+        },
+        {
+          "titulo": "Planilha de Formacao de Preco - Sinalizacao.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-05T20:18:46.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:09:55.231Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "bloqueada_captcha",
+      "fase": "desconhecida",
+      "texto": "Compras.gov.br",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto para nova proposta",
+      "motivo": "O PNCP informa que o recebimento de propostas vai até 30/11/2026 às 10:00 (horário de Brasília). O prazo foi atualizado no PNCP depois do aviso de suspensão de 16/09/2026."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "34164319000174-1-000098/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "CASA DA MOEDA DO BRASIL",
+    "uf": "RJ",
+    "objeto": "Prestação de Serviço Gerenciado de Segurança (Managed Security Services - MSS) com fornecimento de soluções tecnológicas de cibersegurança, conforme especificação e quantidades do Edital e seus anexos",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/34164319000174/2026/98",
+      "origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&compra=17908305900352026",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-13T11:00:00.000Z",
+      "encerramento": "2026-11-26T13:00:00.000Z",
+      "atualizado_em": "2026-11-18T13:28:41.954Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:09:51.180Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-06-03T10:02:23.000Z",
+      "abertura": "2026-11-13T11:00:00.000Z",
+      "encerramento": "2026-11-26T13:00:00.000Z",
+      "atualizacao": "2026-11-13T10:00:14.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "17908305900352026001",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-13T10:00:12.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:09:54.965Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "bloqueada_captcha",
+      "fase": "desconhecida",
+      "texto": "Compras.gov.br",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto para nova proposta",
+      "motivo": "O PNCP informa que o recebimento de propostas vai até 26/11/2026 às 10:00 (horário de Brasília)."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "18017384000110-1-000360/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE TAIOBEIRAS",
+    "uf": "MG",
+    "objeto": "[Portal de Compras Públicas] - CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA EXECUÇÃO, EMPREITADA GLOBAL, PARA REVITALIZAÇÃO DA PRAÇA VEREADOR FARLEY MARTINS DE OLIVEIRA, MUNICÍPIO DE TAIOBEIRAS-MG - RECU",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/18017384000110/2026/360",
+      "origem": "https://www.portaldecompraspublicas.com.br/processos/MG/Prefeitura-Municipal-de-Taiobeiras-1207/CPMD-006-2026-2026-525700",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-17T11:00:00.000Z",
+      "encerramento": "2026-12-03T10:59:00.000Z",
+      "atualizado_em": "2026-11-17T17:39:05.453Z",
+      "conferido_no_pncp_em": null
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:04.638Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-11-16T17:10:55.000Z",
+      "abertura": "2026-11-17T11:00:00.000Z",
+      "encerramento": "2026-12-03T10:59:00.000Z",
+      "atualizacao": "2026-11-16T17:11:02.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 59,
+        "situacao": {
+          "Em andamento": 59
+        },
+        "com_resultado": 0,
+        "em_andamento": 59
+      },
+      "avisos": [
+        {
+          "titulo": "CE_0062026__REVITALIZACAO_PRACA_VIVA_VIDA.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-16T17:10:56.000Z"
+        },
+        {
+          "titulo": "AVISO_DE_LICITACAO_CE_006-2026_-_REVITALIZA__O_PRA_A_VIVA_VIDA.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T17:10:57.000Z"
+        },
+        {
+          "titulo": "ANEXOS.zip",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-16T17:11:02.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:10:10.476Z",
+      "como": "http",
+      "plataforma": "Portal de Compras Públicas",
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "aberta",
+      "texto": "Recebendo propostas",
+      "encerramento": "2026-12-03T13:59:00.000Z"
+    },
+    "shoyu": {
+      "status": "Aberto para nova proposta",
+      "motivo": "No Portal de Compras Públicas, a fase é “Recebendo propostas”, com propostas até 03/12/2026 às 10:59 (horário de Brasília). O PNCP diz 03/12/2026 às 07:59; vale o prazo da plataforma. Conferido em 20/11/2026 às 08:10."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "27174119000137-1-000139/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE MIMOSO DO SUL",
+    "uf": "ES",
+    "objeto": "Contratação de empresa especializada na prestação de serviços de engenharia para a construção de pavimentação e drenagem das Ruas 01, Rua 02, Rua 03, Rua Luiz Tadeu Campos, Rua 05, Rua 06, Rua 07 e Ru",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/27174119000137/2026/139",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-16T15:00:00.000Z",
+      "encerramento": "2026-12-07T11:30:00.000Z",
+      "atualizado_em": "2026-11-17T17:37:45.285Z",
+      "conferido_no_pncp_em": null
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:04.793Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-11-16T14:45:23.000Z",
+      "abertura": "2026-11-16T15:00:00.000Z",
+      "encerramento": "2026-12-07T11:30:00.000Z",
+      "atualizacao": "2026-11-16T14:45:23.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 73,
+        "situacao": {
+          "Em andamento": 73
+        },
+        "com_resultado": 0,
+        "em_andamento": 73
+      },
+      "avisos": [
+        {
+          "titulo": "CONCORR?NCIA 007-2026-PAV RUAS CAFE MOCA",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-16T14:45:23.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "42498600000171-1-003063/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "ESTADO DO RIO DE JANEIRO",
+    "uf": "RJ",
+    "objeto": "A aquisição, por licitação (pregão eletrônico), de lâminas para serra esternal para o Hospital Universitário Pedro Ernesto.",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/42498600000171/2026/3063",
+      "origem": "https://www.compras.rj.gov.br/EditaisLicitacoes/detalhar.action?idLic=37146",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-11T11:00:00.000Z",
+      "encerramento": "2026-11-24T12:59:00.000Z",
+      "atualizado_em": "2026-11-18T14:05:09.425Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:10.790Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-07-28T14:38:22.000Z",
+      "abertura": "2026-11-11T11:00:00.000Z",
+      "encerramento": "2026-11-24T12:59:00.000Z",
+      "atualizacao": "2026-11-10T12:24:36.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 2,
+        "situacao": {
+          "Em andamento": 2
+        },
+        "com_resultado": 0,
+        "em_andamento": 2
+      },
+      "avisos": [
+        {
+          "titulo": "Prg 237 2026 HUPE AQUIS DE LAMINA SERRA.docx",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-07-28T14:38:22.000Z"
+        },
+        {
+          "titulo": "Prg 237 2026 HUPE AQUIS DE LAMINA SERRA II.docx",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-09-02T13:51:18.000Z"
+        },
+        {
+          "titulo": "Prg 237 2026 HUPE AQUIS DE LAMINA SERRA III.docx",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-10T12:24:36.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:10:16.278Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "encerrada",
+      "texto": "letronico - 14.133/2021 modo de disputa: aberto criterio de julgamento: menor preco data/hora de publicacao: 11/11/2026 08:00:00 data/hora l",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "encerrada",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "18557595000146-1-000131/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE LAGOA DOURADA",
+    "uf": "MG",
+    "objeto": "Contratação de empresa especializada para execução das obras de implantação da Praça Pública do Bairro Água Limpa, no Município de Lagoa Dourada/MG, compreendendo o fornecimento de materiais, mão de o",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/18557595000146/2026/131",
+      "origem": "http://lagoadourada.licitapp.com.br/",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-17T18:00:00.000Z",
+      "encerramento": "2026-12-03T12:30:00.000Z",
+      "atualizado_em": "2026-11-17T17:37:45.429Z",
+      "conferido_no_pncp_em": null
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:11.576Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-11-16T14:49:04.000Z",
+      "abertura": "2026-11-17T18:00:00.000Z",
+      "encerramento": "2026-12-03T12:30:00.000Z",
+      "atualizacao": "2026-11-16T14:49:27.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "Edital%20.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-16T14:49:04.000Z"
+        },
+        {
+          "titulo": "Minuta%20do%20Contrato.pdf",
+          "tipo": "Minuta do Contrato",
+          "data_publicacao_pncp": "2026-11-16T14:49:11.000Z"
+        },
+        {
+          "titulo": "projeto%201.pdf",
+          "tipo": "Projeto Executivo",
+          "data_publicacao_pncp": "2026-11-16T14:49:15.000Z"
+        },
+        {
+          "titulo": "projeto%202.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T14:49:19.000Z"
+        },
+        {
+          "titulo": "projeto%203.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T14:49:23.000Z"
+        },
+        {
+          "titulo": "Memorial%20de%20Calculo.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T14:49:23.000Z"
+        },
+        {
+          "titulo": "Memorial%20Descritivo.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T14:49:24.000Z"
+        },
+        {
+          "titulo": "Planilha%20Orcamentaria.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T14:49:24.000Z"
+        },
+        {
+          "titulo": "Encargos%20Sociais.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T14:49:25.000Z"
+        },
+        {
+          "titulo": "Parecer%20servico%20comum%20de%20engenharia.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T14:49:26.000Z"
+        },
+        {
+          "titulo": "termo%20de%20referencia.pdf",
+          "tipo": "Termo de Referência",
+          "data_publicacao_pncp": "2026-11-16T14:49:27.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:10:16.143Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 403,
+      "resultado": "bloqueada_cloudflare",
+      "fase": "desconhecida",
+      "texto": "LicitApp",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "95595120000195-1-000092/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE DIAMANTE DO SUL",
+    "uf": "PR",
+    "objeto": "Pavimentação sobre pedras irregulares e pavimentação sobre pavimentação asfáltica de vias urbana em CBUQ, 33.010,48 m2, incluindo serviços preliminares, demolição de meio fio avariados, revestimento, ",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/95595120000195/2026/92",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-16T11:00:01.000Z",
+      "encerramento": "2026-12-01T11:00:01.000Z",
+      "atualizado_em": "2026-11-17T17:36:05.315Z",
+      "conferido_no_pncp_em": null
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:21.395Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-11-16T13:01:37.000Z",
+      "abertura": "2026-11-16T11:00:01.000Z",
+      "encerramento": "2026-12-01T11:00:01.000Z",
+      "atualizacao": "2026-11-16T13:27:10.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "Parecer Contábil (MGS)",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T13:26:53.000Z"
+        },
+        {
+          "titulo": "Parecer Finanças (MGS)",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T13:26:54.000Z"
+        },
+        {
+          "titulo": "ANEXO",
+          "tipo": "Projeto Básico",
+          "data_publicacao_pncp": "2026-11-16T13:27:05.000Z"
+        },
+        {
+          "titulo": "edital",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-16T13:27:09.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "18385120000110-1-000098/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE SIMONESIA",
+    "uf": "MG",
+    "objeto": "Contratação de empresa especializada para execução de obras de ampliação e reforma escola José de Alencar/Maria Luiza da Costa, localizada no Córrego dos Mendes, Zona Rural do Município, em conformida",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/18385120000110/2026/98",
+      "origem": "https://app2.licitardigital.com.br/pesquisa/119277",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-11-12T10:00:00.000Z",
+      "encerramento": "2026-12-01T12:00:00.000Z",
+      "atualizado_em": "2026-11-17T17:35:02.974Z",
+      "conferido_no_pncp_em": null
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:23.805Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-11-16T12:18:22.000Z",
+      "abertura": "2026-11-12T10:00:00.000Z",
+      "encerramento": "2026-12-01T12:00:00.000Z",
+      "atualizacao": "2026-11-16T12:18:24.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 38,
+        "situacao": {
+          "Em andamento": 38
+        },
+        "com_resultado": 0,
+        "em_andamento": 38
+      },
+      "avisos": [
+        {
+          "titulo": "EDITAL_DE_CONCOR.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-16T12:18:22.000Z"
+        },
+        {
+          "titulo": "CRONOGRAMA_assinado_4_1.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T12:18:23.000Z"
+        },
+        {
+          "titulo": "ART_assinado_2assinado.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T12:18:23.000Z"
+        },
+        {
+          "titulo": "PLANILHA_DE_REFORMA_E_AMPLIACAO_ESCOLA_JORGE_AFONSO_atualizada_assinado.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T12:18:23.000Z"
+        },
+        {
+          "titulo": "BDI_assinado_2_1.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T12:18:23.000Z"
+        },
+        {
+          "titulo": "MEMORIA_DE_CALCULO_atualizada_assinado.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T12:18:23.000Z"
+        },
+        {
+          "titulo": "ARQUITETONICO_ESCOLA_JORGE_AFONSOModel_assinado_1.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T12:18:23.000Z"
+        },
+        {
+          "titulo": "RELATORIO_FOTOGRAFICO_ESCOLA_JORGE_AFONSO_assinado_1.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T12:18:24.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:10:29.874Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 403,
+      "resultado": "bloqueada_cloudflare",
+      "fase": "desconhecida",
+      "texto": "Um momento…",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "18094839000100-1-000015/2024",
+    "modalidade": "Dispensa",
+    "orgao": "MUNICIPIO DE IBERTIOGA",
+    "uf": "MG",
+    "objeto": "Contratação de empresa especializada em apoio administrativo, por meio de um profissional técnico capacitado, para auxiliar na aquisição de peças automotivas, pneus, lubrificantes e acessórios, atravé",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/18094839000100/2024/15",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2024-03-25T20:00:00.000Z",
+      "encerramento": "2027-04-01T10:59:00.000Z",
+      "atualizado_em": "2026-11-16T21:05:46.074Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:28.906Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2024-03-25T20:09:23.000Z",
+      "abertura": "2024-03-25T20:00:00.000Z",
+      "encerramento": "2027-04-01T10:59:00.000Z",
+      "atualizacao": "2024-03-25T20:09:23.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "compras_18094839000100_32_2024",
+          "tipo": "Aviso de Contratação Direta",
+          "data_publicacao_pncp": "2024-03-25T20:09:23.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Não confirmado como aberto",
+      "motivo": "O PNCP diz que as propostas são recebidas de 25/03/2024 a 01/04/2027. Nenhuma licitação desta modalidade fica 9 meses ou mais recebendo propostas: a data está errada no PNCP."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "10480867000145-1-000014/2024",
+    "modalidade": "Dispensa",
+    "orgao": "FUNDO MUNICIPAL DE SAUDE",
+    "uf": "GO",
+    "objeto": "CONTRATAÇÃO DE COMPANHIA SEGURADORA PARA PRESTAÇÃO DE SERVIÇOS DE COBERTURA DE SEGURO TOTAL, PARA OS VEÍCULOS DA FROTA DO FUNDO MUNICIPAL DE SAÚDE, MUNICÍPIO DE NIQUELÂNDIA, DE ACORDO COM AS CONDIÇÕES",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/10480867000145/2024/14",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2024-08-08T12:00:00.000Z",
+      "encerramento": "2027-08-28T02:00:00.000Z",
+      "atualizado_em": "2026-11-17T15:19:28.526Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:37.005Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2024-09-26T17:34:35.000Z",
+      "abertura": "2024-08-08T12:00:00.000Z",
+      "encerramento": "2027-08-28T02:00:00.000Z",
+      "atualizacao": "2024-09-26T17:34:35.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 21,
+        "situacao": {
+          "Em andamento": 21
+        },
+        "com_resultado": 0,
+        "em_andamento": 21
+      },
+      "avisos": [
+        {
+          "titulo": "Aviso de Contratação Direta",
+          "tipo": "Aviso de Contratação Direta",
+          "data_publicacao_pncp": "2024-09-26T17:34:35.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Não confirmado como aberto",
+      "motivo": "O PNCP diz que as propostas são recebidas de 08/08/2024 a 27/08/2027. Nenhuma licitação desta modalidade fica 9 meses ou mais recebendo propostas: a data está errada no PNCP."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "08940702000167-1-000041/2026",
+    "modalidade": "Dispensa",
+    "orgao": "MUNICIPIO DE BOA VENTURA",
+    "uf": "PB",
+    "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS TÉCNICOS  NA ELABORAÇÃO DO PROJETO DE IMPLANTAÇÃO DE UMA BASE DESCENTRALIOZADA DO SERVIÇOS DE ATENDIMENTO MÓVEL AS URGÊNCAIS (SAMU) NO M",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/08940702000167/2026/41",
+      "origem": "https://contratosgov.com.br/Transparencia/DetalhesContratacao?hsCliente=PMBV&p_idContratacao=2474",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-05-06T11:00:00.000Z",
+      "encerramento": "2027-05-12T14:00:00.000Z",
+      "atualizado_em": "2026-11-18T13:14:12.371Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:43.878Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-05-15T17:39:23.000Z",
+      "abertura": "2026-05-06T11:00:00.000Z",
+      "encerramento": "2027-05-12T14:00:00.000Z",
+      "atualizacao": "2026-05-15T17:39:26.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "Documento_0013_2026",
+          "tipo": "Aviso de Contratação Direta",
+          "data_publicacao_pncp": "2026-05-15T17:39:23.000Z"
+        },
+        {
+          "titulo": "JUSTIFICATIVA_DE_AUSENCIA_ETPpdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-05-15T17:39:25.000Z"
+        },
+        {
+          "titulo": "TERMO_DE_REFERENCIApdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-05-15T17:39:25.000Z"
+        },
+        {
+          "titulo": "Scan20260515_140131pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-05-15T17:39:26.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:10:51.402Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 403,
+      "resultado": "bloqueada_cloudflare",
+      "fase": "desconhecida",
+      "texto": "Attention Required! | Cloudflare",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Não confirmado como aberto",
+      "motivo": "O PNCP diz que as propostas são recebidas de 06/05/2026 a 12/05/2027. Nenhuma licitação desta modalidade fica 9 meses ou mais recebendo propostas: a data está errada no PNCP."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "06376974000150-1-000061/2024",
+    "modalidade": "Dispensa",
+    "orgao": "MUNICIPIO DE JOSELANDIA",
+    "uf": "MA",
+    "objeto": "Contratação de empresa para a prestação de serviços de realização de exames clínicos para atender as necessidades da Secretaria Municipal de Saúde",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/06376974000150/2024/61",
+      "origem": "http://www.comprasjoselandiama.com.br",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2024-09-03T01:46:02.000Z",
+      "encerramento": "2027-09-06T10:55:00.000Z",
+      "atualizado_em": "2026-11-17T15:19:28.279Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:54.142Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2024-09-03T01:46:02.000Z",
+      "abertura": "2024-09-03T01:46:02.000Z",
+      "encerramento": "2027-09-06T10:55:00.000Z",
+      "atualizacao": "2024-09-03T01:46:02.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "EDITAL",
+          "tipo": "Aviso de Contratação Direta",
+          "data_publicacao_pncp": "2024-09-03T01:46:02.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:10:59.049Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 404,
+      "resultado": "erro",
+      "fase": "desconhecida",
+      "texto": "Erro 403",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Não confirmado como aberto",
+      "motivo": "O PNCP diz que as propostas são recebidas de 02/09/2024 a 06/09/2027. Nenhuma licitação desta modalidade fica 9 meses ou mais recebendo propostas: a data está errada no PNCP."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "11511812000118-1-000009/2026",
+    "modalidade": "Credenciamento",
+    "orgao": "FUNDO MUNICIPAL DE SAUDE DO MUNICIPIO DE MODELO SC",
+    "uf": "SC",
+    "objeto": "credenciamento de pessoas jurídicas especializadas para a prestação de serviços de exames laboratoriais, incluindo coleta, materiais, deslocamento e laudo, conforme especificações, quantitativos e dem",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/11511812000118/2026/9",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-02-23T19:16:08.000Z",
+      "encerramento": "2027-02-23T03:00:00.000Z",
+      "atualizado_em": "2026-11-17T19:03:58.967Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:10:56.193Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-02-25T18:56:55.000Z",
+      "abertura": "2026-02-23T19:16:08.000Z",
+      "encerramento": "2027-02-23T03:00:00.000Z",
+      "atualizacao": "2026-02-25T18:56:56.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 121,
+        "situacao": {
+          "Em andamento": 121
+        },
+        "com_resultado": 0,
+        "em_andamento": 121
+      },
+      "avisos": [
+        {
+          "titulo": "edital_8_2026_13519_documento.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-02-25T18:56:56.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "07460294000183-1-000010/2026",
+    "modalidade": "Credenciamento",
+    "orgao": "FUNDO MUNICIPAL DE SAUDE DE AGUAS LINDAS DE GOIAS",
+    "uf": "GO",
+    "objeto": "CREDENCIAMENTO DE INSTITUIÇÕES PRIVADAS SEM FINS LUCRATIVOS E/OU FILANTRÓPICAS E/OU PROFISSIONAIS DE SAÚDE AUTÔNOMOS (PSA) E/OU PESSOAS JURÍDICAS PARA ATENDER A SECRETARIA MUNICIPAL DE SAÚDE, CONFORME",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/07460294000183/2026/10",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-03-10T11:00:00.000Z",
+      "encerramento": "2027-03-10T20:00:00.000Z",
+      "atualizado_em": "2026-11-17T19:13:50.822Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:02.374Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-03-10T17:58:57.000Z",
+      "abertura": "2026-03-10T11:00:00.000Z",
+      "encerramento": "2027-03-10T20:00:00.000Z",
+      "atualizacao": "2026-03-10T17:58:57.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "Edital",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-03-10T17:58:57.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Aberto (sem impedimento)",
+      "motivo": "Nenhuma regra impede"
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "88254875000160-1-000141/2026",
+    "modalidade": "Credenciamento",
+    "orgao": "MUNICIPIO DE NOVO HAMBURGO",
+    "uf": "RS",
+    "objeto": "[Portal de Compras Públicas] - CHAMAMENTO PÚBLICO PARA SELEÇÃO E CREDENCIAMENTO DE PESSOAS JURÍDICAS ESPECIALIZADAS PARA PRESTAÇÃO DE SERVIÇOS TÉCNICOS PROFISSIONAIS NAS ÁREAS DE ENGENHARIA, ARQUITETU",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/88254875000160/2026/141",
+      "origem": "https://portaldecompraspublicas.com.br/processos/RS/Prefeitura-Municipal-de-Novo-Hamburgo-43/CRED-8-2026-2026-476556",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Divulgada no PNCP",
+      "abertura": "2026-05-04T17:00:00.000Z",
+      "encerramento": "2027-05-04T17:00:00.000Z",
+      "atualizado_em": "2026-11-18T13:04:07.600Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:04.225Z",
+      "status_http": 200,
+      "situacao": "Divulgada no PNCP",
+      "publicacao": "2026-04-30T16:38:17.000Z",
+      "abertura": "2026-05-04T17:00:00.000Z",
+      "encerramento": "2027-05-04T17:00:00.000Z",
+      "atualizacao": "2026-09-01T18:18:19.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 14,
+        "situacao": {
+          "Em andamento": 14
+        },
+        "com_resultado": 0,
+        "em_andamento": 14
+      },
+      "avisos": [
+        {
+          "titulo": "03. TR _ CREDENCIAMENTO PROFISSIONAIS 20 03.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-04-30T16:38:17.000Z"
+        },
+        {
+          "titulo": "CH_08_ENGENHEIROS.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-09-01T18:18:18.000Z"
+        },
+        {
+          "titulo": "CH_08_ENGENHEIROS_alterado.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-09-01T18:18:18.000Z"
+        },
+        {
+          "titulo": "CH_08_-_Retifica__o.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-09-01T18:18:19.000Z"
+        },
+        {
+          "titulo": "LDK.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-01T18:18:19.000Z"
+        }
+      ],
+      "fase": "aberta",
+      "motivo": "Divulgada no PNCP, sem item com resultado e com prazo no futuro"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:11:17.581Z",
+      "como": "http",
+      "plataforma": "Portal de Compras Públicas",
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "aberta",
+      "texto": "Sessão pública iniciada",
+      "encerramento": "2027-05-04T20:00:00.000Z"
+    },
+    "shoyu": {
+      "status": "Aberto para nova proposta",
+      "motivo": "No Portal de Compras Públicas, a fase é “Sessão pública iniciada”, com propostas até 04/05/2027 às 17:00 (horário de Brasília). O PNCP diz 04/05/2027 às 14:00; vale o prazo da plataforma. Conferido em 20/11/2026 às 08:11."
+    },
+    "fase_observada": {
+      "fase": "aberta",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "82575812000120-1-000336/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE PORTO BELO",
+    "uf": "SC",
+    "objeto": "[Portal de Compras Públicas] - REGISTRO DE PREÇO - CONTRATAÇÃO DE EMPRESA DE ARQUITETURA E/OU ENGENHARIA PARA A PRESTAÇÃO DE SERVIÇOS TÉCNICOS-PROFISSIONAIS ESPECIALIZADOS PARA ELABORAÇÃO DOS PROJETOS",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/82575812000120/2026/336",
+      "origem": "https://www.portaldecompraspublicas.com.br/processos/SC/Prefeitura-Municipal-de-Porto-Belo-1303/CPMP-178-2026-2026-525168",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Suspensa",
+      "abertura": "2026-11-13T12:00:00.000Z",
+      "encerramento": "2026-11-30T11:30:00.000Z",
+      "atualizado_em": "2026-11-19T22:35:35.704Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:10.392Z",
+      "status_http": 200,
+      "situacao": "Suspensa",
+      "publicacao": "2026-08-03T17:47:15.000Z",
+      "abertura": "2026-11-13T12:00:00.000Z",
+      "encerramento": "2026-11-30T11:30:00.000Z",
+      "atualizacao": "2026-11-19T12:43:34.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 35,
+        "situacao": {
+          "Em andamento": 35
+        },
+        "com_resultado": 0,
+        "em_andamento": 35
+      },
+      "avisos": [
+        {
+          "titulo": "EDITAL20268.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-08-03T17:47:15.000Z"
+        },
+        {
+          "titulo": "contrata__o_empresa_projetos_engenharia.rar",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-08-03T17:47:20.000Z"
+        },
+        {
+          "titulo": "Julgamento_da_Impugna__o_-_Parecer_T_cnico_n__118-2026__Esclarecimento_-_Licita__o_ata_de_projet.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-03T17:47:20.000Z"
+        },
+        {
+          "titulo": "EDITAL20268.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-13T11:35:55.000Z"
+        },
+        {
+          "titulo": "anexos_atualizados.rar",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-13T11:35:56.000Z"
+        },
+        {
+          "titulo": "Prefeitura_Municipal_de_Porto_Belo.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-16T17:50:17.000Z"
+        }
+      ],
+      "fase": "suspensa",
+      "motivo": "Suspensa"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:11:15.226Z",
+      "como": "http",
+      "plataforma": "Portal de Compras Públicas",
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "suspensa",
+      "texto": "Suspenso - antes da abertura",
+      "encerramento": "2026-11-30T14:30:00.000Z"
+    },
+    "shoyu": {
+      "status": "Licitação suspensa",
+      "motivo": "O PNCP informa que a licitação está suspensa: não recebe propostas até ser reaberta."
+    },
+    "fase_observada": {
+      "fase": "suspensa",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "76178037000176-1-000181/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "MUNICIPIO DE GUARAPUAVA",
+    "uf": "PR",
+    "objeto": "AQUISIÇÃO DE MOBILIÁRIO, MATERIAIS E EQUIPAMENTOS PARA ATENDER AS UNIDADES DE URGÊNCIA EMERGÊNCIA CONFORME RESOLUÇÃO SESA Nº 1220/2025",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/76178037000176/2026/181",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Suspensa",
+      "abertura": "2026-11-12T20:00:00.000Z",
+      "encerramento": "2026-12-01T12:00:00.000Z",
+      "atualizado_em": "2026-11-19T22:33:14.276Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:16.299Z",
+      "status_http": 200,
+      "situacao": "Suspensa",
+      "publicacao": "2026-07-21T17:28:06.000Z",
+      "abertura": "2026-11-12T20:00:00.000Z",
+      "encerramento": "2026-12-01T12:00:00.000Z",
+      "atualizacao": "2026-11-19T08:30:30.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 59,
+        "situacao": {
+          "Em andamento": 59
+        },
+        "com_resultado": 0,
+        "em_andamento": 59
+      },
+      "avisos": [
+        {
+          "titulo": "81.2026_EDITAL_PE__MOBILIARIO_MATERIAIS_E_EQUIPAMENTOS_PARA_UPAS.docx__Google_Docs.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-07-21T19:04:50.000Z"
+        },
+        {
+          "titulo": "AVISO_PE_SRP_81.2026__COM_COTA_RESERVADA_PARA_EMPRESAS_LOCAIS.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-21T19:05:04.000Z"
+        },
+        {
+          "titulo": "TERMO_DE_REFERENCIA.pdf",
+          "tipo": "Termo de Referência",
+          "data_publicacao_pncp": "2026-07-21T19:05:22.000Z"
+        },
+        {
+          "titulo": "I_RETIFICACAO_81.2026_EDITAL_PE__MOBILIARIO_MATERIAIS_E_EQUIPAMENTOS_PARA_UPAS.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-11-17T19:11:22.000Z"
+        },
+        {
+          "titulo": "I_AVISO_DE_PRORROGACAO_PE_SRP_81.2026__COM_COTA_RESERVADA_PARA_EMPRESAS_LOCAIS.pdf",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-17T19:11:42.000Z"
+        },
+        {
+          "titulo": "TERMO_DE_REFERENCIA_RETIFICADO_CORRETO_I.pdf",
+          "tipo": "Termo de Referência",
+          "data_publicacao_pncp": "2026-11-17T19:11:58.000Z"
+        }
+      ],
+      "fase": "suspensa",
+      "motivo": "Suspensa"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Licitação suspensa",
+      "motivo": "O PNCP informa que a licitação está suspensa: não recebe propostas até ser reaberta."
+    },
+    "fase_observada": {
+      "fase": "suspensa",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "50122571000177-1-000534/2025",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE ITATIBA",
+    "uf": "SP",
+    "objeto": "Contratação de empresa especializada para realização de levantamento planialtimétrico cadastral e sondagem.",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/50122571000177/2025/534",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Revogada",
+      "abertura": "2025-12-05T11:00:00.000Z",
+      "encerramento": "2026-12-31T11:50:00.000Z",
+      "atualizado_em": "2026-11-17T15:47:25.593Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:20.737Z",
+      "status_http": 200,
+      "situacao": "Revogada",
+      "publicacao": "2025-12-04T13:48:38.000Z",
+      "abertura": "2025-12-05T11:00:00.000Z",
+      "encerramento": "2026-12-31T11:50:00.000Z",
+      "atualizacao": "2026-04-24T14:19:59.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 3,
+        "situacao": {
+          "Anulado/Revogado/Cancelado": 3
+        },
+        "com_resultado": 0,
+        "em_andamento": 0
+      },
+      "avisos": [
+        {
+          "titulo": "Concorrencia_Publica_152025__Edital",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2025-12-04T13:48:38.000Z"
+        },
+        {
+          "titulo": "Concorrencia_Publica_152025__Planilha_e_cronograma__LOTE_01",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2025-12-04T13:48:39.000Z"
+        },
+        {
+          "titulo": "Concorrencia_Publica_152025__Planilha_e_cronograma__LOTE_03",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2025-12-04T13:48:39.000Z"
+        },
+        {
+          "titulo": "Concorrencia_Publica_152025__Planilha_e_cronograma__LOTE_02",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2025-12-04T13:48:40.000Z"
+        }
+      ],
+      "fase": "encerrada",
+      "motivo": "Revogada"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Prazo de nova proposta encerrado",
+      "motivo": "O PNCP informa que a licitação foi revogada: não recebe mais propostas."
+    },
+    "fase_observada": {
+      "fase": "encerrada",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "76208867000107-1-000334/2026",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "MUNICIPIO DE CASCAVEL",
+    "uf": "PR",
+    "objeto": "Registro de preços para a aquisições de fármacos, insumos veterinários e materiais destinados à conservação e restauração de acervo visando atender às demandas da Divisão de Vida Silvestre e Bem-Estar",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/76208867000107/2026/334",
+      "origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98749305000152026",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Revogada",
+      "abertura": "2026-08-12T12:00:00.000Z",
+      "encerramento": "2026-12-29T12:00:00.000Z",
+      "atualizado_em": "2026-11-18T13:58:16.406Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:24.407Z",
+      "status_http": 200,
+      "situacao": "Revogada",
+      "publicacao": "2026-07-17T16:51:40.000Z",
+      "abertura": "2026-08-12T12:00:00.000Z",
+      "encerramento": "2026-12-29T12:00:00.000Z",
+      "atualizacao": "2026-08-11T17:54:51.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 70,
+        "situacao": {
+          "Anulado/Revogado/Cancelado": 70
+        },
+        "com_resultado": 0,
+        "em_andamento": 0
+      },
+      "avisos": [
+        {
+          "titulo": "05 ETP.pdf",
+          "tipo": "Estudo Técnico Preliminar",
+          "data_publicacao_pncp": "2026-07-17T16:51:43.000Z"
+        },
+        {
+          "titulo": "09 PROCESSO DIGITALIZADO fls. 171 a 173.pdf",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-08-11T17:53:02.000Z"
+        }
+      ],
+      "fase": "encerrada",
+      "motivo": "Revogada"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:11:31.730Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "bloqueada_captcha",
+      "fase": "desconhecida",
+      "texto": "Compras.gov.br",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Prazo de nova proposta encerrado",
+      "motivo": "O PNCP informa que a licitação foi revogada: não recebe mais propostas."
+    },
+    "fase_observada": {
+      "fase": "encerrada",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "18313817000185-1-000142/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE PARA DE MINAS",
+    "uf": "MG",
+    "objeto": "CONTRATAÇÃO DE EMPRESA DE ENGENHARIA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS TÉCNICOS DESTINADOS À ELABORAÇÃO DO PLANO MUNICIPAL DE SANEAMENTO BÁSICO (PMSB), INTEGRADO AO PLANO MUNICIPAL DE GESTÃO IN",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/18313817000185/2026/142",
+      "origem": null,
+      "motivo_sem_origem": "O PNCP não informa o link da plataforma de origem (linkSistemaOrigem vazio)"
+    },
+    "feed": {
+      "situacao": "Suspensa",
+      "abertura": "2026-07-16T11:00:00.000Z",
+      "encerramento": "2026-11-25T12:00:00.000Z",
+      "atualizado_em": "2026-11-19T22:32:51.578Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:31.288Z",
+      "status_http": 200,
+      "situacao": "Suspensa",
+      "publicacao": "2026-07-15T16:57:11.000Z",
+      "abertura": "2026-07-16T11:00:00.000Z",
+      "encerramento": "2026-11-25T12:00:00.000Z",
+      "atualizacao": "2026-11-18T13:35:19.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "Edital_Concorrencia_012_2026_Plano_Municipal_de_Saneamento_Basico",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-07-15T16:57:11.000Z"
+        },
+        {
+          "titulo": "Termo_de_Referencia",
+          "tipo": "Termo de Referência",
+          "data_publicacao_pncp": "2026-07-15T16:57:12.000Z"
+        },
+        {
+          "titulo": "Primeiro_Adendo",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-15T16:57:12.000Z"
+        },
+        {
+          "titulo": "Segundo_Adendo",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-15T17:37:36.000Z"
+        },
+        {
+          "titulo": "Solicitacao_de_Esclarecimento__Adriana_Sorano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T15:19:32.000Z"
+        },
+        {
+          "titulo": "Encaminhamento_a_Secretaria__Adriana_Sorano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T15:19:44.000Z"
+        },
+        {
+          "titulo": "Solicitacao_de_Esclarecimento__Daniel_Meira",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T15:19:52.000Z"
+        },
+        {
+          "titulo": "Encaminhamento_a_Secretaria_Daniel_Meira",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T15:19:56.000Z"
+        },
+        {
+          "titulo": "Analise_Tecnica_da_Secretaria__Adriana_Soriano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T20:05:26.000Z"
+        },
+        {
+          "titulo": "Analise_Final__Adriana_Soriano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T20:05:33.000Z"
+        },
+        {
+          "titulo": "Analise_Tecnica_da_Secretaria__Daniel_Meira_Salvador",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T20:05:37.000Z"
+        },
+        {
+          "titulo": "Analise_Final__Daniel_Meira",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-19T20:05:48.000Z"
+        },
+        {
+          "titulo": "Solicitacao_de_Esclarecimento__Sociedade",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-24T18:41:43.000Z"
+        },
+        {
+          "titulo": "Encaminhamento_a_Secretaria__Sociedade",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-24T18:42:19.000Z"
+        },
+        {
+          "titulo": "Solicitacao_de_Esclarecimento__Adriana_Soriano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-26T15:12:11.000Z"
+        },
+        {
+          "titulo": "Encaminhamento_a_Secretaria__Adriana_Soriano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-26T15:12:16.000Z"
+        },
+        {
+          "titulo": "Analise_Tecnica_da_Secretaria__Sociedade",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-27T17:28:16.000Z"
+        },
+        {
+          "titulo": "Analise_Final__Sociedade",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-27T17:28:46.000Z"
+        },
+        {
+          "titulo": "Analise_Tecnica_da_Secretaria__Adriana_Soriano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-31T20:12:47.000Z"
+        },
+        {
+          "titulo": "Analise_Final__Adriana_Soriano",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-31T20:12:53.000Z"
+        },
+        {
+          "titulo": "Impugnacao__Instituto_de_Planejamento_e_Gestao_de_Cidades",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-02T14:18:41.000Z"
+        },
+        {
+          "titulo": "Encaminhamento_a_Secretaria_Instituto_de_Planejamento",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-02T14:18:47.000Z"
+        },
+        {
+          "titulo": "3_Adendo",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-03T19:28:49.000Z"
+        },
+        {
+          "titulo": "Analise_Tecnica_da_Secretaira__Instituto_de_Planejamento",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-29T19:52:38.000Z"
+        },
+        {
+          "titulo": "ANEXO_II__Analise_da_Proposta_Tecnica",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-29T19:53:33.000Z"
+        },
+        {
+          "titulo": "Alteracao_do_Termo_de_Referencia",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-29T19:54:31.000Z"
+        },
+        {
+          "titulo": "Analise_Final__Instituto_de_Planejamento",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-29T19:55:30.000Z"
+        },
+        {
+          "titulo": "4_Adendo",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-09-29T19:56:24.000Z"
+        },
+        {
+          "titulo": "Esclarecimento_anonimo",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-11-18T13:35:19.000Z"
+        }
+      ],
+      "fase": "suspensa",
+      "motivo": "Suspensa"
+    },
+    "origem": {
+      "verificado_em": null,
+      "como": null,
+      "plataforma": null,
+      "status_http": null,
+      "resultado": "sem_link",
+      "fase": "desconhecida",
+      "texto": null,
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Licitação suspensa",
+      "motivo": "O PNCP informa que a licitação está suspensa: não recebe propostas até ser reaberta."
+    },
+    "fase_observada": {
+      "fase": "suspensa",
+      "fonte": "pncp"
+    }
+  },
+  {
+    "numero_controle_pncp": "76022516000107-1-000087/2026",
+    "modalidade": "Concorrência - Eletrônica",
+    "orgao": "MUNICIPIO DE ANTONINA",
+    "uf": "PR",
+    "objeto": "Contratação integrada de empresa especializada para elaboração dos projetos executivos, fornecimento, instalação, configuração, integração, testes,  omissionamento, treinamento, operação assistida e e",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/76022516000107/2026/87",
+      "origem": "https://bllcompras.com/Process/ProcessView?param1=[gkz]JvS_1DrJT8I/SjtPHzp/qr6I/JfOfkfsbLH0UvG4yqq7DYTCcMb55HEmqXeOJJpHfdqRPlCuv1PZfYW8GCqj99z3SMrS_ohuN3d1O/_KMKU=",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Suspensa",
+      "abertura": "2026-07-21T11:00:00.000Z",
+      "encerramento": "2026-12-07T11:30:00.000Z",
+      "atualizado_em": "2026-11-18T13:58:16.955Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:38.827Z",
+      "status_http": 200,
+      "situacao": "Suspensa",
+      "publicacao": "2026-07-20T12:50:52.000Z",
+      "abertura": "2026-07-21T11:00:00.000Z",
+      "encerramento": "2026-12-07T11:30:00.000Z",
+      "atualizacao": "2026-10-02T17:07:52.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "Edital_Concorrncia_0072026__Telemetria",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-07-20T12:50:52.000Z"
+        },
+        {
+          "titulo": "Aviso_de_Licitao_Concorrncia_0072026__telemetria",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:51:35.000Z"
+        },
+        {
+          "titulo": "DFD_Telemetria",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:51:44.000Z"
+        },
+        {
+          "titulo": "ETP_Telemetria_R01",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:51:53.000Z"
+        },
+        {
+          "titulo": "MR_Matriz_de_Riscos_Telemetria_Samae_assinado",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:52:07.000Z"
+        },
+        {
+          "titulo": "TR_Termo_de_Referencia_Telemetria_SamaeR08",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:52:22.000Z"
+        },
+        {
+          "titulo": "Memorial_Descritivo_Telemetria_Samae_R07",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:52:34.000Z"
+        },
+        {
+          "titulo": "Cronogrma_FsicoFinanceiro_Telemetria_Samae_R07",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:52:42.000Z"
+        },
+        {
+          "titulo": "Cronogrma_Previsto_PLE_Telemetria_Samae_R07",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:52:58.000Z"
+        },
+        {
+          "titulo": "PO_PLE_Planilha_Oramentria__Telemetria_Samae_R07",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:53:05.000Z"
+        },
+        {
+          "titulo": "QCI__Quadro_de_Composio_do_Investimento__Telemetria_Samae_R07",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:53:27.000Z"
+        },
+        {
+          "titulo": "Termo_de_Compromisso_Novo_PAC_Sist_Saneamento_assinado",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-07-20T12:53:31.000Z"
+        },
+        {
+          "titulo": "Aviso_de_Suspenso_Concorrncia_0072026__telemetria",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-12T17:28:18.000Z"
+        },
+        {
+          "titulo": "Aviso_de_Retificao_e_Reabertura_Concorrncia_0072026__telemetria__AMP_071226",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-28T12:46:12.000Z"
+        },
+        {
+          "titulo": "Edital_Concorrncia_0072026__Telemetria_retificado",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-28T12:46:24.000Z"
+        },
+        {
+          "titulo": "Termo_Referencia_TR__Telemetria_retificado",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-28T12:46:33.000Z"
+        },
+        {
+          "titulo": "Pasta_Tecnica_Telemetria_26082026",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-08-28T12:46:56.000Z"
+        },
+        {
+          "titulo": "2_Aviso_de_Suspenso_Concorrncia_0072026__telemetria__AMP",
+          "tipo": "Outros Documentos",
+          "data_publicacao_pncp": "2026-10-02T17:00:40.000Z"
+        }
+      ],
+      "fase": "suspensa",
+      "motivo": "Suspensa"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:11:50.319Z",
+      "como": "http",
+      "plataforma": "BLL Compras",
+      "status_http": 200,
+      "resultado": "lida",
+      "fase": "suspensa",
+      "texto": "SUSPENSO",
+      "encerramento": "2026-12-07T11:30:00.000Z"
+    },
+    "shoyu": {
+      "status": "Licitação suspensa",
+      "motivo": "O PNCP informa que a licitação está suspensa: não recebe propostas até ser reaberta."
+    },
+    "fase_observada": {
+      "fase": "suspensa",
+      "fonte": "origem"
+    }
+  },
+  {
+    "numero_controle_pncp": "07237373000120-1-000084/2025",
+    "modalidade": "Pregão - Eletrônico",
+    "orgao": "BANCO DO NORDESTE DO BRASIL",
+    "uf": "CE",
+    "objeto": "Contratação de empresa especializada em contact center para fornecimento de horas-atividades de atendimento humano, receptivo e ativo, por meio de diversas mídias e canais, incluindo planejamento, ges",
+    "urls": {
+      "pncp": "https://pncp.gov.br/app/editais/07237373000120/2025/84",
+      "origem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&compra=17908505901022025",
+      "motivo_sem_origem": null
+    },
+    "feed": {
+      "situacao": "Suspensa",
+      "abertura": "2026-10-29T11:00:00.000Z",
+      "encerramento": "2026-11-23T13:00:00.000Z",
+      "atualizado_em": "2026-11-17T15:35:57.129Z",
+      "conferido_no_pncp_em": "2026-11-20T02:48:36.997Z"
+    },
+    "pncp": {
+      "verificado_em": "2026-11-20T11:11:40.537Z",
+      "status_http": 200,
+      "situacao": "Suspensa",
+      "publicacao": "2025-09-29T10:31:52.000Z",
+      "abertura": "2026-10-29T11:00:00.000Z",
+      "encerramento": "2026-11-23T13:00:00.000Z",
+      "atualizacao": "2026-11-09T11:08:37.000Z",
+      "valor_homologado": null,
+      "itens": {
+        "total": 1,
+        "situacao": {
+          "Em andamento": 1
+        },
+        "com_resultado": 0,
+        "em_andamento": 1
+      },
+      "avisos": [
+        {
+          "titulo": "17908505901022025002",
+          "tipo": "Edital",
+          "data_publicacao_pncp": "2026-10-29T10:01:25.000Z"
+        }
+      ],
+      "fase": "suspensa",
+      "motivo": "Suspensa"
+    },
+    "origem": {
+      "verificado_em": "2026-11-20T11:11:44.390Z",
+      "como": "navegador",
+      "plataforma": null,
+      "status_http": 200,
+      "resultado": "bloqueada_captcha",
+      "fase": "desconhecida",
+      "texto": "Compras.gov.br",
+      "encerramento": null
+    },
+    "shoyu": {
+      "status": "Licitação suspensa",
+      "motivo": "O PNCP informa que a licitação está suspensa: não recebe propostas até ser reaberta."
+    },
+    "fase_observada": {
+      "fase": "suspensa",
+      "fonte": "pncp"
+    }
+  }
+]

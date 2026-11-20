@@ -1,0 +1,379 @@
+const { execSync } = require("node:child_process");
+const database = require("../../../../infra/database.js");
+const pncp = require("../../../../infra/pncp.js");
+const edital = require("../../../../models/edital.js");
+const atosDaCompra = require("../../../../models/atos-da-compra.js");
+
+// Contratos e atas de registro de preço que o PNCP liga a uma compra
+// (numeroControlePncpCompra). A elegibilidade usa: com contrato ou ata, a
+// disputa já aconteceu (models/elegibilidade.js). O Shoyu guarda só os das
+// compras que ele tem (tabela atos_da_compra).
+
+// Precisa do banco no ar (npm run services:up).
+beforeAll(() => {
+  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
+}, 30000);
+
+beforeEach(limpar);
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await limpar();
+});
+
+// Números de controle no formato do PNCP, com um CNPJ que não existe.
+const CNPJ = "00000000000191";
+const COMPRA = `${CNPJ}-1-000041/2026`;
+const OUTRA_COMPRA = `${CNPJ}-1-000042/2026`;
+const DESCONHECIDA = `${CNPJ}-1-000099/2026`;
+
+function contrato(compra, sequencial, campos = {}) {
+  return {
+    numeroControlePNCP: `${CNPJ}-2-${String(sequencial).padStart(6, "0")}/2026`,
+    numeroControlePncpCompra: compra,
+    dataAssinatura: "2026-06-08",
+    nomeRazaoSocialFornecedor: "FORNECEDOR DE TESTE LTDA",
+    orgaoEntidade: { cnpj: CNPJ },
+    ...campos,
+  };
+}
+
+// Como vem de /atas/atualizacao.
+function ataAtualizada(compra, sequencial, campos = {}) {
+  return {
+    numeroControlePNCPAta: `${compra}-${String(sequencial).padStart(6, "0")}`,
+    numeroControlePNCPCompra: compra,
+    dataAssinatura: "2025-04-03",
+    cancelado: false,
+    ...campos,
+  };
+}
+
+async function criarEdital(numero, campos = {}) {
+  await edital.salvar({
+    numeroControlePNCP: numero,
+    objetoCompra: "Objeto de teste dos atos",
+    modalidadeId: 6,
+    dataPublicacaoPncp: "2026-03-10T10:00:00",
+    dataEncerramentoProposta: new Date(
+      Date.now() + 10 * 24 * 60 * 60 * 1000,
+    ).toISOString(),
+    dataAtualizacaoGlobal: "2026-11-01T10:00:00",
+    anoCompra: 2026,
+    sequencialCompra: Number(numero.slice(-9, -5)),
+    orgaoEntidade: { cnpj: CNPJ },
+    ...campos,
+  });
+}
+
+async function limpar() {
+  await database.query({
+    text: "DELETE FROM atos_da_compra WHERE numero_controle_pncp_compra LIKE $1;",
+    values: [`${CNPJ}-%`],
+  });
+  await database.query({
+    text: "DELETE FROM editais WHERE numero_controle_pncp LIKE $1;",
+    values: [`${CNPJ}-%`],
+  });
+  await database.query({
+    text: "DELETE FROM cargas_de_atos WHERE orgao_cnpj = $1;",
+    values: [CNPJ],
+  });
+  await database.query("DELETE FROM coletas_de_atos;");
+}
+
+async function atosGuardados() {
+  const resultado = await database.query({
+    text: `
+      SELECT numero_controle_pncp, numero_controle_pncp_compra, tipo,
+        to_char(data_assinatura, 'YYYY-MM-DD') AS data_assinatura,
+        fornecedor, cancelado
+      FROM atos_da_compra
+      WHERE numero_controle_pncp_compra LIKE $1
+      ORDER BY numero_controle_pncp;
+    `,
+    values: [`${CNPJ}-%`],
+  });
+
+  return resultado.rows;
+}
+
+// Simula as listagens de atualizados do PNCP: `contratos` e `atas` são as
+// páginas de cada uma.
+function simularAtualizados({ contratos = [], atas = [] }) {
+  function paginas(lista) {
+    return async ({ pagina }) => ({
+      data: lista[pagina - 1] ?? [],
+      totalPaginas: lista.length,
+    });
+  }
+
+  return {
+    contratos: jest
+      .spyOn(pncp, "buscarContratosAtualizados")
+      .mockImplementation(paginas(contratos)),
+    atas: jest
+      .spyOn(pncp, "buscarAtasAtualizadas")
+      .mockImplementation(paginas(atas)),
+  };
+}
+
+function coletar(opcoes = {}) {
+  return atosDaCompra.coletarAtualizados({
+    pausaMs: 0,
+    esperar: async () => {},
+    ...opcoes,
+  });
+}
+
+describe("os atualizados do PNCP (toda hora)", () => {
+  test("guarda só os contratos e atas das compras que o Shoyu tem", async () => {
+    await criarEdital(COMPRA);
+    await criarEdital(OUTRA_COMPRA);
+    simularAtualizados({
+      contratos: [[contrato(COMPRA, 20), contrato(DESCONHECIDA, 21)]],
+      atas: [[ataAtualizada(OUTRA_COMPRA, 1)]],
+    });
+
+    const resultado = await coletar();
+
+    expect(resultado).toMatchObject({ salvos: 2, proxima: null });
+    expect(await atosGuardados()).toEqual([
+      {
+        numero_controle_pncp: `${CNPJ}-1-000042/2026-000001`,
+        numero_controle_pncp_compra: OUTRA_COMPRA,
+        tipo: "ata",
+        data_assinatura: "2025-04-03",
+        fornecedor: null,
+        cancelado: false,
+      },
+      {
+        numero_controle_pncp: `${CNPJ}-2-000020/2026`,
+        numero_controle_pncp_compra: COMPRA,
+        tipo: "contrato",
+        data_assinatura: "2026-06-08",
+        fornecedor: "FORNECEDOR DE TESTE LTDA",
+        cancelado: false,
+      },
+    ]);
+  });
+
+  test("o mesmo ato de novo atualiza, não duplica (a ata cancelada fica cancelada)", async () => {
+    await criarEdital(COMPRA);
+    simularAtualizados({ atas: [[ataAtualizada(COMPRA, 1)]] });
+    await coletar();
+    simularAtualizados({
+      atas: [[ataAtualizada(COMPRA, 1, { cancelado: true })]],
+    });
+
+    await coletar();
+
+    expect(await atosGuardados()).toMatchObject([{ cancelado: true }]);
+  });
+
+  test("pede ao PNCP a janela de hoje, em páginas de 500, contratos e atas", async () => {
+    const { contratos, atas } = simularAtualizados({});
+
+    await coletar({ agora: () => new Date("2026-11-20T15:00:00Z") });
+
+    expect(contratos).toHaveBeenCalledWith({
+      dataInicial: "20261120",
+      dataFinal: "20261120",
+      pagina: 1,
+      tamanhoPagina: 500,
+    });
+    expect(atas).toHaveBeenCalledWith({
+      dataInicial: "20261120",
+      dataFinal: "20261120",
+      pagina: 1,
+      tamanhoPagina: 500,
+    });
+  });
+
+  test("a janela começa no dia em que começou a última coleta terminada", async () => {
+    simularAtualizados({});
+    await coletar({ agora: () => new Date("2026-11-18T23:30:00Z") });
+    const { contratos } = simularAtualizados({});
+
+    await coletar({ agora: () => new Date("2026-11-20T15:00:00Z") });
+
+    // 18/11 23:30 em UTC ainda é 18/11 em Brasília.
+    expect(contratos).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dataInicial: "20261118",
+        dataFinal: "20261120",
+      }),
+    );
+  });
+
+  test("em lotes: devolve onde parou e a chamada seguinte continua dali", async () => {
+    await criarEdital(COMPRA);
+    simularAtualizados({
+      contratos: [
+        [contrato(COMPRA, 1)],
+        [contrato(COMPRA, 2)],
+        [contrato(COMPRA, 3)],
+      ],
+      atas: [[ataAtualizada(COMPRA, 1)]],
+    });
+
+    const primeiro = await coletar({ limiteDePaginas: 2 });
+
+    expect(primeiro.proxima).toEqual({ tipo: "contratos", pagina: 3 });
+
+    const segundo = await coletar({
+      coletaId: primeiro.coleta_id,
+      limiteDePaginas: 2,
+    });
+
+    expect(segundo.proxima).toBeNull();
+    expect(await atosGuardados()).toHaveLength(4);
+  });
+
+  test("página que falha: para, guarda o erro e não dá a coleta por terminada", async () => {
+    simularAtualizados({});
+    jest
+      .spyOn(pncp, "buscarContratosAtualizados")
+      .mockRejectedValue(new Error("PNCP fora do ar"));
+
+    await expect(coletar()).rejects.toThrow("PNCP fora do ar");
+
+    const coletas = await database.query(
+      "SELECT finalizada_em, erro FROM coletas_de_atos;",
+    );
+    expect(coletas.rows).toEqual([
+      { finalizada_em: null, erro: "PNCP fora do ar" },
+    ]);
+  });
+});
+
+describe("a carga dos órgãos do feed (uma vez por órgão)", () => {
+  test("contratos do órgão desde a compra mais antiga e as atas de cada compra", async () => {
+    await criarEdital(COMPRA, { dataPublicacaoPncp: "2026-03-10T10:00:00" });
+    await criarEdital(OUTRA_COMPRA, {
+      dataPublicacaoPncp: "2026-05-02T10:00:00",
+    });
+    const contratosDoOrgao = jest
+      .spyOn(pncp, "buscarContratosDoOrgao")
+      .mockResolvedValue({ data: [contrato(COMPRA, 20)], totalPaginas: 1 });
+    const atasDaCompra = jest
+      .spyOn(pncp, "buscarAtasDaCompra")
+      .mockImplementation(async ({ sequencial }) =>
+        sequencial === 42
+          ? [
+              {
+                numeroControlePNCP: `${OUTRA_COMPRA}-000001`,
+                dataAssinatura: "2026-06-01",
+                cancelado: false,
+              },
+            ]
+          : [],
+      );
+
+    const resultado = await atosDaCompra.carregarOrgaos({
+      agora: () => new Date("2026-11-20T15:00:00Z"),
+      pausaMs: 0,
+      esperar: async () => {},
+      cnpjs: [CNPJ],
+    });
+
+    expect(resultado).toMatchObject({ orgaos: 1, salvos: 2, restantes: 0 });
+    expect(contratosDoOrgao).toHaveBeenCalledWith({
+      cnpj: CNPJ,
+      dataInicial: "20260310",
+      dataFinal: "20261120",
+      pagina: 1,
+      tamanhoPagina: 500,
+    });
+    expect(atasDaCompra).toHaveBeenCalledTimes(2);
+    expect((await atosGuardados()).map((ato) => ato.tipo).sort()).toEqual([
+      "ata",
+      "contrato",
+    ]);
+  });
+
+  test("mais de 365 dias: divide a janela em pedaços que o PNCP aceita", async () => {
+    await criarEdital(COMPRA, { dataPublicacaoPncp: "2024-08-29T10:00:00" });
+    const contratosDoOrgao = jest
+      .spyOn(pncp, "buscarContratosDoOrgao")
+      .mockResolvedValue({ data: [], totalPaginas: 0 });
+    jest.spyOn(pncp, "buscarAtasDaCompra").mockResolvedValue([]);
+
+    await atosDaCompra.carregarOrgaos({
+      agora: () => new Date("2026-11-20T15:00:00Z"),
+      pausaMs: 0,
+      esperar: async () => {},
+      cnpjs: [CNPJ],
+    });
+
+    expect(
+      contratosDoOrgao.mock.calls.map(([{ dataInicial, dataFinal }]) => [
+        dataInicial,
+        dataFinal,
+      ]),
+    ).toEqual([
+      ["20240829", "20250828"],
+      ["20250829", "20260828"],
+      ["20260829", "20261120"],
+    ]);
+  });
+
+  test("o PNCP falha uma vez: repete e carrega", async () => {
+    await criarEdital(COMPRA);
+    jest
+      .spyOn(pncp, "buscarContratosDoOrgao")
+      .mockRejectedValueOnce(new Error("PNCP respondeu com status 504"))
+      .mockResolvedValue({ data: [contrato(COMPRA, 20)], totalPaginas: 1 });
+    jest.spyOn(pncp, "buscarAtasDaCompra").mockResolvedValue([]);
+
+    const resultado = await atosDaCompra.carregarOrgaos({
+      pausaMs: 0,
+      esperar: async () => {},
+      cnpjs: [CNPJ],
+    });
+
+    expect(resultado).toMatchObject({ orgaos: 1, salvos: 1, falhas: [] });
+  });
+
+  test("o PNCP falha duas vezes: o órgão fica para depois, com o motivo", async () => {
+    await criarEdital(COMPRA);
+    jest
+      .spyOn(pncp, "buscarContratosDoOrgao")
+      .mockRejectedValue(new Error("PNCP respondeu com status 504"));
+    jest.spyOn(pncp, "buscarAtasDaCompra").mockResolvedValue([]);
+
+    const resultado = await atosDaCompra.carregarOrgaos({
+      pausaMs: 0,
+      esperar: async () => {},
+      cnpjs: [CNPJ],
+    });
+
+    expect(resultado).toMatchObject({
+      orgaos: 0,
+      erros: 1,
+      falhas: [{ cnpj: CNPJ, erro: "PNCP respondeu com status 504" }],
+      restantes: 1,
+    });
+  });
+
+  test("órgão já carregado não carrega de novo", async () => {
+    await criarEdital(COMPRA);
+    jest
+      .spyOn(pncp, "buscarContratosDoOrgao")
+      .mockResolvedValue({ data: [], totalPaginas: 0 });
+    const atasDaCompra = jest
+      .spyOn(pncp, "buscarAtasDaCompra")
+      .mockResolvedValue([]);
+    const opcoes = {
+      pausaMs: 0,
+      esperar: async () => {},
+      cnpjs: [CNPJ],
+    };
+
+    await atosDaCompra.carregarOrgaos(opcoes);
+    const segunda = await atosDaCompra.carregarOrgaos(opcoes);
+
+    expect(segunda.orgaos).toBe(0);
+    expect(atasDaCompra).toHaveBeenCalledTimes(1);
+  });
+});

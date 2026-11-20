@@ -1,5 +1,6 @@
 // As certidões da empresa consultadas na Infosimples (infra/infosimples.js):
-// federal, FGTS e trabalhista. Só consulta quando a pessoa pede, e cada
+// federal, FGTS e trabalhista. A página inicial consulta assim que acha a
+// empresa pelo CNPJ, e o checklist do edital ao abrir, se ainda faltar; cada
 // consulta fica guardada na tabela certidoes. Para não gastar à toa:
 // - certidão regular que ainda vale não é consultada de novo;
 // - consulta cobrada que não trouxe certidão, ou trouxe certidão positiva,
@@ -183,12 +184,28 @@ async function aConsultar(cnpj, { hoje = new Date() } = {}) {
   return (await planejar(cnpj, hoje)).precisam;
 }
 
+// Consultas em andamento, por CNPJ. A página inicial consulta ao achar a
+// empresa e a página do edital ao abrir; se as duas chegam juntas, a
+// segunda espera a primeira em vez de pagar as mesmas certidões de novo.
+const emAndamento = new Map();
+
 // Consulta as certidões da empresa que precisam de consulta, guarda e
 // devolve { certidoes, falhas }: certidoes como em daEmpresa (já com as
 // novas); falhas é { [documento]: mensagem } das que não vieram agora.
 // Devolve null se a empresa não está cadastrada. Lança
 // ErroInfosimplesNaoConfigurada.
-async function consultar(
+function consultar(cnpj, opcoes) {
+  if (!emAndamento.has(cnpj)) {
+    emAndamento.set(
+      cnpj,
+      consultarAgora(cnpj, opcoes).finally(() => emAndamento.delete(cnpj)),
+    );
+  }
+
+  return emAndamento.get(cnpj);
+}
+
+async function consultarAgora(
   cnpj,
   { hoje = new Date(), limitePorDia = limitePadrao() } = {},
 ) {

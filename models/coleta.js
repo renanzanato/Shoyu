@@ -240,12 +240,15 @@ function janelaIncremental(inicioDaUltimaColeta, hoje = new Date()) {
   };
 }
 
-// Quando começou a última coleta que terminou sem ser interrompida.
+// Quando começou a última coleta que terminou sem ser interrompida e sem
+// erro. A que terminou com erro não serve de ponto de partida: alguma
+// página ou edital pode não ter vindo, e a janela seguinte cobre o mesmo
+// período de novo.
 async function inicioDaUltimaColetaTerminada() {
   const resultado = await database.query(`
     SELECT iniciada_em
     FROM coletas
-    WHERE finalizada_em IS NOT NULL AND NOT interrompida
+    WHERE finalizada_em IS NOT NULL AND NOT interrompida AND erros = 0
     ORDER BY iniciada_em DESC
     LIMIT 1;
   `);
@@ -635,7 +638,7 @@ async function executar({
 
   // Soma este lote ao que os lotes anteriores já registraram. A coleta só
   // ganha finalizada_em quando não há próxima página.
-  await database.query({
+  const somada = await database.query({
     text: `
       UPDATE coletas
       SET finalizada_em = CASE WHEN $2 THEN now() END,
@@ -654,7 +657,8 @@ async function executar({
           chamadas = chamadas + $15,
           recusas_429 = recusas_429 + $16,
           tempos_esgotados = tempos_esgotados + $17
-      WHERE id = $1;
+      WHERE id = $1
+      RETURNING iniciada_em, erros;
     `,
     values: [
       id,
@@ -676,6 +680,31 @@ async function executar({
       resultado.tempos_esgotados,
     ],
   });
+
+  // A incremental que terminou sem nenhum erro, em nenhum lote, viu tudo o
+  // que o PNCP mudou na janela dela: o edital conferido desde o começo da
+  // janela que não veio nela continua como estava, e fica conferido até o
+  // início desta coleta. O conferido antes da janela não: o PNCP pode tê-lo
+  // mudado antes de a janela começar.
+  // A completa não renova em bloco: o que saiu da listagem de abertos não
+  // está mais aberto para o PNCP, e só os que vieram nela foram conferidos
+  // (edital.salvar).
+  const { iniciada_em: iniciadaEm, erros: errosDaColeta } = somada.rows[0];
+
+  if (incremental && terminou && !resumo.interrompida && errosDaColeta === 0) {
+    await database.query({
+      text: `
+        UPDATE conferencias
+        SET conferido_em = $1
+        WHERE conferido_em < $1
+          -- Começo do primeiro dia da janela, em Brasília.
+          AND conferido_em >= (
+            to_date($2, 'YYYYMMDD')::timestamp AT TIME ZONE 'America/Sao_Paulo'
+          );
+      `,
+      values: [iniciadaEm, registro.data_inicial],
+    });
+  }
 
   return resultado;
 }
