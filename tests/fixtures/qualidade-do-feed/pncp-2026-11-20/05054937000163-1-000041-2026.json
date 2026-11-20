@@ -1,0 +1,142 @@
+{
+  "numero_controle_pncp": "05054937000163-1-000041/2026",
+  "baixado_em": "2026-11-20T18:30:26.220Z",
+  "compra": {
+    "url": "https://pncp.gov.br/api/consulta/v1/orgaos/05054937000163/compras/2026/41",
+    "status": 200,
+    "corpo": {
+      "valorTotalEstimado": 1,
+      "valorTotalHomologado": null,
+      "orcamentoSigilosoCodigo": 1,
+      "orcamentoSigilosoDescricao": "Compra sem sigilo",
+      "numeroControlePNCP": "05054937000163-1-000041/2026",
+      "linkSistemaOrigem": "",
+      "linkProcessoEletronico": null,
+      "anoCompra": 2026,
+      "sequencialCompra": 41,
+      "numeroCompra": "020",
+      "processo": "2025/3517890",
+      "orgaoEntidade": {
+        "cnpj": "05054937000163",
+        "razaoSocial": "SECRETARIA DE ESTADO DE EDUCACAO",
+        "poderId": "E",
+        "esferaId": "E"
+      },
+      "unidadeOrgao": {
+        "ufNome": "Pará",
+        "ufSigla": "PA",
+        "municipioNome": "Belém",
+        "nomeUnidade": "SEDUC",
+        "codigoUnidade": "31",
+        "codigoIbge": "1501402"
+      },
+      "orgaoSubRogado": null,
+      "unidadeSubRogada": null,
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "justificativaPresencial": null,
+      "modoDisputaId": 5,
+      "modoDisputaNome": "Não se aplica",
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "amparoLegal": {
+        "nome": "Lei 14.133/2021, Art. 28, I",
+        "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+        "codigo": 1
+      },
+      "objetoCompra": "Prestação de serviço de Solução Integrada de Reconhecimento Facial, que compreende serviço especializado de suporte técnico avançado (fixo mensal) e serviço especializado de customização de software visando o desenvolvimento contínuo dos sistemas (sob demanda), a serem executados nas condições estabelecidas no Termo de Referência e nos anexos deste Contrato.",
+      "informacaoComplementar": "MI. MONTREAL INFORMATICA S.A",
+      "srp": false,
+      "fontesOrcamentarias": [],
+      "emendaParlamentar": null,
+      "dataPublicacaoPncp": "2026-06-08T18:00:08",
+      "dataAberturaProposta": "2026-06-08T11:00:00",
+      "dataEncerramentoProposta": "2027-06-08T11:00:00",
+      "situacaoCompraId": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "existeResultado": false,
+      "dataInclusao": "2026-06-08T18:00:08",
+      "dataAtualizacao": "2026-06-08T18:00:08",
+      "dataAtualizacaoGlobal": "2026-11-11T15:57:01",
+      "usuarioNome": "Compras Pará"
+    }
+  },
+  "itens": {
+    "url": "https://pncp.gov.br/api/pncp/v1/orgaos/05054937000163/compras/2026/41/itens?pagina=1&tamanhoPagina=1000",
+    "status": 200,
+    "corpo": [
+      {
+        "numeroItem": 1,
+        "descricao": "Prestação de serviço de Solução Integrada de Reconhecimento Facial, que compreende serviço especializado de suporte técnico avançado (fixo mensal) e serviço especializado de customização de software visando o desenvolvimento contínuo dos sistemas (sob demanda), a serem executados nas condições estabelecidas no Termo de Referência e nos anexos deste Contrato - MI. MONTREAL INFORMATICA S.A",
+        "materialOuServico": "S",
+        "materialOuServicoNome": "Serviço",
+        "valorUnitarioEstimado": 1,
+        "valorTotal": 1,
+        "quantidade": 1,
+        "unidadeMedida": "1",
+        "orcamentoSigiloso": false,
+        "itemCategoriaId": 3,
+        "itemCategoriaNome": "Não se aplica",
+        "patrimonio": null,
+        "codigoRegistroImobiliario": null,
+        "criterioJulgamentoId": 1,
+        "criterioJulgamentoNome": "Menor preço",
+        "situacaoCompraItem": 1,
+        "situacaoCompraItemNome": "Em andamento",
+        "tipoBeneficio": 5,
+        "tipoBeneficioNome": "Não se aplica",
+        "incentivoProdutivoBasico": false,
+        "dataInclusao": "2026-06-08T18:00:08",
+        "dataAtualizacao": "2026-06-08T18:00:08",
+        "temResultado": false,
+        "imagem": 0,
+        "aplicabilidadeMargemPreferenciaNormal": false,
+        "aplicabilidadeMargemPreferenciaAdicional": false,
+        "percentualMargemPreferenciaNormal": null,
+        "percentualMargemPreferenciaAdicional": null,
+        "ncmNbsCodigo": null,
+        "ncmNbsDescricao": null,
+        "catalogo": null,
+        "categoriaItemCatalogo": null,
+        "catalogoCodigoItem": null,
+        "informacaoComplementar": null,
+        "tipoMargemPreferencia": null,
+        "exigenciaConteudoNacional": false
+      }
+    ]
+  },
+  "arquivos": {
+    "url": "https://pncp.gov.br/api/pncp/v1/orgaos/05054937000163/compras/2026/41/arquivos?pagina=1&tamanhoPagina=100",
+    "status": 200,
+    "corpo": [
+      {
+        "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/05054937000163/compras/2026/41/arquivos/1",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/05054937000163/compras/2026/41/arquivos/1",
+        "tipoDocumentoNome": "Outros Documentos",
+        "statusAtivo": true,
+        "cnpj": "05054937000163",
+        "anoCompra": 2026,
+        "sequencialCompra": 41,
+        "dataPublicacaoPncp": "2026-06-08T18:00:09",
+        "sequencialDocumento": 1,
+        "titulo": "CONTRATO_020.2026_-_MI._Montreal_Informatica_S.pdf",
+        "tipoDocumentoDescricao": "Outros Documentos",
+        "tipoDocumentoId": 16
+      },
+      {
+        "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/05054937000163/compras/2026/41/arquivos/2",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/05054937000163/compras/2026/41/arquivos/2",
+        "tipoDocumentoNome": "Outros Documentos",
+        "statusAtivo": true,
+        "cnpj": "05054937000163",
+        "anoCompra": 2026,
+        "sequencialCompra": 41,
+        "dataPublicacaoPncp": "2026-11-11T15:57:01",
+        "sequencialDocumento": 2,
+        "titulo": "1_TA_CONT._020.2026-MI._MONTREAL_INFORM_TICA_S.pdf",
+        "tipoDocumentoDescricao": "Outros Documentos",
+        "tipoDocumentoId": 16
+      }
+    ]
+  }
+}

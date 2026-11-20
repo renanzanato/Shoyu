@@ -186,6 +186,149 @@ describe("faseNoPncp", () => {
   });
 });
 
+describe("faseNoPncp: modalidade e prazo", () => {
+  const AGORA = "2026-11-20T13:00:00.000Z";
+  const base = {
+    situacao: "Divulgada no PNCP",
+    modalidade_id: 6,
+    abertura: "2026-11-10T11:00:00.000Z",
+    encerramento: "2026-11-25T11:30:00.000Z",
+    valor_homologado: null,
+    itens: { total: 1, situacao: { "Em andamento": 1 }, com_resultado: 0 },
+  };
+
+  test("credenciamento com item com resultado segue aberto", () => {
+    expect(
+      registro.faseNoPncp(
+        {
+          ...base,
+          modalidade_id: 12,
+          itens: { ...base.itens, com_resultado: 1 },
+        },
+        AGORA,
+      ).fase,
+    ).toBe("aberta");
+  });
+
+  test("pregão com 9 meses ou mais de prazo: não confirmada", () => {
+    expect(
+      registro.faseNoPncp(
+        { ...base, encerramento: "2027-08-10T11:00:00.000Z" },
+        AGORA,
+      ),
+    ).toEqual({
+      fase: "nao_confirmada",
+      motivo: "prazo implausível, fase não confirmada pelo PNCP",
+    });
+  });
+
+  test("credenciamento com prazo longo segue aberto", () => {
+    expect(
+      registro.faseNoPncp(
+        {
+          ...base,
+          modalidade_id: 12,
+          encerramento: "2027-08-10T11:00:00.000Z",
+        },
+        AGORA,
+      ).fase,
+    ).toBe("aberta");
+  });
+});
+
+// O JSON cru do PNCP baixado em 20/11/2026 (baixar-do-pncp.mjs).
+describe("faseNoPncp nas fixtures de 20/11/2026", () => {
+  const PASTA_DO_PNCP = path.join(
+    __dirname,
+    "../../../fixtures/qualidade-do-feed/pncp-2026-11-20",
+  );
+  const casos = require("../../../fixtures/qualidade-do-feed/casos-2026-11-20.json");
+  const doPncp = (numero) => {
+    const cru = JSON.parse(
+      fs.readFileSync(
+        path.join(PASTA_DO_PNCP, `${numero.replace("/", "-")}.json`),
+        "utf8",
+      ),
+    );
+
+    return registro.pncpDoJsonCru(cru);
+  };
+  const doGrupo = (grupo) =>
+    Object.entries(casos)
+      .filter(([, caso]) => caso.grupo === grupo)
+      .map(([numero]) => numero);
+
+  test("os grupos pedidos na issue #2", () => {
+    expect(doGrupo("falso_aberto_prazo_curto")).toHaveLength(4);
+    expect(doGrupo("homologado_item_em_andamento")).toHaveLength(2);
+    expect(doGrupo("aberto_de_verdade")).toHaveLength(3);
+    expect(doGrupo("nao_confirmado")).toHaveLength(3);
+  });
+
+  test.each(doGrupo("falso_aberto_prazo_curto"))(
+    "%s: prazo no futuro, mas não está aberto",
+    (numero) => {
+      const pncp = doPncp(numero);
+
+      expect(new Date(pncp.encerramento) > new Date(pncp.verificado_em)).toBe(
+        true,
+      );
+      expect(["suspensa", "encerrada"]).toContain(
+        registro.faseNoPncp(pncp, pncp.verificado_em).fase,
+      );
+    },
+  );
+
+  test.each(doGrupo("homologado_item_em_andamento"))(
+    '%s: item ainda "Em andamento", mas a disputa acabou',
+    (numero) => {
+      const pncp = doPncp(numero);
+
+      expect(Object.keys(pncp.itens.situacao)).toEqual(["Em andamento"]);
+      expect(registro.faseNoPncp(pncp, pncp.verificado_em)).toEqual({
+        fase: "encerrada",
+        motivo: expect.stringContaining("disputa concluída"),
+      });
+    },
+  );
+
+  test.each(doGrupo("aberto_de_verdade"))("%s: aberta", (numero) => {
+    const pncp = doPncp(numero);
+
+    expect(registro.faseNoPncp(pncp, pncp.verificado_em).fase).toBe("aberta");
+  });
+
+  test.each(
+    doGrupo("nao_confirmado").filter((numero) =>
+      casos[numero].motivo.startsWith("prazo implausível"),
+    ),
+  )("%s: prazo implausível, não confirmada", (numero) => {
+    const pncp = doPncp(numero);
+
+    expect(registro.faseNoPncp(pncp, pncp.verificado_em)).toEqual({
+      fase: "nao_confirmada",
+      motivo: "prazo implausível, fase não confirmada pelo PNCP",
+    });
+  });
+
+  // Classe D: "Divulgada" no PNCP, com aviso de suspensão publicado, e a
+  // origem (Compras.gov.br) atrás de hCaptcha. Não é aberta: não confirmada.
+  test("05469845000144-1-000013/2026 (classe D): não confirmada", () => {
+    const pncp = doPncp("05469845000144-1-000013/2026");
+    const r = {
+      pncp: { ...pncp, ...registro.faseNoPncp(pncp, pncp.verificado_em) },
+      origem: { resultado: "bloqueada_captcha", fase: "desconhecida" },
+    };
+
+    expect(registro.faseObservada(r)).toEqual({
+      fase: "nao_confirmada",
+      fonte: "pncp",
+      motivo:
+        "Divulgada no PNCP, mas com aviso de suspensão publicado e a origem não confirmou a reabertura",
+    });
+  });
+});
+
 describe("resultadoDaOrigem", () => {
   test("Cloudflare", () => {
     expect(
@@ -242,27 +385,122 @@ describe("resultadoDaOrigem", () => {
   });
 });
 
+// A fase da página da origem só vale quando vem de um campo de status. As
+// palavras soltas no meio da página (nome de arquivo, ofício antigo,
+// "critério de julgamento", "Concluído" do download) não decidem nada.
 describe("faseNoTexto (página aberta no navegador)", () => {
-  test("acolhimento ou recebimento de propostas: aberta", () => {
+  const ORIGEM = path.join(
+    __dirname,
+    "../../../fixtures/qualidade-do-feed/origem-2026-11-20",
+  );
+  const pagina = (nome) =>
+    JSON.parse(fs.readFileSync(path.join(ORIGEM, `${nome}.json`), "utf8"))
+      .texto;
+
+  test("campo de status com acolhimento ou recebimento de propostas: aberta", () => {
     expect(
       registro.faseNoTexto("Situação: Acolhimento de Propostas").fase,
     ).toBe("aberta");
-    expect(registro.faseNoTexto("Lote 1 Recebendo propostas").fase).toBe(
+    expect(registro.faseNoTexto("Status:\nInscrição de Propostas").fase).toBe(
+      "aberta",
+    );
+    expect(registro.faseNoTexto("Situação\tRecebendo propostas").fase).toBe(
       "aberta",
     );
   });
 
-  test("suspenso", () => {
+  test("campo de status suspenso", () => {
     expect(registro.faseNoTexto("Situação: Suspenso").fase).toBe("suspensa");
   });
 
-  test("homologado: encerrada", () => {
+  test("campo de status homologado ou em julgamento: encerrada", () => {
     expect(registro.faseNoTexto("Situação: Homologado").fase).toBe("encerrada");
+    expect(registro.faseNoTexto("Status:\nEm julgamento").fase).toBe(
+      "encerrada",
+    );
   });
 
-  test("sem palavra de fase: desconhecida", () => {
+  test("palavra de fase fora de um campo de status não decide", () => {
+    for (const texto of [
+      "Critério de Julgamento: Menor Preço",
+      "EDITAL.PE054.pdf. 11/08/2026 10:07:43. Concluído",
+      "Outros\t OFÍCIO DE SUSPENSÃO 877kB\t09/09/2026 14:00",
+      "AVISO SUSPENSAO - PE 006-2026.pdf",
+      "Licitação homologada em 2024 conforme ofício anexo",
+      "Lote 1 Recebendo propostas",
+    ]) {
+      expect(registro.faseNoTexto(texto)).toEqual({
+        fase: "nao_confirmada",
+        trecho: null,
+        motivo: "A página não tem um campo de status",
+      });
+    }
+  });
+
+  test("campo de status com valor que não é fase: não confirmada", () => {
+    expect(registro.faseNoTexto("Situação: Em avaliação")).toEqual({
+      fase: "nao_confirmada",
+      trecho: "Situação: Em avaliação",
+      motivo: "O campo de status não diz a fase: “Em avaliação”",
+    });
+  });
+
+  test("Licitações-e: o status vem logo abaixo do número do processo", () => {
+    expect(
+      registro.faseNoTexto(
+        "Visualizar processo\n● 1098459\n- Acolhimento de Propostas\nInstrumento Convocatório",
+      ),
+    ).toEqual({
+      fase: "aberta",
+      trecho: "1098459 - Acolhimento de Propostas",
+      motivo: null,
+    });
+  });
+
+  test("situação que depende dos lotes: aberta se algum lote recebe propostas", () => {
+    const texto = [
+      "Situação\tDepende dos lotes",
+      "LOTES",
+      "1\tSISTEMA\tPreferencial\t27/11/2026\n08:30\t27/11/2026\n08:40\t10 minutos\tRecebendo propostas",
+      "2\tMÓDULOS\tPreferencial\t10/09/2026\n08:30\t10/09/2026\n08:40\t10 minutos\tCancelado",
+    ].join("\n");
+
+    expect(registro.faseNoTexto(texto).fase).toBe("aberta");
+    expect(
+      registro.faseNoTexto(texto.replace("Recebendo propostas", "Cancelado"))
+        .fase,
+    ).toBe("encerrada");
+  });
+
+  // Os quatro casos que o classificador antigo dava como encerrados ou
+  // suspensos por palavra solta (2026-11-20-registro.json). Páginas
+  // baixadas de novo em 20/11/2026 às 15:31 (Brasília).
+  test.each([
+    ["42498600000171-1-003063-2026", "Status: Inscrição de Propostas"],
+    ["13937032000160-1-002205-2026", "1098459 - Acolhimento de Propostas"],
+    ["87849923000109-1-000533-2026", "Lote 1: Recebendo propostas"],
+    ["13606702000165-1-000010-2026", "1089594 - Acolhimento de Propostas"],
+  ])("%s volta como aberta", (nome, trecho) => {
+    expect(registro.faseNoTexto(pagina(nome))).toEqual({
+      fase: "aberta",
+      trecho,
+      motivo: null,
+    });
+  });
+
+  test("Licitações-e e Compras RJ: lê também o fim do prazo de propostas", () => {
+    expect(
+      registro.encerramentoNoTexto(pagina("13937032000160-1-002205-2026")),
+    ).toBe("2026-11-27T12:00:00.000Z");
+    expect(
+      registro.encerramentoNoTexto(pagina("42498600000171-1-003063-2026")),
+    ).toBe("2026-11-24T12:59:00.000Z");
+    expect(registro.encerramentoNoTexto("Bem-vindo ao portal")).toBeNull();
+  });
+
+  test("sem campo de status: não confirmada", () => {
     expect(registro.faseNoTexto("Bem-vindo ao portal").fase).toBe(
-      "desconhecida",
+      "nao_confirmada",
     );
   });
 });

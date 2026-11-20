@@ -65,13 +65,7 @@ async function doPncp(url, tentativa = 0) {
   }
 }
 
-// "2026-11-25T08:59:00" (Brasília, como o PNCP publica) em ISO UTC.
-function deBrasilia(data) {
-  if (!data) return null;
-  return new Date(
-    /[zZ]|[+-]\d{2}:\d{2}$/.test(data) ? data : `${data}-03:00`,
-  ).toISOString();
-}
+const { deBrasilia } = registro;
 
 function iso(data) {
   return data ? new Date(data).toISOString() : null;
@@ -192,6 +186,8 @@ async function naOrigem(url) {
 
   const lida = await noNavegador(url);
   const resultado = registro.resultadoDaOrigem(lida);
+  // Só um campo de status da página decide a fase; sem ele, a fase fica
+  // não confirmada.
   const fase =
     resultado === "lida"
       ? registro.faseNoTexto(lida.texto)
@@ -204,24 +200,9 @@ async function naOrigem(url) {
     status_http: typeof lida.status === "number" ? lida.status : null,
     resultado,
     fase: fase.fase,
-    texto: fase.trecho ?? lida.titulo ?? lida.erro ?? null,
-    encerramento: null,
-  };
-}
-
-function resumoDosItens(lista) {
-  const situacao = {};
-
-  for (const item of lista) {
-    const nome = item.situacaoCompraItemNome ?? String(item.situacaoCompraItem);
-    situacao[nome] = (situacao[nome] ?? 0) + 1;
-  }
-
-  return {
-    total: lista.length,
-    situacao,
-    com_resultado: lista.filter((item) => item.temResultado).length,
-    em_andamento: lista.filter((item) => item.situacaoCompraItem === 1).length,
+    texto: fase.trecho ?? fase.motivo ?? lida.titulo ?? lida.erro ?? null,
+    encerramento:
+      resultado === "lida" ? registro.encerramentoNoTexto(lida.texto) : null,
   };
 }
 
@@ -233,31 +214,11 @@ async function comparar(numero) {
   const feed = await doFeed(numero);
   const pncpAoVivo = await noPncp(cnpj, ano, seq);
   const compra = pncpAoVivo.compra.corpo ?? {};
-  const itens = resumoDosItens(
-    Array.isArray(pncpAoVivo.itens.corpo) ? pncpAoVivo.itens.corpo : [],
-  );
-  const arquivos = Array.isArray(pncpAoVivo.arquivos.corpo)
-    ? pncpAoVivo.arquivos.corpo
-    : [];
-
-  const pncp = {
-    verificado_em: pncpAoVivo.verificadoEm,
-    status_http: pncpAoVivo.compra.status,
-    situacao: compra.situacaoCompraNome ?? null,
-    publicacao: deBrasilia(compra.dataPublicacaoPncp),
-    abertura: deBrasilia(compra.dataAberturaProposta),
-    encerramento: deBrasilia(compra.dataEncerramentoProposta),
-    atualizacao: deBrasilia(
-      compra.dataAtualizacaoGlobal ?? compra.dataAtualizacao,
-    ),
-    valor_homologado: compra.valorTotalHomologado ?? null,
-    itens,
-    avisos: arquivos.map((a) => ({
-      titulo: a.titulo,
-      tipo: a.tipoDocumentoNome,
-      data_publicacao_pncp: deBrasilia(a.dataPublicacaoPncp),
-    })),
-  };
+  const pncp = registro.pncpDoJsonCru({
+    baixado_em: pncpAoVivo.verificadoEm,
+    ...pncpAoVivo,
+  });
+  const { itens } = pncp;
   Object.assign(pncp, registro.faseNoPncp(pncp, pncp.verificado_em));
 
   const linkDoPncp = comProtocolo(compra.linkSistemaOrigem);

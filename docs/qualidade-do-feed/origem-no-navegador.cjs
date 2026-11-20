@@ -1,6 +1,8 @@
 // Ferramenta de medição (não é código da aplicação): abre as páginas de
 // origem num Chromium headless (Playwright) e guarda o texto visível.
-// Uso: node origem-no-navegador.cjs pasta_de_saida
+// Uso: node origem-no-navegador.cjs pasta_de_saida [numero=url ...]
+// Sem pares numero=url, abre a lista de 19/11 abaixo. O número de controle
+// vai com "-" no lugar da barra: 13937032000160-1-002205-2026.
 const { chromium } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -8,7 +10,7 @@ const path = require("node:path");
 const saida = process.argv[2];
 fs.mkdirSync(saida, { recursive: true });
 
-const paginas = [
+const PAGINAS_DE_19_11 = [
   [
     "01612509000158-1-000372-2024",
     "https://app2.licitardigital.com.br/pesquisa/37929",
@@ -57,6 +59,12 @@ const paginas = [
   ],
 ];
 
+const pares = process.argv.slice(3).map((par) => {
+  const igual = par.indexOf("=");
+  return [par.slice(0, igual), par.slice(igual + 1)];
+});
+const paginas = pares.length > 0 ? pares : PAGINAS_DE_19_11;
+
 (async () => {
   const navegador = await chromium.launch();
   const contexto = await navegador.newContext({
@@ -81,7 +89,7 @@ const paginas = [
       r.titulo = await pagina.title();
       r.texto = (await pagina.innerText("body").catch(() => ""))
         .replace(/\s+\n/g, "\n")
-        .slice(0, 6000);
+        .slice(0, 20000);
     } catch (e) {
       r.erro = String(e).slice(0, 300);
     }
