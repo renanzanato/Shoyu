@@ -1,0 +1,128 @@
+{
+  "numero_controle_pncp": "18094839000100-1-000015/2024",
+  "baixado_em": "2026-11-20T18:30:25.170Z",
+  "compra": {
+    "url": "https://pncp.gov.br/api/consulta/v1/orgaos/18094839000100/compras/2024/15",
+    "status": 200,
+    "corpo": {
+      "valorTotalEstimado": 33900,
+      "valorTotalHomologado": null,
+      "orcamentoSigilosoCodigo": 1,
+      "orcamentoSigilosoDescricao": "Compra sem sigilo",
+      "numeroControlePNCP": "18094839000100-1-000015/2024",
+      "linkSistemaOrigem": null,
+      "linkProcessoEletronico": null,
+      "anoCompra": 2024,
+      "sequencialCompra": 15,
+      "numeroCompra": "32",
+      "processo": "32/2024",
+      "orgaoEntidade": {
+        "cnpj": "18094839000100",
+        "razaoSocial": "MUNICIPIO DE IBERTIOGA",
+        "poderId": "N",
+        "esferaId": "M"
+      },
+      "unidadeOrgao": {
+        "ufNome": "Minas Gerais",
+        "ufSigla": "MG",
+        "municipioNome": "Ibertioga",
+        "nomeUnidade": "Unidade Única",
+        "codigoUnidade": "76",
+        "codigoIbge": "3129400"
+      },
+      "orgaoSubRogado": null,
+      "unidadeSubRogada": null,
+      "modalidadeId": 8,
+      "modalidadeNome": "Dispensa",
+      "justificativaPresencial": "Não se aplica",
+      "modoDisputaId": 4,
+      "modoDisputaNome": "Dispensa Com Disputa",
+      "tipoInstrumentoConvocatorioCodigo": 2,
+      "tipoInstrumentoConvocatorioNome": "Aviso de Contratação Direta",
+      "amparoLegal": {
+        "nome": "Lei 14.133/2021, Art. 75, II",
+        "descricao": "Dispensa de Licitação: para contratação que envolva valores inferiores a R$ 50.000,00 (cinquenta mil reais), no caso de outros serviços e compras",
+        "codigo": 19
+      },
+      "objetoCompra": "Contratação de empresa especializada em apoio administrativo, por meio de um profissional técnico capacitado, para auxiliar na aquisição de peças automotivas, pneus, lubrificantes e acessórios, através de operacionalização de sistema ofertado por empresa de serviços de quarteirização, catálogos, sistema/tabela de peças e de mão de obra, atuando na identificação destes produtos por meio de seus códigos e especificações, bem como para elaborar cotações, planilhas de compras e conferência na entreg",
+      "informacaoComplementar": "",
+      "srp": false,
+      "fontesOrcamentarias": [],
+      "emendaParlamentar": null,
+      "dataPublicacaoPncp": "2024-03-25T17:09:23",
+      "dataAberturaProposta": "2024-03-25T17:00:00",
+      "dataEncerramentoProposta": "2027-04-01T07:59:00",
+      "situacaoCompraId": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "existeResultado": false,
+      "dataInclusao": "2024-03-25T17:09:23",
+      "dataAtualizacao": "2024-03-25T17:09:23",
+      "dataAtualizacaoGlobal": "2024-03-25T17:09:23",
+      "usuarioNome": "Planejar Consultores Associados Ltda"
+    }
+  },
+  "itens": {
+    "url": "https://pncp.gov.br/api/pncp/v1/orgaos/18094839000100/compras/2024/15/itens?pagina=1&tamanhoPagina=1000",
+    "status": 200,
+    "corpo": [
+      {
+        "numeroItem": 1,
+        "descricao": "APOIO ADMINISTRATIVO PARA COMPRAS DE PEÇAS AUTOMOTIVAS  - Contratação de empresa especializada em apoio administrativo, por meio de um profissional técnico capacitado, para auxiliar na aquisição de peças automotivas, pneus, lubrificantes e acessórios, através de operacionalização de sistema ofertado por empresa de serviços de quarteirização, catálogos, sistema/tabela de peças e de mão de obra, atuando na identificação destes produtos por meio de seus códigos e especificações, bem como para elaborar cotações, planilhas de compras e conferência na entrega destes materiais, além de auxiliar na elaboração de estudo técnico e termos de referência para a aquisição de peças, pneus, lubrificantes e mão de obra mecânica,",
+        "materialOuServico": "S",
+        "materialOuServicoNome": "Serviço",
+        "valorUnitarioEstimado": 2825,
+        "valorTotal": 33900,
+        "quantidade": 12,
+        "unidadeMedida": "MÊS",
+        "orcamentoSigiloso": false,
+        "itemCategoriaId": 3,
+        "itemCategoriaNome": "Não se aplica",
+        "patrimonio": null,
+        "codigoRegistroImobiliario": null,
+        "criterioJulgamentoId": 1,
+        "criterioJulgamentoNome": "Menor preço",
+        "situacaoCompraItem": 1,
+        "situacaoCompraItemNome": "Em andamento",
+        "tipoBeneficio": 1,
+        "tipoBeneficioNome": "Participação exclusiva para ME/EPP",
+        "incentivoProdutivoBasico": false,
+        "dataInclusao": "2024-03-25T17:09:23",
+        "dataAtualizacao": "2024-03-25T17:09:23",
+        "temResultado": false,
+        "imagem": 0,
+        "aplicabilidadeMargemPreferenciaNormal": false,
+        "aplicabilidadeMargemPreferenciaAdicional": false,
+        "percentualMargemPreferenciaNormal": null,
+        "percentualMargemPreferenciaAdicional": null,
+        "ncmNbsCodigo": null,
+        "ncmNbsDescricao": null,
+        "catalogo": null,
+        "categoriaItemCatalogo": null,
+        "catalogoCodigoItem": null,
+        "informacaoComplementar": null,
+        "tipoMargemPreferencia": null,
+        "exigenciaConteudoNacional": false
+      }
+    ]
+  },
+  "arquivos": {
+    "url": "https://pncp.gov.br/api/pncp/v1/orgaos/18094839000100/compras/2024/15/arquivos?pagina=1&tamanhoPagina=100",
+    "status": 200,
+    "corpo": [
+      {
+        "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/18094839000100/compras/2024/15/arquivos/1",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/18094839000100/compras/2024/15/arquivos/1",
+        "cnpj": "18094839000100",
+        "anoCompra": 2024,
+        "sequencialCompra": 15,
+        "statusAtivo": true,
+        "dataPublicacaoPncp": "2024-03-25T17:09:23",
+        "sequencialDocumento": 1,
+        "titulo": "compras_18094839000100_32_2024",
+        "tipoDocumentoNome": "Aviso de Contratação Direta",
+        "tipoDocumentoDescricao": "Aviso de Contratação Direta",
+        "tipoDocumentoId": 1
+      }
+    ]
+  }
+}

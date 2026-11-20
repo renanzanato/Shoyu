@@ -1,0 +1,50 @@
+{
+  "07237373000120-1-000084/2025": {
+    "grupo": "falso_aberto_prazo_curto",
+    "motivo": "Suspensa no PNCP, com prazo de proposta em 23/11/2026"
+  },
+  "82575812000120-1-000336/2026": {
+    "grupo": "falso_aberto_prazo_curto",
+    "motivo": "Suspensa no PNCP e na origem, com prazo de proposta em 30/11/2026"
+  },
+  "18313817000185-1-000142/2026": {
+    "grupo": "falso_aberto_prazo_curto",
+    "motivo": "Suspensa no PNCP, com prazo de proposta em 25/11/2026"
+  },
+  "87572079000103-1-000282/2026": {
+    "grupo": "falso_aberto_prazo_curto",
+    "motivo": "Anulada no PNCP (171 itens cancelados), com prazo de proposta em 03/12/2026"
+  },
+  "50853555000154-1-000169/2024": {
+    "grupo": "homologado_item_em_andamento",
+    "motivo": "Homologado (R$ 71.299,92), 14 itens com resultado, todos ainda \"Em andamento\""
+  },
+  "09067562000127-1-000039/2024": {
+    "grupo": "homologado_item_em_andamento",
+    "motivo": "Homologado (R$ 742.925,00), 10 itens com resultado, todos ainda \"Em andamento\""
+  },
+  "26461699000180-1-000188/2026": {
+    "grupo": "aberto_de_verdade",
+    "motivo": "Controle: pregão do Compras.gov.br divulgado, propostas até 02/12/2026"
+  },
+  "01612689000178-1-000068/2026": {
+    "grupo": "aberto_de_verdade",
+    "motivo": "Controle: pregão republicado, propostas até 02/12/2026"
+  },
+  "87613048000153-1-000277/2026": {
+    "grupo": "aberto_de_verdade",
+    "motivo": "Controle: pregão divulgado, propostas até 24/11/2026"
+  },
+  "18094839000100-1-000015/2024": {
+    "grupo": "nao_confirmado",
+    "motivo": "prazo implausível, fase não confirmada pelo PNCP"
+  },
+  "05054937000163-1-000041/2026": {
+    "grupo": "nao_confirmado",
+    "motivo": "prazo implausível, fase não confirmada pelo PNCP"
+  },
+  "05469845000144-1-000013/2026": {
+    "grupo": "nao_confirmado",
+    "motivo": "Classe D: aviso de suspensão no PNCP e origem atrás de hCaptcha; a reabertura não foi confirmada"
+  }
+}

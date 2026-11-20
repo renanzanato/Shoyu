@@ -1,0 +1,128 @@
+{
+  "numero_controle_pncp": "07237373000120-1-000084/2025",
+  "baixado_em": "2026-11-20T18:30:04.185Z",
+  "compra": {
+    "url": "https://pncp.gov.br/api/consulta/v1/orgaos/07237373000120/compras/2025/84",
+    "status": 200,
+    "corpo": {
+      "valorTotalEstimado": 0,
+      "valorTotalHomologado": null,
+      "orcamentoSigilosoCodigo": 3,
+      "orcamentoSigilosoDescricao": "Compra totalmente sigilosa",
+      "numeroControlePNCP": "07237373000120-1-000084/2025",
+      "linkSistemaOrigem": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&compra=17908505901022025",
+      "linkProcessoEletronico": null,
+      "anoCompra": 2025,
+      "sequencialCompra": 84,
+      "numeroCompra": "90102",
+      "processo": "2025/001092",
+      "orgaoEntidade": {
+        "cnpj": "07237373000120",
+        "esferaId": "F",
+        "razaoSocial": "BANCO DO NORDESTE DO BRASIL",
+        "poderId": "E"
+      },
+      "unidadeOrgao": {
+        "ufNome": "Ceará",
+        "ufSigla": "CE",
+        "municipioNome": "Fortaleza",
+        "codigoUnidade": "179085",
+        "nomeUnidade": "BANCO DO NORDESTE DO BRASIL S/A",
+        "codigoIbge": "2304400"
+      },
+      "orgaoSubRogado": null,
+      "unidadeSubRogada": null,
+      "modalidadeId": 6,
+      "modalidadeNome": "Pregão - Eletrônico",
+      "justificativaPresencial": null,
+      "modoDisputaId": 1,
+      "modoDisputaNome": "Aberto",
+      "tipoInstrumentoConvocatorioCodigo": 1,
+      "tipoInstrumentoConvocatorioNome": "Edital",
+      "amparoLegal": {
+        "nome": "Lei 14.133/2021, Art. 28, I",
+        "descricao": "pregão: modalidade de licitação obrigatória para aquisição de bens e serviços comuns",
+        "codigo": 1
+      },
+      "objetoCompra": "Contratação de empresa especializada em contact center para fornecimento de horas-atividades de atendimento humano, receptivo e ativo, por meio de diversas mídias e canais, incluindo planejamento, gestão dos serviços e suporte ao atendimento.",
+      "informacaoComplementar": " Para as respostas de esclarecimentos e impugnações deste edital acesse o link: https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=quadro-informativo&compra=17908505901022025",
+      "srp": false,
+      "fontesOrcamentarias": [],
+      "emendaParlamentar": null,
+      "dataPublicacaoPncp": "2025-09-29T07:31:52",
+      "dataAberturaProposta": "2026-10-29T08:00:00",
+      "dataEncerramentoProposta": "2026-11-23T10:00:00",
+      "situacaoCompraId": 4,
+      "situacaoCompraNome": "Suspensa",
+      "existeResultado": false,
+      "dataInclusao": "2025-09-29T07:31:52",
+      "dataAtualizacao": "2026-11-09T08:08:37",
+      "dataAtualizacaoGlobal": "2026-11-09T08:08:37",
+      "usuarioNome": "Compras.gov.br"
+    }
+  },
+  "itens": {
+    "url": "https://pncp.gov.br/api/pncp/v1/orgaos/07237373000120/compras/2025/84/itens?pagina=1&tamanhoPagina=1000",
+    "status": 200,
+    "corpo": [
+      {
+        "numeroItem": 1,
+        "descricao": "Central de Serviços de TIC",
+        "materialOuServico": "S",
+        "materialOuServicoNome": "Serviço",
+        "valorUnitarioEstimado": 0,
+        "valorTotal": 0,
+        "quantidade": 1,
+        "unidadeMedida": "UND SERVIÇO TÉCNICO",
+        "orcamentoSigiloso": true,
+        "itemCategoriaId": 3,
+        "itemCategoriaNome": "Não se aplica",
+        "patrimonio": null,
+        "codigoRegistroImobiliario": null,
+        "criterioJulgamentoId": 1,
+        "criterioJulgamentoNome": "Menor preço",
+        "situacaoCompraItem": 1,
+        "situacaoCompraItemNome": "Em andamento",
+        "tipoBeneficio": 5,
+        "tipoBeneficioNome": "Não se aplica",
+        "incentivoProdutivoBasico": false,
+        "dataInclusao": "2025-09-29T07:31:52",
+        "dataAtualizacao": "2025-09-29T07:31:52",
+        "temResultado": false,
+        "imagem": 0,
+        "aplicabilidadeMargemPreferenciaNormal": false,
+        "aplicabilidadeMargemPreferenciaAdicional": false,
+        "percentualMargemPreferenciaNormal": null,
+        "percentualMargemPreferenciaAdicional": null,
+        "ncmNbsCodigo": null,
+        "ncmNbsDescricao": null,
+        "catalogo": null,
+        "categoriaItemCatalogo": null,
+        "catalogoCodigoItem": null,
+        "informacaoComplementar": null,
+        "tipoMargemPreferencia": null,
+        "exigenciaConteudoNacional": false
+      }
+    ]
+  },
+  "arquivos": {
+    "url": "https://pncp.gov.br/api/pncp/v1/orgaos/07237373000120/compras/2025/84/arquivos?pagina=1&tamanhoPagina=100",
+    "status": 200,
+    "corpo": [
+      {
+        "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/07237373000120/compras/2025/84/arquivos/3",
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/07237373000120/compras/2025/84/arquivos/3",
+        "tipoDocumentoDescricao": "Edital",
+        "statusAtivo": true,
+        "cnpj": "07237373000120",
+        "anoCompra": 2025,
+        "sequencialCompra": 84,
+        "dataPublicacaoPncp": "2026-10-29T07:01:25",
+        "sequencialDocumento": 3,
+        "titulo": "17908505901022025002",
+        "tipoDocumentoNome": "Edital",
+        "tipoDocumentoId": 2
+      }
+    ]
+  }
+}

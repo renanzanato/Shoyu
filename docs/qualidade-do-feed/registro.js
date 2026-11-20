@@ -8,7 +8,27 @@
 // horários (no feed e no PNCP; o encerramento da origem quando ela mostra),
 // a fase observada em cada fonte e o horário de cada verificação.
 
-const FASES = ["aberta", "suspensa", "encerrada", "desconhecida"];
+// "nao_confirmada": a fonte foi lida, mas não diz a fase com segurança
+// (prazo implausível no PNCP, página da origem sem campo de status).
+// "desconhecida": a fonte não foi lida.
+const FASES = [
+  "aberta",
+  "suspensa",
+  "encerrada",
+  "nao_confirmada",
+  "desconhecida",
+];
+const FASES_CONFIRMADAS = ["aberta", "suspensa", "encerrada"];
+
+// As mesmas regras de models/elegibilidade.js: nas modalidades com disputa
+// (modalidadeId do PNCP), prazo de proposta de 9 meses ou mais é data
+// errada; no credenciamento, item com resultado é o normal com o edital
+// aberto.
+const {
+  MODALIDADES_COM_DISPUTA,
+  MESES_DE_PRAZO_IMPOSSIVEL,
+  CREDENCIAMENTO,
+} = require("../../models/elegibilidade.js");
 const RESULTADOS_DA_ORIGEM = [
   "lida",
   "sem_link",
@@ -90,8 +110,71 @@ function camposFaltando(r) {
   return faltando;
 }
 
-// A fase pelo que o PNCP publica: situação da compra, itens e prazo.
-// { fase, motivo }.
+// "2026-11-25T08:59:00" (Brasília, como o PNCP publica) em ISO UTC.
+function deBrasilia(data) {
+  if (!data) return null;
+  return new Date(
+    /[zZ]|[+-]\d{2}:\d{2}$/.test(data) ? data : `${data}-03:00`,
+  ).toISOString();
+}
+
+// Os itens do PNCP resumidos. com_resultado conta temResultado: o nome da
+// situação do item ("Em andamento") não muda quando a disputa acaba.
+function resumoDosItens(lista) {
+  const situacao = {};
+
+  for (const item of lista) {
+    const nome = item.situacaoCompraItemNome ?? String(item.situacaoCompraItem);
+    situacao[nome] = (situacao[nome] ?? 0) + 1;
+  }
+
+  return {
+    total: lista.length,
+    situacao,
+    com_resultado: lista.filter((item) => item.temResultado).length,
+    em_andamento: lista.filter((item) => item.situacaoCompraItem === 1).length,
+  };
+}
+
+// O registro do PNCP (sem a fase) a partir do JSON cru que o PNCP devolve:
+// { baixado_em, compra, itens, arquivos }, cada um com { status, corpo }
+// (baixar-do-pncp.mjs, comparar-amostra.mjs).
+function pncpDoJsonCru({ baixado_em: baixadoEm, compra, itens, arquivos }) {
+  const corpo = compra?.corpo ?? {};
+  const listaDeItens = Array.isArray(itens?.corpo) ? itens.corpo : [];
+  const listaDeArquivos = Array.isArray(arquivos?.corpo) ? arquivos.corpo : [];
+
+  return {
+    verificado_em: baixadoEm,
+    status_http: compra?.status ?? null,
+    situacao: corpo.situacaoCompraNome ?? null,
+    modalidade_id: corpo.modalidadeId ?? null,
+    publicacao: deBrasilia(corpo.dataPublicacaoPncp),
+    abertura: deBrasilia(corpo.dataAberturaProposta),
+    encerramento: deBrasilia(corpo.dataEncerramentoProposta),
+    atualizacao: deBrasilia(
+      corpo.dataAtualizacaoGlobal ?? corpo.dataAtualizacao,
+    ),
+    valor_homologado: corpo.valorTotalHomologado ?? null,
+    itens: resumoDosItens(listaDeItens),
+    avisos: listaDeArquivos.map((a) => ({
+      titulo: a.titulo,
+      tipo: a.tipoDocumentoNome,
+      data_publicacao_pncp: deBrasilia(a.dataPublicacaoPncp),
+    })),
+  };
+}
+
+function mesesDepois(momento, meses) {
+  const depois = new Date(momento);
+
+  depois.setUTCMonth(depois.getUTCMonth() + meses);
+
+  return depois;
+}
+
+// A fase pelo que o PNCP publica: situação da compra, itens e prazo, com
+// as regras de models/elegibilidade.js. { fase, motivo }.
 function faseNoPncp(pncp, verificadoEm) {
   const situacao = semAcentos(pncp?.situacao);
 
@@ -106,14 +189,21 @@ function faseNoPncp(pncp, verificadoEm) {
   }
 
   const itens = pncp.itens ?? {};
+  const credenciamento = pncp.modalidade_id === CREDENCIAMENTO;
 
-  if (Number(pncp.valor_homologado) > 0) {
-    return { fase: "encerrada", motivo: "Valor homologado publicado" };
-  }
-  if (Number(itens.com_resultado) > 0) {
+  // Valor homologado e temResultado dizem que a disputa acabou, ainda que
+  // o item continue "Em andamento" no PNCP. No credenciamento, cada
+  // credenciado vira um resultado: o edital segue aberto.
+  if (!credenciamento && Number(pncp.valor_homologado) > 0) {
     return {
       fase: "encerrada",
-      motivo: `${itens.com_resultado} de ${itens.total} itens com resultado`,
+      motivo: "Valor homologado publicado: disputa concluída",
+    };
+  }
+  if (!credenciamento && Number(itens.com_resultado) > 0) {
+    return {
+      fase: "encerrada",
+      motivo: `${itens.com_resultado} de ${itens.total} itens com resultado: disputa concluída`,
     };
   }
 
@@ -138,9 +228,22 @@ function faseNoPncp(pncp, verificadoEm) {
     return { fase: "encerrada", motivo: "Prazo de proposta vencido" };
   }
 
+  if (
+    MODALIDADES_COM_DISPUTA.includes(pncp.modalidade_id) &&
+    pncp.abertura &&
+    pncp.encerramento &&
+    new Date(pncp.encerramento) >=
+      mesesDepois(pncp.abertura, MESES_DE_PRAZO_IMPOSSIVEL)
+  ) {
+    return {
+      fase: "nao_confirmada",
+      motivo: "prazo implausível, fase não confirmada pelo PNCP",
+    };
+  }
+
   return {
     fase: "aberta",
-    motivo: `${pncp.situacao}, sem item com resultado e com prazo no futuro`,
+    motivo: `${pncp.situacao}, sem valor homologado, sem item com resultado e com prazo no futuro`,
   };
 }
 
@@ -193,46 +296,225 @@ function resultadoDaOrigem({ url, url_final, status, titulo, texto }) {
 }
 
 // A fase pelo texto visível de uma página que o Shoyu ainda não lê
-// (models/fase-na-origem.js), aberta no navegador. { fase, trecho }.
-const PADROES_DE_FASE = [
+// (models/fase-na-origem.js), aberta no navegador. Só vale o que vem num
+// campo de status da página: palavras soltas no meio do texto (nome de
+// arquivo, ofício antigo, "Critério de julgamento", o "Concluído" do
+// download) não decidem a fase. { fase, trecho, motivo }.
+
+// O valor do campo de status, sem acentos.
+const VALORES_DE_FASE = [
   ["suspensa", /suspens/],
   [
-    "encerrada",
-    /homologad|adjudicad|revogad|anulad|fracassad|desert|cancelad|finalizad|encerrad|conclui|em disputa|habilitacao|julgamento|recurso/,
+    "aberta",
+    /acolhimento de propostas|recebendo propostas|recebimento de propostas|recepcao de propostas|inscricao de propostas|propostas abertas|^publicad[oa]$|^aberto$|^aberta$/,
   ],
   [
-    "aberta",
-    /acolhimento de propostas|recebendo propostas|recebimento de propostas|recepcao de propostas|propostas abertas|publicad[oa]/,
+    "encerrada",
+    /homologad|adjudicad|revogad|anulad|fracassad|desert|cancelad|finalizad|encerrad|conclui|disputa|habilitacao|julgamento|recurso|aceitacao|negociacao|sessao/,
   ],
 ];
 
-function faseNoTexto(texto) {
-  const normalizado = semAcentos(texto);
+function faseDoValor(valor) {
+  const normalizado = semAcentos(valor);
 
-  for (const [fase, padrao] of PADROES_DE_FASE) {
-    const achado = padrao.exec(normalizado);
+  return (
+    VALORES_DE_FASE.find(([, padrao]) => padrao.test(normalizado))?.[0] ?? null
+  );
+}
 
-    if (achado) {
-      const inicio = Math.max(0, achado.index - 60);
+// "Situação: X", "Status:\nX", "Situação\tX", "Fase atual: X".
+const CAMPO_DE_STATUS =
+  /^[ \t]*(situacao|status|fase|etapa)( atual| do processo| da licitacao| do edital)?[ \t]*:?[ \t]*(?:\t|:|\n)[ \t]*([^\t\n]+)/m;
+// Licitações-e: o status vem logo abaixo do número do processo.
+const CABECALHO_DO_LICITACOES_E =
+  /^[ \t]*●[ \t]*(\d+)[ \t]*\n[ \t]*-[ \t]*([^\n]+)/m;
+// Tabela de lotes (Pregão Online Banrisul): começa na linha "LOTES"; cada
+// lote começa por "número<tab>" e pode quebrar em várias linhas; a situação
+// é a última coluna.
+function lotesDaTabela(texto) {
+  const linhas = texto.split("\n");
+  const inicio = linhas.findIndex((linha) => /^\s*lotes\s*$/i.test(linha));
 
-      return {
-        fase,
-        trecho: normalizado.slice(inicio, achado.index + 80).trim(),
-      };
+  if (inicio < 0) return [];
+
+  const lotes = [];
+
+  for (const linha of linhas.slice(inicio + 1)) {
+    if (/^\s*\*/.test(linha)) break;
+
+    if (/^\d+\t/.test(linha)) {
+      lotes.push(linha);
+    } else if (lotes.length > 0) {
+      lotes[lotes.length - 1] += `\t${linha}`;
     }
   }
 
-  return { fase: "desconhecida", trecho: null };
+  return lotes.map((lote) => {
+    const colunas = lote.split("\t").map((coluna) => coluna.trim());
+
+    return { lote: colunas[0], valor: colunas[colunas.length - 1] };
+  });
 }
 
-// A fase observada: a origem lida com fase conhecida decide (o PNCP atrasa
-// em relação a ela); sem isso, vale o PNCP.
+function semAcentosNaLinha(texto) {
+  return String(texto ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[ \u00a0]+/g, " ")
+    .replace(/\r/g, "");
+}
+
+function faseDosLotes(texto) {
+  const lotes = lotesDaTabela(texto)
+    .map((lote) => ({ ...lote, fase: faseDoValor(lote.valor) }))
+    .filter((lote) => lote.fase);
+
+  if (lotes.length === 0) return null;
+
+  const aberto = lotes.find((lote) => lote.fase === "aberta");
+
+  if (aberto) {
+    return { fase: "aberta", trecho: `Lote ${aberto.lote}: ${aberto.valor}` };
+  }
+
+  const suspenso = lotes.find((lote) => lote.fase === "suspensa");
+
+  if (suspenso) {
+    return {
+      fase: "suspensa",
+      trecho: `Lote ${suspenso.lote}: ${suspenso.valor}`,
+    };
+  }
+
+  return {
+    fase: "encerrada",
+    trecho: lotes.map((lote) => `Lote ${lote.lote}: ${lote.valor}`).join("; "),
+  };
+}
+
+function faseNoTexto(texto) {
+  const original = String(texto ?? "").replace(/\r/g, "");
+  const normalizado = semAcentosNaLinha(original);
+
+  const licitacoesE = CABECALHO_DO_LICITACOES_E.exec(normalizado);
+
+  if (licitacoesE) {
+    const valor = valorOriginal(original, licitacoesE);
+    const trecho = `${licitacoesE[1]} - ${valor}`;
+    const fase = faseDoValor(valor);
+
+    return fase
+      ? { fase, trecho, motivo: null }
+      : {
+          fase: "nao_confirmada",
+          trecho,
+          motivo: `O campo de status não diz a fase: “${valor}”`,
+        };
+  }
+
+  const campo = CAMPO_DE_STATUS.exec(normalizado);
+
+  if (!campo) {
+    return {
+      fase: "nao_confirmada",
+      trecho: null,
+      motivo: "A página não tem um campo de status",
+    };
+  }
+
+  const valor = campo[3].trim();
+  const trecho = trechoOriginal(original, campo);
+  const valorComAcentos = trecho.slice(trecho.indexOf(":") + 1).trim();
+
+  if (/depende dos lotes/.test(valor)) {
+    const lotes = faseDosLotes(original);
+
+    if (lotes) return { ...lotes, motivo: null };
+  }
+
+  const fase = faseDoValor(valor);
+
+  return fase
+    ? { fase, trecho, motivo: null }
+    : {
+        fase: "nao_confirmada",
+        trecho,
+        motivo: `O campo de status não diz a fase: “${valorComAcentos}”`,
+      };
+}
+
+// O mesmo trecho no texto com acentos: a normalização não muda as quebras
+// de linha nem os tabs, só letras dentro das linhas.
+function linhasDoAchado(original, achado) {
+  const antes = achado.input.slice(0, achado.index).split("\n").length - 1;
+  const quantas = achado[0].split("\n").length;
+
+  return original.split("\n").slice(antes, antes + quantas);
+}
+
+function trechoOriginal(original, achado) {
+  const linhas = linhasDoAchado(original, achado);
+  const [rotulo, ...resto] = linhas
+    .join("\t")
+    .split(/\t|:/)
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+
+  return `${rotulo}: ${resto.join(" ").trim()}`;
+}
+
+function valorOriginal(original, achado) {
+  const linhas = linhasDoAchado(original, achado);
+
+  return linhas[linhas.length - 1].replace(/^[ \t]*-[ \t]*/, "").trim();
+}
+
+// O fim do prazo de propostas que a página mostra, em ISO UTC, ou null.
+// Licitações-e: "Limite do acolhimento de propostas"; Compras RJ:
+// "Data/Hora Limite de Apresentação de Propostas".
+const CAMPO_DE_ENCERRAMENTO =
+  /^[ \t]*(?:limite do acolhimento de propostas|data\/hora limite de apresentacao de propostas)[ \t]*:?[ \t]*\n?[ \t]*(\d{2})\/(\d{2})\/(\d{4})[ \t]+(\d{2}):(\d{2})/m;
+
+function encerramentoNoTexto(texto) {
+  const achado = CAMPO_DE_ENCERRAMENTO.exec(semAcentosNaLinha(texto));
+
+  if (!achado) return null;
+
+  const [, dia, mes, ano, hora, minuto] = achado;
+
+  return new Date(
+    `${ano}-${mes}-${dia}T${hora}:${minuto}:00-03:00`,
+  ).toISOString();
+}
+
+// A fase observada: a origem lida com a fase confirmada num campo de
+// status decide (o PNCP atrasa em relação a ela). Sem isso, vale o PNCP;
+// mas "Divulgada" com aviso de suspensão publicado no PNCP não basta para
+// dizer que está aberta: a suspensão pode ainda valer.
 function faseObservada(r) {
-  if (r.origem?.resultado === "lida" && r.origem.fase !== "desconhecida") {
+  if (
+    r.origem?.resultado === "lida" &&
+    FASES_CONFIRMADAS.includes(r.origem.fase)
+  ) {
     return { fase: r.origem.fase, fonte: "origem" };
   }
 
-  return { fase: r.pncp?.fase ?? "desconhecida", fonte: "pncp" };
+  const fase = r.pncp?.fase ?? "desconhecida";
+  const suspensao = (r.pncp?.avisos ?? []).some((aviso) =>
+    /suspens/.test(semAcentos(aviso.titulo)),
+  );
+
+  if (fase === "aberta" && suspensao) {
+    return {
+      fase: "nao_confirmada",
+      fonte: "pncp",
+      motivo:
+        "Divulgada no PNCP, mas com aviso de suspensão publicado e a origem não confirmou a reabertura",
+    };
+  }
+
+  return { fase, fonte: "pncp" };
 }
 
 const DATA_E_HORA = new Intl.DateTimeFormat("pt-BR", {
@@ -302,10 +584,9 @@ function linhaDaTabela(r) {
   const plataforma = r.urls?.origem
     ? `[${hostDoLink(r.urls.origem)}](${r.urls.origem}): ${NOMES_DO_RESULTADO[origem.resultado] ?? origem.resultado}${origem.como === "navegador" ? " no navegador" : ""}`
     : `sem link: ${r.urls?.motivo_sem_origem}`;
-  const faseNaOrigem =
-    origem.fase === "desconhecida"
-      ? "desconhecida"
-      : `${origem.fase}${origem.texto ? ` (“${origem.texto}”)` : ""}`;
+  const faseNaOrigem = FASES_CONFIRMADAS.includes(origem.fase)
+    ? `${origem.fase}${origem.texto ? ` (“${origem.texto}”)` : ""}`
+    : origem.fase;
   const observada = r.fase_observada
     ? `**${r.fase_observada.fase}** (${r.fase_observada.fonte === "origem" ? "origem" : "PNCP"})`
     : "—";
@@ -334,7 +615,12 @@ function linhaDaTabela(r) {
 exports.FASES = FASES;
 exports.RESULTADOS_DA_ORIGEM = RESULTADOS_DA_ORIGEM;
 exports.camposFaltando = camposFaltando;
+exports.FASES_CONFIRMADAS = FASES_CONFIRMADAS;
+exports.deBrasilia = deBrasilia;
+exports.resumoDosItens = resumoDosItens;
+exports.pncpDoJsonCru = pncpDoJsonCru;
 exports.faseNoPncp = faseNoPncp;
+exports.encerramentoNoTexto = encerramentoNoTexto;
 exports.resultadoDaOrigem = resultadoDaOrigem;
 exports.faseNoTexto = faseNoTexto;
 exports.faseObservada = faseObservada;

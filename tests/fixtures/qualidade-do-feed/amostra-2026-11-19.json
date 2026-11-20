@@ -1162,7 +1162,7 @@
   },
   "05469845000144-1-000013/2026": {
     "classe": "D",
-    "fase_observada": "Divulgada; houve aviso de suspensão e edital revisado; 1 item cancelado",
+    "fase_observada": "Não confirmado: divulgada no PNCP, mas com aviso de suspensão, edital revisado e 1 item cancelado; a origem (Compras.gov.br) está atrás de hCaptcha",
     "pncp": {
       "numeroControlePNCP": "05469845000144-1-000013/2026",
       "anoCompra": 2026,

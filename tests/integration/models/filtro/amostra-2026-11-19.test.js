@@ -9,8 +9,10 @@ const amostra = require("../../../fixtures/qualidade-do-feed/amostra-2026-11-19.
 // Os 30 editais da amostra de 19/11/2026 (docs/qualidade-do-feed/README.md),
 // com os dados do PNCP daquele dia: situação, datas, itens e documentos.
 // Todos tinham o prazo de proposta no futuro e apareciam no feed. Os das
-// classes A, B e C não estavam abertos e não podem aparecer. Os da D, E e F
-// estavam abertos (o F com o prazo do PNCP diferente da origem).
+// classes A, B e C não estavam abertos e não podem aparecer. Os da E e F
+// estavam abertos (o F com o prazo do PNCP diferente da origem). O da D não
+// foi confirmado (aviso de suspensão no PNCP, origem atrás de hCaptcha): não
+// conta como aberto, e o README o lista em "Não confirmados".
 //
 // As datas andam junto com o relógio: o teste roda como se fosse 19/11/2026
 // às 18:00 (Brasília), a hora da verificação.
@@ -117,19 +119,32 @@ test.each(daClasse("A", "B", "C"))(
   },
 );
 
-test("os abertos (classes D, E e F) aparecem, e só eles, também no total", async () => {
-  const { total, porNumero } = await buscarTodos();
-
-  expect(Object.keys(porNumero).sort()).toEqual(daClasse("D", "E", "F"));
-  expect(total).toBe(15);
-});
-
-test("nenhum dos que aparecem vem marcado como fechado ou não confirmado", async () => {
+test("os abertos confirmados (classes E e F) aparecem, todos", async () => {
   const { porNumero } = await buscarTodos();
 
-  for (const encontrado of Object.values(porNumero)) {
+  for (const numero of daClasse("E", "F")) {
+    expect(porNumero[numero]).toBeDefined();
+  }
+});
+
+test("nenhum dos abertos confirmados vem marcado como fechado ou não confirmado", async () => {
+  const { porNumero } = await buscarTodos();
+
+  for (const numero of daClasse("E", "F")) {
     expect([null, "aberto"]).toContain(
-      encontrado.elegibilidade?.status ?? null,
+      porNumero[numero].elegibilidade?.status ?? null,
     );
   }
+});
+
+// Classe D: não confirmado (README, "Não confirmados"). O feed ainda o
+// mostra: tirar do feed o que não foi confirmado é da issue #5. O teste
+// registra a lacuna para ela não passar despercebida; quando a #5 tirar o
+// D do feed, este teste muda junto com o README.
+test("classe D (não confirmado): lacuna registrada, o feed ainda a mostra, e só ela além de E e F", async () => {
+  const { total, porNumero } = await buscarTodos();
+
+  expect(daClasse("D")).toEqual(["05469845000144-1-000013/2026"]);
+  expect(Object.keys(porNumero).sort()).toEqual(daClasse("D", "E", "F"));
+  expect(total).toBe(15);
 });
