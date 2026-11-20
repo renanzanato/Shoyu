@@ -365,11 +365,12 @@ function Planos({ barra, contagem, contagemIniciada }) {
             <span>
               <b className="cnt" data-k="ocupadas">
                 {Math.round(ATIVOS * contagem)}
-              </b>{" "}
-              de <b>{TOTAL_DE_VAGAS}</b> vagas de fundador preenchidas
+              </b>
+              {" de "}
+              <b>{TOTAL_DE_VAGAS}</b> vagas de fundador preenchidas
             </span>
             <span className="restam">
-              restam{" "}
+              {"restam "}
               <b className="cnt" data-k="restam">
                 {Math.round(VAGAS_RESTANTES * contagem)}
               </b>
