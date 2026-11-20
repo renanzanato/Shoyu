@@ -1,0 +1,459 @@
+diff --git a/models/exigencias.js b/models/exigencias.js
+index f0287ce..6860f60 100644
+--- a/models/exigencias.js
++++ b/models/exigencias.js
+@@ -1,9 +1,8 @@
+ // Exigências do edital: o que a empresa precisa apresentar ou cumprir para
+ // participar (certidões, atestados, balanço, amostra...). A IA lê o texto do
+-// arquivo principal; o código confere que cada exigência cita um trecho que
+-// está mesmo no edital e descarta a que não cita, para a IA não ter como
+-// inventar exigência. Lê sob demanda, quando alguém pede na página do
+-// edital, e guarda o resultado. Ver docs/exigencias-do-edital-em-pdf.md.
++// arquivo principal e o código confere a presença de cada trecho citado.
++// Se a revisão ainda tiver exigências recusadas, a leitura falha sem gravar.
++// Lê sob demanda na página do edital. Ver docs/exigencias-do-edital-em-pdf.md.
+ const database = require("../infra/database.js");
+ const documento = require("../infra/documento.js");
+ const ia = require("../infra/ia.js");
+@@ -12,9 +11,8 @@ const { CATEGORIAS } = require("./categorias-de-exigencia.js");
+ const { DOCUMENTOS } = require("./documentos.js");
+ 
+ // Muda quando a leitura muda de um jeito que exige ler de novo os editais já
+-// lidos. 2: cada exigência diz a qual documento do catálogo se refere
+-// (models/documentos.js), para o checklist da empresa.
+-const VERSAO = 2;
++// lidos. A versão 2 podia guardar uma lista mesmo com exigências recusadas.
++const VERSAO = 3;
+ 
+ const FORMATO_DE_UUID =
+   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+@@ -184,6 +182,9 @@ function validarResposta(dados, paginas) {
+     return null;
+   }
+ 
++  const listaExigencias = dados.exigencias.length > 0;
++  if (dados.traz_exigencias !== listaExigencias) return null;
++
+   const indice = indiceDoDocumento(paginas);
+   const aceitas = [];
+   const recusadas = [];
+@@ -260,12 +261,12 @@ async function pedir(paginas, instrucoes = INSTRUCOES) {
+   });
+ }
+ 
+-// Pede as exigências, com uma segunda chance se algo for recusado. Devolve
+-// { validada, modelo }. Lança ErroIaIndisponivel se as duas respostas
+-// vierem fora do formato, e os erros da IA.
++// Pede as exigências, com uma segunda chance se algo for recusado.
++// A resposta usada precisa passar inteira pela validação.
+ async function lerComIa(paginas) {
+   let resposta = await pedir(paginas);
+-  let validada = validarResposta(resposta.dados, paginas);
++  const primeira = validarResposta(resposta.dados, paginas);
++  let validada = primeira;
+ 
+   if (validada === null || validada.recusadas.length > 0) {
+     const motivos =
+@@ -278,16 +279,23 @@ async function lerComIa(paginas) {
+       `${INSTRUCOES}\n\nSua resposta anterior foi recusada: ${motivos} Responda de novo seguindo as regras.`,
+     );
+ 
+-    const segunda = validarResposta(resposta.dados, paginas);
+-
+-    // A segunda fora do formato: fica com a primeira, se ela tinha formato.
+-    if (segunda !== null) validada = segunda;
++    validada = validarResposta(resposta.dados, paginas);
+   }
+ 
+   if (validada === null) {
+     throw new ia.ErroIaIndisponivel("A IA respondeu fora do formato.");
+   }
+ 
++  if (validada.recusadas.length > 0) {
++    throw new ia.ErroIaIndisponivel(
++      "A leitura ainda tem exigências não confirmadas após a revisão.",
++    );
++  }
++
++  if (!validada.traz_exigencias && primeira?.exigencias.length > 0) {
++    throw new ia.ErroIaIndisponivel("A revisão contradiz a leitura inicial.");
++  }
++
+   return { validada, modelo: resposta.modelo };
+ }
+ 
+@@ -399,11 +407,11 @@ async function ler(editalId) {
+   }
+ 
+   const { validada, modelo } = await lerComIa(paginas);
+-  const lidas = validada.traz_exigencias && validada.exigencias.length > 0;
++  const lidas = validada.traz_exigencias;
+   const final = resultado(lidas ? "lidas" : "sem_exigencias", {
+     mensagem: lidas ? null : MENSAGENS.sem_exigencias,
+     arquivo: lido,
+-    exigencias: lidas ? validada.exigencias : [],
++    exigencias: validada.exigencias,
+     modelo,
+   });
+ 
+diff --git a/pages/api/v1/editais/[id]/index.js b/pages/api/v1/editais/[id]/index.js
+index 2cdc0c9..508cb91 100644
+--- a/pages/api/v1/editais/[id]/index.js
++++ b/pages/api/v1/editais/[id]/index.js
+@@ -1,4 +1,5 @@
+ import edital from "models/edital.js";
++import exigencias from "models/exigencias.js";
+ 
+ // GET /api/v1/editais/<id>
+ //
+@@ -17,6 +18,10 @@ async function detalhes(request, response) {
+     return response.status(404).json({ erro: "Edital não encontrado." });
+   }
+ 
++  if (encontrado.exigencias?.versao !== exigencias.VERSAO) {
++    encontrado.exigencias = null;
++  }
++
+   response.status(200).json(encontrado);
+ }
+ 
+diff --git a/pages/editais/[id].js b/pages/editais/[id].js
+index 4b76281..3668e9f 100644
+--- a/pages/editais/[id].js
++++ b/pages/editais/[id].js
+@@ -62,9 +62,8 @@ export async function getServerSideProps({ params, query }) {
+   const { empresa: daEmpresa = null, cnpjDesconhecido = false } =
+     await empresaDoChecklist(query?.cnpj);
+ 
+-  // No checklist, a leitura de uma versão antiga (sem o documento de cada
+-  // exigência) não serve: conta como não lida, e a página lê de novo.
+-  if (daEmpresa && encontrado.exigencias?.versao !== exigencias.VERSAO) {
++  // Leituras antigas podem ter sido gravadas com exigências descartadas.
++  if (encontrado.exigencias?.versao !== exigencias.VERSAO) {
+     encontrado.exigencias = null;
+   }
+ 
+diff --git a/tests/e2e/dados.js b/tests/e2e/dados.js
+index 5a54b13..db529c5 100644
+--- a/tests/e2e/dados.js
++++ b/tests/e2e/dados.js
+@@ -4,6 +4,7 @@
+ const database = require("../../infra/database.js");
+ const edital = require("../../models/edital.js");
+ const empresa = require("../../models/empresa.js");
++const exigencias = require("../../models/exigencias.js");
+ 
+ // CNPJ alfanumérico válido (passa nos dígitos verificadores) que nunca será
+ // de uma empresa de verdade.
+@@ -51,7 +52,7 @@ const LIDAS = {
+   ],
+   modelo: "modelo-de-teste",
+   lidas_em: "2026-11-18T12:00:00.000Z",
+-  versao: 2,
++  versao: exigencias.VERSAO,
+ };
+ 
+ function daquiADias(dias) {
+diff --git a/tests/integration/api/v1/editais/[id]/get.test.js b/tests/integration/api/v1/editais/[id]/get.test.js
+index 785b187..a1e0db0 100644
+--- a/tests/integration/api/v1/editais/[id]/get.test.js
++++ b/tests/integration/api/v1/editais/[id]/get.test.js
+@@ -144,6 +144,18 @@ test("não devolve o JSON bruto do PNCP nem as colunas internas", async () => {
+   expect(corpo.itens[0]).not.toHaveProperty("edital_id");
+ });
+ 
++test("não devolve exigências guardadas pela versão que aceitava descartes", async () => {
++  const id = await salvarEdital();
++  await database.query({
++    text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
++    values: [id, JSON.stringify({ situacao: "lidas", versao: 2 })],
++  });
++
++  const { corpo } = await chamar(id);
++
++  expect(corpo.exigencias).toBeNull();
++});
++
+ describe("link do original", () => {
+   test("é o link do sistema de origem, quando o PNCP informa", async () => {
+     const id = await salvarEdital({
+diff --git a/tests/integration/api/v1/empresas/[cnpj]/oportunidades/get.test.js b/tests/integration/api/v1/empresas/[cnpj]/oportunidades/get.test.js
+index d687f78..efc399b 100644
+--- a/tests/integration/api/v1/empresas/[cnpj]/oportunidades/get.test.js
++++ b/tests/integration/api/v1/empresas/[cnpj]/oportunidades/get.test.js
+@@ -1,6 +1,7 @@
+ import { execSync } from "node:child_process";
+ import database from "infra/database.js";
+ import edital from "models/edital.js";
++import exigencias from "models/exigencias.js";
+ import oportunidades from "pages/api/v1/empresas/[cnpj]/oportunidades.js";
+ 
+ // Precisa do banco no ar (npm run services:up).
+@@ -266,7 +267,7 @@ describe("o que o card precisa para dizer quantos documentos faltam", () => {
+       exigencias: [EXIGENCIA],
+       modelo: "modelo-de-teste",
+       lidas_em: "2026-11-18T12:00:00.000Z",
+-      versao: 2,
++      versao: exigencias.VERSAO,
+     });
+ 
+     const { corpo } = await chamar(CNPJ_SAUDE);
+@@ -297,7 +298,7 @@ describe("o que o card precisa para dizer quantos documentos faltam", () => {
+     await guardarExigencias("sp-10d", {
+       situacao: "lidas",
+       exigencias: [EXIGENCIA],
+-      versao: 2,
++      versao: exigencias.VERSAO,
+       ...campos,
+     });
+ 
+diff --git a/tests/integration/models/exigencias/ler.test.js b/tests/integration/models/exigencias/ler.test.js
+index f3b5be7..97e7c37 100644
+--- a/tests/integration/models/exigencias/ler.test.js
++++ b/tests/integration/models/exigencias/ler.test.js
+@@ -218,6 +218,36 @@ test("o arquivo principal mudou: lê de novo", async () => {
+   expect(segunda.exigencias).toEqual([{ ...BALANCO, pagina: 2 }]);
+ });
+ 
++test("uma leitura guardada antes de rejeitar descartes é conferida de novo", async () => {
++  const id = await criarEdital("versao-com-descartes");
++  await database.query({
++    text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
++    values: [
++      id,
++      JSON.stringify({
++        situacao: "lidas",
++        arquivo: { url: URL_DO_EDITAL },
++        exigencias: [{ ...CERTIDAO, pagina: 1 }],
++        versao: 2,
++      }),
++    ],
++  });
++  simularDownload();
++  const pedido = simularIa({
++    traz_exigencias: true,
++    exigencias: [CERTIDAO, BALANCO],
++  });
++
++  const resultado = await exigencias.ler(id);
++
++  expect(pedido).toHaveBeenCalledTimes(1);
++  expect(resultado.exigencias).toEqual([
++    { ...CERTIDAO, pagina: 1 },
++    { ...BALANCO, pagina: 2 },
++  ]);
++  expect(await guardado(id)).toEqual(resultado);
++});
++
+ test("escolhe o Edital entre os arquivos, não o primeiro da lista", async () => {
+   const id = await criarEdital("principal", [
+     {
+@@ -237,7 +267,7 @@ test("escolhe o Edital entre os arquivos, não o primeiro da lista", async () =>
+   expect(download).toHaveBeenCalledWith(URL_DO_EDITAL);
+ });
+ 
+-test("exigência inventada: segunda chance com o motivo, e fica só a que está no edital", async () => {
++test("uma exigência continua sem trecho após a revisão: erro e nada guardado", async () => {
+   const id = await criarEdital("inventada");
+   simularDownload();
+   const pedido = simularIa(
+@@ -245,13 +275,69 @@ test("exigência inventada: segunda chance com o motivo, e fica só a que está
+     { traz_exigencias: true, exigencias: [CERTIDAO, INVENTADA] },
+   );
+ 
+-  const resultado = await exigencias.ler(id);
++  await expect(exigencias.ler(id)).rejects.toBeInstanceOf(
++    ia.ErroIaIndisponivel,
++  );
+ 
+   expect(pedido).toHaveBeenCalledTimes(2);
+   expect(pedido.mock.calls[1][0].instrucoes).toMatch(
+     /Conselho Regional de Química.*não está no edital/,
+   );
+-  expect(resultado.exigencias).toEqual([{ ...CERTIDAO, pagina: 1 }]);
++  expect(await guardado(id)).toBeNull();
++});
++
++test("quatro exigências continuam sem trecho após a revisão: erro e nada guardado", async () => {
++  const id = await criarEdital("parcial-com-descartes");
++  simularDownload();
++  const resposta = {
++    traz_exigencias: true,
++    exigencias: [
++      CERTIDAO,
++      INVENTADA,
++      {
++        categoria: "juridica",
++        documento: "contrato_social",
++        descricao: "Contrato social registrado na junta comercial.",
++        trecho:
++          "Apresentar o contrato social registrado na junta comercial competente",
++      },
++      {
++        categoria: "fiscal",
++        documento: "certidao_trabalhista",
++        descricao: "Certidão negativa de débitos trabalhistas.",
++        trecho:
++          "Apresentar certidão negativa de débitos trabalhistas dentro da validade",
++      },
++      {
++        categoria: "economica",
++        documento: "certidao_falencia",
++        descricao: "Certidão negativa de falência.",
++        trecho:
++          "Apresentar certidão negativa de falência emitida pelo distribuidor da sede",
++      },
++    ],
++  };
++  const corrigida = { traz_exigencias: true, exigencias: [CERTIDAO, BALANCO] };
++  const pedido = simularIa(resposta, resposta, corrigida);
++
++  await expect(exigencias.ler(id)).rejects.toBeInstanceOf(
++    ia.ErroIaIndisponivel,
++  );
++
++  expect(pedido).toHaveBeenCalledTimes(2);
++  expect(
++    pedido.mock.calls[1][0].instrucoes.match(/não está no edital\./g),
++  ).toHaveLength(4);
++  expect(await guardado(id)).toBeNull();
++
++  const resultado = await exigencias.ler(id);
++  expect(pedido).toHaveBeenCalledTimes(3);
++  expect(resultado.situacao).toBe("lidas");
++  expect(resultado.exigencias).toEqual([
++    { ...CERTIDAO, pagina: 1 },
++    { ...BALANCO, pagina: 2 },
++  ]);
++  expect(await guardado(id)).toEqual(resultado);
+ });
+ 
+ test("a segunda resposta corrige: fica com ela", async () => {
+@@ -276,6 +362,39 @@ test("resposta fora do formato duas vezes: erro da IA e nada guardado", async ()
+   expect(await guardado(id)).toBeNull();
+ });
+ 
++test.each([
++  ["diz que há exigências sem listar nenhuma", true, []],
++  ["nega exigências mas lista uma", false, [CERTIDAO]],
++])(
++  "a IA %s nas duas tentativas: erro e nada guardado",
++  async (_, traz, lista) => {
++    const id = await criarEdital("formato-contraditorio");
++    simularDownload();
++    const resposta = { traz_exigencias: traz, exigencias: lista };
++    const pedido = simularIa(resposta, resposta);
++
++    await expect(exigencias.ler(id)).rejects.toBeInstanceOf(
++      ia.ErroIaIndisponivel,
++    );
++    expect(pedido).toHaveBeenCalledTimes(2);
++    expect(await guardado(id)).toBeNull();
++  },
++);
++
++test("a revisão nega exigências já confirmadas: erro e nada guardado", async () => {
++  const id = await criarEdital("revisao-contraditoria");
++  simularDownload();
++  simularIa(
++    { traz_exigencias: true, exigencias: [CERTIDAO, INVENTADA] },
++    { traz_exigencias: false, exigencias: [] },
++  );
++
++  await expect(exigencias.ler(id)).rejects.toBeInstanceOf(
++    ia.ErroIaIndisponivel,
++  );
++  expect(await guardado(id)).toBeNull();
++});
++
+ test("o documento não traz exigências: avisa e guarda", async () => {
+   const id = await criarEdital("sem-exigencias");
+   simularDownload();
+@@ -291,12 +410,15 @@ test("o documento não traz exigências: avisa e guarda", async () => {
+   expect(await guardado(id)).toEqual(resultado);
+ });
+ 
+-test("a IA diz que há exigências, mas nenhuma está no edital: sem exigências", async () => {
++test("a IA diz que há exigências, mas nenhuma é confirmada: erro e nada guardado", async () => {
+   const id = await criarEdital("todas-inventadas");
+   simularDownload();
+   simularIa({ traz_exigencias: true, exigencias: [INVENTADA] });
+ 
+-  expect((await exigencias.ler(id)).situacao).toBe("sem_exigencias");
++  await expect(exigencias.ler(id)).rejects.toBeInstanceOf(
++    ia.ErroIaIndisponivel,
++  );
++  expect(await guardado(id)).toBeNull();
+ });
+ 
+ test("PDF escaneado: avisa, guarda e não chama a IA", async () => {
+@@ -380,10 +502,11 @@ test("trecho copiado de uma planilha omitida é recusado", async () => {
+     exigencias: [CERTIDAO, daPlanilha],
+   });
+ 
+-  const resultado = await exigencias.ler(id);
+-
++  await expect(exigencias.ler(id)).rejects.toBeInstanceOf(
++    ia.ErroIaIndisponivel,
++  );
+   expect(pedido).toHaveBeenCalledTimes(2);
+-  expect(resultado.exigencias).toEqual([{ ...CERTIDAO, pagina: 1 }]);
++  expect(await guardado(id)).toBeNull();
+ });
+ 
+ test("só planilhas: a IA não acha exigências e o edital fica sem elas", async () => {
+diff --git a/tests/integration/pages/editais/[id].test.js b/tests/integration/pages/editais/[id].test.js
+index d401f84..2d7cd5d 100644
+--- a/tests/integration/pages/editais/[id].test.js
++++ b/tests/integration/pages/editais/[id].test.js
+@@ -3,6 +3,7 @@ import database from "infra/database.js";
+ import arquivo from "models/arquivo.js";
+ import edital from "models/edital.js";
+ import item from "models/item.js";
++import exigencias from "models/exigencias.js";
+ 
+ // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
+ import editalDaDispensa from "tests/fixtures/pncp/edital-46634044000174-2024-166.json";
+@@ -174,10 +175,10 @@ test("sem link de onde enviar, manda olhar o edital e não mostra link quebrado"
+ });
+ 
+ describe("o que o edital exige", () => {
+-  async function guardarExigencias(id, exigencias) {
++  async function guardarExigencias(id, leitura) {
+     await database.query({
+       text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",
+-      values: [id, JSON.stringify(exigencias)],
++      values: [id, JSON.stringify({ versao: exigencias.VERSAO, ...leitura })],
+     });
+   }
+ 
+@@ -232,6 +233,20 @@ describe("o que o edital exige", () => {
+     expect(html).toContain("confira no edital");
+   });
+ 
++  test("sem CNPJ, uma leitura de versão antiga pede nova leitura", async () => {
++    const id = await salvarEdital("exigencias-antigas-sem-cnpj");
++    await guardarExigencias(id, {
++      situacao: "lidas",
++      versao: 2,
++      exigencias: [{ descricao: "Exigência de uma leitura antiga." }],
++    });
++
++    const { html } = await abrir(id);
++
++    expect(html).toContain("Ler as exigências com IA");
++    expect(html).not.toContain("Exigência de uma leitura antiga.");
++  });
++
+   test("não deu para ler: mostra o motivo", async () => {
+     const id = await salvarEdital("exigencias-ilegivel");
+     await guardarExigencias(id, {
+@@ -314,7 +329,7 @@ describe("checklist da empresa", () => {
+     ],
+     modelo: "modelo-de-teste",
+     lidas_em: "2026-11-18T12:00:00.000Z",
+-    versao: 2,
++    versao: exigencias.VERSAO,
+   };
+ 
+   test("com as exigências lidas: o checklist com o que falta", async () => {
