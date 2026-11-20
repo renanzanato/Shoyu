@@ -31,7 +31,6 @@ export default function PaginaInicialDoPrototipo() {
       <Cabecalho
         titulo="Shoyu · sua empresa pronta para vender ao governo"
         descricao="Coloque o CNPJ e veja agora os editais de licitação do seu ramo. Grátis, uma consulta por CNPJ por mês."
-        estilo="landing"
       />
       <Landing
         consulta={consulta}

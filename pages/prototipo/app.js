@@ -101,7 +101,7 @@ export default function Painel() {
 
   return (
     <>
-      <Cabecalho titulo="Shoyu" estilo="app" />
+      <Cabecalho titulo="Shoyu" />
       <div className="draft">protótipo · dados de exemplo</div>
       <div className="app" inert={detalheAberto}>
         <BarraLateral

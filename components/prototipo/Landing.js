@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Logo from "./Logo.js";
 import { formatarCnpj, formatarTelefone } from "models/prototipo/campos.js";
@@ -131,7 +130,7 @@ function ResultadoDaConsulta({ consulta, contato, onSolicitarContato }) {
           {contato.erro || (
             <>
               Pronto! Em instantes a Shoyu te chama no WhatsApp com todos os
-              editais. <Link href={CADASTRO}>Criar conta completa →</Link>
+              editais. <a href={CADASTRO}>Criar conta completa →</a>
             </>
           )}
         </div>
@@ -181,8 +180,8 @@ function ConsultaGratuita({
           Esse CNPJ já usou a consulta grátis deste mês. A próxima fica liberada
           em <b>{consulta.proximaConsulta}</b>.
           <br />
-          <Link href={CADASTRO}>Crie sua conta</Link> para receber os editais
-          todo dia no WhatsApp.
+          <a href={CADASTRO}>Crie sua conta</a> para receber os editais todo dia
+          no WhatsApp.
         </div>
       )}
       {consulta?.tipo === "resultado" && (
@@ -420,9 +419,9 @@ function Planos({ barra, contagem, contagemIniciada }) {
               <li>Funil de oportunidades</li>
               <li>Alerta de certidão vencendo</li>
             </ul>
-            <Link className="btn b1" href={CADASTRO}>
+            <a className="btn b1" href={CADASTRO}>
               Garantir minha vaga
-            </Link>
+            </a>
           </div>
           <div className="plan">
             <h3>Pro</h3>
@@ -434,9 +433,9 @@ function Planos({ barra, contagem, contagemIniciada }) {
               <li>Mais de um CNPJ</li>
               <li>Suporte da equipe Shoyu</li>
             </ul>
-            <Link className="btn b2" href={CADASTRO}>
+            <a className="btn b2" href={CADASTRO}>
               Garantir minha vaga
-            </Link>
+            </a>
           </div>
         </div>
       </div>
@@ -557,9 +556,9 @@ export default function Landing({
             <a href="#planos">Planos</a>
             <a href="#perguntas">Dúvidas</a>
           </nav>
-          <Link className="btn b3" href="/prototipo/entrar">
+          <a className="btn b3" href="/prototipo/entrar">
             Entrar
-          </Link>
+          </a>
           <a className="btn b1" href="#consulta">
             Testar grátis
           </a>

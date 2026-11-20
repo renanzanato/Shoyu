@@ -4,7 +4,7 @@ import Logo from "./Logo.js";
 export default function Autenticacao({ titulo, lateral, children }) {
   return (
     <>
-      <Cabecalho titulo={`Shoyu · ${titulo}`} estilo="auth" />
+      <Cabecalho titulo={`Shoyu · ${titulo}`} />
       <div className="page">
         <aside className="side">
           <Logo className="logo-neg" claro />
