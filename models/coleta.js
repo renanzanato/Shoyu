@@ -764,8 +764,123 @@ async function ultima() {
   };
 }
 
+// Revalida editais abertos no banco que não foram conferidos no PNCP
+// recentemente: consulta cada um na API de consulta, salva de novo e busca
+// itens e arquivos quando o PNCP mudou. Edital que o PNCP não acha (404)
+// conta como ausente, não altera o banco.
+async function revalidarEstoque({
+  limite = 50,
+  horas = 3,
+  pausaMs = pausaPadrao(),
+  esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
+  esperar = esperarDeVerdade,
+} = {}) {
+  const filtro = require("./filtro.js");
+  const horasDeGarantia = horas ?? filtro.HORAS_DE_GARANTIA;
+  const candidatos = await edital.candidatosARevalidacao({
+    limite,
+    horas: horasDeGarantia,
+  });
+
+  const contagem = {
+    candidatos: candidatos.length,
+    atualizados: 0,
+    inalterados: 0,
+    ausentes: 0,
+    erros: 0,
+    itens: 0,
+    arquivos: 0,
+  };
+  const detalhesDosErros = [];
+  const medidas = novasMedidas();
+  const repeticao = { esperaInicialMs, esperar, medidas };
+
+  for (const candidato of candidatos) {
+    const { numeroControlePNCP, orgaoCnpj, anoCompra, sequencialCompra } =
+      candidato;
+
+    try {
+      await esperar(pausaMs);
+
+      const compra = await comRepeticao(
+        () =>
+          pncp.buscarCompra({
+            cnpj: orgaoCnpj,
+            ano: anoCompra,
+            sequencial: sequencialCompra,
+          }),
+        repeticao,
+      );
+
+      if (!compra) {
+        contagem.ausentes++;
+        continue;
+      }
+
+      const resultado = await edital.salvar(compra);
+      contagem[CONTADOR_DO_RESULTADO[resultado]]++;
+
+      if (resultado !== "inalterado") {
+        await esperar(pausaMs);
+        const itens = await comRepeticao(
+          () =>
+            pncp.buscarItens({
+              cnpj: orgaoCnpj,
+              ano: anoCompra,
+              sequencial: sequencialCompra,
+            }),
+          repeticao,
+        );
+
+        await esperar(pausaMs);
+        const arquivos = await comRepeticao(
+          () =>
+            pncp.buscarArquivos({
+              cnpj: orgaoCnpj,
+              ano: anoCompra,
+              sequencial: sequencialCompra,
+            }),
+          repeticao,
+        );
+
+        contagem.itens += await item.substituirDoEdital(
+          numeroControlePNCP,
+          itens,
+        );
+        contagem.arquivos += await arquivo.substituirDoEdital(
+          numeroControlePNCP,
+          arquivos,
+        );
+        await edital.atualizarBusca(numeroControlePNCP);
+        await edital.marcarDetalhesColetados(numeroControlePNCP);
+      }
+
+      await ramo.classificarEdital(numeroControlePNCP);
+    } catch (erro) {
+      contagem.erros++;
+      detalhesDosErros.push({
+        numeroControlePNCP,
+        erro: erro.message,
+      });
+    }
+  }
+
+  const restantes = await edital.contarAbertosSemGarantia(horasDeGarantia);
+
+  return {
+    modo: "revalidacao",
+    ...contagem,
+    restantes,
+    chamadas: medidas.chamadas,
+    recusas_429: medidas.recusas429,
+    tempos_esgotados: medidas.temposEsgotados,
+    detalhes_dos_erros: detalhesDosErros,
+  };
+}
+
 exports.coletarPropostasAbertas = coletarPropostasAbertas;
 exports.executar = executar;
+exports.revalidarEstoque = revalidarEstoque;
 exports.janelaIncremental = janelaIncremental;
 exports.ErroSemColetaAnterior = ErroSemColetaAnterior;
 exports.MODALIDADES = MODALIDADES;

@@ -146,6 +146,26 @@ para refazer os ramos dos editais já salvos.
 
 ### Garantia de que o edital está aberto
 
+O Shoyu ajuda empresas B2G a montar **pipeline**: CNPJ → editais com
+**encaixe** (probabilidade) que ainda **aceitam proposta nova**
+(**elegibilidade**), com prazo para agir, documentos e como participar.
+A confiança vem de **fontes públicas rastreáveis** (API do PNCP primeiro;
+plataforma de origem quando há leitura estável).
+
+**Pilha de sinais** (do mais barato ao mais específico):
+
+1. Coleta recente (`conferencias`, últimas 3 horas — `HORAS_DE_GARANTIA`).
+2. Situação e prazos do PNCP (revogada, suspensa, prazo vencido).
+3. Itens (`temResultado`, cancelados, em andamento).
+4. Avisos e arquivos no PNCP (regras extras no pregão Compras.gov).
+5. Contratos e atas ligados à compra (`atos_da_compra`).
+6. Fase lida na plataforma de origem (PCP, BLL, BNC hoje; demais em ondas).
+
+`/api/v1/cron?modo=revalidacao&limite=50` consulta no PNCP editais que
+ainda parecem abertos no banco mas **não foram conferidos** nas últimas
+horas (sumiram da listagem de propostas abertas). O agendador roda isso
+depois da coleta (`infra/scripts/agendar-coletas.js`).
+
 O Shoyu só apresenta como aberto o que conferiu. Uma busca ou uma
 oportunidade nunca mostra:
 
@@ -181,9 +201,10 @@ sai do feed. As regras estão em `models/elegibilidade.js` e, iguais, em SQL
 em `models/filtro.js` (para sair também do total e da paginação). Cada
 edital da busca traz a `elegibilidade`, a mesma das oportunidades.
 
-Plataformas com captcha ou desafio do Cloudflare (Compras.gov.br, Licitar
-Digital, ContratosGov) não são lidas: o Shoyu não contorna bloqueio. Nelas
-valem só as regras do PNCP.
+Onde a página da origem não é legível automaticamente (Compras.gov.br com
+hCaptcha, Cloudflare em alguns portais), valem os sinais do PNCP e a busca
+de **API ou canal oficial** antes de qualquer outra forma de leitura. Ver
+`docs/milestone-2-plano.md`.
 
 `/api/v1/cron?modo=origem&limite=100` confere até 100 páginas e devolve
 `{ modo, conferidos, fases, restantes }`; o `agendar-coletas.js` repete até
@@ -682,7 +703,14 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
   "dependencias": {
     "banco": { "versao": "17.6", "conexoesMaximas": 100, "conexoesAbertas": 1 }
   },
-  "editais": { "abertos": 34120, "comGarantia": 33870, "horasDeGarantia": 3 },
+  "editais": {
+    "abertos": 34120,
+    "comGarantia": 33870,
+    "semGarantia": 250,
+    "semDetalhes": 12,
+    "horasDeGarantia": 3,
+    "plataformas": [{ "plataforma": "compras_gov", "total": 12000 }]
+  },
   "ultimaColeta": {
     "iniciadaEm": "2026-11-16T09:00:04.512Z",
     "finalizadaEm": "2026-11-16T10:21:40.170Z",
@@ -701,8 +729,12 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
 - `editais.abertos`: editais salvos cujo prazo de proposta ainda não venceu
   (edital sem prazo conta como aberto).
 - `editais.comGarantia`: os abertos conferidos no PNCP nas últimas
-  `horasDeGarantia` horas, os únicos que a busca pode mostrar. Se este número
-  cai, a coleta parou: confira o `npm run coleta:agendar`.
+  `horasDeGarantia` horas, os únicos que a busca pode mostrar. Se cair, a
+  coleta parou: confira o `npm run coleta:agendar`.
+- `editais.semGarantia`: abertos sem conferência recente (candidatos à
+  revalidação).
+- `editais.semDetalhes`: abertos sem itens e arquivos coletados.
+- `editais.plataformas`: volume por domínio de origem (issue #5).
 - `ultimaColeta`: a coleta mais recente, ou `null` se nenhuma rodou.
   `situacao` é `em_andamento` (ainda há lotes por vir, ou a coleta foi cortada
   no meio), `finalizada` ou `interrompida` (desistiu por muitas páginas

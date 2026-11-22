@@ -57,6 +57,7 @@ describe("uma rodada", () => {
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
   });
@@ -68,6 +69,7 @@ describe("uma rodada", () => {
       .mockResolvedValueOnce({ novos: 1 })
       .mockResolvedValueOnce({ salvos: 30 })
       .mockResolvedValueOnce({ orgaos: 0 })
+      .mockResolvedValueOnce({ restantes: 0 })
       .mockResolvedValueOnce({ conferidos: 120, fases: { aberta: 110 } });
 
     await rodar("incremental", {
@@ -92,6 +94,7 @@ describe("uma rodada", () => {
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
   });
@@ -123,6 +126,7 @@ describe("uma rodada", () => {
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
   });
@@ -134,6 +138,7 @@ describe("uma rodada", () => {
       .mockResolvedValueOnce({ novos: 1 })
       .mockResolvedValueOnce({ salvos: 30 })
       .mockResolvedValueOnce({ orgaos: 0 })
+      .mockResolvedValueOnce({ restantes: 0 })
       .mockRejectedValueOnce(erroDoCron(502));
 
     expect(
@@ -149,7 +154,7 @@ describe("uma rodada", () => {
     const disparar = jest
       .fn()
       .mockRejectedValueOnce(erroDoCron(409))
-      .mockResolvedValueOnce({ novos: 10 });
+      .mockResolvedValue({ novos: 10, restantes: 0 });
 
     await rodar("incremental", { disparar, avisar: () => {} });
 
@@ -158,6 +163,7 @@ describe("uma rodada", () => {
       ["completa"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
   });
@@ -177,6 +183,7 @@ describe("uma rodada", () => {
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
     expect(avisos.join("\n")).toMatch(/status 500/);
@@ -200,6 +207,7 @@ describe("a rodada da hora (workflow)", () => {
       ["completa"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
   });
@@ -217,6 +225,7 @@ describe("a rodada da hora (workflow)", () => {
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
   });
@@ -256,14 +265,17 @@ describe("o agendamento", () => {
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
       ["completa"],
       ["atos"],
       ["atos-antigos"],
+      ["revalidacao"],
       ["origem"],
     ]);
     expect(esperas).toEqual([30 * 60 * 1000, 60 * 60 * 1000]);

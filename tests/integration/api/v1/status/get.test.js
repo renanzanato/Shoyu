@@ -134,6 +134,8 @@ test("mostra quantos abertos têm garantia: conferidos no PNCP nas últimas 3 ho
   // Se a coleta parar, este número cai e a busca mostra menos: dado velho
   // não é apresentado como garantido.
   expect(depois.editais.comGarantia).toBe(antes.editais.comGarantia + 1);
+  expect(depois.editais.semGarantia).toBeGreaterThanOrEqual(2);
+  expect(Array.isArray(depois.editais.plataformas)).toBe(true);
 });
 
 test("mostra a data e o resultado da última coleta", async () => {

@@ -22,7 +22,14 @@ function estaAutorizado(request) {
   );
 }
 
-const MODOS = ["completa", "incremental", "atos", "atos-antigos", "origem"];
+const MODOS = [
+  "completa",
+  "incremental",
+  "atos",
+  "atos-antigos",
+  "origem",
+  "revalidacao",
+];
 
 // O máximo por chamada: com a pausa de 1 segundo entre as páginas, 1000
 // já passam de 15 minutos.
@@ -48,9 +55,43 @@ function limiteInvalido(response, nome) {
   });
 }
 
+function horasDa(request) {
+  const valor = request.query.horas;
+
+  if (valor === undefined) return undefined;
+  if (!/^[1-9]\d*$/.test(valor) || Number(valor) > 168) return null;
+
+  return Number(valor);
+}
+
+function horasInvalidas(response) {
+  return response.status(400).json({
+    erro: "horas deve ser um número inteiro de 1 a 168.",
+  });
+}
+
 // "origem": confere a fase dos editais nas plataformas de origem
 // (models/conferencia-na-origem.js), até `limite` páginas. Devolve quantos
 // faltam, para quem chama repetir.
+async function revalidarEstoque(request, response) {
+  const limite = limiteDa(request, "limite");
+
+  if (limite === null) return limiteInvalido(response, "limite");
+
+  const horas = horasDa(request);
+
+  if (horas === null) return horasInvalidas(response);
+
+  const opcoes = {};
+
+  if (limite !== undefined) opcoes.limite = limite;
+  if (horas !== undefined) opcoes.horas = horas;
+
+  const resultado = await coleta.revalidarEstoque(opcoes);
+
+  return response.status(200).json(resultado);
+}
+
 async function conferirNaOrigem(request, response) {
   const limite = limiteDa(request, "limite");
 
@@ -135,6 +176,7 @@ async function cron(request, response) {
     }
 
     if (modo === "origem") return conferirNaOrigem(request, response);
+    if (modo === "revalidacao") return revalidarEstoque(request, response);
     if (modo === "atos") return coletarAtos(request, response);
     if (modo === "atos-antigos") return carregarAtosAntigos(request, response);
 

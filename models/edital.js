@@ -493,8 +493,78 @@ async function buscarPorId(id) {
   };
 }
 
+// Editais que ainda parecem abertos no banco, mas não foram conferidos no
+// PNCP nas últimas `horas` (sumiram da listagem de propostas abertas, ou a
+// coleta não passou por eles). A revalidação consulta cada um na API de
+// consulta do PNCP.
+async function candidatosARevalidacao({ limite, horas }) {
+  const resultado = await database.query({
+    text: `
+      SELECT
+        e.numero_controle_pncp AS "numeroControlePNCP",
+        e.orgao_cnpj AS "orgaoCnpj",
+        e.ano_compra AS "anoCompra",
+        e.sequencial_compra AS "sequencialCompra"
+      FROM editais e
+      WHERE e.orgao_cnpj IS NOT NULL
+        AND e.ano_compra IS NOT NULL
+        AND e.sequencial_compra IS NOT NULL
+        AND (e.data_encerramento_proposta IS NULL
+          OR e.data_encerramento_proposta >= now())
+        AND NOT EXISTS (
+          SELECT 1 FROM conferencias c
+          WHERE c.edital_id = e.id
+            AND c.conferido_em >= now() - make_interval(hours => $2)
+        )
+      ORDER BY (
+        SELECT c.conferido_em
+        FROM conferencias c
+        WHERE c.edital_id = e.id
+      ) ASC NULLS FIRST
+      LIMIT $1;
+    `,
+    values: [limite, horas],
+  });
+
+  return resultado.rows;
+}
+
+async function contarSemDetalhesColetados() {
+  const resultado = await database.query(`
+    SELECT count(*)::int AS total
+    FROM editais
+    WHERE (data_encerramento_proposta IS NULL
+        OR data_encerramento_proposta >= now())
+      AND detalhes_coletados_em IS NULL;
+  `);
+
+  return resultado.rows[0].total;
+}
+
+async function contarAbertosSemGarantia(horas) {
+  const resultado = await database.query({
+    text: `
+      SELECT count(*)::int AS total
+      FROM editais e
+      WHERE (e.data_encerramento_proposta IS NULL
+          OR e.data_encerramento_proposta >= now())
+        AND NOT EXISTS (
+          SELECT 1 FROM conferencias c
+          WHERE c.edital_id = e.id
+            AND c.conferido_em >= now() - make_interval(hours => $1)
+        );
+    `,
+    values: [horas],
+  });
+
+  return resultado.rows[0].total;
+}
+
 exports.converter = converter;
 exports.buscarPorId = buscarPorId;
+exports.candidatosARevalidacao = candidatosARevalidacao;
+exports.contarSemDetalhesColetados = contarSemDetalhesColetados;
+exports.contarAbertosSemGarantia = contarAbertosSemGarantia;
 exports.ramosComNome = ramosComNome;
 exports.links = links;
 exports.atualizarBusca = atualizarBusca;

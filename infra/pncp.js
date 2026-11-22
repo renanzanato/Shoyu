@@ -127,6 +127,19 @@ async function buscarDetalhes(detalhe, { cnpj, ano, sequencial }) {
   }
 }
 
+// Uma compra pela API de consulta (a mesma que a medição do feed usa).
+// Devolve null se o PNCP responder 404.
+async function buscarCompra({ cnpj, ano, sequencial }) {
+  const url = `${URL_BASE}/orgaos/${cnpj}/compras/${ano}/${sequencial}`;
+  const resposta = await buscarNoPncp(url);
+
+  if (resposta.status === 404) return null;
+
+  if (!resposta.ok) throw erroDoPncp(resposta, url);
+
+  return await resposta.json();
+}
+
 // Itens de uma contratação, como o PNCP manda. cnpj, ano e sequencial são o
 // orgaoCnpj, o anoCompra e o sequencialCompra do edital.
 function buscarItens(contratacao) {
@@ -221,6 +234,7 @@ exports.buscarContratosAtualizados = buscarContratosAtualizados;
 exports.buscarAtasAtualizadas = buscarAtasAtualizadas;
 exports.buscarContratosDoOrgao = buscarContratosDoOrgao;
 exports.buscarAtasDaCompra = buscarAtasDaCompra;
+exports.buscarCompra = buscarCompra;
 exports.buscarPropostasAbertas = buscarPropostasAbertas;
 exports.buscarAtualizadas = buscarAtualizadas;
 exports.buscarItens = buscarItens;

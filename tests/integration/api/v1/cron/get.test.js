@@ -574,6 +574,28 @@ describe("com o segredo certo", () => {
     });
   });
 
+  test("?modo=revalidacao chama revalidarEstoque", async () => {
+    const revalidarEstoque = jest
+      .spyOn(coleta, "revalidarEstoque")
+      .mockResolvedValue({
+        modo: "revalidacao",
+        candidatos: 2,
+        atualizados: 1,
+        inalterados: 1,
+        restantes: 0,
+        erros: 0,
+      });
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "revalidacao", limite: "10" },
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(revalidarEstoque).toHaveBeenCalledWith({ limite: 10 });
+    expect(resposta.corpo.modo).toBe("revalidacao");
+  });
+
   test("incremental sem coleta anterior terminada: 409, com a explicação", async () => {
     jest
       .spyOn(coleta, "executar")

@@ -7,7 +7,8 @@
 // Variáveis opcionais:
 // - MODO_DA_COLETA: "completa" (padrão do servidor), "incremental",
 //   "atos" (contratos e atas atualizados no PNCP), "atos-antigos" (os dos
-//   órgãos do feed, uma vez) ou "origem" (a fase nas plataformas de
+//   órgãos do feed, uma vez), "revalidacao" (editais abertos sem conferência
+//   recente, consulta direta no PNCP) ou "origem" (a fase nas plataformas de
 //   origem).
 // - PAGINAS_POR_CHAMADA: páginas do PNCP coletadas a cada chamada (padrão 5).
 // - LIMITE_DE_CHAMADAS: para depois deste tanto de chamadas (padrão 1000).
@@ -55,6 +56,41 @@ async function chamarCronComRepeticao(url, segredo, { esperar, avisar }) {
 
 // Páginas da origem conferidas a cada chamada ao cron (modo "origem").
 const PAGINAS_DA_ORIGEM_POR_CHAMADA = 100;
+const EDITAIS_POR_REVALIDACAO = 50;
+
+// modo "revalidacao": consulta no PNCP os abertos sem conferência recente.
+async function dispararRevalidacao({
+  url,
+  segredo,
+  limiteDeChamadas,
+  esperar,
+  avisar,
+}) {
+  const total = { chamadas: 0, atualizados: 0, inalterados: 0, restantes: 1 };
+
+  for (;;) {
+    if (total.chamadas === limiteDeChamadas) {
+      throw semLimiteDeChamadas(limiteDeChamadas, "A revalidação do estoque");
+    }
+
+    const lote = await chamarCronComRepeticao(
+      urlDoModo(url, "revalidacao", { limite: EDITAIS_POR_REVALIDACAO }),
+      segredo,
+      { esperar, avisar },
+    );
+
+    total.chamadas++;
+    total.atualizados += lote.atualizados ?? 0;
+    total.inalterados = (total.inalterados ?? 0) + (lote.inalterados ?? 0);
+    total.restantes = lote.restantes ?? 0;
+
+    avisar(
+      `Revalidação: ${lote.candidatos} candidatos, ${lote.atualizados} atualizados, ${lote.inalterados} inalterados, ${lote.erros} erros, ${lote.restantes} restantes.`,
+    );
+
+    if (lote.restantes === 0 || lote.candidatos === 0) return total;
+  }
+}
 
 // modo "origem": chama o cron até não restar edital a conferir na origem
 // (models/conferencia-na-origem.js). Uma chamada que não conferiu nenhum
@@ -224,6 +260,16 @@ async function dispararColeta({
 
   if (modo === "origem") {
     return dispararConferenciaNaOrigem({
+      url,
+      segredo,
+      limiteDeChamadas,
+      esperar,
+      avisar,
+    });
+  }
+
+  if (modo === "revalidacao") {
+    return dispararRevalidacao({
       url,
       segredo,
       limiteDeChamadas,

@@ -69,6 +69,43 @@ test("status 204 devolve lista vazia", async () => {
   expect(json).not.toHaveBeenCalled();
 });
 
+test("busca uma compra pela API de consulta", async () => {
+  const corpo = { numeroControlePNCP: "1-1-1/2026", situacaoCompraId: 1 };
+
+  jest.spyOn(global, "fetch").mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => corpo,
+  });
+
+  const resultado = await pncp.buscarCompra({
+    cnpj: "11111111000111",
+    ano: 2026,
+    sequencial: 1,
+  });
+
+  expect(resultado).toEqual(corpo);
+  expect(fetch).toHaveBeenCalledWith(
+    "https://pncp.gov.br/api/consulta/v1/orgaos/11111111000111/compras/2026/1",
+    expect.anything(),
+  );
+});
+
+test("compra inexistente no PNCP devolve null", async () => {
+  jest.spyOn(global, "fetch").mockResolvedValue({
+    ok: false,
+    status: 404,
+  });
+
+  const resultado = await pncp.buscarCompra({
+    cnpj: "11111111000111",
+    ano: 2026,
+    sequencial: 999,
+  });
+
+  expect(resultado).toBeNull();
+});
+
 test("o erro leva o status, para quem chama saber que foi um 429", async () => {
   jest.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 429 });
 

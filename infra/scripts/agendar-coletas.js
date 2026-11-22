@@ -90,6 +90,7 @@ async function rodar(modo, { disparar, avisar }) {
   const etapas = [
     ["atos", "Contratos e atas"],
     ["atos-antigos", "Contratos e atas antigos"],
+    ["revalidacao", "Revalidação do estoque"],
   ];
 
   for (const [etapa, nome] of etapas) {
