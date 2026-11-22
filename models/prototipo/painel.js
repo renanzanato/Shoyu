@@ -1,240 +1,295 @@
-const editaisDeExemplo = [
-  {
-    id: 1,
-    local: "Exemplo/SP",
-    titulo: "Material de escritório",
-    orgao: "Prefeitura de Exemplo (SP)",
-    modalidade: "Pregão eletrônico",
-    valor: "R$ 48 mil",
-    prazo: "28/11",
-    dias: 5,
-    apta: true,
-    chance: "Alta",
-    historico: true,
-    novo: true,
-    objeto:
-      "Papel A4, canetas, grampeadores e pastas para 30 escolas municipais.",
-    documentosFaltantes: [],
-  },
-  {
-    id: 2,
-    local: "Exemplo/SP",
-    titulo: "Toner e cartuchos",
-    orgao: "Câmara Municipal de Exemplo (SP)",
-    modalidade: "Dispensa eletrônica",
-    valor: "R$ 12 mil",
-    prazo: "25/11",
-    dias: 2,
-    apta: true,
-    chance: "Média",
-    historico: true,
-    novo: true,
-    objeto: "Toners compatíveis para 40 impressoras da Câmara.",
-    documentosFaltantes: [],
-  },
-  {
-    id: 3,
-    local: "SP (estadual)",
-    titulo: "Kits escolares",
-    orgao: "Secretaria Estadual de Educação (exemplo)",
-    modalidade: "Pregão eletrônico",
-    valor: "R$ 310 mil",
-    prazo: "09/12",
-    dias: 16,
-    apta: false,
-    chance: "Sem histórico",
-    historico: false,
-    novo: true,
-    objeto: "Kits com caderno, lápis, borracha e régua para 6 mil alunos.",
-    documentosFaltantes: [
-      "Atestado de capacidade técnica de fornecimento semelhante",
-    ],
-  },
-  {
-    id: 4,
-    local: "Federal",
-    titulo: "Papel reciclado",
-    orgao: "Universidade Federal (exemplo)",
-    modalidade: "Pregão eletrônico",
-    valor: "R$ 27 mil",
-    prazo: "04/12",
-    dias: 11,
-    apta: true,
-    chance: "Alta",
-    historico: true,
-    novo: false,
-    objeto: "Resmas de papel reciclado para os campi.",
-    documentosFaltantes: [],
-  },
-  {
-    id: 5,
-    local: "Outra Cidade/SP",
-    titulo: "Material de expediente",
-    orgao: "Prefeitura de Outra Cidade (SP)",
-    modalidade: "Pregão eletrônico",
-    valor: "R$ 64 mil",
-    prazo: "12/12",
-    dias: 19,
-    apta: true,
-    chance: "Média",
-    historico: true,
-    novo: false,
-    objeto: "Itens variados de expediente para as secretarias.",
-    documentosFaltantes: [],
-  },
-  {
-    id: 6,
-    local: "Federal",
-    titulo: "Mobiliário de escritório",
-    orgao: "Tribunal Regional (exemplo)",
-    modalidade: "Concorrência",
-    valor: "R$ 520 mil",
-    prazo: "15/12",
-    dias: 22,
-    apta: false,
-    chance: "Sem histórico",
-    historico: false,
-    novo: false,
-    objeto: "Mesas, cadeiras e armários para 3 andares.",
-    documentosFaltantes: [
-      "CNAE de móveis não consta no seu cadastro",
-      "Balanço patrimonial do último exercício",
-    ],
-  },
-];
+// O painel do protótipo (/prototipo/app) com os dados de verdade: os editais
+// da empresa (GET /api/v1/empresas/<cnpj>/oportunidades), o funil (GET
+// /api/v1/minha-empresa/funil) e os documentos (GET
+// /api/v1/minha-empresa/documentos), no formato que as telas mostram.
+// Só funções puras: este arquivo vai para o navegador.
 
-const funilDeExemplo = {
-  Analisando: [
-    {
-      id: "exemplo-0-0",
-      titulo: "Papel A4 · Prefeitura (exemplo)",
-      resumo: "R$ 22 mil · até 30/11",
-    },
-  ],
-  Documentos: [
-    {
-      id: "exemplo-1-0",
-      titulo: "Envelopes · Autarquia (exemplo)",
-      resumo: "R$ 8 mil · até 02/12",
-    },
-  ],
-  "Proposta enviada": [],
-  Resultado: [],
-};
+import apresentacao from "models/apresentacao.js";
+import documentos from "models/documentos.js";
 
-export const documentos = [
-  {
-    nome: "CND Federal (Receita/PGFN)",
-    validade: "02/12/2026",
-    situacao: "w",
-    rotulo: "vence em 13 dias",
-  },
-  {
-    nome: "CRF do FGTS",
-    validade: "20/12/2026",
-    situacao: "ok",
-    rotulo: "em dia",
-  },
-  {
-    nome: "CND Trabalhista (CNDT)",
-    validade: "15/01/2027",
-    situacao: "ok",
-    rotulo: "em dia",
-  },
-  {
-    nome: "Certidão Estadual (SP)",
-    validade: "10/11/2026",
-    situacao: "no",
-    rotulo: "vencida",
-  },
-  {
-    nome: "Certidão Municipal",
-    validade: "28/02/2027",
-    situacao: "ok",
-    rotulo: "em dia",
-  },
-  {
-    nome: "Contrato social",
-    validade: "—",
-    situacao: "ok",
-    rotulo: "em dia",
-  },
-];
+const DIA_EM_MS = 24 * 60 * 60 * 1000;
 
-export const etapas = Object.keys(funilDeExemplo);
+// A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
+export const NOTA_ALTA = 70;
+
+const DIA_E_MES = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+});
+
+const DIA_ISO = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+});
+
+const UM_DECIMAL = new Intl.NumberFormat("pt-BR", {
+  maximumFractionDigits: 1,
+});
+
+// "R$ 48 mil", "R$ 1,2 mi", "R$ 950": o valor curto do cartão.
+export function valorCurto(valor) {
+  if (valor === null || valor === undefined) return "valor não informado";
+
+  const numero = Number(valor);
+
+  if (numero >= 1_000_000)
+    return `R$ ${UM_DECIMAL.format(numero / 1_000_000)} mi`;
+  if (numero >= 1_000) return `R$ ${Math.round(numero / 1_000)} mil`;
+
+  return `R$ ${Math.round(numero)}`;
+}
+
+// Dias de calendário (em Brasília) até o prazo; null sem prazo.
+export function diasAte(prazo, agora = new Date()) {
+  if (!prazo) return null;
+
+  const dia = (instante) => Date.parse(`${DIA_ISO.format(instante)}T00:00:00Z`);
+
+  return Math.round((dia(new Date(prazo)) - dia(agora)) / DIA_EM_MS);
+}
+
+export function prazoCurto(prazo) {
+  return prazo ? DIA_E_MES.format(new Date(prazo)) : "sem prazo";
+}
+
+function primeiraLetraMaiuscula(texto) {
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
+}
+
+// O título do cartão: o que a IA resumiu, ou o objeto do edital cortado.
+export function tituloDoEdital(edital, tamanho = 90) {
+  const resumo = edital.resumo?.o_que_compra;
+  const texto = String(resumo || edital.objeto_compra || "Edital sem objeto")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const titulo =
+    texto.length > tamanho ? `${texto.slice(0, tamanho).trimEnd()}…` : texto;
+
+  return primeiraLetraMaiuscula(titulo.replace(/\.$/, ""));
+}
+
+// Quantos documentos faltam (a mesma conta do checklist), ou null se as
+// exigências do edital ainda não foram lidas.
+export function pendencias(edital, { empresa, marcados = {}, certidoes = {} }) {
+  if (!edital.exigencias || !empresa) return null;
+
+  const { resumo } = documentos.montarChecklist({
+    exigencias: edital.exigencias,
+    empresa,
+    marcados,
+    certidoes,
+    prazo: edital.data_encerramento_proposta,
+  });
+
+  return { faltam: resumo.faltam, total: resumo.total };
+}
+
+// Um edital da API no formato do cartão.
+export function editalParaCartao(edital, daEmpresa = {}, agora = new Date()) {
+  return {
+    id: edital.id,
+    titulo: tituloDoEdital(edital),
+    resumoDaIa: Boolean(edital.resumo?.o_que_compra),
+    objeto: edital.objeto_compra ?? "",
+    orgao: edital.orgao_razao_social ?? "Órgão não informado",
+    modalidade: edital.modalidade_nome ?? "Modalidade não informada",
+    local: apresentacao.cidadeUf(
+      edital.unidade_municipio_nome,
+      edital.unidade_uf_sigla,
+    ),
+    valor: valorCurto(edital.valor_total_estimado),
+    valorCompleto: apresentacao.formatarValor(edital.valor_total_estimado),
+    prazo: prazoCurto(edital.data_encerramento_proposta),
+    prazoCompleto: apresentacao.formatarPrazo(
+      edital.data_encerramento_proposta,
+    ),
+    dias: diasAte(edital.data_encerramento_proposta, agora),
+    nota: edital.nota ?? 0,
+    detalhamento: edital.detalhamento ?? {},
+    motivos: edital.motivos ?? [],
+    perto: (edital.motivos ?? []).some(({ tipo }) => tipo === "localizacao"),
+    elegibilidade: edital.elegibilidade ?? null,
+    linkOriginal: edital.link_original ?? null,
+    pendencias: pendencias(edital, daEmpresa),
+  };
+}
 
 export const filtros = {
   todos: { titulo: "Todos", aceita: () => true },
-  apta: { titulo: "Estou apta", aceita: (edital) => edital.apta },
-  prazo: { titulo: "Prazo curto", aceita: (edital) => edital.dias <= 7 },
-  hist: { titulo: "Com histórico", aceita: (edital) => edital.historico },
+  combina: {
+    titulo: "Combina muito",
+    aceita: (edital) => edital.nota >= NOTA_ALTA,
+  },
+  prazo: {
+    titulo: "Prazo curto",
+    aceita: (edital) => edital.dias !== null && edital.dias <= 7,
+  },
+  perto: { titulo: "Perto de você", aceita: (edital) => edital.perto },
+  prontos: {
+    titulo: "Documentos em dia",
+    aceita: (edital) => edital.pendencias?.faltam === 0,
+  },
 };
 
-export const requisitos = [
-  { nome: "Cartão CNPJ ativo", valido: true },
-  { nome: "CND Federal", valido: true },
-  { nome: "Certidão Estadual (SP)", valido: false },
-  { nome: "CRF do FGTS", valido: true },
-];
-
-export const avisos = [
-  {
-    titulo: "Alertas diários no WhatsApp",
-    descricao: "editais novos, todo dia às 8h",
-    ativo: true,
-  },
-  {
-    titulo: "Aviso de certidão vencendo",
-    descricao: "15 dias antes",
-    ativo: true,
-  },
-  {
-    titulo: "Resumo semanal por e-mail",
-    descricao: "segunda-feira",
-    ativo: false,
-  },
-];
-
-export function painelDeExemplo() {
-  return { editais: editaisDeExemplo, funil: funilDeExemplo };
-}
-
-export function avaliarEdital(painel, edital, participar) {
-  if (!painel.editais.some(({ id }) => id === edital.id)) return painel;
-
-  const editais = painel.editais.filter(({ id }) => id !== edital.id);
-  if (!participar) return { ...painel, editais };
-
-  const entrada = {
-    id: edital.id,
-    titulo: `${edital.titulo} · ${edital.orgao.split(" (")[0]}`,
-    resumo: `${edital.valor} · até ${edital.prazo}`,
-  };
+export function indicadores(cartoes) {
   return {
-    editais,
-    funil: {
-      ...painel.funil,
-      Analisando: [...painel.funil.Analisando, entrada],
-    },
+    total: cartoes.length,
+    combina: cartoes.filter(filtros.combina.aceita).length,
+    prazo: cartoes.filter(filtros.prazo.aceita).length,
   };
 }
 
-export function avancarNoFunil(painel, etapa, destino, item) {
-  if (!painel.funil[etapa].some(({ id }) => id === item.id)) return painel;
+// Tira da lista o que já está no funil ou foi descartado.
+export function semOsDoFunil(cartoes, funil) {
+  const fora = new Set([
+    ...funil.descartados,
+    ...funil.itens.map(({ edital_id }) => edital_id),
+  ]);
+
+  return cartoes.filter(({ id }) => !fora.has(id));
+}
+
+// Um item do funil (da API) no formato do cartão do kanban.
+export function itemDoFunil(item) {
+  const orgao = item.orgao_razao_social ? ` · ${item.orgao_razao_social}` : "";
 
   return {
-    ...painel,
-    funil: {
-      ...painel.funil,
-      [etapa]: painel.funil[etapa].filter(({ id }) => id !== item.id),
-      [destino]: [...painel.funil[destino], item],
-    },
+    id: item.edital_id,
+    etapa: item.etapa,
+    titulo: `${tituloDoEdital(item, 60)}${orgao}`,
+    resumo: `${valorCurto(item.valor_total_estimado)} · até ${prazoCurto(
+      item.data_encerramento_proposta,
+    )}`,
   };
 }
 
+// { [etapa.id]: [cartões] }, na ordem das etapas.
+export function colunasDoFunil(etapas, itens) {
+  return Object.fromEntries(
+    etapas.map(({ id }) => [
+      id,
+      itens.filter((item) => item.etapa === id).map(itemDoFunil),
+    ]),
+  );
+}
+
+// A etapa seguinte, ou null na última.
+export function proximaEtapa(etapas, atual) {
+  const indice = etapas.findIndex(({ id }) => id === atual);
+
+  return etapas[indice + 1] ?? null;
+}
+
+// Põe (ou move) o item no funil local, sem esperar a API.
+export function moverNoFunil(funil, item) {
+  const outros = funil.itens.filter(
+    ({ edital_id }) => edital_id !== item.edital_id,
+  );
+  const descartados = funil.descartados.filter((id) => id !== item.edital_id);
+
+  if (item.etapa === "descartado") {
+    return {
+      ...funil,
+      itens: outros,
+      descartados: [...descartados, item.edital_id],
+    };
+  }
+
+  return { ...funil, itens: [...outros, item], descartados };
+}
+
+// Do cartão da lista para o item do funil (os campos que a API devolveria).
+export function cartaoParaItem(cartao, edital, etapa) {
+  return {
+    edital_id: cartao.id,
+    etapa,
+    objeto_compra: edital?.objeto_compra ?? cartao.objeto,
+    resumo: edital?.resumo ?? null,
+    orgao_razao_social: edital?.orgao_razao_social ?? null,
+    valor_total_estimado: edital?.valor_total_estimado ?? null,
+    data_encerramento_proposta: edital?.data_encerramento_proposta ?? null,
+  };
+}
+
+const CLASSE_DA_SITUACAO = {
+  valida: "t-ok",
+  vence_em_breve: "t-y",
+  vencida: "t-no",
+  faltando: "t-n",
+};
+
+function dataBrasileira(data) {
+  if (!data) return "—";
+  const [ano, mes, dia] = data.split("-");
+
+  return `${dia}/${mes}/${ano}`;
+}
+
+// Um documento de GET /api/v1/minha-empresa/documentos na linha da tabela.
+export function linhaDoDocumento(documento) {
+  const validade = documento.temValidade
+    ? dataBrasileira(
+        documento.enviado?.validade ?? documento.consultada?.validade ?? null,
+      )
+    : "não vence";
+
+  return {
+    tipo: documento.tipo,
+    nome: documento.nome,
+    validade,
+    situacao: documento.situacao,
+    classe: CLASSE_DA_SITUACAO[documento.situacao] ?? "t-n",
+    comoObter: documento.comoObter ?? null,
+    precisaAcao: documento.situacao !== "valida",
+  };
+}
+
+// Quantos documentos pedem atenção (vencidos, vencendo ou faltando).
+export function documentosComPendencia(linhas) {
+  return linhas.filter(({ precisaAcao }) => precisaAcao).length;
+}
+
+// O primeiro nome, para o "Olá, Maria".
+export function primeiroNome(usuario) {
+  const nome = usuario?.nome?.trim();
+  if (nome) return nome.split(/\s+/)[0];
+  if (usuario?.email) return usuario.email.split("@")[0];
+
+  return "";
+}
+
+export function nomeDaEmpresa(empresa) {
+  return empresa?.nome_fantasia || empresa?.razao_social || "";
+}
+
+// "CNAE 4761-0/03 · papelaria · Ativa · Campinas/SP"
+export function descricaoDaEmpresa(empresa) {
+  const cnae = empresa.cnae_principal_codigo
+    ? `CNAE ${String(empresa.cnae_principal_codigo).replace(
+        /^(\d{4})(\d)(\d{2})$/,
+        "$1-$2/$3",
+      )}`
+    : null;
+
+  return [
+    cnae,
+    empresa.cnae_principal_descricao?.toLowerCase(),
+    empresa.situacao_cadastral_nome
+      ? primeiraLetraMaiuscula(empresa.situacao_cadastral_nome.toLowerCase())
+      : null,
+    apresentacao.cidadeUf(empresa.municipio_nome, empresa.uf_sigla),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// Do que a pessoa perguntou no chat, o assunto da resposta.
 export function temaDaResposta(texto) {
   const pergunta = texto.toLowerCase();
-  if (pergunta.includes("certid")) return "certidoes";
-  if (pergunta.includes("apta")) return "aptidao";
+  if (pergunta.includes("certid") || pergunta.includes("document")) {
+    return "certidoes";
+  }
+  if (pergunta.includes("apta") || pergunta.includes("falta")) return "aptidao";
   return "editais";
 }

@@ -36,6 +36,11 @@ module.exports = async function globalSetup() {
 
   fs.writeFileSync(
     ARQUIVO,
-    JSON.stringify({ ocr, postgresCompose, postgresVersao, postgresComposeVersao }),
+    JSON.stringify({
+      ocr,
+      postgresCompose,
+      postgresVersao,
+      postgresComposeVersao,
+    }),
   );
 };

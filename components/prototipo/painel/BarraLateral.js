@@ -94,10 +94,12 @@ function Atalho({ aba, atual, contagem }) {
   );
 }
 
-function MenuDaConta({ empresaConfirmada, avisar }) {
+function MenuDaConta({ usuario, empresa, trocarEmpresa, sair }) {
   const [aberto, setAberto] = useState(false);
   const area = useRef(null);
   const botao = useRef(null);
+  const nome = usuario.nome || usuario.email || "Você";
+  const contato = usuario.email || usuario.telefone || "";
 
   useEffect(() => {
     if (!aberto) return;
@@ -122,9 +124,9 @@ function MenuDaConta({ empresaConfirmada, avisar }) {
     window.location.hash = "config";
   }
 
-  function trocarEmpresa() {
+  function trocar() {
     fecharMenu();
-    avisar("Lista das suas empresas (rascunho)");
+    trocarEmpresa();
   }
 
   return (
@@ -138,22 +140,24 @@ function MenuDaConta({ empresaConfirmada, avisar }) {
         onClick={() => setAberto((visivel) => !visivel)}
       >
         <span className="av" aria-hidden="true">
-          R
+          {nome.charAt(0).toUpperCase()}
         </span>
         <span>
-          <span style={{ display: "block", fontWeight: 600 }}>Renan</span>
+          <span style={{ display: "block", fontWeight: 600 }}>
+            {nome.split(/\s+/)[0]}
+          </span>
           <span className="meta">
-            {empresaConfirmada ? "Empresa Exemplo" : "sem empresa"}
+            {empresa
+              ? empresa.nome_fantasia || empresa.razao_social
+              : "sem empresa"}
           </span>
         </span>
       </button>
       <div className={aberto ? "umenu on" : "umenu"} id="umenu">
-        <div className="em">renan@empresa.com.br</div>
+        {contato && <div className="em">{contato}</div>}
         <button onClick={abrirConfiguracoes}>Minha conta</button>
-        <button onClick={trocarEmpresa}>Trocar de empresa</button>
-        <button onClick={() => window.location.assign("/prototipo/entrar")}>
-          Sair
-        </button>
+        {empresa && <button onClick={trocar}>Trocar de empresa</button>}
+        <button onClick={sair}>Sair</button>
       </div>
     </div>
   );
@@ -162,8 +166,10 @@ function MenuDaConta({ empresaConfirmada, avisar }) {
 export default function BarraLateral({
   atual,
   contagem,
-  empresaConfirmada,
-  avisar,
+  usuario,
+  empresa,
+  trocarEmpresa,
+  sair,
 }) {
   const configuracoes = abas[abas.length - 1];
 
@@ -181,14 +187,21 @@ export default function BarraLateral({
         ))}
       </nav>
       <div className="side-bottom">
-        <div className="wa">
-          <span className="dot" />
-          WhatsApp conectado
-        </div>
+        {usuario.telefone && (
+          <div className="wa">
+            <span className="dot" />
+            WhatsApp conectado
+          </div>
+        )}
         <nav aria-label="Configurações">
           <Atalho aba={configuracoes} atual={atual} />
         </nav>
-        <MenuDaConta empresaConfirmada={empresaConfirmada} avisar={avisar} />
+        <MenuDaConta
+          usuario={usuario}
+          empresa={empresa}
+          trocarEmpresa={trocarEmpresa}
+          sair={sair}
+        />
       </div>
     </aside>
   );

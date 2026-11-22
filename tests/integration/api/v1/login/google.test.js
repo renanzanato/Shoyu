@@ -72,8 +72,8 @@ function simularGoogle(dados = {}) {
   });
 }
 
-async function irAoGoogle() {
-  const inicio = await chamar(iniciarGoogle);
+async function irAoGoogle(query = {}) {
+  const inicio = await chamar(iniciarGoogle, { query });
   const url = new URL(inicio.redirecionamento);
 
   simularGoogle.nonce = url.searchParams.get("nonce");
@@ -185,4 +185,44 @@ test("Google não configurado: volta para /entrar com erro", async () => {
   const inicio = await chamar(iniciarGoogle);
 
   expect(inicio.redirecionamento).toBe("/entrar?erro=google");
+});
+
+test("com destino: depois de entrar, vai para ele", async () => {
+  const { inicio, url } = await irAoGoogle({ destino: "/prototipo/app" });
+  simularGoogle();
+
+  const volta = await chamar(callback, {
+    query: { state: url.searchParams.get("state"), code: "c" },
+    cookies: cookiesDe(inicio),
+  });
+
+  expect(volta.redirecionamento).toBe("/prototipo/app");
+  expect(volta.cookies.shoyu_sessao.maxAge).toBe(30 * 24 * 60 * 60);
+});
+
+test.each(["https://outro.site/roubo", "//outro.site", "/\\outro.site"])(
+  "destino de fora do Shoyu (%s) vira a página inicial",
+  async (destino) => {
+    const { inicio, url } = await irAoGoogle({ destino });
+    simularGoogle();
+
+    const volta = await chamar(callback, {
+      query: { state: url.searchParams.get("state"), code: "c" },
+      cookies: cookiesDe(inicio),
+    });
+
+    expect(volta.redirecionamento).toBe("/");
+  },
+);
+
+test("login começado no protótipo que falha volta para a tela de entrar do protótipo", async () => {
+  const { inicio } = await irAoGoogle({ destino: "/prototipo/app" });
+
+  const volta = await chamar(callback, {
+    query: { error: "access_denied" },
+    cookies: cookiesDe(inicio),
+  });
+
+  expect(volta.redirecionamento).toBe("/prototipo/entrar?erro=google");
+  expect(volta.cookies.shoyu_sessao).toBeUndefined();
 });

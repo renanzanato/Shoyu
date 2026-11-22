@@ -249,15 +249,21 @@ describe("PDF escaneado: OCR", () => {
     );
   }
 
-  testeComOcr("todo escaneado: lê o texto das imagens e diz quais páginas", async () => {
-    const lido = await documento.extrairTexto(pdfDeTeste("escaneado.pdf"));
+  testeComOcr(
+    "todo escaneado: lê o texto das imagens e diz quais páginas",
+    async () => {
+      const lido = await documento.extrairTexto(pdfDeTeste("escaneado.pdf"));
 
-    expect(lido.paginasComOcr).toEqual([1, 2]);
-    expect(lido.paginas[0]).toMatch(
-      /Certidão Negativa de Débitos relativos aos Tributos/,
-    );
-    expect(lido.paginas[1]).toMatch(/Balanço patrimonial do último exercício/);
-  }, 60000);
+      expect(lido.paginasComOcr).toEqual([1, 2]);
+      expect(lido.paginas[0]).toMatch(
+        /Certidão Negativa de Débitos relativos aos Tributos/,
+      );
+      expect(lido.paginas[1]).toMatch(
+        /Balanço patrimonial do último exercício/,
+      );
+    },
+    60000,
+  );
 
   testeComOcr(
     "misto: a página de texto fica como estava e só a de imagem passa pelo OCR",
@@ -306,10 +312,14 @@ describe("PDF escaneado: OCR", () => {
     },
   );
 
-  testeComOcr("imagem sem texto que o OCR ache: escaneado", async () => {
-    await esperarIlegivel(
-      documento.extrairTexto(criarPdf(["", ""])),
-      "escaneado",
-    );
-  }, 60000);
+  testeComOcr(
+    "imagem sem texto que o OCR ache: escaneado",
+    async () => {
+      await esperarIlegivel(
+        documento.extrairTexto(criarPdf(["", ""])),
+        "escaneado",
+      );
+    },
+    60000,
+  );
 });

@@ -37,14 +37,17 @@ async function criarEditais() {
     anoCompra: 2026,
     sequencialCompra: 1,
     orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-    unidadeOrgao: { ufSigla: "SP", municipioNome: "São Paulo", codigoIbge: "3550308" },
+    unidadeOrgao: {
+      ufSigla: "SP",
+      municipioNome: "São Paulo",
+      codigoIbge: "3550308",
+    },
   });
 
   await database.query({
     text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
     values: [PREFIXO + "suspenso", [RAMO]],
   });
-
 }
 
 async function limpar() {
