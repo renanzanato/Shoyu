@@ -145,6 +145,36 @@ test("data de atualização do PNCP igual: não mexe no registro", async () => {
   expect(await editaisDeTeste()).toEqual([antes]);
 });
 
+test("versão mais velha do PNCP (fora de ordem): não sobrescreve e devolve obsoleto", async () => {
+  const maisNova = {
+    ...itemPncp,
+    objetoCompra: "Versão mais nova.",
+    dataAtualizacaoGlobal: "2026-10-01T09:00:00",
+  };
+  await edital.salvar(maisNova);
+
+  expect(await edital.salvar(itemPncp)).toBe("obsoleto");
+
+  const [salvo] = await editaisDeTeste();
+  expect(salvo.objeto_compra).toBe("Versão mais nova.");
+  expect(salvo.data_atualizacao_global).toEqual(
+    new Date("2026-10-01T12:00:00Z"),
+  );
+});
+
+test("versão sem data de atualização não apaga a que tem", async () => {
+  await edital.salvar(itemPncp);
+
+  expect(
+    await edital.salvar({ ...itemPncp, dataAtualizacaoGlobal: null }),
+  ).toBe("obsoleto");
+
+  const [salvo] = await editaisDeTeste();
+  expect(salvo.data_atualizacao_global).toEqual(
+    new Date("2026-09-30T13:39:54Z"),
+  );
+});
+
 test("salvar ao mesmo tempo não duplica nem dá erro", async () => {
   const resultados = await Promise.all([
     edital.salvar(itemPncp),

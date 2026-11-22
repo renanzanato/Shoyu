@@ -14,4 +14,8 @@ Termos de negócio do Shoyu (sem detalhe de implementação).
 
 **Leitura** — Dados obtidos de APIs ou canais oficiais (principalmente PNCP) e guardados no banco.
 
-**Revalidação** — Consulta direta no PNCP de editais que ainda parecem abertos aqui mas não foram conferidos recentemente (por exemplo sumiram da listagem de propostas abertas).
+**Revalidação** — Consulta direta no PNCP de editais que ainda parecem abertos aqui mas não foram conferidos recentemente ou que sumiram da listagem de propostas abertas. Registrada em `revalidacoes`, com quantos editais mudaram de situação.
+
+**Sumido** — Edital aberto no banco que não veio numa coleta completa íntegra (sem erro e sem interrupção). Em coleta com erro não se afirma sumiço: a ausência pode ser a página que falhou.
+
+**Obsoleto** — Versão de um edital que chega do PNCP mais velha (`dataAtualizacaoGlobal`) do que a do banco. Não sobrescreve a mais nova.

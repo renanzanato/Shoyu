@@ -26,6 +26,10 @@ npm run dev                                    # sobe o servidor em localhost:30
 npm run coleta:agendar                         # mantém a coleta rodando, se o workflow não estiver
 ```
 
+Se `npm run dev` acusar que já há outro servidor na porta 3000, abra
+http://localhost:3000 (já está no ar) ou rode `npm run dev:restart` (para
+o antigo e sobe de novo). Só parar: `npm run dev:stop`.
+
 A busca só mostra editais conferidos no PNCP nas últimas 3 horas (ver
 "Garantia de que o edital está aberto"). Sem a coleta rodando de hora em
 hora, pelo workflow do GitHub ("Coleta pelo GitHub Actions") ou pelo
@@ -162,9 +166,36 @@ plataforma de origem quando há leitura estável).
 6. Fase lida na plataforma de origem (PCP, BLL, BNC hoje; demais em ondas).
 
 `/api/v1/cron?modo=revalidacao&limite=50` consulta no PNCP editais que
-ainda parecem abertos no banco mas **não foram conferidos** nas últimas
-horas (sumiram da listagem de propostas abertas). O agendador roda isso
-depois da coleta (`infra/scripts/agendar-coletas.js`).
+ainda parecem abertos no banco mas **sumiram da listagem** de propostas
+abertas ou **não foram conferidos** nas últimas horas, nesta ordem. O
+agendador roda isso depois da coleta (`infra/scripts/agendar-coletas.js`).
+Cada execução fica na tabela `revalidacoes`, com quantos editais **mudaram
+de situação** (outra situação no PNCP, ou o prazo passou de aberto para
+encerrado, ou o contrário) e o que mudou em cada um; a última aparece em
+`/api/v1/status` → `ultimaRevalidacao`.
+
+**Reconciliação da coleta** (issue #4):
+
+- **Versão mais velha não sobrescreve a mais nova.** `edital.salvar` só
+  atualiza quando a `dataAtualizacaoGlobal` do PNCP é mais nova que a do
+  banco. A mais velha (página repetida, listagem atrasada, lote fora de
+  ordem) conta como `obsoletos` na coleta.
+- **Sumiço só em coleta íntegra.** No fim de uma completa sem erro e sem
+  interrupção (somando todos os lotes), o edital aberto que não veio na
+  listagem ganha `conferencias.sumiu_da_listagem_em` e entra primeiro na
+  revalidação; a coleta registra `sumidos`. Com página com erro ou
+  interrompida, `sumidos` fica null e nada é marcado: a ausência pode ser só
+  a página que falhou. A incremental não renova em bloco a conferência de
+  quem sumiu; o edital volta ao normal quando o PNCP o manda de novo.
+- **Retomar lotes.** Cada lote devolve `coleta_id` e `proxima_pagina` (e
+  `proxima_modalidade` na incremental); o seguinte passa esses valores e
+  soma ao mesmo registro. Repetir um lote é seguro: o edital é único pelo
+  `numeroControlePNCP` e o repetido conta como inalterado. Coleta com erro
+  não vira ponto de partida da incremental seguinte.
+- **Atraso de atualização.** A coleta registra `atraso_total_s` e
+  `atraso_maximo_s`: o tempo entre o PNCP atualizar o edital e a coleta
+  trazer a mudança (só dos atualizados). O status mostra `atrasoMedioS` e
+  `atrasoMaximoS`.
 
 O Shoyu só apresenta como aberto o que conferiu. Uma busca ou uma
 oportunidade nunca mostra:
@@ -521,11 +552,19 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   - **Checklist da empresa** (com `?cnpj=`, pelo botão "Ver o que falta"
     dos cards da busca): ver "Checklist da empresa".
 
-- `/prototipo` abre a landing page com a consulta gratuita simulada. A partir
-  dela, dá para acessar `/prototipo/entrar`, `/prototipo/cadastro` e
-  `/prototipo/app`. Para conferir essas telas, rode `npm run dev` e acesse
-  `http://localhost:3000/prototipo`. Os formulários e o painel usam dados de
-  exemplo e funcionam sem banco de dados.
+- `/prototipo` abre a landing page (a consulta gratuita ainda é simulada).
+  `/prototipo/entrar` e `/prototipo/cadastro` usam o login de verdade
+  (Google e WhatsApp, sem senha; ver `docs/login.md`) e levam ao painel.
+- `/prototipo/app` é o painel de quem entrou (sem sessão, volta para
+  `/prototipo/entrar`), com os dados de verdade: a pessoa informa o CNPJ e
+  passa a acompanhar a empresa; a aba Editais lista as oportunidades dela
+  (com a nota de encaixe, os motivos e quantos documentos faltam); "Quero
+  participar" e "Não me interessa" vão para o funil, guardado no banco
+  (`GET /api/v1/minha-empresa/funil` e `PUT`/`DELETE
+/api/v1/minha-empresa/funil/<edital_id>`); a aba Documentos mostra os
+  documentos da empresa. O chat responde com os dados do painel, mas ainda
+  só reconhece o assunto da pergunta, e as Configurações ainda são de
+  exemplo.
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.

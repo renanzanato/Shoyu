@@ -105,6 +105,8 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "atos_da_compra",
       "coletas_de_atos",
       "cargas_de_atos",
+      "funil",
+      "revalidacoes",
     ]),
   );
 
@@ -112,12 +114,29 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await colunas("editais")).toContain("exigencias");
   expect(await colunas("empresas")).toContain("sancoes");
   expect(await colunas("coletas")).not.toContain("resumos_gerados");
+  expect(await colunas("coletas")).toContain("sumidos");
+  expect(await colunas("conferencias")).toContain("sumiu_da_listagem_em");
 
   expect(await colunas("usuarios")).toContain("empresa_id");
 
+  // Desfaz a da reconciliação: revalidacoes sai, as colunas novas também.
+  migrar("down", "1");
+  const semRevalidacoes = comLogin.filter(
+    (tabela) => tabela !== "revalidacoes",
+  );
+  expect(await tabelas()).toEqual(semRevalidacoes);
+  expect(await colunas("coletas")).not.toContain("sumidos");
+  expect(await colunas("coletas")).not.toContain("obsoletos");
+  expect(await colunas("conferencias")).not.toContain("sumiu_da_listagem_em");
+
+  // Desfaz a do funil: a tabela sai, as outras ficam.
+  migrar("down", "1");
+  const semFunil = semRevalidacoes.filter((tabela) => tabela !== "funil");
+  expect(await tabelas()).toEqual(semFunil);
+
   // Desfaz a dos atos da compra: as três tabelas saem, as outras ficam.
   migrar("down", "1");
-  const semAtos = comLogin.filter(
+  const semAtos = semFunil.filter(
     (tabela) =>
       !["atos_da_compra", "coletas_de_atos", "cargas_de_atos"].includes(tabela),
   );

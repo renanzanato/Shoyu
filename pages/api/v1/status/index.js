@@ -21,6 +21,7 @@ async function status(request, response) {
     },
     editais: await monitoramento.indicadoresDoFeed(),
     ultimaColeta: await coleta.ultima(),
+    ultimaRevalidacao: await coleta.ultimaRevalidacao(),
   });
 }
 

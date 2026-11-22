@@ -191,6 +191,11 @@ test("mostra a data e o resultado da última coleta", async () => {
     chamadas: 30,
     recusas429: 2,
     temposEsgotados: 1,
+    // A coleta inserida não preenche a reconciliação: valem os padrões.
+    obsoletos: 0,
+    sumidos: null,
+    atrasoMedioS: 0,
+    atrasoMaximoS: null,
     // 1234 ms em 9 páginas.
     msPorPagina: 137,
   });

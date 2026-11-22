@@ -13,6 +13,11 @@ Marco: [Coleta confiável — editais aptos a receber propostas](https://github.
   `api/consulta/v1/orgaos/.../compras/...` para abertos sem conferência
   recente (`models/edital.js` `candidatosARevalidacao`).
 - Agendador: revalidação após coleta (`infra/scripts/agendar-coletas.js`).
+- Reconciliação: versão mais velha não sobrescreve (`obsoletos`), sumiço só
+  em completa íntegra (`sumidos`, `conferencias.sumiu_da_listagem_em`),
+  atraso de atualização na coleta, revalidação registrada em `revalidacoes`
+  com `mudaram_de_situacao`. Testes em
+  `tests/integration/models/coleta/reconciliacao.test.js`.
 
 ### Fase 2 — Issue #5 (origem e Compras.gov)
 

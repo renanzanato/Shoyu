@@ -187,24 +187,50 @@ function valorDaColuna(coluna, valor) {
   return JSON.stringify(valor);
 }
 
+// O PNCP acabou de mandar o edital: ele está conferido agora e, se tinha
+// sumido da listagem de abertos, voltou.
 async function conferirAgora(numeroControlePncp) {
   await database.query({
     text: `
       INSERT INTO conferencias (edital_id, conferido_em)
       SELECT id, now() FROM editais WHERE numero_controle_pncp = $1
-      ON CONFLICT (edital_id) DO UPDATE SET conferido_em = EXCLUDED.conferido_em;
+      ON CONFLICT (edital_id) DO UPDATE
+      SET conferido_em = EXCLUDED.conferido_em,
+          sumiu_da_listagem_em = NULL;
     `,
     values: [numeroControlePncp],
   });
 }
 
+// O banco tem uma versão mais nova do que a que chegou? A que chegou sem
+// data de atualização também é mais velha, se o banco tem uma.
+async function bancoEstaMaisNovo(edital) {
+  const resultado = await database.query({
+    text: `
+      SELECT data_atualizacao_global IS NOT NULL
+        AND ($2::timestamptz IS NULL OR data_atualizacao_global > $2::timestamptz)
+        AS mais_novo
+      FROM editais
+      WHERE numero_controle_pncp = $1;
+    `,
+    values: [edital.numeroControlePNCP, edital.dataAtualizacaoGlobal],
+  });
+
+  return resultado.rows[0]?.mais_novo === true;
+}
+
 // Salva um item cru do PNCP na tabela editais, sem duplicar: o edital é
 // identificado pelo numeroControlePNCP. Devolve o que aconteceu:
 // - "novo": o edital não existia e foi criado.
-// - "atualizado": já existia e o PNCP mudou a dataAtualizacaoGlobal.
+// - "atualizado": já existia e o PNCP mandou uma dataAtualizacaoGlobal mais
+//   nova.
 // - "inalterado": já existia com a mesma dataAtualizacaoGlobal; só a
 //   conferência é renovada.
-// Nos três casos o edital fica conferido agora: o PNCP acabou de mandá-lo.
+// - "obsoleto": chegou uma versão mais velha do que a do banco (página
+//   repetida, listagem atrasada, lote fora de ordem). Não sobrescreve a
+//   mais nova.
+// Nos quatro casos o edital fica conferido agora: o PNCP acabou de mandá-lo,
+// e o banco tem a versão mais nova que ele já mandou.
 async function salvar(itemPncp) {
   const edital = converter(itemPncp);
 
@@ -228,7 +254,8 @@ async function salvar(itemPncp) {
 
   // Tudo em um comando só, para dois salvamentos simultâneos do mesmo edital
   // não criarem duas linhas. O xmax é 0 apenas em linha recém-inserida, e o
-  // comando não devolve linha quando o WHERE barra a atualização.
+  // comando não devolve linha quando o WHERE barra a atualização: só a
+  // versão mais nova do PNCP sobrescreve a do banco.
   const resultado = await database.query({
     text: `
       INSERT INTO editais (${colunas.join(", ")})
@@ -238,8 +265,9 @@ async function salvar(itemPncp) {
           atualizado_em = now(),
           -- O edital mudou: os itens e arquivos precisam ser buscados de novo.
           detalhes_coletados_em = NULL
-      WHERE editais.data_atualizacao_global
-        IS DISTINCT FROM EXCLUDED.data_atualizacao_global
+      WHERE (editais.data_atualizacao_global IS NULL
+          AND EXCLUDED.data_atualizacao_global IS NOT NULL)
+        OR EXCLUDED.data_atualizacao_global > editais.data_atualizacao_global
       RETURNING (xmax = 0) AS novo;
     `,
     values: valores,
@@ -249,7 +277,9 @@ async function salvar(itemPncp) {
   // conferencias, ver models/filtro.js).
   await conferirAgora(edital.numeroControlePNCP);
 
-  if (resultado.rowCount === 0) return "inalterado";
+  if (resultado.rowCount === 0) {
+    return (await bancoEstaMaisNovo(edital)) ? "obsoleto" : "inalterado";
+  }
 
   await atualizarBusca(edital.numeroControlePNCP);
 
@@ -493,10 +523,14 @@ async function buscarPorId(id) {
   };
 }
 
-// Editais que ainda parecem abertos no banco, mas não foram conferidos no
-// PNCP nas últimas `horas` (sumiram da listagem de propostas abertas, ou a
-// coleta não passou por eles). A revalidação consulta cada um na API de
-// consulta do PNCP.
+// Editais que ainda parecem abertos no banco e precisam ser consultados de
+// novo no PNCP, nesta ordem:
+// 1. os que sumiram da listagem de propostas abertas numa coleta completa
+//    íntegra (ver marcarSumidos), mesmo conferidos há pouco;
+// 2. os que não foram conferidos nas últimas `horas` (a coleta não passou
+//    por eles), do mais antigo para o mais novo, começando pelos que nunca
+//    foram conferidos.
+// A revalidação consulta cada um na API de consulta do PNCP.
 async function candidatosARevalidacao({ limite, horas }) {
   const resultado = await database.query({
     text: `
@@ -504,29 +538,80 @@ async function candidatosARevalidacao({ limite, horas }) {
         e.numero_controle_pncp AS "numeroControlePNCP",
         e.orgao_cnpj AS "orgaoCnpj",
         e.ano_compra AS "anoCompra",
-        e.sequencial_compra AS "sequencialCompra"
+        e.sequencial_compra AS "sequencialCompra",
+        c.sumiu_da_listagem_em IS NOT NULL AS "sumiuDaListagem"
       FROM editais e
+      LEFT JOIN conferencias c ON c.edital_id = e.id
       WHERE e.orgao_cnpj IS NOT NULL
         AND e.ano_compra IS NOT NULL
         AND e.sequencial_compra IS NOT NULL
         AND (e.data_encerramento_proposta IS NULL
           OR e.data_encerramento_proposta >= now())
-        AND NOT EXISTS (
-          SELECT 1 FROM conferencias c
-          WHERE c.edital_id = e.id
-            AND c.conferido_em >= now() - make_interval(hours => $2)
+        AND (
+          c.sumiu_da_listagem_em IS NOT NULL
+          OR c.conferido_em IS NULL
+          OR c.conferido_em < now() - make_interval(hours => $2)
         )
-      ORDER BY (
-        SELECT c.conferido_em
-        FROM conferencias c
-        WHERE c.edital_id = e.id
-      ) ASC NULLS FIRST
+      ORDER BY c.sumiu_da_listagem_em IS NULL, c.conferido_em ASC NULLS FIRST
       LIMIT $1;
     `,
     values: [limite, horas],
   });
 
   return resultado.rows;
+}
+
+// Fim de uma coleta completa íntegra (sem erro e sem interrupção): o edital
+// aberto no banco que não veio nela, desde `desde` (o início da coleta),
+// sumiu da listagem de propostas abertas do PNCP. Só conta o que a listagem
+// deveria trazer: prazo de proposta ainda por vir e até `ate` (o dataFinal
+// pedido ao PNCP). Devolve quantos sumiram.
+//
+// Numa coleta com página com erro ou interrompida, o sumiço pode ser só a
+// página que não veio: quem chama não deve marcar nada.
+async function marcarSumidos({ desde, ate }) {
+  const resultado = await database.query({
+    text: `
+      UPDATE conferencias c
+      SET sumiu_da_listagem_em = coalesce(c.sumiu_da_listagem_em, now())
+      FROM editais e
+      WHERE e.id = c.edital_id
+        AND c.conferido_em < $1
+        AND e.data_encerramento_proposta > now()
+        AND e.data_encerramento_proposta
+          < (to_date($2, 'YYYYMMDD') + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo';
+    `,
+    values: [desde, ate],
+  });
+
+  return resultado.rowCount;
+}
+
+// O que define se o edital aceita proposta, do jeito que está no banco
+// agora: a situação no PNCP e se o prazo ainda está aberto. null se o
+// edital não existe.
+async function situacaoAtual(numeroControlePncp, agora = new Date()) {
+  const resultado = await database.query({
+    text: `
+      SELECT situacao_compra_id, situacao_compra_nome, data_encerramento_proposta
+      FROM editais
+      WHERE numero_controle_pncp = $1;
+    `,
+    values: [numeroControlePncp],
+  });
+
+  const linha = resultado.rows[0];
+
+  if (!linha) return null;
+
+  return {
+    situacaoCompraId: linha.situacao_compra_id,
+    situacaoCompraNome: linha.situacao_compra_nome,
+    prazo: situacaoDoPrazo(
+      { dataEncerramentoProposta: linha.data_encerramento_proposta },
+      agora,
+    ),
+  };
 }
 
 async function contarSemDetalhesColetados() {
@@ -563,6 +648,8 @@ async function contarAbertosSemGarantia(horas) {
 exports.converter = converter;
 exports.buscarPorId = buscarPorId;
 exports.candidatosARevalidacao = candidatosARevalidacao;
+exports.marcarSumidos = marcarSumidos;
+exports.situacaoAtual = situacaoAtual;
 exports.contarSemDetalhesColetados = contarSemDetalhesColetados;
 exports.contarAbertosSemGarantia = contarAbertosSemGarantia;
 exports.ramosComNome = ramosComNome;

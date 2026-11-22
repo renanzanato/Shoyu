@@ -223,6 +223,12 @@ describe("com o segredo certo", () => {
       chamadas: 8,
       recusas_429: 0,
       tempos_esgotados: 0,
+      obsoletos: 0,
+      atraso_total_s: expect.any(Number),
+      atraso_maximo_s: expect.any(Number),
+      // Completa íntegra: marca os abertos do banco que não vieram (inclusive
+      // os de fora do teste), então só o tipo importa aqui.
+      sumidos: expect.any(Number),
       // Sem a IA configurada nos testes, nenhum resumo.
     });
     expect(resposta.corpo.duracao_ms).toBeGreaterThanOrEqual(0);

@@ -203,7 +203,56 @@ const CONTADOR_DO_RESULTADO = {
   novo: "novos",
   atualizado: "atualizados",
   inalterado: "inalterados",
+  obsoleto: "obsoletos",
 };
+
+// Segundos entre o PNCP atualizar o edital (dataAtualizacaoGlobal) e a
+// coleta trazer a mudança. null quando o PNCP não informa a data.
+function atrasoEmSegundos(itemPncp, agora = Date.now()) {
+  const { dataAtualizacaoGlobal } = edital.converter(itemPncp);
+
+  if (!dataAtualizacaoGlobal) return null;
+
+  const atualizadoEm = new Date(dataAtualizacaoGlobal).getTime();
+
+  if (Number.isNaN(atualizadoEm)) return null;
+
+  return Math.max(0, Math.round((agora - atualizadoEm) / 1000));
+}
+
+// Busca no PNCP e salva os itens e os arquivos de um edital, e o tira da
+// lista de pendentes. Devolve quantos itens e arquivos salvou.
+async function salvarDetalhes(
+  { numeroControlePNCP, contratacao },
+  { pausaMs, esperar, ...repeticao },
+) {
+  await esperar(pausaMs);
+  const itens = await comRepeticao(() => pncp.buscarItens(contratacao), {
+    esperar,
+    ...repeticao,
+  });
+
+  await esperar(pausaMs);
+  const arquivos = await comRepeticao(() => pncp.buscarArquivos(contratacao), {
+    esperar,
+    ...repeticao,
+  });
+
+  const itensSalvos = await item.substituirDoEdital(numeroControlePNCP, itens);
+  const arquivosSalvos = await arquivo.substituirDoEdital(
+    numeroControlePNCP,
+    arquivos,
+  );
+
+  // Os itens mudaram: as palavras deles entram na busca do edital.
+  await edital.atualizarBusca(numeroControlePNCP);
+
+  // Só agora o edital deixa de estar pendente: se algo acima falhar, a
+  // próxima coleta tenta de novo.
+  await edital.marcarDetalhesColetados(numeroControlePNCP);
+
+  return { itens: itensSalvos, arquivos: arquivosSalvos };
+}
 
 // Códigos de modalidade do PNCP. A consulta por data de atualização exige a
 // modalidade, então a coleta incremental pergunta uma por uma.
@@ -486,45 +535,25 @@ async function executar({
     novos: 0,
     atualizados: 0,
     inalterados: 0,
+    obsoletos: 0,
     ignorados: 0,
     itens: 0,
     arquivos: 0,
   };
+  // Atraso dos editais atualizados neste lote (ver atrasoEmSegundos).
+  const atraso = { totalS: 0, maximoS: null };
   const editaisComErro = [];
-  const repeticao = { esperaInicialMs, esperar, medidas };
 
-  // Busca no PNCP e salva os itens e os arquivos de um edital.
-  async function coletarDetalhes({ numeroControlePNCP, contratacao }) {
-    await esperar(pausaMs);
-    const itens = await comRepeticao(
-      () => pncp.buscarItens(contratacao),
-      repeticao,
-    );
+  async function coletarDetalhes(pendente) {
+    const salvos = await salvarDetalhes(pendente, {
+      pausaMs,
+      esperaInicialMs,
+      esperar,
+      medidas,
+    });
 
-    await esperar(pausaMs);
-    const arquivos = await comRepeticao(
-      () => pncp.buscarArquivos(contratacao),
-      repeticao,
-    );
-
-    const itensSalvos = await item.substituirDoEdital(
-      numeroControlePNCP,
-      itens,
-    );
-    const arquivosSalvos = await arquivo.substituirDoEdital(
-      numeroControlePNCP,
-      arquivos,
-    );
-
-    // Os itens mudaram: as palavras deles entram na busca do edital.
-    await edital.atualizarBusca(numeroControlePNCP);
-
-    // Só agora o edital deixa de estar pendente: se algo acima falhar, a
-    // próxima coleta tenta de novo.
-    await edital.marcarDetalhesColetados(numeroControlePNCP);
-
-    contagem.itens += itensSalvos;
-    contagem.arquivos += arquivosSalvos;
+    contagem.itens += salvos.itens;
+    contagem.arquivos += salvos.arquivos;
   }
 
   // Na incremental, fica só o que está aberto para proposta ou já está no
@@ -558,6 +587,15 @@ async function executar({
         const resultado = await edital.salvar(itemPncp);
 
         contagem[CONTADOR_DO_RESULTADO[resultado]]++;
+
+        if (resultado === "atualizado") {
+          const segundos = atrasoEmSegundos(itemPncp);
+
+          if (segundos !== null) {
+            atraso.totalS += segundos;
+            atraso.maximoS = Math.max(atraso.maximoS ?? 0, segundos);
+          }
+        }
       } catch (erro) {
         editaisComErro.push({
           pagina,
@@ -631,6 +669,11 @@ async function executar({
     proxima_pagina: resumo.proximaPagina,
     interrompida: resumo.interrompida,
     total_registros: registro.total_registros,
+    obsoletos: contagem.obsoletos,
+    atraso_total_s: atraso.totalS,
+    atraso_maximo_s: atraso.maximoS,
+    // Só na completa terminada: ver marcarSumidos, mais abaixo.
+    sumidos: null,
     chamadas: medidas.chamadas,
     recusas_429: medidas.recusas429,
     tempos_esgotados: medidas.temposEsgotados,
@@ -656,7 +699,11 @@ async function executar({
           ignorados = ignorados + $14,
           chamadas = chamadas + $15,
           recusas_429 = recusas_429 + $16,
-          tempos_esgotados = tempos_esgotados + $17
+          tempos_esgotados = tempos_esgotados + $17,
+          obsoletos = obsoletos + $18,
+          atraso_total_s = atraso_total_s + $19,
+          -- GREATEST ignora null: vale o maior entre os lotes.
+          atraso_maximo_s = GREATEST(atraso_maximo_s, $20)
       WHERE id = $1
       RETURNING iniciada_em, erros;
     `,
@@ -678,6 +725,9 @@ async function executar({
       resultado.chamadas,
       resultado.recusas_429,
       resultado.tempos_esgotados,
+      resultado.obsoletos,
+      resultado.atraso_total_s,
+      resultado.atraso_maximo_s,
     ],
   });
 
@@ -686,23 +736,42 @@ async function executar({
   // janela que não veio nela continua como estava, e fica conferido até o
   // início desta coleta. O conferido antes da janela não: o PNCP pode tê-lo
   // mudado antes de a janela começar.
+  // O que sumiu da listagem de abertos (ver marcarSumidos) também não: o
+  // PNCP não o mostra como aberto, a revalidação é que confere.
   // A completa não renova em bloco: o que saiu da listagem de abertos não
   // está mais aberto para o PNCP, e só os que vieram nela foram conferidos
   // (edital.salvar).
   const { iniciada_em: iniciadaEm, erros: errosDaColeta } = somada.rows[0];
+  const integra = terminou && !resumo.interrompida && errosDaColeta === 0;
 
-  if (incremental && terminou && !resumo.interrompida && errosDaColeta === 0) {
+  if (incremental && integra) {
     await database.query({
       text: `
         UPDATE conferencias
         SET conferido_em = $1
         WHERE conferido_em < $1
+          AND sumiu_da_listagem_em IS NULL
           -- Começo do primeiro dia da janela, em Brasília.
           AND conferido_em >= (
             to_date($2, 'YYYYMMDD')::timestamp AT TIME ZONE 'America/Sao_Paulo'
           );
       `,
       values: [iniciadaEm, registro.data_inicial],
+    });
+  }
+
+  // A completa íntegra viu a listagem de abertos inteira: o edital aberto que
+  // não veio nela sumiu. Na que teve página com erro ou foi interrompida, o
+  // sumiço pode ser só a página que não veio: sumidos fica null.
+  if (!incremental && integra) {
+    resultado.sumidos = await edital.marcarSumidos({
+      desde: iniciadaEm,
+      ate: dataFinalPadrao(),
+    });
+
+    await database.query({
+      text: "UPDATE coletas SET sumidos = $2 WHERE id = $1;",
+      values: [id, resultado.sumidos],
     });
   }
 
@@ -757,6 +826,16 @@ async function ultima() {
     chamadas: coleta.chamadas,
     recusas429: coleta.recusas_429,
     temposEsgotados: coleta.tempos_esgotados,
+    // Reconciliação: versões mais velhas que não sobrescreveram as do banco,
+    // editais que sumiram da listagem (null se a coleta não foi íntegra) e
+    // o atraso entre o PNCP atualizar e a coleta trazer a mudança.
+    obsoletos: coleta.obsoletos,
+    sumidos: coleta.sumidos,
+    atrasoMedioS:
+      coleta.atualizados > 0
+        ? Math.round(Number(coleta.atraso_total_s) / coleta.atualizados)
+        : null,
+    atrasoMaximoS: coleta.atraso_maximo_s,
     msPorPagina:
       coleta.paginas_coletadas > 0 && coleta.duracao_ms !== null
         ? Math.round(coleta.duracao_ms / coleta.paginas_coletadas)
@@ -764,19 +843,44 @@ async function ultima() {
   };
 }
 
-// Revalida editais abertos no banco que não foram conferidos no PNCP
-// recentemente: consulta cada um na API de consulta, salva de novo e busca
+// A situação mudou a ponto de mudar se o edital aceita proposta: outra
+// situação no PNCP (suspensa, revogada, anulada...) ou o prazo passou de
+// aberto para encerrado, ou o contrário.
+function mudouDeSituacao(antes, depois) {
+  if (!antes || !depois) return false;
+
+  const abertoAntes = antes.prazo !== "encerrado";
+  const abertoDepois = depois.prazo !== "encerrado";
+
+  return (
+    antes.situacaoCompraId !== depois.situacaoCompraId ||
+    abertoAntes !== abertoDepois
+  );
+}
+
+// Revalida o estoque: consulta no PNCP, um por um, os editais abertos no
+// banco que sumiram da listagem de abertos ou não foram conferidos nas
+// últimas `horas` (ver edital.candidatosARevalidacao), salva de novo e busca
 // itens e arquivos quando o PNCP mudou. Edital que o PNCP não acha (404)
-// conta como ausente, não altera o banco.
+// conta como ausente e não muda o banco.
+//
+// Cada execução fica registrada na tabela revalidacoes, com quantos editais
+// mudaram de situação (ver mudouDeSituacao) e o que mudou em cada um.
 async function revalidarEstoque({
   limite = 50,
-  horas = 3,
+  horas,
   pausaMs = pausaPadrao(),
   esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
   esperar = esperarDeVerdade,
 } = {}) {
   const filtro = require("./filtro.js");
   const horasDeGarantia = horas ?? filtro.HORAS_DE_GARANTIA;
+
+  const registro = await database.query(
+    "INSERT INTO revalidacoes DEFAULT VALUES RETURNING id;",
+  );
+  const id = registro.rows[0].id;
+
   const candidatos = await edital.candidatosARevalidacao({
     limite,
     horas: horasDeGarantia,
@@ -786,11 +890,14 @@ async function revalidarEstoque({
     candidatos: candidatos.length,
     atualizados: 0,
     inalterados: 0,
+    obsoletos: 0,
     ausentes: 0,
     erros: 0,
+    mudaram_de_situacao: 0,
     itens: 0,
     arquivos: 0,
   };
+  const mudancas = [];
   const detalhesDosErros = [];
   const medidas = novasMedidas();
   const repeticao = { esperaInicialMs, esperar, medidas };
@@ -798,17 +905,17 @@ async function revalidarEstoque({
   for (const candidato of candidatos) {
     const { numeroControlePNCP, orgaoCnpj, anoCompra, sequencialCompra } =
       candidato;
+    const contratacao = {
+      cnpj: orgaoCnpj,
+      ano: anoCompra,
+      sequencial: sequencialCompra,
+    };
 
     try {
       await esperar(pausaMs);
 
       const compra = await comRepeticao(
-        () =>
-          pncp.buscarCompra({
-            cnpj: orgaoCnpj,
-            ano: anoCompra,
-            sequencial: sequencialCompra,
-          }),
+        () => pncp.buscarCompra(contratacao),
         repeticao,
       );
 
@@ -817,45 +924,28 @@ async function revalidarEstoque({
         continue;
       }
 
+      const antes = await edital.situacaoAtual(numeroControlePNCP);
       const resultado = await edital.salvar(compra);
       contagem[CONTADOR_DO_RESULTADO[resultado]]++;
 
-      if (resultado !== "inalterado") {
-        await esperar(pausaMs);
-        const itens = await comRepeticao(
-          () =>
-            pncp.buscarItens({
-              cnpj: orgaoCnpj,
-              ano: anoCompra,
-              sequencial: sequencialCompra,
-            }),
-          repeticao,
-        );
+      const depois = await edital.situacaoAtual(numeroControlePNCP);
 
-        await esperar(pausaMs);
-        const arquivos = await comRepeticao(
-          () =>
-            pncp.buscarArquivos({
-              cnpj: orgaoCnpj,
-              ano: anoCompra,
-              sequencial: sequencialCompra,
-            }),
-          repeticao,
-        );
-
-        contagem.itens += await item.substituirDoEdital(
-          numeroControlePNCP,
-          itens,
-        );
-        contagem.arquivos += await arquivo.substituirDoEdital(
-          numeroControlePNCP,
-          arquivos,
-        );
-        await edital.atualizarBusca(numeroControlePNCP);
-        await edital.marcarDetalhesColetados(numeroControlePNCP);
+      if (mudouDeSituacao(antes, depois)) {
+        contagem.mudaram_de_situacao++;
+        mudancas.push({ numeroControlePNCP, de: antes, para: depois });
       }
 
-      await ramo.classificarEdital(numeroControlePNCP);
+      if (resultado === "atualizado") {
+        const salvos = await salvarDetalhes(
+          { numeroControlePNCP, contratacao },
+          { pausaMs, ...repeticao },
+        );
+
+        contagem.itens += salvos.itens;
+        contagem.arquivos += salvos.arquivos;
+
+        await ramo.classificarEdital(numeroControlePNCP);
+      }
     } catch (erro) {
       contagem.erros++;
       detalhesDosErros.push({
@@ -867,20 +957,80 @@ async function revalidarEstoque({
 
   const restantes = await edital.contarAbertosSemGarantia(horasDeGarantia);
 
+  await database.query({
+    text: `
+      UPDATE revalidacoes
+      SET finalizada_em = now(),
+          candidatos = $2,
+          atualizados = $3,
+          inalterados = $4,
+          obsoletos = $5,
+          ausentes = $6,
+          erros = $7,
+          mudaram_de_situacao = $8,
+          detalhes = $9,
+          chamadas = $10,
+          recusas_429 = $11,
+          tempos_esgotados = $12
+      WHERE id = $1;
+    `,
+    values: [
+      id,
+      contagem.candidatos,
+      contagem.atualizados,
+      contagem.inalterados,
+      contagem.obsoletos,
+      contagem.ausentes,
+      contagem.erros,
+      contagem.mudaram_de_situacao,
+      JSON.stringify({ mudancas, erros: detalhesDosErros }),
+      medidas.chamadas,
+      medidas.recusas429,
+      medidas.temposEsgotados,
+    ],
+  });
+
   return {
     modo: "revalidacao",
+    revalidacao_id: id,
     ...contagem,
     restantes,
     chamadas: medidas.chamadas,
     recusas_429: medidas.recusas429,
     tempos_esgotados: medidas.temposEsgotados,
+    mudancas,
     detalhes_dos_erros: detalhesDosErros,
+  };
+}
+
+// A revalidação mais recente, do jeito que o /api/v1/status mostra, ou null
+// se nenhuma rodou ainda.
+async function ultimaRevalidacao() {
+  const resultado = await database.query(`
+    SELECT * FROM revalidacoes ORDER BY iniciada_em DESC LIMIT 1;
+  `);
+
+  const linha = resultado.rows[0];
+
+  if (!linha) return null;
+
+  return {
+    iniciadaEm: linha.iniciada_em,
+    finalizadaEm: linha.finalizada_em,
+    candidatos: linha.candidatos,
+    atualizados: linha.atualizados,
+    inalterados: linha.inalterados,
+    obsoletos: linha.obsoletos,
+    ausentes: linha.ausentes,
+    erros: linha.erros,
+    mudaramDeSituacao: linha.mudaram_de_situacao,
   };
 }
 
 exports.coletarPropostasAbertas = coletarPropostasAbertas;
 exports.executar = executar;
 exports.revalidarEstoque = revalidarEstoque;
+exports.ultimaRevalidacao = ultimaRevalidacao;
 exports.janelaIncremental = janelaIncremental;
 exports.ErroSemColetaAnterior = ErroSemColetaAnterior;
 exports.MODALIDADES = MODALIDADES;
