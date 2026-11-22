@@ -22,6 +22,10 @@ afterEach(limpar);
 const PREFIXO = "teste-api-edital-";
 const NUMERO = PREFIXO + "dispensa";
 
+function daquiADias(dias) {
+  return new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString();
+}
+
 // Salva o edital real da dispensa (com outro número de controle, para não
 // se misturar com o de verdade) e devolve o id dele.
 async function salvarEdital(campos = {}) {
@@ -128,6 +132,21 @@ test("devolve o edital com itens, arquivos, ramos e link do original", async () 
     tipo_documento_nome: "Termo de Referência",
     url: "https://pncp.gov.br/pncp-api/v1/orgaos/46634044000174/compras/2024/166/arquivos/2",
     data_publicacao_pncp: "2024-08-19T18:49:11.000Z",
+  });
+});
+
+test("devolve a elegibilidade calculada pelo model", async () => {
+  const id = await salvarEdital({
+    dataEncerramentoProposta: daquiADias(-1),
+  });
+
+  const { corpo } = await chamar(id);
+
+  expect(corpo.elegibilidade).toMatchObject({
+    status: "prazo_encerrado",
+    texto: "Prazo de nova proposta encerrado",
+    motivo: expect.stringMatching(/recebimento de propostas terminou/),
+    fonte: { nome: "PNCP", link: expect.stringContaining("pncp.gov.br") },
   });
 });
 

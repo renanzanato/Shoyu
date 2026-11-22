@@ -1,9 +1,11 @@
 import { execSync } from "node:child_process";
 import database from "infra/database.js";
+import ia from "infra/ia.js";
 import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
 import exigencias from "models/exigencias.js";
 import item from "models/item.js";
+import { getServerSideProps } from "pages/editais/[id].js";
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
 import editalDaDispensa from "tests/fixtures/pncp/edital-46634044000174-2024-166.json";
@@ -105,7 +107,7 @@ test("o botão leva ao original", async () => {
   );
 });
 
-test("edital com prazo vencido avisa que a proposta foi encerrada", async () => {
+test("edital com prazo vencido mostra a elegibilidade", async () => {
   const id = await salvarEdital("encerrado", {
     dataEncerramentoProposta: daquiADias(-1),
   });
@@ -113,7 +115,77 @@ test("edital com prazo vencido avisa que a proposta foi encerrada", async () => 
   const { status, html } = await abrir(id);
 
   expect(status).toBe(200);
-  expect(html).toContain("Proposta encerrada");
+  expect(html).toContain("Prazo de nova proposta encerrado");
+  expect(html).not.toContain("Proposta encerrada");
+});
+
+test("getServerSideProps traz a elegibilidade do model", async () => {
+  const id = await salvarEdital("suspenso-props", {
+    situacaoCompraId: 4,
+    situacaoCompraNome: "Suspensa",
+    dataEncerramentoProposta: daquiADias(10),
+  });
+
+  const resultado = await getServerSideProps({ params: { id }, query: {} });
+
+  expect(resultado.props.edital.elegibilidade).toMatchObject({
+    status: "suspensa",
+    texto: "Licitação suspensa",
+  });
+});
+
+describe("lerSozinho nas exigências", () => {
+  const CNPJ = "ZZTESTELERS015";
+
+  beforeEach(async () => {
+    await database.query({
+      text: "DELETE FROM empresas WHERE cnpj = $1;",
+      values: [CNPJ],
+    });
+    await database.query({
+      text: `
+        INSERT INTO empresas (cnpj, razao_social, pode_licitar,
+          situacao_cadastral_nome, porte_id, ramos)
+        VALUES ($1, 'EMPRESA LER SOZINHO LTDA', true, 'ATIVA', 1, '{}');
+      `,
+      values: [CNPJ],
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  afterAll(async () => {
+    await database.query({
+      text: "DELETE FROM empresas WHERE cnpj = $1;",
+      values: [CNPJ],
+    });
+  });
+
+  test("checklist sem exigências e IA ativa: a página lê sozinha", async () => {
+    jest.spyOn(ia, "configurada").mockReturnValue(true);
+    const id = await salvarEdital("ler-sozinho-com-ia");
+
+    const resultado = await getServerSideProps({
+      params: { id },
+      query: { cnpj: CNPJ },
+    });
+
+    expect(resultado.props.lerSozinho).toBe(true);
+  });
+
+  test("checklist sem exigências e IA inativa: não tenta ler (evita 503)", async () => {
+    jest.spyOn(ia, "configurada").mockReturnValue(false);
+    const id = await salvarEdital("ler-sozinho-sem-ia");
+
+    const resultado = await getServerSideProps({
+      params: { id },
+      query: { cnpj: CNPJ },
+    });
+
+    expect(resultado.props.lerSozinho).toBe(false);
+  });
 });
 
 test("valor não informado", async () => {

@@ -68,7 +68,9 @@ describe("getServerSideProps", () => {
 
     const { props } = await getServerSideProps(ctx);
 
-    expect(props.google).toBe(true);
+    expect(props.google).toBe(
+      "https://shoyu.exemplo.com.br/api/v1/login/google",
+    );
     expect(props.whatsapp.codigo).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ2-9]{6}$/);
     expect(props.whatsapp.link).toMatch(/^https:\/\/wa\.me\//);
     expect(props.erro).toBeNull();
@@ -96,7 +98,7 @@ describe("getServerSideProps", () => {
 
     const { props } = await getServerSideProps(contexto());
 
-    expect(props).toMatchObject({ google: false, whatsapp: null });
+    expect(props).toMatchObject({ google: null, whatsapp: null });
   });
 
   test("voltou do Google sem entrar: mostra o aviso", async () => {
@@ -117,9 +119,12 @@ describe("página", () => {
   };
 
   test("os dois jeitos de entrar, e o código para quem manda de outro aparelho", () => {
-    const pagina = html(<Entrar google whatsapp={WHATSAPP} erro={null} />);
+    const loginGoogle = "https://shoyu.exemplo.com.br/api/v1/login/google";
+    const pagina = html(
+      <Entrar google={loginGoogle} whatsapp={WHATSAPP} erro={null} />,
+    );
 
-    expect(pagina).toContain('href="/api/v1/login/google"');
+    expect(pagina).toContain(`href="${loginGoogle}"`);
     expect(pagina).toContain("Continuar com Google");
     expect(pagina).toContain(`href="${WHATSAPP.link}"`);
     expect(pagina).toContain("Continuar com WhatsApp");
@@ -131,7 +136,7 @@ describe("página", () => {
 
   test("só o que estiver configurado aparece", () => {
     const pagina = html(
-      <Entrar google={false} whatsapp={WHATSAPP} erro={null} />,
+      <Entrar google={null} whatsapp={WHATSAPP} erro={null} />,
     );
 
     expect(pagina).not.toContain("Continuar com Google");
@@ -141,7 +146,7 @@ describe("página", () => {
   test("o aviso de erro", () => {
     const pagina = html(
       <Entrar
-        google
+        google="https://shoyu.exemplo.com.br/api/v1/login/google"
         whatsapp={null}
         erro="Não deu para entrar com o Google."
       />,

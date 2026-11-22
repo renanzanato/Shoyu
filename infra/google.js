@@ -11,6 +11,7 @@
 // Connect Core, 3.1.3.7). Emissor, aplicativo, validade e nonce são.
 const URL_DE_AUTORIZACAO = "https://accounts.google.com/o/oauth2/v2/auth";
 const URL_DO_TOKEN = "https://oauth2.googleapis.com/token";
+const CAMINHO_DO_LOGIN = "/api/v1/login/google";
 const EMISSORES = ["https://accounts.google.com", "accounts.google.com"];
 
 const TEMPO_MAXIMO_DA_CHAMADA_MS = 10_000;
@@ -31,7 +32,15 @@ function configurado() {
 }
 
 function enderecoDeVolta() {
-  return new URL("/api/v1/login/google/callback", process.env.SHOYU_URL).href;
+  return new URL(`${CAMINHO_DO_LOGIN}/callback`, process.env.SHOYU_URL).href;
+}
+
+// A rota inicial grava o cookie que o navegador manda de volta no callback.
+// As duas precisam estar no mesmo host, inclusive entre localhost e 127.0.0.1.
+function urlDeInicio() {
+  return configurado()
+    ? new URL(CAMINHO_DO_LOGIN, process.env.SHOYU_URL).href
+    : null;
 }
 
 function urlDeAutorizacao({ state, codeChallenge, nonce }) {
@@ -121,5 +130,6 @@ async function trocarCodigo({ code, codeVerifier, nonce }) {
 
 exports.ErroLoginGoogle = ErroLoginGoogle;
 exports.configurado = configurado;
+exports.urlDeInicio = urlDeInicio;
 exports.urlDeAutorizacao = urlDeAutorizacao;
 exports.trocarCodigo = trocarCodigo;

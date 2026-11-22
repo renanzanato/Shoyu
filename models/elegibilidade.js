@@ -301,23 +301,36 @@ function fatosDoPncp(edital, reconhecidos) {
 // Os prazos do PNCP: a origem, quando lida, vale mais que eles.
 function prazosDoPncp(edital, agora) {
   const comDisputa = MODALIDADES_COM_DISPUTA.includes(edital.modalidade_id);
+  const encerramento = edital.data_encerramento_proposta
+    ? new Date(edital.data_encerramento_proposta)
+    : null;
 
-  // Sem prazo, o credenciamento (e as outras sem disputa) fica aberto por
-  // tempo indeterminado.
-  if (!edital.data_encerramento_proposta && !comDisputa) return null;
-
-  if (!edital.data_encerramento_proposta) {
-    return decisao("nao_confirmado", edital, {
-      motivo:
-        "O PNCP não informa o prazo para enviar propostas: sem prazo, o Shoyu não garante que está aberto.",
+  if (encerramento && encerramento < agora) {
+    return decisao("prazo_encerrado", edital, {
+      motivo: `O recebimento de propostas terminou em ${dataHora(encerramento)} (horário de Brasília).`,
     });
   }
 
-  const encerramento = new Date(edital.data_encerramento_proposta);
+  // Se o recebimento ainda não começou, nem o credenciamento sem prazo final
+  // recebe proposta agora (models/filtro.js faz o mesmo).
+  if (edital.data_abertura_proposta) {
+    const abertura = new Date(edital.data_abertura_proposta);
 
-  if (encerramento < agora) {
-    return decisao("prazo_encerrado", edital, {
-      motivo: `O recebimento de propostas terminou em ${dataHora(encerramento)} (horário de Brasília).`,
+    if (abertura > agora) {
+      return decisao("prazo_encerrado", edital, {
+        motivo: `O recebimento de propostas começa em ${dataHora(abertura)} (horário de Brasília).`,
+      });
+    }
+  }
+
+  // Sem prazo, o credenciamento (e as outras sem disputa) fica aberto por
+  // tempo indeterminado.
+  if (!encerramento && !comDisputa) return null;
+
+  if (!encerramento) {
+    return decisao("nao_confirmado", edital, {
+      motivo:
+        "O PNCP não informa o prazo para enviar propostas: sem prazo, o Shoyu não garante que está aberto.",
     });
   }
 

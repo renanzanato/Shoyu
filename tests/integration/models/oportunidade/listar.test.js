@@ -189,7 +189,7 @@ function porNome(resultado) {
 }
 
 describe("o que aparece e em que ordem", () => {
-  test("empresa de saúde em SP: os abertos de saúde de SP, da maior nota para a menor", async () => {
+  test("empresa de saúde em SP: recomenda no Brasil todo e prioriza os próximos", async () => {
     const resultado = await oportunidade.listar(empresa({ ramos: [SAUDE] }));
 
     expect(nomes(resultado)).toEqual([
@@ -197,9 +197,13 @@ describe("o que aparece e em que ordem", () => {
       "saude-sp-20d",
       "saude-sp-2d",
       "luva-sp-4d",
+      "luva-mg-6d",
+      "saude-rj-3d",
     ]);
-    expect(resultado.editais.map(({ nota }) => nota)).toEqual([70, 65, 60, 60]);
-    expect(resultado.total).toBe(4);
+    expect(resultado.editais.map(({ nota }) => nota)).toEqual([
+      70, 65, 60, 60, 50, 45,
+    ]);
+    expect(resultado.total).toBe(6);
   });
 
   test("cada edital traz a nota e o detalhamento", async () => {
@@ -211,30 +215,34 @@ describe("o que aparece e em que ordem", () => {
     });
   });
 
-  test("não aparece edital encerrado, de outra UF ou de outro ramo", async () => {
+  test("não aparece edital encerrado ou de outro ramo", async () => {
     const encontrados = nomes(
       await oportunidade.listar(empresa({ ramos: [SAUDE] })),
     );
 
     expect(encontrados).not.toContain("saude-sp-encerrado");
-    expect(encontrados).not.toContain("saude-rj-3d");
+    expect(encontrados).toContain("saude-rj-3d");
     expect(encontrados).not.toContain("obras-sp-1d");
   });
 
-  test("sem UF de interesse vale a UF da empresa", async () => {
+  test("sem UF de interesse, a sede melhora a nota sem filtrar outros estados", async () => {
     const resultado = await oportunidade.listar(
       empresa({ uf: "RJ", ibge: "3304557", ramos: [SAUDE] }),
     );
 
-    expect(nomes(resultado)).toEqual(["saude-rj-3d"]);
-    expect(resultado.ufs).toEqual(["RJ"]);
+    expect(nomes(resultado)).toContain("saude-rj-3d");
+    expect(nomes(resultado)).toContain("saude-sp-20d");
+    expect(resultado.ufs).toEqual([]);
+    expect(porNome(resultado)["saude-rj-3d"].nota).toBeGreaterThan(
+      porNome(resultado)["saude-sp-2d"].nota,
+    );
   });
 
   test("palavra-chave traz edital de outro ramo, inclusive pelo item", async () => {
     const resultado = await oportunidade.listar(empresa({ palavras: [LUVA] }));
 
     expect(nomes(resultado).sort()).toEqual(
-      ["item-sp-8d", "luva-obra-sp-5d", "luva-sp-4d"].sort(),
+      ["item-sp-8d", "luva-mg-6d", "luva-obra-sp-5d", "luva-sp-4d"].sort(),
     );
   });
 });
@@ -313,7 +321,12 @@ describe("filtros da busca", () => {
       filtros: { prazo_dias: 15 },
     });
 
-    expect(nomes(resultado)).toEqual(["saude-sp-2d", "luva-sp-4d"]);
+    expect(nomes(resultado)).toEqual([
+      "saude-sp-2d",
+      "luva-sp-4d",
+      "luva-mg-6d",
+      "saude-rj-3d",
+    ]);
   });
 
   test("uf troca as UFs da empresa", async () => {
@@ -331,8 +344,12 @@ describe("filtros da busca", () => {
       porPagina: 3,
     });
 
-    expect(nomes(resultado)).toEqual(["luva-sp-4d"]);
-    expect(resultado.total).toBe(4);
+    expect(nomes(resultado)).toEqual([
+      "luva-sp-4d",
+      "luva-mg-6d",
+      "saude-rj-3d",
+    ]);
+    expect(resultado.total).toBe(6);
   });
 });
 

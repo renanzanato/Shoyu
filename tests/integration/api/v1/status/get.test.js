@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import database from "infra/database.js";
+import capacidades from "tests/capacidades.js";
 
 // Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
 beforeAll(() => {
@@ -72,11 +73,28 @@ test("GET /api/v1/status mostra a versão do Postgres e as conexões abertas", a
   const atualizadoEm = new Date(corpo.atualizadoEm).toISOString();
   expect(corpo.atualizadoEm).toBe(atualizadoEm);
 
-  expect(corpo.dependencias.banco.versao).toBe("17.6");
-  expect(corpo.dependencias.banco.conexoesMaximas).toBe(100);
+  expect(corpo.dependencias.banco.versao).toMatch(/^\d+\.\d+$/);
+  expect(corpo.dependencias.banco.conexoesMaximas).toBeGreaterThan(0);
   // Só a conexão da própria consulta: nenhuma ficou aberta para trás.
   expect(corpo.dependencias.banco.conexoesAbertas).toBe(1);
 });
+
+// Só com o Postgres do compose (npm run services:up): não mascara banco local.
+const testeComPostgresDoCompose = capacidades.postgresCompose
+  ? test
+  : test.skip;
+
+testeComPostgresDoCompose(
+  "GET /api/v1/status: imagem do Postgres no Docker (compose)",
+  async () => {
+    const corpo = await buscarStatus();
+
+    expect(corpo.dependencias.banco.versao).toBe(
+      capacidades.postgresComposeVersao,
+    );
+    expect(corpo.dependencias.banco.conexoesMaximas).toBe(100);
+  },
+);
 
 test("mostra o total de editais abertos", async () => {
   const antes = await buscarStatus();

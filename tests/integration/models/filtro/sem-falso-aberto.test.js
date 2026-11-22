@@ -33,6 +33,11 @@ function daquiADias(dias) {
 
 const EDITAIS = [
   { nome: "aberto" },
+  {
+    nome: "abertura-no-futuro",
+    aberturaEmDias: 5,
+    encerramentoEmDias: 30,
+  },
   // Classe C da amostra: revogada, anulada ou suspensa no próprio PNCP.
   { nome: "revogada", situacao: 2 },
   { nome: "anulada", situacao: 3 },
@@ -144,7 +149,10 @@ async function criarEditais() {
       modalidadeId: dados.modalidade ?? 6,
       modalidadeNome: "Modalidade de teste",
       situacaoCompraId: dados.situacao ?? 1,
-      dataAberturaProposta: dados.abertura ?? daquiADias(-5),
+      dataAberturaProposta:
+        dados.aberturaEmDias !== undefined
+          ? daquiADias(dados.aberturaEmDias)
+          : (dados.abertura ?? daquiADias(-5)),
       dataEncerramentoProposta: daquiADias(dados.encerramentoEmDias ?? 30),
       dataAtualizacaoGlobal: "2026-11-01T10:00:00",
       linkSistemaOrigem: dados.link === undefined ? OUTRO_PORTAL : dados.link,
@@ -293,6 +301,12 @@ test("só aparece o que foi conferido no PNCP nas últimas 3 horas", async () =>
 
   expect(nomes).toContain("conferido-ha-2-horas");
   expect(nomes).not.toContain("conferido-ha-4-horas");
+});
+
+test("abertura no futuro não aparece na busca", async () => {
+  const nomes = Object.keys(porNome(await buscar()));
+
+  expect(nomes).not.toContain("abertura-no-futuro");
 });
 
 test("nenhum edital da busca manda conferir no portal, nem vem fechado", async () => {

@@ -91,6 +91,28 @@ describe("/documentos", () => {
     expect(pagina).toContain("Balanço patrimonial");
     expect(pagina).not.toMatch(/\p{Extended_Pictographic}/u);
   });
+
+  test("certidões regulares consultadas pelo Shoyu contam como documentos válidos", async () => {
+    const { req } = await entrar();
+    await database.query({
+      text: `
+        INSERT INTO certidoes
+          (cnpj, documento, code, regular, tipo, validade, consultada_em)
+        VALUES
+          ($1, 'certidao_federal', 200, true, 'negativa', '2099-12-31', now()),
+          ($1, 'certidao_fgts', 200, true, 'negativa', '2099-12-31', now()),
+          ($1, 'certidao_trabalhista', 200, true, 'negativa', '2099-12-31', now());
+      `,
+      values: [CNPJ],
+    });
+
+    const { props } = await getServerSideProps({ req });
+    const pagina = renderizar(<Documentos {...props} />);
+
+    expect(pagina).toContain(
+      "3 válidos, 0 vencem em breve, 0 vencidos, 6 faltando",
+    );
+  });
 });
 
 describe("/documentos/como-obter/[tipo]", () => {

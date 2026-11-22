@@ -7,7 +7,10 @@ const ia = require("../../../../infra/ia.js");
 const arquivo = require("../../../../models/arquivo.js");
 const edital = require("../../../../models/edital.js");
 const exigencias = require("../../../../models/exigencias.js");
+const capacidades = require("../../../capacidades.js");
 const { criarPdf } = require("../../../fixtures/pdf.js");
+
+const testeComOcr = capacidades.ocr ? test : test.skip;
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
@@ -917,36 +920,40 @@ describe("mais de um arquivo", () => {
 
 // PDF escaneado de verdade (só imagem): o OCR em português lê o texto
 // (infra/ocr.js), e o checklist diz quais páginas vieram do OCR.
-test("PDF escaneado: lê pelo OCR e guarda quais páginas vieram dele", async () => {
-  const id = await criarEdital("ocr");
-  jest
-    .spyOn(documento, "baixar")
-    .mockResolvedValue(
-      new Uint8Array(
-        fs.readFileSync(
-          path.join(__dirname, "../../../fixtures/ocr/escaneado.pdf"),
+testeComOcr(
+  "PDF escaneado: lê pelo OCR e guarda quais páginas vieram dele",
+  async () => {
+    const id = await criarEdital("ocr");
+    jest
+      .spyOn(documento, "baixar")
+      .mockResolvedValue(
+        new Uint8Array(
+          fs.readFileSync(
+            path.join(__dirname, "../../../fixtures/ocr/escaneado.pdf"),
+          ),
         ),
-      ),
-    );
-  simularIa({
-    traz_exigencias: true,
-    exigencias: [
-      {
-        ...CERTIDAO,
-        trecho: "Certidão Negativa de Débitos relativos aos Tributos",
-      },
-      BALANCO,
-    ],
-  });
+      );
+    simularIa({
+      traz_exigencias: true,
+      exigencias: [
+        {
+          ...CERTIDAO,
+          trecho: "Certidão Negativa de Débitos relativos aos Tributos",
+        },
+        BALANCO,
+      ],
+    });
 
-  const resultado = await exigencias.ler(id);
+    const resultado = await exigencias.ler(id);
 
-  expect(resultado).toMatchObject({
-    situacao: "lidas",
-    arquivo: { paginas_com_ocr: [1, 2] },
-    exigencias: [
-      { documento: "certidao_federal", pagina: 1 },
-      { documento: "balanco", pagina: 2 },
-    ],
-  });
-}, 60000);
+    expect(resultado).toMatchObject({
+      situacao: "lidas",
+      arquivo: { paginas_com_ocr: [1, 2] },
+      exigencias: [
+        { documento: "certidao_federal", pagina: 1 },
+        { documento: "balanco", pagina: 2 },
+      ],
+    });
+  },
+  60000,
+);

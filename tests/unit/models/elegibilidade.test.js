@@ -169,7 +169,9 @@ describe("suspensa", () => {
 
 describe("não confirmado como aberto: sai do feed", () => {
   test("fontes conflitantes (real): o PNCP diz divulgada, mas há aviso de revogação", () => {
-    const resultado = avaliar(REVOGACAO_CONFLITANTE);
+    const resultado = avaliar(REVOGACAO_CONFLITANTE, {
+      agora: new Date("2026-11-24T15:00:00Z"),
+    });
 
     expect(resultado.status).toBe("prazo_encerrado");
     expect(resultado.motivo).toMatch(/revogação/i);

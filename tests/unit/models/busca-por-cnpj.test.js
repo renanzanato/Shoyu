@@ -168,7 +168,7 @@ test("empresa sem ramo: a mensagem é o motivo que a API deu", async () => {
 
   expect(resultado.estado).toBe("sem_editais");
   expect(resultado.mensagem).toBe("A empresa não tem ramo nem palavra-chave.");
-  expect(resultado.sugestao).toEqual(expect.stringContaining("palavras-chave"));
+  expect(resultado.sugestao).toBeUndefined();
 });
 
 test("o aviso de empresa que não pode licitar vai junto", async () => {
@@ -267,16 +267,19 @@ describe("erros", () => {
     expect(resultado.estado).toBe("erro");
   });
 
-  test("a lista de oportunidades falhou", async () => {
-    const api = simularApi({
-      empresas: [200, { empresa: EMPRESA, aviso: null }],
-      oportunidades: [500, {}],
-    });
+  test.each([400, 404, 500])(
+    "a lista de oportunidades falhou (%i)",
+    async (status) => {
+      const api = simularApi({
+        empresas: [200, { empresa: EMPRESA, aviso: null }],
+        oportunidades: [status, {}],
+      });
 
-    const resultado = await busca.buscarOportunidades("12345678000195", api);
+      const resultado = await busca.buscarOportunidades("12345678000195", api);
 
-    expect(resultado.estado).toBe("erro");
-  });
+      expect(resultado.estado).toBe("erro");
+    },
+  );
 });
 
 describe("buscarResumos", () => {

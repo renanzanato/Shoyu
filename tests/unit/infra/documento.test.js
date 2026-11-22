@@ -3,7 +3,12 @@ const path = require("node:path");
 const { zipSync, strToU8 } = require("fflate");
 const documento = require("../../../infra/documento.js");
 const ocr = require("../../../infra/ocr.js");
+const capacidades = require("../../capacidades.js");
 const { criarPdf } = require("../../fixtures/pdf.js");
+
+// ocrmypdf + tesseract-ocr-por na máquina (README); senão o global-setup marca
+// capacidades.ocr false e estes testes ficam skipped, não falham.
+const testeComOcr = capacidades.ocr ? test : test.skip;
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -244,7 +249,7 @@ describe("PDF escaneado: OCR", () => {
     );
   }
 
-  test("todo escaneado: lê o texto das imagens e diz quais páginas", async () => {
+  testeComOcr("todo escaneado: lê o texto das imagens e diz quais páginas", async () => {
     const lido = await documento.extrairTexto(pdfDeTeste("escaneado.pdf"));
 
     expect(lido.paginasComOcr).toEqual([1, 2]);
@@ -254,13 +259,17 @@ describe("PDF escaneado: OCR", () => {
     expect(lido.paginas[1]).toMatch(/Balanço patrimonial do último exercício/);
   }, 60000);
 
-  test("misto: a página de texto fica como estava e só a de imagem passa pelo OCR", async () => {
-    const lido = await documento.extrairTexto(pdfDeTeste("misto.pdf"));
+  testeComOcr(
+    "misto: a página de texto fica como estava e só a de imagem passa pelo OCR",
+    async () => {
+      const lido = await documento.extrairTexto(pdfDeTeste("misto.pdf"));
 
-    expect(lido.paginasComOcr).toEqual([2]);
-    expect(lido.paginas[0]).toMatch(/^EDITAL DE PREGÃO ELETRÔNICO/);
-    expect(lido.paginas[1]).toMatch(/Balanço patrimonial/);
-  }, 60000);
+      expect(lido.paginasComOcr).toEqual([2]);
+      expect(lido.paginas[0]).toMatch(/^EDITAL DE PREGÃO ELETRÔNICO/);
+      expect(lido.paginas[1]).toMatch(/Balanço patrimonial/);
+    },
+    60000,
+  );
 
   test("PDF com texto: nem chama o OCR", async () => {
     const aplicar = jest.spyOn(ocr, "aplicar");
@@ -282,19 +291,22 @@ describe("PDF escaneado: OCR", () => {
     );
   });
 
-  test("o OCR passa do tempo: escaneado longo demais, que não adianta repetir", async () => {
-    const promessa = documento.extrairTexto(pdfDeTeste("escaneado.pdf"), {
-      tempoMaximoDoOcrMs: 1,
-    });
+  testeComOcr(
+    "o OCR passa do tempo: escaneado longo demais, que não adianta repetir",
+    async () => {
+      const promessa = documento.extrairTexto(pdfDeTeste("escaneado.pdf"), {
+        tempoMaximoDoOcrMs: 1,
+      });
 
-    await esperarIlegivel(promessa, "escaneado_longo");
-    await expect(promessa).rejects.toMatchObject({
-      etapa: "ocr",
-      temporario: false,
-    });
-  });
+      await esperarIlegivel(promessa, "escaneado_longo");
+      await expect(promessa).rejects.toMatchObject({
+        etapa: "ocr",
+        temporario: false,
+      });
+    },
+  );
 
-  test("imagem sem texto que o OCR ache: escaneado", async () => {
+  testeComOcr("imagem sem texto que o OCR ache: escaneado", async () => {
     await esperarIlegivel(
       documento.extrairTexto(criarPdf(["", ""])),
       "escaneado",

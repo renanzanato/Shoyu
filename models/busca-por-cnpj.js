@@ -79,13 +79,20 @@ async function buscarOportunidades(cnpj, { fetch }) {
     return { estado: "cnpj_invalido", mensagem: MENSAGENS.cnpjIncompleto };
   }
 
+  let cadastro;
+
   try {
-    const { empresa, aviso } = await chamar(fetch, "/api/v1/empresas", {
+    cadastro = await chamar(fetch, "/api/v1/empresas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cnpj }),
     });
+  } catch (erro) {
+    return estadoDoErro(erro);
+  }
 
+  try {
+    const { empresa, aviso } = cadastro;
     const corpo = await chamar(fetch, urlDasOportunidades(empresa.cnpj, 1));
 
     if (corpo.total === 0) {
@@ -94,7 +101,7 @@ async function buscarOportunidades(cnpj, { fetch }) {
         empresa,
         aviso,
         mensagem: corpo.motivo_da_lista_vazia ?? MENSAGENS.semEditais,
-        sugestao: MENSAGENS.sugestao,
+        sugestao: corpo.motivo_da_lista_vazia ? undefined : MENSAGENS.sugestao,
         foraDasNovas: corpo.fora_das_novas ?? [],
         consultarCertidoes: Boolean(corpo.consultar_certidoes),
       };
@@ -112,8 +119,8 @@ async function buscarOportunidades(cnpj, { fetch }) {
       certidoes: corpo.certidoes ?? {},
       consultarCertidoes: Boolean(corpo.consultar_certidoes),
     };
-  } catch (erro) {
-    return estadoDoErro(erro);
+  } catch {
+    return { estado: "erro", mensagem: MENSAGENS.erro };
   }
 }
 

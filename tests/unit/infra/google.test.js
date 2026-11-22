@@ -62,6 +62,12 @@ describe("configurado", () => {
   });
 });
 
+test("inicia o login na mesma origem do callback do Google", () => {
+  expect(google.urlDeInicio()).toBe(
+    "https://shoyu.exemplo.com.br/api/v1/login/google",
+  );
+});
+
 test("urlDeAutorizacao: código com PKCE, state, nonce e escolha de conta", () => {
   const url = new URL(
     google.urlDeAutorizacao({

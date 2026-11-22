@@ -73,6 +73,7 @@ const EDITAIS = [
     link: "https://www.portaldecompraspublicas.com.br/processos/3",
     abertura: "2024-07-02T17:00:00",
   },
+  { nome: "abertura-no-futuro", aberturaEmDias: 5 },
 ];
 
 async function criarEditais() {
@@ -86,7 +87,10 @@ async function criarEditais() {
       modalidadeId: 6,
       modalidadeNome: "Pregão - Eletrônico",
       situacaoCompraId: dados.situacao ?? 1,
-      dataAberturaProposta: dados.abertura ?? daquiADias(-5),
+      dataAberturaProposta:
+        dados.aberturaEmDias !== undefined
+          ? daquiADias(dados.aberturaEmDias)
+          : (dados.abertura ?? daquiADias(-5)),
       dataEncerramentoProposta: daquiADias(30),
       dataAtualizacao: "2026-11-01T10:00:00",
       dataAtualizacaoGlobal: "2026-11-01T10:00:00",
@@ -179,6 +183,7 @@ test("os que ficaram de fora, cada um com a situação e o motivo", async () => 
     "reabertura-sem-confirmacao": "nao_confirmado",
     "ja-disputado": "prazo_encerrado",
     "data-errada": "nao_confirmado",
+    "abertura-no-futuro": "prazo_encerrado",
   });
 
   const convocados = resultado.foraDasNovas.find(

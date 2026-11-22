@@ -2,6 +2,8 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ChecklistDaEmpresa from "components/ChecklistDaEmpresa.js";
+import Elegibilidade from "components/Elegibilidade.js";
+import ia from "infra/ia.js";
 import infosimples from "infra/infosimples.js";
 import certidoes from "models/certidoes.js";
 import apresentacao from "models/apresentacao.js";
@@ -74,7 +76,8 @@ export async function getServerSideProps({ params, query }) {
       cnpjDesconhecido,
       // Quem abriu o checklist quer saber o que falta: a página já lê as
       // exigências, sem esperar o clique. Sem CNPJ, fica o botão.
-      lerSozinho: daEmpresa !== null && !encontrado.exigencias,
+      lerSozinho:
+        daEmpresa !== null && !encontrado.exigencias && ia.configurada(),
       // As datas viram texto: as props precisam ser JSON.
       edital: JSON.parse(JSON.stringify(encontrado)),
       encerrado:
@@ -106,10 +109,17 @@ function Item({ item }) {
   );
 }
 
+function conviteParaPlataforma(elegibilidade) {
+  const status = elegibilidade?.status ?? null;
+
+  return status === null || status === "aberto";
+}
+
 // Onde e como enviar a proposta, montado em models/participacao.js com os
 // dados do PNCP (sem IA).
 function ComoParticipar({ edital }) {
   const como = edital.como_participar;
+  const mostraConvite = conviteParaPlataforma(edital.elegibilidade);
 
   return (
     <section className="cartao" aria-label="Como participar">
@@ -167,7 +177,7 @@ function ComoParticipar({ edital }) {
         )}
       </dl>
 
-      {como.plataforma.link && (
+      {mostraConvite && como.plataforma.link && (
         <p style={{ margin: "16px 0 0" }}>
           <a
             className="botao"
@@ -355,10 +365,16 @@ function DetalheDoEdital({
         Voltar para a busca
       </Link>
 
-      {encerrado && (
-        <p className="mensagem mensagem-alerta" role="status">
-          Proposta encerrada: o prazo para enviar propostas já passou.
-        </p>
+      {edital.elegibilidade ? (
+        <section className="cartao" style={{ marginTop: 16 }}>
+          <Elegibilidade decisao={edital.elegibilidade} />
+        </section>
+      ) : (
+        encerrado && (
+          <p className="mensagem mensagem-alerta" role="status">
+            Proposta encerrada: o prazo para enviar propostas já passou.
+          </p>
+        )
       )}
 
       <section className="cartao">

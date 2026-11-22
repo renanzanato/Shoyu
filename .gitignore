@@ -3,6 +3,7 @@ node_modules
 .env
 .env.development
 AGENTS.md
+/tests/.capacidades.json
 
 # Relatórios do Playwright (npm run test:e2e)
 /test-results/

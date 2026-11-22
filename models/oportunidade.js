@@ -7,16 +7,18 @@ const ramo = require("./ramo.js");
 
 const MOTIVO_SEM_INTERESSE =
   "A empresa não tem ramo nem palavra-chave. Diga o que ela vende para a Shoyu procurar editais.";
+const MOTIVO_SEM_EDITAIS_CONFERIDOS =
+  "O catálogo está sem editais abertos conferidos no momento. Tente novamente mais tarde.";
 
 // Até quantos caracteres da descrição do item vão no motivo.
 const TAMANHO_DO_ITEM_NO_MOTIVO = 80;
 
 // Em que UFs procurar: a UF pedida na busca; senão as UFs de interesse da
-// empresa; senão a UF dela. Lista vazia é o Brasil todo.
+// empresa. Sem uma escolha explícita, procura no Brasil todo. A UF da sede
+// ainda melhora a nota dos editais próximos, mas não exclui os demais.
 function ufsDaBusca(empresa, filtros = {}) {
   if (filtros.uf !== undefined) return [filtros.uf];
   if (empresa.ufs_de_interesse?.length > 0) return empresa.ufs_de_interesse;
-  if (empresa.uf_sigla) return [empresa.uf_sigla];
 
   return [];
 }
@@ -168,6 +170,20 @@ async function listar(
     filtros: outrosFiltros,
     comItens: palavrasChave.length > 0,
   });
+
+  if (candidatos.length === 0) {
+    const catalogoDisponivel = await filtro.temEditaisAbertosConferidos();
+
+    return {
+      total: 0,
+      editais: [],
+      foraDasNovas: [],
+      ufs,
+      motivoDaListaVazia: catalogoDisponivel
+        ? null
+        : MOTIVO_SEM_EDITAIS_CONFERIDOS,
+    };
+  }
 
   const avaliados = [];
   // Os que combinam, mas a empresa não pode (ou o Shoyu não confirmou que

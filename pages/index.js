@@ -85,7 +85,9 @@ function Resultado({
       {resultado.estado === "sem_editais" ? (
         <div className="mensagem mensagem-alerta">
           <p style={{ margin: 0 }}>{resultado.mensagem}</p>
-          <p style={{ margin: "8px 0 0" }}>{resultado.sugestao}</p>
+          {resultado.sugestao && (
+            <p style={{ margin: "8px 0 0" }}>{resultado.sugestao}</p>
+          )}
         </div>
       ) : (
         <section aria-label="Editais">

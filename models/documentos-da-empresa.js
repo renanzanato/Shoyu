@@ -1,4 +1,5 @@
 const database = require("../infra/database.js");
+const certidoes = require("./certidoes.js");
 const sessao = require("./sessao.js");
 const usuario = require("./usuario.js");
 const lista = require("./lista-de-documentos.js");
@@ -95,17 +96,20 @@ function enviadoParaResposta(linha) {
   };
 }
 
-function item(documento, linha, hoje) {
+function item(documento, linha, hoje, certidao = null) {
+  const consultada =
+    certidao?.situacao === "regular"
+      ? { validade: certidao.validade, comprovante: certidao.comprovante }
+      : null;
+
   return {
     tipo: documento.tipo,
     nome: documento.nome,
     temValidade: documento.temValidade,
     comoObter: lista.linkComoObter(documento),
     enviado: enviadoParaResposta(linha),
-    situacao: calcularSituacao(
-      linha ? { validade: linha.validade } : null,
-      hoje,
-    ),
+    ...(consultada ? { consultada } : {}),
+    situacao: calcularSituacao(consultada ?? linha, hoje),
   };
 }
 
@@ -117,7 +121,11 @@ const COLUNAS = `
 
 // { documentos, resumo }: a lista inteira, na ordem de
 // models/lista-de-documentos.js, cada um com a situação de hoje.
-async function listar(usuarioId, empresaId, hoje = new Date()) {
+async function listar(
+  usuarioId,
+  empresaId,
+  { hoje = new Date(), cnpj = null } = {},
+) {
   const resultado = await database.query({
     text: `
       SELECT ${COLUNAS} FROM documentos_empresa
@@ -126,15 +134,38 @@ async function listar(usuarioId, empresaId, hoje = new Date()) {
     values: [usuarioId, empresaId],
   });
   const porTipo = new Map(resultado.rows.map((linha) => [linha.tipo, linha]));
+  const automaticas = cnpj ? await certidoes.daEmpresa(cnpj, { hoje }) : {};
 
   const documentos = lista.DOCUMENTOS_DA_EMPRESA.map((documento) =>
-    item(documento, porTipo.get(documento.tipo), hoje),
+    item(
+      documento,
+      porTipo.get(documento.tipo),
+      hoje,
+      automaticas[documento.tipo],
+    ),
   );
 
   return {
     documentos,
     resumo: resumir(documentos.map(({ situacao }) => situacao)),
   };
+}
+
+// Os documentos enviados no formato usado pelo checklist dos editais.
+// Um PDF guardado é um documento que a empresa tem; a validade continua
+// sendo comparada com o prazo de cada proposta em models/documentos.js.
+async function marcacoes(usuarioId, empresaId) {
+  const resultado = await database.query({
+    text: `
+      SELECT tipo, validade::text AS validade FROM documentos_empresa
+      WHERE usuario_id = $1 AND empresa_id = $2;
+    `,
+    values: [usuarioId, empresaId],
+  });
+
+  return Object.fromEntries(
+    resultado.rows.map(({ tipo, validade }) => [tipo, { tem: true, validade }]),
+  );
 }
 
 // Guarda o documento (substitui o anterior do mesmo tipo) e devolve o item
@@ -224,13 +255,14 @@ async function acessoDaRequisicao(request, response) {
     return null;
   }
 
-  return { usuarioId: quem.id, empresaId: empresa.id };
+  return { usuarioId: quem.id, empresaId: empresa.id, cnpj: empresa.cnpj };
 }
 
 exports.TAMANHO_MAXIMO = TAMANHO_MAXIMO;
 exports.ErroDocumentoInvalido = ErroDocumentoInvalido;
 exports.validarEnvio = validarEnvio;
 exports.listar = listar;
+exports.marcacoes = marcacoes;
 exports.enviar = enviar;
 exports.arquivo = arquivo;
 exports.acessoDaRequisicao = acessoDaRequisicao;

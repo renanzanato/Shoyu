@@ -22,7 +22,9 @@ export async function getServerSideProps({ req }) {
 
   if (!empresa) return { props: { empresa: null, lista: null } };
 
-  const lista = await documentosDaEmpresa.listar(quem.id, empresa.id);
+  const lista = await documentosDaEmpresa.listar(quem.id, empresa.id, {
+    cnpj: empresa.cnpj,
+  });
 
   return {
     props: {

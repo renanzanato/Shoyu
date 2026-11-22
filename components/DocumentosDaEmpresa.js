@@ -19,9 +19,11 @@ function dataBrasileira(data) {
 
 function textoDaValidade(documento) {
   if (!documento.temValidade) return "Não vence";
-  if (!documento.enviado?.validade) return "-";
+  const validade =
+    documento.enviado?.validade ?? documento.consultada?.validade;
+  if (!validade) return "-";
 
-  return dataBrasileira(documento.enviado.validade);
+  return dataBrasileira(validade);
 }
 
 function linkDoDownload(tipo) {
@@ -121,6 +123,11 @@ function Linha({ documento, aberto, enviando, onAbrir, onFechar, onEnviar }) {
     <tr data-tipo={documento.tipo}>
       <td data-rotulo="Documento">
         <strong>{documento.nome}</strong>
+        {documento.consultada && (
+          <span className="pequeno suave arquivo-enviado">
+            Conferida pelo Shoyu
+          </span>
+        )}
         {enviado && (
           <span className="pequeno suave arquivo-enviado">
             {documento.enviado.nomeArquivo}

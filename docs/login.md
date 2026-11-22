@@ -60,6 +60,8 @@ O Google usa o fluxo de código do OpenID Connect com PKCE, `state` e
 3. Em **URIs de redirecionamento autorizados**, coloque
    `<SHOYU_URL>/api/v1/login/google/callback`. Por exemplo
    `http://localhost:3000/api/v1/login/google/callback` no desenvolvimento.
+   Use o endereço e a porta em que o Shoyu está rodando. Se a porta
+   mudar, atualize `SHOYU_URL` e a URI autorizada e reinicie o Shoyu.
 4. Copie o ID e a chave secreta para o `.env.development`:
 
 ```

@@ -8,6 +8,7 @@ const usuario = require("../../models/usuario.js");
 
 const CNPJ = "00000000000453";
 const TELEFONE = "+5500000000901";
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
 
 async function limpar() {
   await database.query({
@@ -34,7 +35,7 @@ async function entrar(context) {
     {
       name: sessao.NOME_DO_COOKIE,
       value: token,
-      url: "http://localhost:3000",
+      url: BASE_URL,
       httpOnly: true,
     },
   ]);

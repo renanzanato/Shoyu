@@ -1,4 +1,5 @@
 import empresa from "models/empresa.js";
+import documentosDaEmpresa from "models/documentos-da-empresa.js";
 import responderErroDeCnpj from "models/erros-de-cnpj.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
@@ -18,11 +19,14 @@ const METODOS = ["GET", "PUT", "DELETE"];
 async function responderComAEmpresa(usuarioId, response) {
   const { empresa: escolhida, marcados } =
     await usuario.empresaDoUsuario(usuarioId);
+  const enviados = escolhida
+    ? await documentosDaEmpresa.marcacoes(usuarioId, escolhida.id)
+    : {};
 
   return response.status(200).json({
     empresa: escolhida && empresa.paraResposta(escolhida),
     aviso: escolhida && empresa.avisoDaSituacao(escolhida),
-    marcados,
+    marcados: { ...marcados, ...enviados },
   });
 }
 

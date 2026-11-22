@@ -22,9 +22,11 @@ async function documentos(request, response) {
 
   if (!acesso) return;
 
-  return response
-    .status(200)
-    .json(await documentosDaEmpresa.listar(acesso.usuarioId, acesso.empresaId));
+  return response.status(200).json(
+    await documentosDaEmpresa.listar(acesso.usuarioId, acesso.empresaId, {
+      cnpj: acesso.cnpj,
+    }),
+  );
 }
 
 export default documentos;

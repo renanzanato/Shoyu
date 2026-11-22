@@ -13,6 +13,8 @@ if (fs.existsSync(".env.development")) {
   process.loadEnvFile(".env.development");
 }
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
+
 module.exports = defineConfig({
   testDir: "tests/e2e",
   // Os testes dividem o mesmo banco: um de cada vez.
@@ -20,12 +22,12 @@ module.exports = defineConfig({
   fullyParallel: false,
   timeout: 60_000,
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL,
     trace: "retain-on-failure",
   },
   webServer: {
     command: "npm run dev",
-    url: "http://localhost:3000/api/v1/status",
+    url: `${baseURL}/api/v1/status`,
     reuseExistingServer: true,
     timeout: 120_000,
   },

@@ -120,10 +120,12 @@ test("lista as oportunidades, com total, filtros aplicados e motivo de cada uma"
 
   expect(resposta.status).toBe(200);
   // Da maior nota para a menor; no empate (65), o prazo mais próximo.
-  expect(nomes(resposta.corpo)).toEqual(["sp-10d", "sp-30d", "sp-2d"]);
-  expect(resposta.corpo.editais.map(({ nota }) => nota)).toEqual([65, 65, 60]);
+  expect(nomes(resposta.corpo)).toEqual(["sp-10d", "sp-30d", "sp-2d", "rj-5d"]);
+  expect(resposta.corpo.editais.map(({ nota }) => nota)).toEqual([
+    65, 65, 60, 45,
+  ]);
   expect(resposta.corpo).toMatchObject({
-    total: 3,
+    total: 4,
     pagina: 1,
     por_pagina: 20,
     total_paginas: 1,
@@ -133,7 +135,7 @@ test("lista as oportunidades, com total, filtros aplicados e motivo de cada uma"
     fora_das_novas: [],
     filtros: {
       ramos: [SAUDE],
-      ufs: ["SP"],
+      ufs: [],
       palavras_chave: [],
     },
     empresa: {
@@ -187,9 +189,9 @@ test("paginação", async () => {
   const resposta = await chamar(CNPJ_SAUDE, { pagina: "2", por_pagina: "2" });
 
   expect(resposta.status).toBe(200);
-  expect(nomes(resposta.corpo)).toEqual(["sp-2d"]);
+  expect(nomes(resposta.corpo)).toEqual(["sp-2d", "rj-5d"]);
   expect(resposta.corpo).toMatchObject({
-    total: 3,
+    total: 4,
     pagina: 2,
     por_pagina: 2,
     total_paginas: 2,

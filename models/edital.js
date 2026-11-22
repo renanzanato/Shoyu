@@ -466,6 +466,9 @@ async function buscarPorId(id) {
     values: [id],
   });
 
+  // Depois do edital carregado: filtro puxa edital.links (evita require circular).
+  const elegibilidade = await require("./filtro.js").elegibilidadeDoEdital(id);
+
   const completo = {
     ...comNumeros(dados, ["valor_total_estimado", "valor_total_homologado"]),
     ramos: ramosComNome(ramos),
@@ -478,6 +481,10 @@ async function buscarPorId(id) {
       ]),
     ),
     arquivos: arquivos.rows,
+    elegibilidade: elegibilidade?.decisao ?? null,
+    data_encerramento_proposta:
+      elegibilidade?.dataEncerramentoProposta ??
+      dados.data_encerramento_proposta,
   };
 
   return {

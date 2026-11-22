@@ -1,3 +1,5 @@
+const database = require("../../../infra/database.js");
+const filtro = require("../../../models/filtro.js");
 const oportunidade = require("../../../models/oportunidade.js");
 
 // Empresa de saúde em São Paulo que procura luva.
@@ -7,6 +9,24 @@ const EMPRESA = {
   uf_sigla: "SP",
   codigo_ibge: "3550308",
 };
+
+test("explica quando o catálogo inteiro está sem editais abertos conferidos", async () => {
+  jest.spyOn(filtro, "candidatosParaEmpresa").mockResolvedValue([]);
+  jest
+    .spyOn(database, "query")
+    .mockResolvedValue({ rows: [{ existe: false }] });
+
+  try {
+    const resultado = await oportunidade.listar(EMPRESA);
+
+    expect(resultado.total).toBe(0);
+    expect(resultado.motivoDaListaVazia).toBe(
+      "O catálogo está sem editais abertos conferidos no momento. Tente novamente mais tarde.",
+    );
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
 
 function edital(campos = {}) {
   return {
@@ -171,10 +191,10 @@ describe("ufsDaBusca", () => {
     ).toEqual(["RJ"]);
   });
 
-  test("sem UF de interesse, a UF da empresa", () => {
+  test("sem UF de interesse, procura no Brasil todo", () => {
     expect(
       oportunidade.ufsDaBusca({ uf_sigla: "SP", ufs_de_interesse: [] }),
-    ).toEqual(["SP"]);
+    ).toEqual([]);
   });
 
   test("sem nenhuma das duas, o Brasil todo", () => {

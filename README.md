@@ -9,7 +9,10 @@ Precisa de Node (versão do `.nvmrc`), Docker e, para ler edital escaneado,
 o OCR em português (Ubuntu/Debian; também na máquina de produção):
 
 ```bash
+# Debian/Ubuntu
 sudo apt install ocrmypdf tesseract-ocr-por
+# macOS (Homebrew)
+brew install ocrmypdf tesseract tesseract-lang
 ```
 
 Sem ele o Shoyu funciona, mas trata o PDF escaneado como ilegível.

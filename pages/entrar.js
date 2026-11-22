@@ -28,11 +28,11 @@ export async function getServerSideProps({ req, res, query }) {
 
   return {
     props: {
-      google: google.configurado(),
+      google: google.urlDeInicio(),
       whatsapp: loginPeloWhatsapp,
       erro:
         query?.erro === "google"
-          ? "Não deu para entrar com o Google. Tente de novo ou use o WhatsApp."
+          ? "Não deu para entrar com o Google. Tente de novo."
           : null,
     },
   };
@@ -206,10 +206,7 @@ export default function Entrar({
           </p>
         )}
         {comGoogle && (
-          <a
-            className="botao botao-entrar botao-google"
-            href="/api/v1/login/google"
-          >
+          <a className="botao botao-entrar botao-google" href={comGoogle}>
             <IconeGoogle />
             Continuar com Google
           </a>

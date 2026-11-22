@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import database from "infra/database.js";
+import documentosDaEmpresa from "models/documentos-da-empresa.js";
 import empresaModel from "models/empresa.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
@@ -108,6 +109,24 @@ test("PUT com empresa já cadastrada: liga ao usuário, sem consultar a fonte", 
   const depois = await chamar(minhaEmpresa, { cookies });
 
   expect(depois.corpo.empresa.cnpj).toBe(CNPJ_ATIVA);
+});
+
+test("GET: documento enviado conta como documento que a empresa tem", async () => {
+  const { conta, cookies } = await entrar();
+  const empresa = await cadastrar(ativa);
+  await usuario.escolherEmpresa(conta.id, CNPJ_ATIVA);
+  await documentosDaEmpresa.enviar(conta.id, empresa.id, {
+    tipo: "balanco",
+    arquivo: Buffer.from("%PDF-1.4 balanco"),
+    nome: "balanco.pdf",
+  });
+
+  const resposta = await chamar(minhaEmpresa, { cookies });
+
+  expect(resposta.status).toBe(200);
+  expect(resposta.corpo.marcados).toMatchObject({
+    balanco: { tem: true, validade: null },
+  });
 });
 
 test("PUT com empresa nova: consulta a Receita e cadastra", async () => {
