@@ -500,6 +500,12 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   - **Checklist da empresa** (com `?cnpj=`, pelo botão "Ver o que falta"
     dos cards da busca): ver "Checklist da empresa".
 
+- `/prototipo` abre a landing page com a consulta gratuita simulada. A partir
+  dela, dá para acessar `/prototipo/entrar`, `/prototipo/cadastro` e
+  `/prototipo/app`. Para conferir essas telas, rode `npm run dev` e acesse
+  `http://localhost:3000/prototipo`. Os formulários e o painel usam dados de
+  exemplo e funcionam sem banco de dados.
+
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.
 

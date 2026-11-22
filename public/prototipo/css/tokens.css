@@ -1,0 +1,72 @@
+/* Shoyu · tokens da marca (cores, fontes). Mude aqui, muda em tudo. */
+:root {
+  --azul: #2b54d6;
+  --azul7: #1f3fb0;
+  --azul1: #dce3fa;
+  --limao: #c6e86a;
+  --limao2: #e2f3b0;
+  --mata: #183d2b;
+  --verde: #2d6a3e;
+  --amarelo: #fedd00;
+  --creme: #f2f0e6;
+  --papel: #fbfaf5;
+  --line: #d9d6c8;
+  --muted: #4a5a50;
+  --err: #b3261e;
+
+  --fd: "Fraunces", Georgia, serif;
+  --fs: "Source Serif 4", Georgia, serif;
+  --fm: "Courier Prime", "Courier New", monospace;
+}
+
+/* Logo animado: o gato corre quando o mouse passa por cima (sprite de 39 quadros, 24 fps). */
+.logo-anim {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  text-decoration: none;
+  line-height: 0;
+}
+.logo-cat {
+  display: block;
+  width: 60px;
+  height: 36px;
+  background: url(../assets/gato-sprite.png) 0 0/2340px 36px no-repeat;
+  flex: none;
+}
+.logo-anim.claro .logo-cat {
+  background-image: url(../assets/gato-sprite-claro.png);
+}
+.logo-nome {
+  display: block;
+  height: 30px;
+  width: auto;
+  margin-bottom: 1px;
+}
+.logo-anim:hover .logo-cat,
+.logo-anim:focus-visible .logo-cat {
+  animation: shoyu-corre 1.625s steps(39) infinite;
+}
+@keyframes shoyu-corre {
+  to {
+    background-position: -2340px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-anim .logo-cat {
+    animation: none !important;
+  }
+}
+
+/* Restabelece a tipografia e os links da referência junto ao CSS do app existente. */
+html:root,
+html body {
+  background: var(--creme);
+  color: var(--mata);
+  font-family: var(--fs);
+  font-size: medium;
+  line-height: normal;
+}
+body a {
+  color: revert;
+}
