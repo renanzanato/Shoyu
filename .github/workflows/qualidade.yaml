@@ -46,6 +46,14 @@ jobs:
       # Parte dos testes chama o servidor de verdade em localhost:3000
       # ("pelo servidor de verdade"): sobe o next dev e espera responder.
       - name: Sobe o servidor
+        # Com a IA configurada, como na máquina de quem desenvolve: a página
+        # do edital lê as exigências sozinha (lerSozinho), e os testes contam
+        # com isso. A chave é falsa: os testes respondem as rotas que custam,
+        # e uma chamada que escape falha na Anthropic sem gastar.
+        env:
+          IA_PROVEDOR: anthropic
+          IA_MODELO: modelo-de-teste
+          ANTHROPIC_API_KEY: chave-falsa-da-ci
         run: |
           npm run migrations:up
           nohup npm run dev > next-dev.log 2>&1 &
