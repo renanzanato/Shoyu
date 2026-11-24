@@ -59,3 +59,12 @@ jobs:
           CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           MODO_DA_COLETA: ${{ inputs.modo }}
+
+      # Depois da coleta, mesmo se ela falhou: os alertas de qualidade do
+      # feed (models/monitoramento.js). Alerta crítico faz o workflow falhar
+      # e o GitHub avisa por e-mail. O que fazer: docs/monitoramento.md.
+      - name: Qualidade do feed
+        if: ${{ always() }}
+        run: node infra/scripts/conferir-qualidade.js
+        env:
+          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
