@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
-import { Documentos, Funil } from "components/painel/Acompanhamento.js";
+import { Funil } from "components/painel/Acompanhamento.js";
 import BarraLateral, { abaDoHash } from "components/painel/BarraLateral.js";
+import Documentos from "components/painel/Documentos.js";
 import Editais, { DetalheDoEdital } from "components/painel/Editais.js";
 import Inicio from "components/painel/Inicio.js";
 import empresaModel from "models/empresa.js";
@@ -71,6 +72,12 @@ const CERTIDOES_PARADAS = {
 };
 
 const FUNIL_VAZIO = { etapas: [], itens: [], descartados: [] };
+
+// Os documentos da empresa, já como linhas da tabela (situação de hoje).
+async function buscarLinhasDosDocumentos() {
+  const corpo = await api.buscarDocumentos({ fetch });
+  return corpo.documentos.map(linhaDoDocumento);
+}
 
 export default function Painel({
   usuario,
@@ -184,16 +191,23 @@ export default function Painel({
       .then((corpo) => ativo && setFunil(corpo))
       .catch(() => {});
 
-    api
-      .buscarDocumentos({ fetch })
-      .then(
-        (corpo) =>
-          ativo && setDocumentos(corpo.documentos.map(linhaDoDocumento)),
-      )
+    buscarLinhasDosDocumentos()
+      .then((linhas) => ativo && setDocumentos(linhas))
       .catch(() => ativo && setDocumentos([]));
+
+    // A situação muda com o dia: quem deixa a aba aberta e volta para ela
+    // vê a de hoje.
+    function aoVoltar() {
+      if (document.visibilityState !== "visible") return;
+      buscarLinhasDosDocumentos()
+        .then((linhas) => ativo && setDocumentos(linhas))
+        .catch(() => {});
+    }
+    document.addEventListener("visibilitychange", aoVoltar);
 
     return () => {
       ativo = false;
+      document.removeEventListener("visibilitychange", aoVoltar);
     };
   }, [empresa, resumir]);
 
@@ -226,13 +240,8 @@ export default function Painel({
           ...atual,
           certidoes: corpo.certidoes ?? atual.certidoes,
         }));
-        api
-          .buscarDocumentos({ fetch })
-          .then(
-            (documentos) =>
-              ativo &&
-              setDocumentos(documentos.documentos.map(linhaDoDocumento)),
-          )
+        buscarLinhasDosDocumentos()
+          .then((linhas) => ativo && setDocumentos(linhas))
           .catch(() => {});
       })
       .catch(
@@ -292,6 +301,34 @@ export default function Painel({
     } catch {
       avisar("Não deu para trocar agora. Tente de novo.");
     }
+  }
+
+  // Grava o PDF e relê a lista: a situação e a contagem de pendências na
+  // barra lateral saem recalculadas pela API. A lista, e não só o item do
+  // PUT, porque nela a certidão consultada pelo Shoyu conta junto.
+  async function enviarDocumento(tipo, arquivo, validade) {
+    let item;
+
+    try {
+      item = await api.enviarDocumento(tipo, arquivo, validade, { fetch });
+    } catch (erro) {
+      throw new Error(
+        erro instanceof api.ErroDaApi
+          ? erro.message
+          : "Sem conexão. Confira a internet e tente de novo.",
+      );
+    }
+
+    try {
+      setDocumentos(await buscarLinhasDosDocumentos());
+    } catch {
+      // Sem a lista agora: vale o item que o PUT devolveu.
+      const linha = linhaDoDocumento(item);
+      setDocumentos((atual) =>
+        atual.map((documento) => (documento.tipo === tipo ? linha : documento)),
+      );
+    }
+    avisar(`${arquivo.name} salvo`);
   }
 
   async function sair() {
@@ -395,7 +432,11 @@ export default function Painel({
             <Funil empresa={empresa} funil={funil} avancar={avancar} />
           </Tela>
           <Tela nome="documentos" atual={aba}>
-            <Documentos empresa={empresa} documentos={documentos} />
+            <Documentos
+              empresa={empresa}
+              documentos={documentos}
+              enviar={enviarDocumento}
+            />
           </Tela>
         </main>
       </div>

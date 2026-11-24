@@ -8,6 +8,7 @@ const ESTILOS_DAS_PAGINAS = {
   "/entrar": "auth",
   "/cadastro": "auth",
   "/app": "app",
+  "/documentos/como-obter/[tipo]": "guia",
 };
 
 const FONTES =

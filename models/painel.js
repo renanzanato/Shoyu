@@ -342,7 +342,27 @@ export function linhaDoDocumento(documento) {
     classe: CLASSE_DA_SITUACAO[documento.situacao] ?? "t-n",
     comoObter: documento.comoObter ?? null,
     precisaAcao: documento.situacao !== "valida",
+    temValidade: Boolean(documento.temValidade),
+    // Consultada pelo Shoyu (certidões automáticas), sem arquivo enviado.
+    conferida: Boolean(documento.consultada),
+    nomeDoArquivo: documento.enviado?.nomeArquivo ?? null,
+    validadeEnviada: documento.enviado?.validade ?? null,
   };
+}
+
+// O mesmo limite da API (models/documentos-da-empresa.js).
+const TAMANHO_MAXIMO_DO_PDF = 5 * 1024 * 1024;
+
+// O que impede o envio do PDF de uma linha, já no navegador, ou null. As
+// mensagens são as da API, que confere tudo de novo (e se é mesmo PDF).
+export function problemaDoEnvio(linha, { arquivo, validade }) {
+  if (!arquivo) return "Escolha o arquivo PDF.";
+  if (arquivo.size > TAMANHO_MAXIMO_DO_PDF) {
+    return "O arquivo pode ter até 5 MB.";
+  }
+  if (linha.temValidade && !validade) return "Informe a validade do documento.";
+
+  return null;
 }
 
 // Quantos documentos pedem atenção (vencidos, vencendo ou faltando).

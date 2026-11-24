@@ -767,6 +767,95 @@ tr:last-child td {
   border-bottom: 0;
 }
 
+/* Documentos: cada documento é um tbody (a linha e o formulário do envio). */
+.docs tbody:last-child tr:last-child td {
+  border-bottom: 0;
+}
+
+.docs tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+
+.docs .arquivo {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--fm);
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.docs .acts {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.docs .btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.linha-de-envio td {
+  background: var(--creme);
+}
+
+.form-de-envio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 20px;
+}
+
+.form-de-envio .fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.form-de-envio label {
+  font-family: var(--fm);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.form-de-envio input {
+  font-family: var(--fs);
+  font-size: 14px;
+  color: var(--mata);
+  max-width: 100%;
+}
+
+.form-de-envio input[type="date"] {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: var(--papel);
+}
+
+.form-de-envio .erro {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--err);
+  font-size: 14px;
+}
+
+.form-de-envio .btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .toast {
   position: fixed;
   bottom: 24px;
@@ -911,6 +1000,37 @@ tr:last-child td {
     display: block;
     overflow-x: auto;
     white-space: nowrap;
+  }
+  /* No celular, cada documento vira um cartão. */
+  table.docs,
+  .docs tbody,
+  .docs tr,
+  .docs td {
+    display: block;
+    white-space: normal;
+  }
+  .docs thead {
+    display: none;
+  }
+  .docs tbody {
+    border-bottom: 1px solid var(--line);
+  }
+  .docs tbody:last-child {
+    border-bottom: 0;
+  }
+  .docs td,
+  .docs tr:last-child td {
+    border-bottom: 0;
+    padding: 6px 16px;
+  }
+  .docs tr:first-child td:first-child {
+    padding-top: 14px;
+  }
+  .docs .acoes-do-documento {
+    padding-bottom: 14px;
+  }
+  .docs .acts {
+    justify-content: flex-start;
   }
   .hello {
     font-size: 30px;

@@ -10,6 +10,7 @@ import {
   linhaDoDocumento,
   moverNoFunil,
   primeiroNome,
+  problemaDoEnvio,
   prontidao,
   resumoDoInicio,
   proximaEtapa,
@@ -459,6 +460,10 @@ test("linhaDoDocumento usa a validade enviada ou a consultada", () => {
     classe: "t-y",
     comoObter: "https://receita",
     precisaAcao: true,
+    temValidade: true,
+    conferida: true,
+    nomeDoArquivo: null,
+    validadeEnviada: null,
   });
 
   expect(
@@ -470,6 +475,59 @@ test("linhaDoDocumento usa a validade enviada ou a consultada", () => {
       situacao: "valida",
     }),
   ).toMatchObject({ validade: "não vence", precisaAcao: false });
+});
+
+test("linhaDoDocumento traz o arquivo enviado e a validade dele, para Trocar", () => {
+  expect(
+    linhaDoDocumento({
+      tipo: "certidao_federal",
+      nome: "Certidão federal",
+      temValidade: true,
+      enviado: { nomeArquivo: "cnd.pdf", validade: "2027-03-31" },
+      consultada: null,
+      situacao: "valida",
+    }),
+  ).toMatchObject({
+    validade: "31/03/2027",
+    nomeDoArquivo: "cnd.pdf",
+    validadeEnviada: "2027-03-31",
+    conferida: false,
+  });
+});
+
+describe("problemaDoEnvio", () => {
+  const PDF = { name: "cnd.pdf", size: 1024 };
+  const COM_VALIDADE = { temValidade: true };
+  const SEM_VALIDADE = { temValidade: false };
+
+  test("sem arquivo: pede o PDF", () => {
+    expect(problemaDoEnvio(COM_VALIDADE, { arquivo: null })).toBe(
+      "Escolha o arquivo PDF.",
+    );
+  });
+
+  test("acima de 5 MB: recusa; 5 MB cravados passam", () => {
+    expect(
+      problemaDoEnvio(SEM_VALIDADE, {
+        arquivo: { ...PDF, size: 5 * 1024 * 1024 + 1 },
+      }),
+    ).toBe("O arquivo pode ter até 5 MB.");
+    expect(
+      problemaDoEnvio(SEM_VALIDADE, {
+        arquivo: { ...PDF, size: 5 * 1024 * 1024 },
+      }),
+    ).toBeNull();
+  });
+
+  test("documento que vence: exige a validade; o que não vence, não", () => {
+    expect(problemaDoEnvio(COM_VALIDADE, { arquivo: PDF, validade: "" })).toBe(
+      "Informe a validade do documento.",
+    );
+    expect(
+      problemaDoEnvio(COM_VALIDADE, { arquivo: PDF, validade: "2027-03-31" }),
+    ).toBeNull();
+    expect(problemaDoEnvio(SEM_VALIDADE, { arquivo: PDF })).toBeNull();
+  });
 });
 
 test("primeiro nome e descrição da empresa", () => {

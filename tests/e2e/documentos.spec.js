@@ -1,9 +1,13 @@
-// A tela dos documentos da empresa, num navegador de verdade: a pessoa
-// envia o PDF da certidão com a validade, vê "Válida", e conforme os dias
-// passam a situação muda sozinha (é calculada a cada vez que a tela abre).
+// A aba Documentos do painel (/app#documentos), num navegador de verdade:
+// a pessoa envia o PDF da certidão com a validade, vê "válida", troca e
+// baixa o arquivo sem sair do painel, e conforme os dias passam a situação
+// muda sozinha (é calculada a cada vez que a tela abre).
+const fs = require("node:fs");
 const { test, expect } = require("@playwright/test");
 const database = require("../../infra/database.js");
 const conta = require("./conta.js");
+const { abrir, alertas } = require("./pagina.js");
+const { bloquearGastos } = require("./sem-gasto.js");
 
 const CNPJ = "00000000000453";
 const TELEFONE = "+5500000000901";
@@ -45,93 +49,224 @@ async function mudarValidade(usuarioId, dias) {
 }
 
 const PDF = Buffer.from("%PDF-1.4\ncertidao federal e2e\n%%EOF\n");
+const OUTRO_PDF = Buffer.from("%PDF-1.4\ncertidao federal renovada\n%%EOF\n");
 
-test.beforeEach(limpar);
+test.beforeEach(async ({ page }) => {
+  await limpar();
+  // Sem certidão consultada, o painel tentaria a Infosimples (custa).
+  await bloquearGastos(page);
+});
 test.afterAll(limpar);
 
-test("envia a certidão, vê Válida, e no dia certo vira Vence em breve e depois Vencida", async ({
+function aba(page) {
+  return page.locator("#v-documentos");
+}
+
+function documento(page, tipo) {
+  return aba(page).locator(`tbody[data-tipo="${tipo}"]`);
+}
+
+// O contador de pendências da aba Documentos, na barra lateral.
+function pendencias(page) {
+  return page
+    .getByRole("navigation", { name: "Painel" })
+    .locator('a[href="#documentos"] .n');
+}
+
+async function enviarPdf(linha, { nome, buffer, validade }) {
+  await linha.getByLabel("Arquivo em PDF, até 5 MB").setInputFiles({
+    name: nome,
+    mimeType: "application/pdf",
+    buffer,
+  });
+  if (validade) await linha.getByLabel("Válida até").fill(validade);
+  await linha.getByRole("button", { name: "Salvar" }).click();
+}
+
+test("envia a certidão, vê válida, e no dia certo vira vence em breve e depois vencida", async ({
   page,
   context,
 }) => {
   const usuarioId = await entrar(context);
-  await page.goto("/documentos");
+  await abrir(page, "/app#documentos");
 
-  await expect(page.getByText("EMPRESA E2E DOCUMENTOS LTDA")).toBeVisible();
-  await expect(
-    page.getByText("0 válidos, 0 vencem em breve, 0 vencidos, 9 faltando"),
-  ).toBeVisible();
+  const federal = documento(page, "certidao_federal");
+  await expect(federal.getByText("faltando", { exact: true })).toBeVisible();
+  await expect(pendencias(page)).toHaveText("9");
 
-  const federal = page.locator('tr[data-tipo="certidao_federal"]');
   await federal.getByRole("button", { name: "Enviar" }).click();
-  await federal.getByLabel("Arquivo em PDF, até 5 MB").setInputFiles({
-    name: "cnd-federal.pdf",
-    mimeType: "application/pdf",
+  await enviarPdf(federal, {
+    nome: "cnd-federal.pdf",
     buffer: PDF,
+    validade: daquiA(90),
   });
-  await federal.getByLabel("Válida até").fill(daquiA(90));
-  await federal.getByRole("button", { name: "Salvar" }).click();
 
-  await expect(federal.getByText("Válida", { exact: true })).toBeVisible();
+  await expect(federal.getByText("válida", { exact: true })).toBeVisible();
   await expect(federal.getByText("cnd-federal.pdf")).toBeVisible();
-  await expect(
-    page.getByText("1 válido, 0 vencem em breve, 0 vencidos, 8 faltando"),
-  ).toBeVisible();
-
-  // Baixar devolve o mesmo arquivo.
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    federal.getByRole("link", { name: "Baixar" }).click(),
-  ]);
-  expect(download.suggestedFilename()).toBe("cnd-federal.pdf");
+  await expect(pendencias(page)).toHaveText("8");
+  await expect(page).toHaveURL(/\/app#documentos$/);
 
   // Faltam 10 dias.
   await mudarValidade(usuarioId, 10);
   await page.reload();
   await expect(
-    federal.getByText("Vence em breve", { exact: true }),
+    federal.getByText("vence em breve", { exact: true }),
   ).toBeVisible();
+  await expect(
+    federal.getByRole("link", { name: "Como obter: Certidão federal" }),
+  ).toHaveText("Renovar");
 
   // Venceu ontem.
   await mudarValidade(usuarioId, -1);
   await page.reload();
-  await expect(federal.getByText("Vencida", { exact: true })).toBeVisible();
-  await expect(federal.getByRole("button", { name: "Trocar" })).toBeVisible();
+  await expect(federal.getByText("vencida", { exact: true })).toBeVisible();
+  await expect(pendencias(page)).toHaveText("9");
 });
 
-test("não é PDF: avisa e nada muda", async ({ page, context }) => {
+test("troca o PDF guardado e baixa o arquivo novo, sem sair do painel", async ({
+  page,
+  context,
+}) => {
   await entrar(context);
-  await page.goto("/documentos");
+  await abrir(page, "/app#documentos");
 
-  const balanco = page.locator('tr[data-tipo="balanco"]');
-  await balanco.getByRole("button", { name: "Enviar" }).click();
-  await balanco.getByLabel("Arquivo em PDF, até 5 MB").setInputFiles({
-    name: "balanco.pdf",
+  const federal = documento(page, "certidao_federal");
+  await federal.getByRole("button", { name: "Enviar" }).click();
+  await enviarPdf(federal, {
+    nome: "cnd-federal.pdf",
+    buffer: PDF,
+    validade: daquiA(10),
+  });
+  await expect(
+    federal.getByText("vence em breve", { exact: true }),
+  ).toBeVisible();
+
+  // Trocar abre o formulário com a validade de antes.
+  await federal.getByRole("button", { name: "Trocar" }).click();
+  await expect(federal.getByLabel("Válida até")).toHaveValue(daquiA(10));
+  await enviarPdf(federal, {
+    nome: "cnd-federal-renovada.pdf",
+    buffer: OUTRO_PDF,
+    validade: daquiA(120),
+  });
+
+  await expect(federal.getByText("válida", { exact: true })).toBeVisible();
+  await expect(federal.getByText("cnd-federal-renovada.pdf")).toBeVisible();
+  await expect(pendencias(page)).toHaveText("8");
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    federal.getByRole("link", { name: "Baixar" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("cnd-federal-renovada.pdf");
+  const baixado = await fs.promises.readFile(await download.path());
+  expect(baixado.equals(OUTRO_PDF)).toBe(true);
+  await expect(page).toHaveURL(/\/app#documentos$/);
+});
+
+test("sem arquivo, acima de 5 MB ou sem validade: avisa e não envia", async ({
+  page,
+  context,
+}) => {
+  await entrar(context);
+  let envios = 0;
+  page.on("request", (pedido) => {
+    if (pedido.method() === "PUT" && pedido.url().includes("/documentos/")) {
+      envios += 1;
+    }
+  });
+  await abrir(page, "/app#documentos");
+
+  const federal = documento(page, "certidao_federal");
+  await federal.getByRole("button", { name: "Enviar" }).click();
+
+  await federal.getByRole("button", { name: "Salvar" }).click();
+  await expect(alertas(federal)).toHaveText("Escolha o arquivo PDF.");
+
+  await federal.getByLabel("Arquivo em PDF, até 5 MB").setInputFiles({
+    name: "grande.pdf",
     mimeType: "application/pdf",
+    buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+  });
+  await federal.getByRole("button", { name: "Salvar" }).click();
+  await expect(alertas(federal)).toHaveText("O arquivo pode ter até 5 MB.");
+
+  await enviarPdf(federal, { nome: "cnd.pdf", buffer: PDF });
+  await expect(alertas(federal)).toHaveText("Informe a validade do documento.");
+
+  expect(envios).toBe(0);
+  await expect(federal.getByText("faltando", { exact: true })).toBeVisible();
+});
+
+test("não é PDF: a API recusa, o aviso aparece e nada muda", async ({
+  page,
+  context,
+}) => {
+  await entrar(context);
+  await abrir(page, "/app#documentos");
+
+  const balanco = documento(page, "balanco");
+  await balanco.getByRole("button", { name: "Enviar" }).click();
+  await enviarPdf(balanco, {
+    nome: "balanco.pdf",
     buffer: Buffer.from("isto nao e um pdf"),
   });
-  await balanco.getByRole("button", { name: "Salvar" }).click();
 
-  await expect(balanco.getByRole("alert")).toHaveText(
-    "Envie o documento em PDF.",
-  );
-  await expect(balanco.getByText("Faltando", { exact: true })).toBeVisible();
+  await expect(alertas(balanco)).toHaveText("Envie o documento em PDF.");
+  await expect(balanco.getByText("faltando", { exact: true })).toBeVisible();
 });
 
-test("funciona no celular: sem rolagem para o lado", async ({
+test("Como obter leva ao guia no visual do Shoyu, que volta para o painel", async ({
+  page,
+  context,
+}) => {
+  await entrar(context);
+  await abrir(page, "/app#documentos");
+
+  await expect(aba(page).locator('a[href="/documentos"]')).toHaveCount(0);
+  await documento(page, "contrato_social")
+    .getByRole("link", { name: "Como obter: Contrato social" })
+    .click();
+
+  await expect(page).toHaveURL(/\/documentos\/como-obter\/contrato_social$/);
+  await expect(page.locator('link[href="/css/guia.css"]')).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Como obter:/ }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Voltar para os documentos" }).click();
+  await expect(page).toHaveURL(/\/app#documentos$/);
+  await expect(documento(page, "contrato_social")).toBeVisible();
+});
+
+test("funciona no celular: sem rolagem para o lado, com o formulário aberto", async ({
   page,
   context,
 }) => {
   await entrar(context);
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/documentos");
+  await abrir(page, "/app#documentos");
 
-  await expect(page.getByText("9 faltando")).toBeVisible();
+  const federal = documento(page, "certidao_federal");
+  await federal.getByRole("button", { name: "Enviar" }).click();
+  await expect(federal.getByLabel("Válida até")).toBeVisible();
 
   const larguras = await page.evaluate(() => ({
     pagina: document.documentElement.scrollWidth,
     tela: window.innerWidth,
   }));
   expect(larguras.pagina).toBeLessThanOrEqual(larguras.tela);
+});
+
+test("o endereço antigo /documentos leva para a aba do painel", async ({
+  page,
+  context,
+}) => {
+  await entrar(context);
+  await page.goto("/documentos");
+
+  await expect(page).toHaveURL(/\/app#documentos$/);
+  await expect(documento(page, "certidao_federal")).toBeVisible();
 });
 
 test("quem não entrou vai para o login", async ({ page }) => {

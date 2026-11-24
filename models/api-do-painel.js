@@ -8,15 +8,18 @@ export class ErroDaApi extends Error {
   }
 }
 
-async function chamar(fetch, url, { metodo = "GET", corpo } = {}) {
+// corpo vai como JSON; pdf (um File ou Blob), cru.
+async function chamar(fetch, url, { metodo = "GET", corpo, pdf } = {}) {
   const resposta = await fetch(url, {
     method: metodo,
-    ...(corpo === undefined
-      ? {}
-      : {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(corpo),
-        }),
+    ...(pdf !== undefined
+      ? { headers: { "Content-Type": "application/pdf" }, body: pdf }
+      : corpo === undefined
+        ? {}
+        : {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(corpo),
+          }),
   });
   const json = await resposta.json().catch(() => null);
 
@@ -95,6 +98,24 @@ export function tirarDoFunil(editalId, { fetch }) {
 
 export function buscarDocumentos({ fetch }) {
   return chamar(fetch, "/api/v1/minha-empresa/documentos");
+}
+
+// Envia (ou troca) o PDF de um documento; validade é AAAA-MM-DD, ou null
+// para os que não vencem. Devolve o item, com a situação já recalculada.
+export function enviarDocumento(tipo, arquivo, validade, { fetch }) {
+  const parametros = new URLSearchParams({ nome: arquivo.name });
+  if (validade) parametros.set("validade", validade);
+
+  return chamar(
+    fetch,
+    `/api/v1/minha-empresa/documentos/${encodeURIComponent(tipo)}?${parametros}`,
+    { metodo: "PUT", pdf: arquivo },
+  );
+}
+
+// Onde o navegador baixa o PDF guardado.
+export function linkDoDocumento(tipo) {
+  return `/api/v1/minha-empresa/documentos/${encodeURIComponent(tipo)}`;
 }
 
 export function sair({ fetch }) {
