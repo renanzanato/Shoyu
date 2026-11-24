@@ -3,7 +3,7 @@
 // (inclusive de edital fora da página carregada de Oportunidades), avançar,
 // voltar, remover do funil e restaurar os Descartados. Só as rotas que
 // custam (IA e Infosimples) são respondidas pelo teste.
-const { test, expect } = require("@playwright/test");
+const { test, expect } = require("./teste.js");
 const database = require("../../infra/database.js");
 const funilModel = require("../../models/funil.js");
 const conta = require("./conta.js");

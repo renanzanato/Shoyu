@@ -316,6 +316,9 @@ dele sem abrir o edital inteiro:
 
 `GET /api/v1/editais/<id>` devolve um edital completo, com `itens`, `arquivos`,
 `ramos`, `link_original` e `link_pncp`. Edital inexistente responde 404.
+Atenção: ali `exigencias` vem como está guardada (`{ situacao, versao,
+exigencias: [...] }`); em `/oportunidades` é só a lista, já filtrada por
+`paraLista` (`models/exigencias-lidas.js`).
 
 ## Consulta de CNPJ
 
@@ -747,7 +750,7 @@ positiva aparece como problema. A escolha do fornecedor está em
 `docs/certidoes-automaticas.md`.
 
 As exigências lidas antes do catálogo de documentos são lidas de novo na
-próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
+próxima vez que alguém pede (`VERSAO` em `models/exigencias-lidas.js`).
 
 ## Saúde
 

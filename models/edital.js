@@ -467,7 +467,10 @@ async function buscarPorId(id) {
 
   if (encontrados.rowCount === 0) return null;
 
-  // dados_pncp (o JSON bruto) e busca são de uso interno.
+  // dados_pncp (o JSON bruto) e busca são de uso interno. exigencias segue
+  // como está guardada ({ situacao, versao, exigencias }), não como a lista
+  // de oportunidades devolve: quem conta pendências passa por paraLista
+  // (models/exigencias-lidas.js).
   const { dados_pncp, busca, ramos, ...dados } = encontrados.rows[0];
 
   const itens = await database.query({

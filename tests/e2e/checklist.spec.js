@@ -1,6 +1,6 @@
 // O checklist da empresa no navegador: a página lê as exigências e consulta
 // as certidões sozinha, e a empresa marca o que tem.
-const { test, expect } = require("@playwright/test");
+const { test, expect } = require("./teste.js");
 const dados = require("./dados.js");
 const { bloquearGastos } = require("./sem-gasto.js");
 

@@ -1,3 +1,5 @@
+/* Folha antiga. As páginas do visual novo (ESTILOS_DAS_PAGINAS em
+   pages/_document.js, como /app) usam public/css/<nome>.css. */
 :root {
   --fundo: #f6f7f9;
   --cartao: #ffffff;

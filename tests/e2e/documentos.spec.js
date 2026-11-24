@@ -3,7 +3,7 @@
 // baixa o arquivo sem sair do painel, e conforme os dias passam a situação
 // muda sozinha (é calculada a cada vez que a tela abre).
 const fs = require("node:fs");
-const { test, expect } = require("@playwright/test");
+const { test, expect } = require("./teste.js");
 const database = require("../../infra/database.js");
 const conta = require("./conta.js");
 const { abrir, alertas } = require("./pagina.js");

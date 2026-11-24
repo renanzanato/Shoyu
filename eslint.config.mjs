@@ -16,6 +16,22 @@ export default defineConfig([
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  {
+    files: ["tests/e2e/**/*.spec.js"],
+    rules: {
+      // Os specs usam o test de tests/e2e/teste.js, que reprova o teste
+      // quando a página lança erro no navegador.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.name='require'][arguments.0.value='@playwright/test']",
+          message:
+            'Nos specs, use require("./teste.js"): ele reprova o teste quando a página lança erro no navegador.',
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",

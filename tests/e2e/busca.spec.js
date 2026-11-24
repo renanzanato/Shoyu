@@ -1,7 +1,7 @@
 // A Home pública (/): a consulta por CNPJ no navegador, contra as rotas de
 // verdade e o banco de desenvolvimento. Só a Receita Federal (que não conhece
 // o CNPJ de teste) é respondida pelo teste, na rota que cadastra a empresa.
-const { test, expect } = require("@playwright/test");
+const { test, expect } = require("./teste.js");
 const database = require("../../infra/database.js");
 const conta = require("./conta.js");
 const dados = require("./dados.js");
