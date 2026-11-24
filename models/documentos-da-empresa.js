@@ -169,8 +169,14 @@ async function marcacoes(usuarioId, empresaId) {
 }
 
 // Guarda o documento (substitui o anterior do mesmo tipo) e devolve o item
-// da lista. Lança ErroDocumentoInvalido.
-async function enviar(usuarioId, empresaId, envio, hoje = new Date()) {
+// como a lista mostra: com o cnpj, a certidão consultada pelo Shoyu conta
+// junto, como em listar(). Lança ErroDocumentoInvalido.
+async function enviar(
+  usuarioId,
+  empresaId,
+  envio,
+  { hoje = new Date(), cnpj = null } = {},
+) {
   const valido = validarEnvio(envio);
 
   const resultado = await database.query({
@@ -195,7 +201,14 @@ async function enviar(usuarioId, empresaId, envio, hoje = new Date()) {
     ],
   });
 
-  return item(lista.buscar(valido.tipo), resultado.rows[0], hoje);
+  const automaticas = cnpj ? await certidoes.daEmpresa(cnpj, { hoje }) : {};
+
+  return item(
+    lista.buscar(valido.tipo),
+    resultado.rows[0],
+    hoje,
+    automaticas[valido.tipo],
+  );
 }
 
 // { arquivo (Buffer), nomeArquivo } ou null.

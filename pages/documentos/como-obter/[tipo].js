@@ -32,7 +32,7 @@ function ComoObter({ nome, passos }) {
       <Cabecalho titulo={`Shoyu · ${titulo}`} />
       <header className="topo">
         <Logo />
-        <a className="voltar" href="/app#documentos">
+        <a className="volta" href="/app#documentos">
           ← Voltar para os documentos
         </a>
       </header>

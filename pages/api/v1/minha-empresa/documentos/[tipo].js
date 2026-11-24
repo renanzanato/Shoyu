@@ -52,6 +52,7 @@ async function receber(request, response, acesso) {
         nome: request.query.nome,
         validade: request.query.validade,
       },
+      { cnpj: acesso.cnpj },
     );
 
     return response.status(200).json(item);

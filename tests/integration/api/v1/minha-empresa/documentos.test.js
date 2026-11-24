@@ -172,6 +172,29 @@ describe("PUT /api/v1/minha-empresa/documentos/[tipo]", () => {
     });
   });
 
+  test("com certidão consultada pelo Shoyu: o item devolvido é o mesmo da lista", async () => {
+    const { cookies } = await entrar();
+    await database.query({
+      text: `
+        INSERT INTO certidoes
+          (cnpj, documento, code, regular, tipo, validade, consultada_em)
+        VALUES ($1, 'certidao_federal', 200, true, 'negativa', '2099-12-31', now());
+      `,
+      values: [CNPJ],
+    });
+
+    // O PDF enviado vence em 10 dias; a certidão consultada, só em 2099.
+    const resposta = await enviar(cookies, "certidao_federal", pdf(), {
+      validade: daquiA(10),
+      nome: "cnd.pdf",
+    });
+    const lista = await chamar(listar, { cookies });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo).toEqual(itemDe(lista.corpo, "certidao_federal"));
+    expect(resposta.corpo.situacao).toBe("valida");
+  });
+
   test("a situação é calculada na hora: perto do fim e depois do fim", async () => {
     const { cookies } = await entrar();
     await enviar(cookies, "certidao_fgts", pdf(), { validade: daquiA(3) });

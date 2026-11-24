@@ -22,7 +22,7 @@ body {
   padding: 24px 16px 0;
 }
 
-.voltar {
+.volta {
   font-family: var(--fm);
   font-size: 14px;
   color: var(--azul7);

@@ -303,9 +303,9 @@ export default function Painel({
     }
   }
 
-  // Grava o PDF e relê a lista: a situação e a contagem de pendências na
-  // barra lateral saem recalculadas pela API. A lista, e não só o item do
-  // PUT, porque nela a certidão consultada pelo Shoyu conta junto.
+  // Grava o PDF e troca a linha pelo item que a API devolve (o mesmo da
+  // lista, com a certidão consultada pelo Shoyu): a situação e a contagem
+  // de pendências na barra lateral saem recalculadas.
   async function enviarDocumento(tipo, arquivo, validade) {
     let item;
 
@@ -319,15 +319,10 @@ export default function Painel({
       );
     }
 
-    try {
-      setDocumentos(await buscarLinhasDosDocumentos());
-    } catch {
-      // Sem a lista agora: vale o item que o PUT devolveu.
-      const linha = linhaDoDocumento(item);
-      setDocumentos((atual) =>
-        atual.map((documento) => (documento.tipo === tipo ? linha : documento)),
-      );
-    }
+    const linha = linhaDoDocumento(item);
+    setDocumentos((atual) =>
+      atual.map((documento) => (documento.tipo === tipo ? linha : documento)),
+    );
     avisar(`${arquivo.name} salvo`);
   }
 
