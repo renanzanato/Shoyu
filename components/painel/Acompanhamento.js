@@ -17,7 +17,7 @@ export function Funil({ empresa, funil, avancar }) {
       <p className="eyebrow">oportunidades em andamento</p>
       <h1>Funil</h1>
       <p className="lead">
-        Do "quero participar" ao resultado. Avance cada edital quando terminar
+        Do “quero participar” ao resultado. Avance cada edital quando terminar
         uma etapa.
       </p>
       {!empresa ? (

@@ -390,16 +390,16 @@ Detalhes em [docs/fase-na-origem.md](../fase-na-origem.md).
 Detalhes operacionais (indicadores, limiares, alertas, o que fazer quando o
 workflow falha): [docs/monitoramento.md](../monitoramento.md).
 
-| Entrega | Onde |
-| --- | --- |
-| Indicadores gravados ao fim de cada coleta (`coletas.qualidade`) | `models/monitoramento.js`, migração `1795600000000` |
-| Alertas e limiares na hora | `GET /api/v1/status` → `qualidade` |
-| Passo **Qualidade do feed** após cada coleta | `.github/workflows/coleta.yaml`, `infra/scripts/conferir-qualidade.js` |
-| Métricas do feed batem com a busca | `tests/integration/models/monitoramento/qualidade.test.js` |
-| Nenhum falso aberto nos regressos fixos | `tests/integration/models/filtro/sem-falso-aberto.test.js`, fixtures de 20/11 |
-| Falsos abertos na amostra manual de 19/11 (filtro atual) | **0** nos grupos E/F; 15/16 que não deviam aparecer saem do feed (ver [resumo](#resumo)) |
-| Integração BLL/BNC × tela (22/11) | **0** divergências em 70 editais |
-| Lacunas de cobertura por plataforma | `docs/monitoramento.md` e `docs/fase-na-origem.md` |
+| Entrega                                                          | Onde                                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Indicadores gravados ao fim de cada coleta (`coletas.qualidade`) | `models/monitoramento.js`, migração `1795600000000`                                      |
+| Alertas e limiares na hora                                       | `GET /api/v1/status` → `qualidade`                                                       |
+| Passo **Qualidade do feed** após cada coleta                     | `.github/workflows/coleta.yaml`, `infra/scripts/conferir-qualidade.js`                   |
+| Métricas do feed batem com a busca                               | `tests/integration/models/monitoramento/qualidade.test.js`                               |
+| Nenhum falso aberto nos regressos fixos                          | `tests/integration/models/filtro/sem-falso-aberto.test.js`, fixtures de 20/11            |
+| Falsos abertos na amostra manual de 19/11 (filtro atual)         | **0** nos grupos E/F; 15/16 que não deviam aparecer saem do feed (ver [resumo](#resumo)) |
+| Integração BLL/BNC × tela (22/11)                                | **0** divergências em 70 editais                                                         |
+| Lacunas de cobertura por plataforma                              | `docs/monitoramento.md` e `docs/fase-na-origem.md`                                       |
 
 ### Amostra estratificada do que o feed mostra
 
@@ -442,4 +442,4 @@ amostra de 19–20/11 e na comparação BLL/BNC de 22/11 acima.
 | `plataformas-na-listagem.mjs` | Volume da listagem de propostas abertas do PNCP por plataforma de origem      |
 | `comparar-origem.mjs`         | Integração da BLL/BNC comparada com a tela que o fornecedor vê (Chromium)     |
 | `amostra-do-feed.mjs`         | Amostra estratificada do feed no banco (modalidade × plataforma)              |
-| `resumir-amostra.mjs`         | Resumo de cobertura e falsos abertos a partir da amostra + registro          |
+| `resumir-amostra.mjs`         | Resumo de cobertura e falsos abertos a partir da amostra + registro           |

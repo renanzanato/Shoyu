@@ -18,4 +18,7 @@ module.exports = criarConfiguracaoDoJest({
   // Os testes de ponta a ponta rodam no navegador, pelo Playwright
   // (npm run test:e2e), não no Jest.
   testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/e2e/"],
+  // Os testes de integração dividem o mesmo banco: em paralelo, um apaga o
+  // que o outro acabou de gravar. Vale também para quem chama npx jest direto.
+  maxWorkers: 1,
 });

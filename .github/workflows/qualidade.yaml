@@ -1,0 +1,43 @@
+name: Qualidade
+
+# Formatação, ESLint e a suíte do Jest (unitários e integração) a cada push e
+# pull request: o mesmo `npm run check` que roda na máquina de quem programa.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Na nuvem do GitHub, com um Postgres só para os testes (a coleta usa o
+    # runner self-hosted; este job não precisa do banco de verdade).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        # A mesma versão do infra/compose.yaml.
+        image: postgres:17.6-alpine3.22
+        env:
+          POSTGRES_USER: shoyu
+          POSTGRES_DB: shoyu
+          POSTGRES_PASSWORD: troque_esta_senha
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shoyu"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Os testes e as migrations leem o .env.development; o exemplo já
+      # aponta para o Postgres acima, sem chave de IA nem de serviço pago.
+      - run: cp .env.development.example .env.development
+      - run: npm run check

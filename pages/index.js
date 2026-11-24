@@ -168,6 +168,9 @@ function Home() {
 
       if (estado.empresa) {
         setCnpj(apresentacao.mascararCnpj(estado.empresa.cnpj));
+        // Roda depois da abertura, quando consultar já existe. Esta página
+        // sai na issue #10.
+        // eslint-disable-next-line react-hooks/immutability
         consultar(estado.empresa.cnpj);
       }
     });

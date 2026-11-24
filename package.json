@@ -19,6 +19,8 @@
     "dev:restart": "npm run dev:stop && npm run dev",
     "lint:check": "prettier --check .",
     "lint:fix": "prettier --write .",
+    "lint:eslint": "eslint .",
+    "check": "npm run lint:check && npm run lint:eslint && npm test",
     "test": "jest --runInBand",
     "test:watch": "jest --watch --runInBand",
     "test:e2e": "playwright test",
@@ -28,7 +30,8 @@
     "migrations:create": "node-pg-migrate -m infra/migrations create",
     "migrations:up": "node --env-file=.env.development node_modules/.bin/node-pg-migrate -m infra/migrations up",
     "coleta:agendar": "node --env-file=.env.development infra/scripts/agendar-coletas.js",
-    "ramos:reclassificar": "node --env-file=.env.development infra/scripts/reclassificar-ramos.js"
+    "ramos:reclassificar": "node --env-file=.env.development infra/scripts/reclassificar-ramos.js",
+    "prepare": "husky"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
@@ -41,8 +44,16 @@
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "husky": "^9.1.7",
     "jest": "^30.5.2",
+    "lint-staged": "^17.6.2",
     "node-pg-migrate": "^9.0.0",
     "prettier": "^3.10.1"
+  },
+  "lint-staged": {
+    "*": "prettier --write --ignore-unknown",
+    "*.{js,mjs,cjs}": "eslint"
   }
 }
