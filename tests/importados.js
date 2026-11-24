@@ -41,13 +41,19 @@ const DO_PROJETO = /^(components|models|infra|config)\//;
 function modulosImportados(arquivo) {
   const codigo = fs.readFileSync(arquivo, "utf8");
 
-  return [...codigo.matchAll(/(?:from\s+|require\(\s*)["']([^"']+)["']/g)]
-    .map(([, destino]) =>
-      destino.startsWith(".")
-        ? path.posix.join(path.posix.dirname(arquivo), destino)
-        : destino,
-    )
-    .filter((destino) => DO_PROJETO.test(destino));
+  return (
+    [...codigo.matchAll(/(?:from\s+|require\(\s*)["']([^"']+)["']/g)]
+      .map(([, destino]) =>
+        destino.startsWith(".")
+          ? path.posix.join(path.posix.dirname(arquivo), destino)
+          : destino,
+      )
+      .filter((destino) => DO_PROJETO.test(destino))
+      // require("./filtro") é o mesmo arquivo que "./filtro.js".
+      .map((destino) =>
+        path.posix.extname(destino) ? destino : `${destino}.js`,
+      )
+  );
 }
 
 // { arquivo: quem o importou primeiro } de tudo que as entradas alcançam

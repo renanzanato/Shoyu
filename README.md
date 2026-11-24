@@ -452,8 +452,7 @@ consulta de editais:
 - **UF:** uma das `ufs_de_interesse`. Sem nenhuma, vale o Brasil todo.
 - **Ordem:** prazo mais próximo primeiro; sem prazo por último.
 - **Já recebido:** com `contatoId`, fica de fora o que esse contato já
-  recebeu. Depois de mandar, registre com `envio.registrar(contatoId,
-editalIds)` (`models/envio.js`); registrar de novo não duplica.
+  recebeu (tabela `envios`).
 
 Empresa sem ramo e sem palavra-chave não recebe nada, em vez de receber
 todos os editais.

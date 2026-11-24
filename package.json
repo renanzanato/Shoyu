@@ -50,7 +50,8 @@
     "jest": "^30.5.2",
     "lint-staged": "^17.6.2",
     "node-pg-migrate": "^9.0.0",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "sharp": "0.35.5"
   },
   "lint-staged": {
     "*": "prettier --write --ignore-unknown",

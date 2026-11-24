@@ -5,6 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { ESTILOS_DAS_PAGINAS } = require("pages/_document.js");
+const { PAGINAS_OFICIAIS } = require("tests/e2e/paginas-oficiais.js");
 
 // Endereços antigos que só redirecionam no servidor: não mostram nada.
 const SO_REDIRECIONAM = ["/documentos"];
@@ -62,6 +63,16 @@ test("as que só redirecionam não mostram nada", () => {
     expect(codigo).toMatch(/redirect:/);
     expect(codigo).toMatch(/return null;/);
   }
+});
+
+// fotos.js fotografa toda página do visual unificado, para comparar antes e
+// depois de mexer no CSS.
+test("toda rota do visual unificado está em tests/e2e/paginas-oficiais.js", () => {
+  const fotografadas = new Set(PAGINAS_OFICIAIS.map(({ rota }) => rota));
+
+  expect(
+    Object.keys(ESTILOS_DAS_PAGINAS).filter((rota) => !fotografadas.has(rota)),
+  ).toEqual([]);
 });
 
 test("nenhuma folha de estilos entra pelo _app.js", () => {

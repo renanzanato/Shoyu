@@ -1,7 +1,6 @@
 const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
-const envio = require("../../../../models/envio.js");
 const filtro = require("../../../../models/filtro.js");
 const item = require("../../../../models/item.js");
 
@@ -95,6 +94,17 @@ async function criarEditais() {
     { numeroItem: 1, descricao: `Seringa descartável 10ml ${SERINGA}` },
     { numeroItem: 2, descricao: "Algodão hidrófilo" },
   ]);
+}
+
+// O que foi mandado ao contato (tabela envios), que o filtro deixa de fora.
+async function registrarEnvio(contatoId, editalIds) {
+  await database.query({
+    text: `
+      INSERT INTO envios (contato_id, edital_id)
+      SELECT $1, edital_id FROM unnest($2::uuid[]) AS edital_id;
+    `,
+    values: [contatoId, editalIds],
+  });
 }
 
 // Apagar o contato apaga junto os envios dele.
@@ -251,7 +261,7 @@ describe("o que o contato já recebeu", () => {
     const contato = await criarContato(TELEFONES[0]);
     const outroContato = await criarContato(TELEFONES[1]);
 
-    await envio.registrar(contato, [
+    await registrarEnvio(contato, [
       await idDoEdital("saude-sp-2d"),
       await idDoEdital("saude-sp-sem-prazo"),
     ]);
@@ -269,24 +279,6 @@ describe("o que o contato já recebeu", () => {
     });
 
     expect(resultado.total).toBe(0);
-  });
-
-  test("registrar o mesmo envio de novo não dá erro nem duplica", async () => {
-    const contato = await criarContato(TELEFONES[0]);
-    const id = await idDoEdital("ti-sp-3d");
-
-    await envio.registrar(contato, [id]);
-    await envio.registrar(contato, [id, id]);
-
-    const resultado = await database.query({
-      text: "SELECT count(*)::int AS total FROM envios WHERE contato_id = $1;",
-      values: [contato],
-    });
-
-    expect(resultado.rows[0].total).toBe(1);
-    expect(
-      await nomes({ ramos: [TI], ufs: ["SP"] }, { contatoId: contato }),
-    ).toEqual([]);
   });
 });
 

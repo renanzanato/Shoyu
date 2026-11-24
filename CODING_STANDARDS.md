@@ -19,3 +19,16 @@ que o painel e o servidor dividem fica num model sem `infra/` (ex.:
 `models/exigencias-lidas.js`), e o model do servidor importa dele, em vez de
 o painel copiar a regra. A guarda `tests/unit/codigo-do-navegador.test.js`
 confere o alcance; a revisão confere que a regra não foi duplicada.
+
+## Guardas
+
+Guarda é o teste que varre o código em vez de chamar uma função
+(`tests/unit/copy.test.js`, `componentes-usados`, `models-usados`,
+`codigo-do-navegador`, `visual-unificado`). Uma guarda que não acha nada
+passa sem conferir nada, então:
+
+- Toda varredura e todo filtro dela têm uma autoverificação: um teste que
+  confere que eles enxergam arquivos de verdade (ex.: "a varredura enxerga
+  as páginas"). Regra nova com filtro novo ganha a autoverificação junto.
+- Guarda nova é vista falhando antes do commit: uma violação de propósito,
+  num arquivo descartável, e a falha diz onde está o problema.
