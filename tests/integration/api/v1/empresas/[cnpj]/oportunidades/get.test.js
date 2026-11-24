@@ -160,6 +160,16 @@ test("lista as oportunidades, com total, filtros aplicados e motivo de cada uma"
     valor_total_estimado: 1000,
     ramos: [{ id: SAUDE, nome: null }],
     elegibilidade: null,
+    // Fora do escopo das regras ainda se diz o que se sabe da origem: aqui,
+    // o PNCP não informa o link da plataforma.
+    confirmacao_na_origem: {
+      estado: "nao_confirmado",
+      motivo: "sem_link",
+      descricao:
+        "Fase na plataforma de origem não confirmada: o PNCP não informa o link da plataforma de origem.",
+      fonte: null,
+      confirmadoEm: null,
+    },
   });
 });
 

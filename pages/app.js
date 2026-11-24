@@ -12,6 +12,7 @@ import {
   cartaoParaItem,
   documentosComPendencia,
   editalParaCartao,
+  foraDasNovas,
   linhaDoDocumento,
   moverNoFunil,
   semOsDoFunil,
@@ -55,6 +56,7 @@ const EDITAIS_VAZIOS = {
   totalPaginas: 0,
   total: 0,
   motivo: null,
+  foraDasNovas: [],
   certidoes: {},
   consultarCertidoes: false,
 };
@@ -165,6 +167,7 @@ export default function Painel({
           totalPaginas: corpo.total_paginas,
           total: corpo.total,
           motivo: corpo.motivo_da_lista_vazia,
+          foraDasNovas: corpo.fora_das_novas ?? [],
           certidoes: corpo.certidoes ?? {},
           consultarCertidoes: Boolean(corpo.consultar_certidoes),
         });
@@ -381,6 +384,7 @@ export default function Painel({
               empresa={empresa}
               editais={editais}
               cartoes={cartoes}
+              foraDasNovas={foraDasNovas(editais.foraDasNovas, empresa?.cnpj)}
               abrir={abrir}
               avaliar={avaliar}
               carregarMais={carregarMais}
@@ -397,7 +401,7 @@ export default function Painel({
       </div>
       <DetalheDoEdital
         edital={editalEmDetalhe}
-        cnpj={empresa?.cnpj}
+        empresa={empresa}
         aberto={detalheAberto}
         fechar={() => setDetalheAberto(false)}
         avaliar={avaliar}

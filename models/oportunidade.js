@@ -204,10 +204,11 @@ async function listar(
 
     // Vale a pena olhar (a nota) não basta: a empresa ainda precisa poder
     // entrar. Fora do escopo da elegibilidade, null, e segue como antes.
+    const naOrigem = filtro.origemParaAElegibilidade(candidato, agora);
     const decisao = elegibilidade.avaliarElegibilidade(candidato, {
       agora,
       avisos: candidato.avisos,
-      origem: filtro.origemParaAElegibilidade(candidato, agora),
+      origem: naOrigem,
     });
 
     if (decisao !== null && decisao.status !== "aberto") {
@@ -227,6 +228,9 @@ async function listar(
       ...resultado,
       motivos: porque,
       elegibilidade: decisao,
+      // A Confirmação na origem vai junto mesmo sem decisão (fora do escopo
+      // das regras, elegibilidade é null): a tela sempre diz o que se sabe.
+      confirmacaoNaOrigem: elegibilidade.resumoDaOrigem(naOrigem),
     });
   }
 
@@ -277,6 +281,7 @@ async function listar(
         motivos: porque,
         resumo,
         elegibilidade: decisao,
+        confirmacaoNaOrigem,
       } = avaliacao.get(edital.id);
 
       // O resumo da IA (models/resumo.js), ou null se ainda não foi feito.
@@ -287,6 +292,7 @@ async function listar(
         detalhamento,
         motivos: porque,
         elegibilidade: decisao,
+        confirmacao_na_origem: confirmacaoNaOrigem,
         exigencias: exigenciasPorId.get(edital.id) ?? null,
       };
     }),

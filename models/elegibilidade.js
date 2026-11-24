@@ -606,3 +606,4 @@ exports.PRE_ANALISE = PRE_ANALISE;
 exports.noEscopo = noEscopo;
 exports.avaliarElegibilidade = avaliarElegibilidade;
 exports.descreverOrigem = descreverOrigem;
+exports.resumoDaOrigem = resumoDaOrigem;

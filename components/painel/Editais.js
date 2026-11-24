@@ -1,7 +1,77 @@
 import { useEffect, useRef, useState } from "react";
-import { classeDoEncaixe, filtros, indicadores } from "models/painel.js";
+import {
+  classeDoEncaixe,
+  filtros,
+  indicadores,
+  prontidao,
+} from "models/painel.js";
 
 const SELO_DA_IA = "Resumo gerado por IA. Confira o edital original.";
+
+const CLASSE_DA_ELEGIBILIDADE = {
+  aberto: "t-ok",
+  nao_avaliado: "t-b",
+  prazo_encerrado: "t-no",
+  suspensa: "t-no",
+};
+
+const CLASSE_DA_ORIGEM = {
+  aceitando: "t-ok",
+  nao_aceitando: "t-no",
+};
+
+function LinkExterno({ href, children }) {
+  if (!href) return children;
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{ color: "var(--azul7)" }}
+    >
+      {children}
+    </a>
+  );
+}
+
+// A Elegibilidade sempre com motivo, Fonte e Confirmação na origem
+// (models/painel.js, elegibilidadeDoEdital). No detalhe, a frase completa
+// da origem vem junto.
+function Elegibilidade({ elegibilidade, completa = false }) {
+  const { texto, status, motivo, fonte, origem } = elegibilidade;
+
+  return (
+    <div className="elegibilidade-do-edital" data-status={status}>
+      <div className="tags">
+        <span className={`tag ${CLASSE_DA_ELEGIBILIDADE[status] ?? "t-y"}`}>
+          {texto}
+        </span>
+        <span
+          className={`tag ${CLASSE_DA_ORIGEM[origem.estado] ?? "t-n"}`}
+          title={origem.descricao}
+        >
+          {`na origem: ${origem.rotulo}`}
+        </span>
+      </div>
+      <p className="meta">{motivo}</p>
+      <p className="meta">
+        Fonte: <LinkExterno href={fonte.link}>{fonte.nome}</LinkExterno>
+      </p>
+      {completa && (
+        <p className="meta">
+          {origem.descricao}
+          {origem.link && (
+            <>
+              {" "}
+              <LinkExterno href={origem.link}>Ver na plataforma</LinkExterno>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function Acoes({ edital, avaliar }) {
   return (
@@ -47,8 +117,9 @@ function Cartao({ edital, abrir, avaliar }) {
   return (
     <div
       className="card"
+      data-edital={edital.id}
       onClick={(evento) => {
-        if (!evento.target.closest("button")) abrir(edital);
+        if (!evento.target.closest("button, a")) abrir(edital);
       }}
     >
       <div>
@@ -80,7 +151,9 @@ function Cartao({ edital, abrir, avaliar }) {
           <EtiquetaDeDocumentos pendencias={edital.pendencias} />
           <Prazo dias={edital.dias} />
           {edital.perto && <span className="tag t-b">perto de você</span>}
+          {edital.resumoDaIa && <span className="tag t-n">resumo por IA</span>}
         </div>
+        <Elegibilidade elegibilidade={edital.elegibilidade} />
       </div>
       <Acoes edital={edital} avaliar={avaliar} />
     </div>
@@ -96,10 +169,66 @@ function SemEmpresa() {
   );
 }
 
+// Os editais que combinam, mas não entram em novas oportunidades
+// (fora_das_novas), recolhidos no fim da lista.
+function ForaDasNovas({ itens }) {
+  if (itens.length === 0) return null;
+
+  return (
+    <section
+      className="fora-das-novas"
+      aria-label="Fora das novas oportunidades"
+      style={{ marginTop: 24 }}
+    >
+      <details>
+        <summary>
+          <strong>Fora das novas oportunidades</strong>
+          <span className="meta">
+            {itens.length === 1
+              ? " · 1 edital combina, mas não recebe proposta nova agora"
+              : ` · ${itens.length} editais combinam, mas não recebem proposta nova agora`}
+          </span>
+        </summary>
+        <div className="list" style={{ marginTop: 12 }}>
+          {itens.map((item) => (
+            <div
+              className="card"
+              key={item.id}
+              data-edital={item.id}
+              style={{ cursor: "auto" }}
+            >
+              <div>
+                <h3>
+                  <a href={item.link} style={{ color: "inherit" }}>
+                    {item.titulo}
+                  </a>
+                </h3>
+                <p className="meta">{`encaixe ${item.nota}/100`}</p>
+                <Elegibilidade elegibilidade={item.elegibilidade} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </details>
+    </section>
+  );
+}
+
+function Indicador({ titulo, valor, sobre }) {
+  return (
+    <div className="kpi">
+      <p className="eyebrow">{titulo}</p>
+      <div className="v">{valor}</div>
+      {sobre && <p className="meta">{sobre}</p>}
+    </div>
+  );
+}
+
 export default function Editais({
   empresa,
   editais,
   cartoes,
+  foraDasNovas,
   abrir,
   avaliar,
   carregarMais,
@@ -107,7 +236,7 @@ export default function Editais({
 }) {
   const [filtro, setFiltro] = useState("todos");
   const visiveis = cartoes.filter(filtros[filtro].aceita);
-  const numeros = indicadores(cartoes);
+  const numeros = indicadores(cartoes, editais);
 
   return (
     <>
@@ -127,14 +256,16 @@ export default function Editais({
                 {editais.estado === "pronto" ? editais.total : "–"}
               </div>
             </div>
-            <div className="kpi">
-              <p className="eyebrow">combinam muito</p>
-              <div className="v">{numeros.combina}</div>
-            </div>
-            <div className="kpi">
-              <p className="eyebrow">prazo em até 7 dias</p>
-              <div className="v">{numeros.prazo}</div>
-            </div>
+            <Indicador
+              titulo="combinam muito"
+              valor={numeros.combina}
+              sobre={numeros.sobre}
+            />
+            <Indicador
+              titulo="prazo em até 7 dias"
+              valor={numeros.prazo}
+              sobre={numeros.sobre}
+            />
           </div>
           <div className="filters">
             {Object.entries(filtros).map(([id, { titulo }]) => (
@@ -188,57 +319,53 @@ export default function Editais({
                 {carregandoMais ? "Carregando…" : "Ver mais editais"}
               </button>
             )}
+          {editais.estado === "pronto" && <ForaDasNovas itens={foraDasNovas} />}
         </>
       )}
     </>
   );
 }
 
-function SituacaoDosDocumentos({ edital, cnpj }) {
-  const checklist = cnpj ? `/editais/${edital.id}?cnpj=${cnpj}` : null;
+const ICONE_DOS_DOCUMENTOS = { em_dia: "ok", faltando: "no", nao_lidos: "w" };
 
-  if (!edital.pendencias) {
-    return (
-      <>
-        <h4>Você está apta?</h4>
-        <p className="meta">
-          O Shoyu ainda não leu os documentos que este edital pede.{" "}
-          {checklist && (
-            <a href={checklist} style={{ color: "var(--azul7)" }}>
-              Ler o edital e ver o que falta →
-            </a>
-          )}
-        </p>
-      </>
-    );
-  }
+// A Prontidão que o painel já sabe dizer: situação cadastral e documentos
+// lidos. Documentos em dia não querem dizer que a empresa está pronta: o
+// resto é conferido no checklist completo da página do edital.
+function Prontidao({ edital, empresa }) {
+  if (!empresa) return null;
 
-  const { faltam, total } = edital.pendencias;
+  const { situacao, documentos, falta, link } = prontidao(edital, empresa);
 
   return (
-    <>
-      <h4>
-        Você está apta?{" "}
-        {faltam === 0 ? (
-          <>
-            <mark>Sim</mark>, com os {total} documentos pedidos em dia
-          </>
-        ) : (
-          `Ainda não: faltam ${faltam} de ${total} documentos`
-        )}
-      </h4>
-      {checklist && (
-        <p className="meta">
-          <a href={checklist} style={{ color: "var(--azul7)" }}>
-            Ver o checklist completo →
-          </a>
-        </p>
-      )}
-    </>
+    <section aria-label="Prontidão">
+      <h4>Prontidão</h4>
+      <ul className="check">
+        <li>
+          <span
+            className={`ic ${situacao.ok ? "ok" : "no"}`}
+            aria-hidden="true"
+          ></span>
+          {situacao.texto}
+        </li>
+        <li>
+          <span
+            className={`ic ${ICONE_DOS_DOCUMENTOS[documentos.estado]}`}
+            aria-hidden="true"
+          ></span>
+          {documentos.texto}
+        </li>
+      </ul>
+      <p className="meta">
+        {falta}{" "}
+        <a href={link} style={{ color: "var(--azul7)" }}>
+          Ver o checklist completo de Prontidão →
+        </a>
+      </p>
+    </section>
   );
 }
 
-export function DetalheDoEdital({ edital, cnpj, aberto, fechar, avaliar }) {
+export function DetalheDoEdital({ edital, empresa, aberto, fechar, avaliar }) {
   const botaoFechar = useRef(null);
 
   useEffect(() => {
@@ -301,6 +428,8 @@ export function DetalheDoEdital({ edital, cnpj, aberto, fechar, avaliar }) {
               </div>
             </div>
             <p className="meta">Propostas até {edital.prazoCompleto}.</p>
+            <h4>Elegibilidade</h4>
+            <Elegibilidade elegibilidade={edital.elegibilidade} completa />
             {edital.motivos.length > 0 && (
               <>
                 <h4>Por que combina com você</h4>
@@ -314,7 +443,7 @@ export function DetalheDoEdital({ edital, cnpj, aberto, fechar, avaliar }) {
                 </ul>
               </>
             )}
-            <SituacaoDosDocumentos edital={edital} cnpj={cnpj} />
+            <Prontidao edital={edital} empresa={empresa} />
             <Acoes edital={edital} avaliar={avaliar} />
             {edital.linkOriginal && (
               <p className="meta" style={{ marginTop: 16 }}>

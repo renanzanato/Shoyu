@@ -94,6 +94,71 @@ export function pendencias(edital, { empresa, marcados = {}, certidoes = {} }) {
   return { faltam: resumo.faltam, total: resumo.total };
 }
 
+const ROTULOS_DA_ORIGEM = {
+  aceitando: "Aceitando",
+  nao_aceitando: "Não aceitando",
+  nao_confirmado: "Não confirmado",
+  sem_integracao: "Sem integração",
+};
+
+const ORIGEM_NAO_CONFERIDA =
+  "A fase na plataforma de origem ainda não foi conferida.";
+
+// A Confirmação na origem (models/confirmacao-na-origem.js): Aceitando, Não
+// aceitando ou Não confirmado. Quando o Não confirmado é porque o Shoyu não
+// lê a plataforma, a tela diz "Sem integração" (GLOSSARY.md).
+export function confirmacaoNaOrigem(origem) {
+  if (!origem?.estado) {
+    return {
+      estado: "nao_confirmado",
+      rotulo: ROTULOS_DA_ORIGEM.nao_confirmado,
+      descricao: ORIGEM_NAO_CONFERIDA,
+      link: null,
+    };
+  }
+
+  const estado =
+    origem.estado === "nao_confirmado" && origem.motivo === "sem_integracao"
+      ? "sem_integracao"
+      : origem.estado;
+
+  return {
+    estado,
+    rotulo: ROTULOS_DA_ORIGEM[estado] ?? ROTULOS_DA_ORIGEM.nao_confirmado,
+    descricao: origem.descricao ?? ORIGEM_NAO_CONFERIDA,
+    link: origem.fonte?.link ?? null,
+  };
+}
+
+// A Elegibilidade que o cartão mostra, sempre com motivo, Fonte e
+// Confirmação na origem. Fora do escopo das regras (models/elegibilidade.js)
+// a API devolve null: vale o prazo do PNCP, e a tela diz isso.
+export function elegibilidadeDoEdital(edital) {
+  const decisao = edital.elegibilidade;
+  const origem = confirmacaoNaOrigem(
+    decisao?.origem ?? edital.confirmacao_na_origem,
+  );
+
+  if (!decisao) {
+    return {
+      status: "nao_avaliado",
+      texto: "Prazo aberto no PNCP",
+      motivo:
+        "O Shoyu ainda não confere a fase deste tipo de edital na origem: vale o que o PNCP publica.",
+      fonte: { nome: "PNCP", link: edital.link_pncp ?? null },
+      origem,
+    };
+  }
+
+  return {
+    status: decisao.status,
+    texto: decisao.texto,
+    motivo: decisao.motivo,
+    fonte: { nome: decisao.fonte.nome, link: decisao.fonte.link ?? null },
+    origem,
+  };
+}
+
 // Um edital da API no formato do cartão.
 export function editalParaCartao(edital, daEmpresa = {}, agora = new Date()) {
   return {
@@ -118,10 +183,29 @@ export function editalParaCartao(edital, daEmpresa = {}, agora = new Date()) {
     detalhamento: edital.detalhamento ?? {},
     motivos: edital.motivos ?? [],
     perto: (edital.motivos ?? []).some(({ tipo }) => tipo === "localizacao"),
-    elegibilidade: edital.elegibilidade ?? null,
+    elegibilidade: elegibilidadeDoEdital(edital),
     linkOriginal: edital.link_original ?? null,
     pendencias: pendencias(edital, daEmpresa),
   };
+}
+
+// A página completa do edital, com o checklist de Prontidão da empresa.
+export function linkDaPaginaDoEdital(id, cnpj) {
+  return cnpj
+    ? `/editais/${id}?cnpj=${encodeURIComponent(cnpj)}`
+    : `/editais/${id}`;
+}
+
+// Os editais que combinam, mas não entram em novas oportunidades
+// (fora_das_novas da API), cada um com a situação, o motivo e a Fonte.
+export function foraDasNovas(itens = [], cnpj) {
+  return (itens ?? []).map((item) => ({
+    id: item.id,
+    titulo: tituloDoEdital(item),
+    nota: item.nota ?? 0,
+    link: linkDaPaginaDoEdital(item.id, cnpj),
+    elegibilidade: elegibilidadeDoEdital(item),
+  }));
 }
 
 export const filtros = {
@@ -141,11 +225,18 @@ export const filtros = {
   },
 };
 
-export function indicadores(cartoes) {
+// Os KPIs da aba: o total vem da API (todas as oportunidades abertas); as
+// outras contagens só podem ser feitas nos editais já carregados, e dizem
+// isso enquanto houver mais páginas, para não contradizer o total.
+export function indicadores(cartoes, { total, pagina, totalPaginas }) {
   return {
-    total: cartoes.length,
+    total,
     combina: cartoes.filter(filtros.combina.aceita).length,
     prazo: cartoes.filter(filtros.prazo.aceita).length,
+    sobre:
+      pagina < totalPaginas
+        ? `entre os ${contar(cartoes.length, "edital carregado", "editais carregados")}`
+        : null,
   };
 }
 
@@ -435,6 +526,49 @@ function resumoDasCertidoes(
   });
 
   return { consultando, erro, itens };
+}
+
+function documentosDaProntidao(pendencias) {
+  if (!pendencias) {
+    return {
+      estado: "nao_lidos",
+      texto: "O Shoyu ainda não leu os documentos que este edital pede.",
+    };
+  }
+
+  const { faltam, total } = pendencias;
+
+  if (faltam === 0) {
+    return {
+      estado: "em_dia",
+      texto:
+        total === 1
+          ? "O documento que o edital pede está em dia."
+          : `Os ${total} documentos que o edital pede estão em dia.`,
+    };
+  }
+
+  return {
+    estado: "faltando",
+    texto: `${faltam === 1 ? "Falta 1" : `Faltam ${faltam}`} de ${total} documentos que o edital pede.`,
+  };
+}
+
+// O bloco de Prontidão do detalhe rápido: o que o painel já sabe (situação
+// cadastral e documentos lidos). Documentos em dia não bastam para dizer que
+// a empresa está pronta: sanções, porte, ramo e certidões ficam no
+// checklist completo da página do edital.
+export function prontidao(cartao, empresa) {
+  return {
+    situacao: {
+      ok: Boolean(empresa.pode_licitar),
+      texto: situacaoCadastral(empresa),
+    },
+    documentos: documentosDaProntidao(cartao.pendencias),
+    falta:
+      "Sanções (CEIS/CNEP), porte, ramo e certidões são conferidos no checklist completo.",
+    link: linkDaPaginaDoEdital(cartao.id, empresa.cnpj),
+  };
 }
 
 // O que o Início mostra de quem já tem empresa: a empresa (com os alertas da

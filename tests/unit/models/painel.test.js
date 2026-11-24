@@ -5,10 +5,12 @@ import {
   diasAte,
   editalParaCartao,
   filtros,
+  foraDasNovas,
   indicadores,
   linhaDoDocumento,
   moverNoFunil,
   primeiroNome,
+  prontidao,
   resumoDoInicio,
   proximaEtapa,
   semOsDoFunil,
@@ -34,7 +36,12 @@ const EDITAL = {
     { tipo: "ramo", descricao: "Ramo: papelaria" },
     { tipo: "localizacao", descricao: "Edital na sua cidade (Campinas/SP)" },
   ],
-  elegibilidade: { status: "aberto" },
+  elegibilidade: {
+    status: "aberto",
+    texto: "Aberto para nova proposta",
+    motivo: "O PNCP informa que o recebimento de propostas vai até 25/11/2026.",
+    fonte: { nome: "PNCP", link: "https://pncp.gov.br/app/editais/1" },
+  },
   link_original: "https://exemplo.gov.br/edital",
   exigencias: null,
 };
@@ -87,6 +94,180 @@ test("editalParaCartao monta o cartão com os dados reais", () => {
   });
 });
 
+describe("a Elegibilidade no cartão", () => {
+  const PNCP = { nome: "PNCP", link: "https://pncp.gov.br/app/editais/1" };
+
+  test("decisão com confirmação na origem: situação, motivo, fonte e estado na plataforma", () => {
+    const cartao = editalParaCartao(
+      {
+        ...EDITAL,
+        elegibilidade: {
+          status: "aberto",
+          texto: "Aberto para nova proposta",
+          motivo: "No BLL, a fase é “Recepção de propostas”.",
+          fonte: { nome: "BLL", link: "https://bll.org.br/1" },
+          origem: {
+            estado: "aceitando",
+            descricao:
+              "Confirmado no BLL em 21/11/2026 às 14:00: “Recepção de propostas”, recebendo propostas.",
+            fonte: { nome: "BLL", link: "https://bll.org.br/1" },
+            motivo: null,
+          },
+        },
+      },
+      {},
+      AGORA,
+    );
+
+    expect(cartao.elegibilidade).toEqual({
+      status: "aberto",
+      texto: "Aberto para nova proposta",
+      motivo: "No BLL, a fase é “Recepção de propostas”.",
+      fonte: { nome: "BLL", link: "https://bll.org.br/1" },
+      origem: {
+        estado: "aceitando",
+        rotulo: "Aceitando",
+        descricao:
+          "Confirmado no BLL em 21/11/2026 às 14:00: “Recepção de propostas”, recebendo propostas.",
+        link: "https://bll.org.br/1",
+      },
+    });
+  });
+
+  test.each([
+    ["nao_aceitando", null, "Não aceitando"],
+    ["nao_confirmado", "timeout", "Não confirmado"],
+    ["nao_confirmado", "sem_integracao", "Sem integração"],
+  ])("origem %p (motivo %p) vira %p", (estado, motivo, rotulo) => {
+    const cartao = editalParaCartao(
+      {
+        ...EDITAL,
+        elegibilidade: {
+          status: "aberto",
+          texto: "Aberto para nova proposta",
+          motivo: "O PNCP informa o prazo.",
+          fonte: PNCP,
+          origem: {
+            estado,
+            motivo,
+            descricao: "Frase da origem.",
+            fonte: null,
+          },
+        },
+      },
+      {},
+      AGORA,
+    );
+
+    expect(cartao.elegibilidade.origem).toEqual({
+      estado: motivo === "sem_integracao" ? "sem_integracao" : estado,
+      rotulo,
+      descricao: "Frase da origem.",
+      link: null,
+    });
+  });
+
+  test("fora do escopo das regras (null): vale o prazo do PNCP, com a origem que a API mandou", () => {
+    const cartao = editalParaCartao(
+      {
+        ...EDITAL,
+        link_pncp: PNCP.link,
+        elegibilidade: null,
+        confirmacao_na_origem: {
+          estado: "nao_confirmado",
+          motivo: "sem_integracao",
+          descricao:
+            "Fase na plataforma de origem não confirmada (Licitanet): o Shoyu ainda não lê a fase nesta plataforma.",
+          fonte: null,
+        },
+      },
+      {},
+      AGORA,
+    );
+
+    expect(cartao.elegibilidade).toEqual({
+      status: "nao_avaliado",
+      texto: "Prazo aberto no PNCP",
+      motivo:
+        "O Shoyu ainda não confere a fase deste tipo de edital na origem: vale o que o PNCP publica.",
+      fonte: PNCP,
+      origem: {
+        estado: "sem_integracao",
+        rotulo: "Sem integração",
+        descricao:
+          "Fase na plataforma de origem não confirmada (Licitanet): o Shoyu ainda não lê a fase nesta plataforma.",
+        link: null,
+      },
+    });
+  });
+
+  test("sem nada da origem, diz que não foi confirmada", () => {
+    const cartao = editalParaCartao(
+      { ...EDITAL, link_pncp: PNCP.link, elegibilidade: null },
+      {},
+      AGORA,
+    );
+
+    expect(cartao.elegibilidade.origem).toEqual({
+      estado: "nao_confirmado",
+      rotulo: "Não confirmado",
+      descricao: "A fase na plataforma de origem ainda não foi conferida.",
+      link: null,
+    });
+  });
+});
+
+test("fora das novas: situação, motivo, fonte e origem de cada edital, com o link da página completa", () => {
+  const itens = foraDasNovas(
+    [
+      {
+        id: "f1",
+        numero_controle_pncp: "x-1",
+        objeto_compra: "aquisição de dipirona.",
+        resumo: null,
+        nota: 80,
+        elegibilidade: {
+          status: "restrito_a_convocados",
+          texto: "Restrito a convocados",
+          motivo:
+            "O prazo é para a proposta ajustada ou os documentos de quem já foi convocado, não para uma proposta nova.",
+          fonte: { nome: "PNCP", link: "https://pncp.gov.br/app/editais/f1" },
+          origem: {
+            estado: "nao_confirmado",
+            motivo: "sem_integracao",
+            descricao: "Fase na plataforma de origem não confirmada.",
+            fonte: null,
+          },
+        },
+      },
+    ],
+    "ZZE2ETESTE0084",
+  );
+
+  expect(itens).toEqual([
+    {
+      id: "f1",
+      titulo: "Aquisição de dipirona",
+      nota: 80,
+      link: "/editais/f1?cnpj=ZZE2ETESTE0084",
+      elegibilidade: {
+        status: "restrito_a_convocados",
+        texto: "Restrito a convocados",
+        motivo:
+          "O prazo é para a proposta ajustada ou os documentos de quem já foi convocado, não para uma proposta nova.",
+        fonte: { nome: "PNCP", link: "https://pncp.gov.br/app/editais/f1" },
+        origem: {
+          estado: "sem_integracao",
+          rotulo: "Sem integração",
+          descricao: "Fase na plataforma de origem não confirmada.",
+          link: null,
+        },
+      },
+    },
+  ]);
+  expect(foraDasNovas(undefined, "X")).toEqual([]);
+});
+
 test("filtros e indicadores", () => {
   const cartoes = [
     editalParaCartao(EDITAL, {}, AGORA),
@@ -112,7 +293,91 @@ test("filtros e indicadores", () => {
   expect(cartoes.filter(filtros.perto.aceita).map(({ id }) => id)).toEqual([
     "e1",
   ]);
-  expect(indicadores(cartoes)).toEqual({ total: 2, combina: 1, prazo: 1 });
+});
+
+describe("prontidao", () => {
+  const ATIVA = {
+    cnpj: "12345678000190",
+    situacao_cadastral_nome: "ATIVA",
+    pode_licitar: true,
+  };
+
+  test("documentos em dia não viram aptidão: o resto fica no checklist completo", () => {
+    expect(
+      prontidao({ id: "e1", pendencias: { faltam: 0, total: 3 } }, ATIVA),
+    ).toEqual({
+      situacao: { ok: true, texto: "Ativa na Receita Federal" },
+      documentos: {
+        estado: "em_dia",
+        texto: "Os 3 documentos que o edital pede estão em dia.",
+      },
+      falta:
+        "Sanções (CEIS/CNEP), porte, ramo e certidões são conferidos no checklist completo.",
+      link: "/editais/e1?cnpj=12345678000190",
+    });
+  });
+
+  test("com documentos faltando e empresa que não pode licitar", () => {
+    const resultado = prontidao(
+      { id: "e1", pendencias: { faltam: 2, total: 3 } },
+      { ...ATIVA, situacao_cadastral_nome: "BAIXADA", pode_licitar: false },
+    );
+
+    expect(resultado.situacao).toEqual({
+      ok: false,
+      texto: "Baixada na Receita Federal",
+    });
+    expect(resultado.documentos).toEqual({
+      estado: "faltando",
+      texto: "Faltam 2 de 3 documentos que o edital pede.",
+    });
+  });
+
+  test("sem a informação de que pode licitar, não marca como em ordem (igual ao aviso do servidor)", () => {
+    expect(
+      prontidao(
+        { id: "e1", pendencias: null },
+        { ...ATIVA, pode_licitar: null },
+      ).situacao.ok,
+    ).toBe(false);
+  });
+
+  test("exigências ainda não lidas", () => {
+    expect(prontidao({ id: "e1", pendencias: null }, ATIVA).documentos).toEqual(
+      {
+        estado: "nao_lidos",
+        texto: "O Shoyu ainda não leu os documentos que este edital pede.",
+      },
+    );
+  });
+});
+
+describe("indicadores", () => {
+  const cartoes = [
+    editalParaCartao(EDITAL, {}, AGORA),
+    editalParaCartao(
+      { ...EDITAL, id: "e2", nota: 30, data_encerramento_proposta: null },
+      {},
+      AGORA,
+    ),
+  ];
+
+  test("com a lista inteira carregada, as contagens valem para todas as oportunidades", () => {
+    expect(
+      indicadores(cartoes, { total: 2, pagina: 1, totalPaginas: 1 }),
+    ).toEqual({ total: 2, combina: 1, prazo: 1, sobre: null });
+  });
+
+  test("com só parte carregada, as contagens dizem sobre quantos editais são", () => {
+    expect(
+      indicadores(cartoes, { total: 45, pagina: 1, totalPaginas: 2 }),
+    ).toEqual({
+      total: 45,
+      combina: 1,
+      prazo: 1,
+      sobre: "entre os 2 editais carregados",
+    });
+  });
 });
 
 describe("funil", () => {

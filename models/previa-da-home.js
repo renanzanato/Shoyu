@@ -8,6 +8,7 @@ import busca from "models/busca-por-cnpj.js";
 import {
   classeDoEncaixe,
   descricaoDaEmpresa,
+  elegibilidadeDoEdital,
   nomeDaEmpresa,
   prazoCurto,
   tituloDoEdital,
@@ -16,29 +17,12 @@ import {
 
 export const TAMANHO_DA_PREVIA = 3;
 
-// Fora do escopo das regras de Elegibilidade (models/elegibilidade.js), a
-// API devolve null: o edital passou no filtro do PNCP (prazo, situação,
-// conferência recente), mas o Shoyu não decide a fase na origem. A Home diz
-// isso, com a fonte, em vez de não mostrar nada.
+// A Elegibilidade com motivo e Fonte, a mesma do painel
+// (elegibilidadeDoEdital): fora do escopo das regras, "Prazo aberto no PNCP".
 function elegibilidadeDe(edital) {
-  const decisao = edital.elegibilidade;
+  const { status, texto, motivo, fonte } = elegibilidadeDoEdital(edital);
 
-  if (!decisao) {
-    return {
-      status: "nao_avaliado",
-      texto: "Prazo aberto no PNCP",
-      motivo:
-        "O Shoyu ainda não confere a fase deste tipo de edital na origem: vale o que o PNCP publica.",
-      fonte: { nome: "PNCP", link: edital.link_pncp ?? null },
-    };
-  }
-
-  return {
-    status: decisao.status,
-    texto: decisao.texto,
-    motivo: decisao.motivo,
-    fonte: { nome: decisao.fonte.nome, link: decisao.fonte.link ?? null },
-  };
+  return { status, texto, motivo, fonte };
 }
 
 function oportunidade(edital) {
