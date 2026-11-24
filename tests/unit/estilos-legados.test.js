@@ -6,6 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { ESTILOS_DAS_PAGINAS } = require("pages/_document.js");
+const { alcancados } = require("tests/importados.js");
 
 // Colisões que já estavam no ar, ainda usadas pelas páginas antigas. Cada
 // uma sai daqui quando a colisão some; ficar sobrando também falha.
@@ -33,26 +34,9 @@ function arquivoDaRota(rota) {
   return rota === "/" ? "pages/index.js" : `pages${rota}.js`;
 }
 
-// As páginas do visual novo e os componentes que elas importam, seguindo
-// os imports de components/ até o fim.
+// As páginas do visual novo e os componentes que elas importam.
 function arquivosDoVisualNovo() {
-  const vistos = new Set();
-
-  function seguir(arquivo) {
-    if (vistos.has(arquivo)) return;
-    vistos.add(arquivo);
-
-    const codigo = fs.readFileSync(arquivo, "utf8");
-    for (const [, importado] of codigo.matchAll(
-      /from\s+["'](components\/[^"']+)["']/g,
-    )) {
-      seguir(importado);
-    }
-  }
-
-  Object.keys(ESTILOS_DAS_PAGINAS).map(arquivoDaRota).forEach(seguir);
-
-  return [...vistos];
+  return alcancados(Object.keys(ESTILOS_DAS_PAGINAS).map(arquivoDaRota));
 }
 
 // As classes escritas nos className do arquivo: os textos entre aspas ou
