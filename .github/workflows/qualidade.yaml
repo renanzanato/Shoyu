@@ -1,7 +1,7 @@
 name: Qualidade
 
 # Formatação, ESLint e a suíte do Jest (unitários e integração) a cada push e
-# pull request: o mesmo `npm run check` que roda na máquina de quem programa.
+# pull request: as mesmas etapas do `npm run check` local.
 on:
   push:
   pull_request:
@@ -40,4 +40,21 @@ jobs:
       # Os testes e as migrations leem o .env.development; o exemplo já
       # aponta para o Postgres acima, sem chave de IA nem de serviço pago.
       - run: cp .env.development.example .env.development
-      - run: npm run check
+      - run: npm run lint:check
+      - run: npm run lint:eslint
+      # Parte dos testes chama o servidor de verdade em localhost:3000
+      # ("pelo servidor de verdade"): sobe o next dev e espera responder.
+      - name: Sobe o servidor
+        run: |
+          npm run migrations:up
+          nohup npm run dev > next-dev.log 2>&1 &
+          for tentativa in $(seq 1 60); do
+            curl -sf http://localhost:3000/api/v1/status > /dev/null && exit 0
+            sleep 2
+          done
+          cat next-dev.log
+          exit 1
+      - run: npm test
+      - name: Log do servidor
+        if: failure()
+        run: cat next-dev.log
