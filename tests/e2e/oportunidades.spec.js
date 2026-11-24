@@ -6,13 +6,11 @@
 // Infosimples) são respondidas pelo teste.
 const { test, expect } = require("@playwright/test");
 const database = require("../../infra/database.js");
-const sessao = require("../../models/sessao.js");
-const usuario = require("../../models/usuario.js");
+const conta = require("./conta.js");
 const dados = require("./dados.js");
-const { abrir } = require("./pagina.js");
+const pagina = require("./pagina.js");
 const { bloquearGastos } = require("./sem-gasto.js");
 
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
 const TELEFONE = "+5500000000921";
 // Os 2 editais de dados.js e mais 31: passa da página de 30 do painel. Um
 // dos 31 é restrito a convocados e fica fora das novas oportunidades.
@@ -57,22 +55,6 @@ async function prepararEditais() {
   });
 }
 
-// Entra como quem já acompanha a empresa de teste.
-async function entrar(context) {
-  const conta = await usuario.entrarComTelefone(TELEFONE);
-  await usuario.escolherEmpresa(conta.id, dados.CNPJ);
-  const { token } = await sessao.criar(conta.id);
-
-  await context.addCookies([
-    {
-      name: sessao.NOME_DO_COOKIE,
-      value: token,
-      url: BASE_URL,
-      httpOnly: true,
-    },
-  ]);
-}
-
 // A IA (custa) responde depois de um tempo, só com o resumo do edital já
 // lido: a lista aparece antes.
 async function responderResumos(page) {
@@ -95,23 +77,16 @@ async function responderResumos(page) {
   });
 }
 
-async function limparUsuario() {
-  await database.query({
-    text: "DELETE FROM usuarios WHERE telefone = $1;",
-    values: [TELEFONE],
-  });
-}
-
 test.beforeEach(async ({ page, context }) => {
-  await limparUsuario();
+  await conta.apagarConta(TELEFONE);
   preparado = await dados.preparar({ outros: OUTROS });
   await prepararEditais();
   await bloquearGastos(page);
-  await entrar(context);
+  await conta.entrar(context, TELEFONE, { cnpj: dados.CNPJ });
 });
 
 test.afterAll(async () => {
-  await limparUsuario();
+  await conta.apagarConta(TELEFONE);
   await dados.limpar();
 });
 
@@ -124,7 +99,7 @@ function lista(page) {
 }
 
 function cartao(page, id) {
-  return lista(page).locator(`.card[data-edital="${id}"]`);
+  return pagina.cartao(lista(page), id);
 }
 
 function detalhe(page) {
@@ -134,7 +109,7 @@ function detalhe(page) {
 test("cada cartão mostra a Elegibilidade com motivo, Fonte e Confirmação na origem", async ({
   page,
 }) => {
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   // No escopo das regras: aberto, pelo PNCP, numa plataforma sem integração.
   const noEscopo = cartao(page, preparado.idsDosOutros[1]);
@@ -163,7 +138,7 @@ test("os resumos da IA chegam depois da lista e trocam o título do cartão", as
   page,
 }) => {
   await responderResumos(page);
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   const jaLido = cartao(page, preparado.ids.jaLido);
   await expect(jaLido).toContainText("OBJETO E2E JA LIDO");
@@ -176,7 +151,7 @@ test("os resumos da IA chegam depois da lista e trocam o título do cartão", as
 test("fora das novas oportunidades: recolhido no fim, com situação, motivo e Fonte", async ({
   page,
 }) => {
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   const fora = aba(page).getByRole("region", {
     name: "Fora das novas oportunidades",
@@ -206,7 +181,7 @@ test("fora das novas oportunidades: recolhido no fim, com situação, motivo e F
 test("KPIs: o total é de todas as oportunidades; o resto, dos editais carregados até ver mais", async ({
   page,
 }) => {
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   const kpis = aba(page).locator(".kpis");
   // 2 + 31 editais, menos o restrito a convocados.
@@ -224,7 +199,7 @@ test("KPIs: o total é de todas as oportunidades; o resto, dos editais carregado
 });
 
 test("os chips filtram a lista carregada", async ({ page }) => {
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
   // O de prazo curto tem encaixe menor e fica na segunda página.
   await aba(page).getByRole("button", { name: "Ver mais editais" }).click();
   await expect(lista(page).locator(".card")).toHaveCount(32);
@@ -258,7 +233,7 @@ test("os chips filtram a lista carregada", async ({ page }) => {
 test("o detalhe rápido mostra a Prontidão, os links e a Elegibilidade completa", async ({
   page,
 }) => {
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   await cartao(page, preparado.ids.jaLido)
     .getByRole("button", { name: "OBJETO E2E JA LIDO", exact: false })
@@ -303,7 +278,7 @@ test("Quero participar some com o cartão na hora e, se a API falha, ele volta",
     await new Promise((pronto) => setTimeout(pronto, 500));
     return rota.fulfill({ status: 500, json: { erro: "falhou" } });
   });
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   const alvo = cartao(page, preparado.ids.jaLido);
   await alvo.getByRole("button", { name: "Quero participar" }).click();
@@ -322,7 +297,7 @@ test("Não me interessa some com o cartão na hora e, se a API falha, ele volta"
     await new Promise((pronto) => setTimeout(pronto, 500));
     return rota.fulfill({ status: 500, json: { erro: "falhou" } });
   });
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   const alvo = cartao(page, preparado.ids.jaLido);
   await alvo.getByRole("button", { name: "Não me interessa" }).click();
@@ -337,7 +312,7 @@ test("Não me interessa some com o cartão na hora e, se a API falha, ele volta"
 test("Não me interessa tira o edital da lista e ele não volta ao recarregar", async ({
   page,
 }) => {
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
 
   const alvo = cartao(page, preparado.ids.jaLido);
   await alvo.getByRole("button", { name: "Não me interessa" }).click();
@@ -346,13 +321,13 @@ test("Não me interessa tira o edital da lista e ele não volta ao recarregar", 
     page.getByText("Pronto, não mostramos mais esse edital"),
   ).toBeVisible();
 
-  await abrir(page, "/app#oportunidades");
+  await pagina.abrir(page, "/app#oportunidades");
   await expect(lista(page).locator(".card").first()).toBeVisible();
   await expect(alvo).toHaveCount(0);
 });
 
 test("o link antigo #editais abre as Oportunidades", async ({ page }) => {
-  await abrir(page, "/app#editais");
+  await pagina.abrir(page, "/app#editais");
 
   await expect(aba(page)).toHaveClass(/\bon\b/);
   await expect(cartao(page, preparado.ids.jaLido)).toBeVisible();

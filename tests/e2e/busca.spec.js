@@ -3,13 +3,12 @@
 // o CNPJ de teste) é respondida pelo teste, na rota que cadastra a empresa.
 const { test, expect } = require("@playwright/test");
 const database = require("../../infra/database.js");
-const sessao = require("../../models/sessao.js");
-const usuario = require("../../models/usuario.js");
+const conta = require("./conta.js");
 const dados = require("./dados.js");
 const { abrir, alertas } = require("./pagina.js");
 const { bloquearGastos } = require("./sem-gasto.js");
 
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
+const { BASE_URL } = conta;
 const TELEFONE = "+5500000000911";
 // Os 2 editais de dados.js e mais 2: a Home mostra só 3 dos 4.
 const OUTROS = 2;
@@ -46,10 +45,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(async () => {
-  await database.query({
-    text: "DELETE FROM usuarios WHERE telefone = $1;",
-    values: [TELEFONE],
-  });
+  await conta.apagarConta(TELEFONE);
 });
 
 test.afterAll(async () => {
@@ -216,12 +212,7 @@ test("quem já entrou fica na Home, com 'Ir para o painel'", async ({
   page,
   context,
 }) => {
-  const conta = await usuario.entrarComTelefone(TELEFONE);
-  const { token } = await sessao.criar(conta.id);
-
-  await context.addCookies([
-    { name: "shoyu_sessao", value: token, url: BASE_URL, httpOnly: true },
-  ]);
+  await conta.entrar(context, TELEFONE);
   await responderEmpresa(page);
 
   await buscar(page, dados.CNPJ);

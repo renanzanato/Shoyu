@@ -31,7 +31,7 @@ _Evitar_: Aptidão (quando considera apenas documentos)
 
 **Aceitando / Não aceitando / Não confirmado** — Os três estados na origem. _Aceitando_: a plataforma confirma que recebe propostas agora. _Não aceitando_: confirma uma fase que impede proposta nova (disputa, habilitação, homologado, suspenso...), e o edital sai das oportunidades mesmo com o prazo do PNCP no futuro. _Não confirmado_: não deu para saber (timeout, link fora do ar, limite de consulta, fase desconhecida, página de outro processo, plataforma sem integração). Nunca vira confirmação; valem as regras do PNCP, com o motivo à vista.
 
-**Sem integração** — Plataforma em que o Shoyu não lê a fase, por falta de fonte oficial ou porque a página exige captcha. Hoje inclui o Compras.gov.br (`docs/fase-na-origem.md`).
+**Sem integração** — Plataforma em que o Shoyu não lê a fase, por falta de fonte oficial ou porque a página exige captcha. Hoje inclui o Compras.gov.br (`docs/fase-na-origem.md`). É um caso de _Não confirmado_: no modelo, `estado: "nao_confirmado"` com `motivo: "sem_integracao"`; na tela, aparece como estado próprio, "Sem integração" (`confirmacaoNaOrigem` em `models/painel.js`).
 
 **Coleta íntegra** — Execução da coleta que terminou, sem interrupção e sem nenhuma página ou edital com erro. É a que garante o feed; o atraso da última coleta íntegra é o primeiro indicador de qualidade (`docs/monitoramento.md`).
 

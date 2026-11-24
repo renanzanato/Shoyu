@@ -16,4 +16,10 @@ function alertas(page) {
   return page.locator('[role="alert"]:not(#__next-route-announcer__)');
 }
 
-module.exports = { abrir, alertas };
+// O cartão de um edital (components/painel/Editais.js) pelo id, dentro de
+// `onde`. Pelo texto não dá: "OUTRO 1" também acha "OUTRO 10".
+function cartao(onde, id) {
+  return onde.locator(`.card[data-edital="${id}"]`);
+}
+
+module.exports = { abrir, alertas, cartao };

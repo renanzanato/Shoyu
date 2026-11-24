@@ -19,7 +19,7 @@
     "dev:restart": "npm run dev:stop && npm run dev",
     "lint:check": "prettier --check .",
     "lint:fix": "prettier --write .",
-    "lint:eslint": "eslint .",
+    "lint:eslint": "eslint . --max-warnings=13",
     "check": "npm run lint:check && npm run lint:eslint && npm test",
     "test": "jest --runInBand",
     "test:watch": "jest --watch --runInBand",

@@ -3,18 +3,13 @@
 // passam a situação muda sozinha (é calculada a cada vez que a tela abre).
 const { test, expect } = require("@playwright/test");
 const database = require("../../infra/database.js");
-const sessao = require("../../models/sessao.js");
-const usuario = require("../../models/usuario.js");
+const conta = require("./conta.js");
 
 const CNPJ = "00000000000453";
 const TELEFONE = "+5500000000901";
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
 
 async function limpar() {
-  await database.query({
-    text: "DELETE FROM usuarios WHERE telefone = $1;",
-    values: [TELEFONE],
-  });
+  await conta.apagarConta(TELEFONE);
   await database.query({
     text: "DELETE FROM empresas WHERE cnpj = $1;",
     values: [CNPJ],
@@ -27,20 +22,7 @@ async function entrar(context) {
     text: "INSERT INTO empresas (cnpj, razao_social) VALUES ($1, 'EMPRESA E2E DOCUMENTOS LTDA');",
     values: [CNPJ],
   });
-  const conta = await usuario.entrarComTelefone(TELEFONE);
-  await usuario.escolherEmpresa(conta.id, CNPJ);
-  const { token } = await sessao.criar(conta.id);
-
-  await context.addCookies([
-    {
-      name: sessao.NOME_DO_COOKIE,
-      value: token,
-      url: BASE_URL,
-      httpOnly: true,
-    },
-  ]);
-
-  return conta.id;
+  return conta.entrar(context, TELEFONE, { cnpj: CNPJ });
 }
 
 // Uma data a `dias` de hoje (em Brasília), AAAA-MM-DD.

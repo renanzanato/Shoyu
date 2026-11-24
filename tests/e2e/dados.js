@@ -112,7 +112,11 @@ async function preparar({ outros = 0 } = {}) {
     values: [CNPJ, [RAMO]],
   });
 
-  // O de prazo mais curto vem primeiro na lista (as notas empatam).
+  // A lista vem pela nota de Encaixe e, no empate, pelo prazo mais curto.
+  // Com esses prazos as notas empatam e o sem leitura vem primeiro. O prazo
+  // também conta na nota (models/encaixe.js): abaixo de diasViaveis ela
+  // cai, e o edital desce na lista. Ache o cartão pelo id
+  // (pagina.cartao), não pela posição.
   const semLeitura = await salvarEdital("sem-leitura", OBJETOS.semLeitura, 10);
   const jaLido = await salvarEdital("ja-lido", OBJETOS.jaLido, 20);
 
