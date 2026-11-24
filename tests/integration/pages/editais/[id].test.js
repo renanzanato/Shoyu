@@ -5,6 +5,8 @@ import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
 import exigencias from "models/exigencias.js";
 import item from "models/item.js";
+import sessao from "models/sessao.js";
+import usuario from "models/usuario.js";
 import { getServerSideProps } from "pages/editais/[id].js";
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
@@ -54,8 +56,10 @@ async function limpar() {
   });
 }
 
-async function abrir(id) {
-  const resposta = await fetch(`http://localhost:3000/editais/${id}`);
+async function abrir(id, { cookie } = {}) {
+  const resposta = await fetch(`http://localhost:3000/editais/${id}`, {
+    headers: cookie ? { Cookie: cookie } : {},
+  });
 
   // O React separa textos vizinhos com <!-- -->; sem eles o HTML fica
   // parecido com o que a pessoa lê.
@@ -93,6 +97,54 @@ test("mostra o edital completo", async () => {
   }
 
   expect(html).toContain("Ver no PNCP / site do órgão");
+});
+
+describe("no visual do Shoyu", () => {
+  const TELEFONE = "+5500000000913";
+
+  async function limparConta() {
+    await database.query({
+      text: "DELETE FROM usuarios WHERE telefone = $1;",
+      values: [TELEFONE],
+    });
+  }
+
+  beforeEach(limparConta);
+  afterAll(limparConta);
+
+  test("a página usa as folhas do visual unificado e o logo", async () => {
+    const id = await salvarEdital("visual");
+
+    const { html } = await abrir(id);
+
+    expect(html).toContain('href="/css/tokens.css"');
+    expect(html).toContain('href="/css/edital.css"');
+    expect(html).toContain('class="logo-anim"');
+    expect(html).toMatch(/<title[^>]*>Shoyu · [^<]+<\/title>/);
+  });
+
+  test("quem não entrou volta para a busca (/)", async () => {
+    const id = await salvarEdital("volta-visitante");
+
+    const { html } = await abrir(id);
+
+    expect(html).toMatch(/<a class="volta" href="\/">/);
+    expect(html).not.toContain('href="/app#oportunidades"');
+  });
+
+  test("quem entrou volta para as Oportunidades do painel", async () => {
+    const id = await salvarEdital("volta-logado");
+    const conta = await usuario.entrarComTelefone(TELEFONE);
+    const { token } = await sessao.criar(conta.id);
+
+    const { status, html } = await abrir(id, {
+      cookie: `${sessao.NOME_DO_COOKIE}=${token}`,
+    });
+
+    expect(status).toBe(200);
+    expect(html).toMatch(/<a class="volta" href="\/app#oportunidades">/);
+    expect(html).toMatch(/<a class="logo-anim" href="\/app#oportunidades"/);
+  });
 });
 
 test("o botão leva ao original", async () => {
@@ -204,6 +256,9 @@ test.each([["00000000-0000-0000-0000-000000000000"], ["nao-e-um-id"]])(
     expect(status).toBe(404);
     expect(html).toContain("Não achamos esta página");
     expect(html).toContain('href="/"');
+    // No visual do Shoyu, como a página do edital.
+    expect(html).toContain('href="/css/edital.css"');
+    expect(html).toContain('class="logo-anim"');
   },
 );
 

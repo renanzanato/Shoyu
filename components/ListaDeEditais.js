@@ -128,6 +128,44 @@ function CardDeEdital({ edital, cnpj, resumindo, ...daEmpresa }) {
   );
 }
 
+// Os editais que combinam com a empresa, mas não entram em Novas
+// oportunidades: restritos a convocados, encerrados, suspensos ou não
+// confirmados como abertos.
+export function ForaDasNovas({ editais }) {
+  if (!editais?.length) return null;
+
+  const titulo =
+    editais.length === 1
+      ? "1 edital combina, mas ficou fora das novas oportunidades"
+      : `${editais.length} editais combinam, mas ficaram fora das novas oportunidades`;
+
+  return (
+    <section
+      className="fora-das-novas"
+      aria-label="Fora das novas oportunidades"
+    >
+      <details>
+        <summary>
+          <strong>{titulo}</strong>
+        </summary>
+        <ul className="lista">
+          {editais.map((edital) => (
+            <li className="cartao" key={edital.id}>
+              <h3>
+                <Link href={`/editais/${edital.id}`}>
+                  {apresentacao.textoDoResumo(edital.resumo) ??
+                    edital.objeto_compra}
+                </Link>
+              </h3>
+              <Elegibilidade decisao={edital.elegibilidade} />
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}
+
 // Os cards dos editais, na ordem em que vieram (a API já ordena pela nota).
 // Com o `cnpj` da empresa, cada card leva ao checklist dela para o edital.
 // `resumindo`: ids dos editais que a IA está resumindo agora. Com a

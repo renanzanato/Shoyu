@@ -1,8 +1,8 @@
-import Head from "next/head";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Cabecalho from "components/Cabecalho.js";
 import ChecklistDaEmpresa from "components/ChecklistDaEmpresa.js";
 import Elegibilidade, { FaseNaOrigem } from "components/Elegibilidade.js";
+import Logo from "components/Logo.js";
 import ia from "infra/ia.js";
 import infosimples from "infra/infosimples.js";
 import certidoes from "models/certidoes.js";
@@ -11,7 +11,15 @@ import edital from "models/edital.js";
 import empresa from "models/empresa.js";
 import exigencias from "models/exigencias.js";
 import sancoes from "models/sancoes.js";
+import sessao from "models/sessao.js";
 import { CATEGORIAS } from "models/categorias-de-exigencia.js";
+
+// Para onde levam o logo e o link de volta.
+const VOLTA_DO_PAINEL = {
+  href: "/app#oportunidades",
+  texto: "Voltar para as Oportunidades",
+};
+const VOLTA_DA_BUSCA = { href: "/", texto: "Voltar para a busca" };
 
 // A empresa do ?cnpj=, para o checklist: só a já consultada na página
 // inicial (o Shoyu não consulta a Receita daqui). Devolve { empresa } com
@@ -55,8 +63,9 @@ async function empresaDoChecklist(cnpj) {
 
 // Busca o edital no banco ao montar a página. Edital inexistente vira a
 // página 404 (pages/404.js). Com ?cnpj=, mostra também o checklist da
-// empresa para o edital.
-export async function getServerSideProps({ params, query }) {
+// empresa para o edital. A página é compartilhável (ADR 0001): quem entrou
+// volta para as Oportunidades do painel; quem não entrou, para a busca.
+export async function getServerSideProps({ params, query, req = {} }) {
   const encontrado = await edital.buscarPorId(params.id);
 
   if (encontrado === null) return { notFound: true };
@@ -70,8 +79,11 @@ export async function getServerSideProps({ params, query }) {
     encontrado.exigencias = null;
   }
 
+  const logado = Boolean(await sessao.usuarioDaRequisicao(req));
+
   return {
     props: {
+      volta: logado ? VOLTA_DO_PAINEL : VOLTA_DA_BUSCA,
       empresa: daEmpresa,
       cnpjDesconhecido,
       // Quem abriu o checklist quer saber o que falta: a página já lê as
@@ -90,20 +102,21 @@ export async function getServerSideProps({ params, query }) {
 
 function Item({ item }) {
   return (
-    <li className="cartao">
+    <li className="item">
       <h3>
         {item.numero_item}. {item.descricao}
       </h3>
-      <dl className="dados">
-        <dt>Quantidade</dt>
-        <dd>
+      <dl className="ficha">
+        <Dado nome="Quantidade">
           {apresentacao.formatarQuantidade(item.quantidade)}
           {item.unidade_medida ? ` ${item.unidade_medida}` : ""}
-        </dd>
-        <dt>Valor unitário</dt>
-        <dd>{apresentacao.formatarValor(item.valor_unitario_estimado)}</dd>
-        <dt>Valor total</dt>
-        <dd>{apresentacao.formatarValor(item.valor_total)}</dd>
+        </Dado>
+        <Dado nome="Valor unitário">
+          {apresentacao.formatarValor(item.valor_unitario_estimado)}
+        </Dado>
+        <Dado nome="Valor total">
+          {apresentacao.formatarValor(item.valor_total)}
+        </Dado>
       </dl>
     </li>
   );
@@ -115,6 +128,16 @@ function conviteParaPlataforma(elegibilidade) {
   return status === null || status === "aberto";
 }
 
+// Um par nome/valor da ficha (dt/dd), num cartão da grade.
+function Dado({ nome, children }) {
+  return (
+    <div>
+      <dt>{nome}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
 // Onde e como enviar a proposta, montado em models/participacao.js com os
 // dados do PNCP (sem IA).
 function ComoParticipar({ edital }) {
@@ -122,65 +145,47 @@ function ComoParticipar({ edital }) {
   const mostraConvite = conviteParaPlataforma(edital.elegibilidade);
 
   return (
-    <section className="cartao" aria-label="Como participar">
-      <h2 style={{ fontSize: "1.1rem", marginTop: 0 }}>Como participar</h2>
+    <section className="bloco" aria-label="Como participar">
+      <h2>Como participar</h2>
 
       {como.aviso && (
-        <p className="mensagem mensagem-alerta" role="status">
+        <p className="aviso" role="status">
           {como.aviso}
         </p>
       )}
 
-      <dl className="dados">
-        <dt>Onde enviar a proposta</dt>
-        <dd>
+      <dl className="ficha ficha-larga">
+        <Dado nome="Onde enviar a proposta">
           {como.plataforma.nome && <strong>{como.plataforma.nome}. </strong>}
           {como.plataforma.como}
-        </dd>
+        </Dado>
         {edital.data_abertura_proposta && (
-          <>
-            <dt>Recebe propostas a partir de</dt>
-            <dd>{apresentacao.formatarPrazo(edital.data_abertura_proposta)}</dd>
-          </>
+          <Dado nome="Recebe propostas a partir de">
+            {apresentacao.formatarPrazo(edital.data_abertura_proposta)}
+          </Dado>
         )}
-        <dt>Prazo da proposta</dt>
-        <dd>{apresentacao.formatarPrazo(edital.data_encerramento_proposta)}</dd>
+        <Dado nome="Prazo da proposta">
+          {apresentacao.formatarPrazo(edital.data_encerramento_proposta)}
+        </Dado>
         {como.modalidade.explicacao && (
-          <>
-            <dt>Modalidade</dt>
-            <dd>{como.modalidade.explicacao}</dd>
-          </>
+          <Dado nome="Modalidade">{como.modalidade.explicacao}</Dado>
         )}
-        {como.disputa && (
-          <>
-            <dt>Disputa</dt>
-            <dd>{como.disputa.explicacao}</dd>
-          </>
-        )}
+        {como.disputa && <Dado nome="Disputa">{como.disputa.explicacao}</Dado>}
         {como.me_epp.length > 0 && (
-          <>
-            <dt>ME e EPP</dt>
-            <dd>{como.me_epp.join(" ")}</dd>
-          </>
+          <Dado nome="ME e EPP">{como.me_epp.join(" ")}</Dado>
         )}
         {como.registro_de_precos && (
-          <>
-            <dt>Registro de preços</dt>
-            <dd>{como.registro_de_precos}</dd>
-          </>
+          <Dado nome="Registro de preços">{como.registro_de_precos}</Dado>
         )}
         {como.presencial && (
-          <>
-            <dt>Por que é presencial</dt>
-            <dd>{como.presencial}</dd>
-          </>
+          <Dado nome="Por que é presencial">{como.presencial}</Dado>
         )}
       </dl>
 
       {mostraConvite && como.plataforma.link && (
-        <p style={{ margin: "16px 0 0" }}>
+        <p className="acoes">
           <a
-            className="botao"
+            className="btn b2"
             href={como.plataforma.link}
             target="_blank"
             rel="noopener noreferrer"
@@ -192,7 +197,7 @@ function ComoParticipar({ edital }) {
         </p>
       )}
 
-      <p className="suave" style={{ margin: "16px 0 0" }}>
+      <p className="fraco rodape">
         Os documentos exigidos (certidões, atestados, amostras) estão no edital,
         em Documentos.
       </p>
@@ -203,11 +208,11 @@ function ComoParticipar({ edital }) {
 // Link para a página do PDF onde está o trecho. Dentro de ZIP não há link
 // direto para o PDF, então fica só o número da página.
 function LinkDaPagina({ arquivo, pagina }) {
-  if (arquivo.no_zip) return <span className="suave">(página {pagina})</span>;
+  if (arquivo.no_zip) return <span className="fraco">(página {pagina})</span>;
 
   return (
     <a
-      className="suave"
+      className="fraco"
       href={`${arquivo.url}#page=${pagina}`}
       target="_blank"
       rel="noopener noreferrer"
@@ -250,8 +255,8 @@ function ListaDeExigencias({ lidas }) {
 
         return (
           <div key={categoria}>
-            <h3 style={{ fontSize: "1rem" }}>{nome}</h3>
-            <ul style={{ paddingLeft: 20 }}>
+            <h3>{nome}</h3>
+            <ul className="exigencias">
               {daCategoria.map((exigencia) => (
                 <li key={exigencia.trecho} title={exigencia.trecho}>
                   {exigencia.descricao}{" "}
@@ -265,7 +270,7 @@ function ListaDeExigencias({ lidas }) {
           </div>
         );
       })}
-      <p className="suave" style={{ margin: "16px 0 0" }}>
+      <p className="fraco rodape">
         Lido por IA {nomesDosArquivos(lidas)}. Cada item aponta o trecho de onde
         saiu, mas confira no edital antes de enviar a proposta.
       </p>
@@ -306,8 +311,8 @@ function Exigencias({ edital, lidas, setLidas, lerSozinho }) {
   }, []);
 
   return (
-    <section className="cartao" aria-label="O que o edital exige">
-      <h2 style={{ fontSize: "1.1rem", marginTop: 0 }}>O que o edital exige</h2>
+    <section className="bloco" aria-label="O que o edital exige">
+      <h2>O que o edital exige</h2>
 
       {lidas === null && (
         <>
@@ -316,7 +321,7 @@ function Exigencias({ edital, lidas, setLidas, lerSozinho }) {
             apresentar. A IA lê o edital e aponta a página de cada exigência.
           </p>
           <button
-            className="botao"
+            className="btn b2"
             type="button"
             onClick={ler}
             disabled={carregando}
@@ -326,7 +331,7 @@ function Exigencias({ edital, lidas, setLidas, lerSozinho }) {
               : "Ler as exigências com IA"}
           </button>
           {erro && (
-            <p className="mensagem mensagem-alerta" role="status">
+            <p className="aviso" role="status">
               {erro}
             </p>
           )}
@@ -336,7 +341,7 @@ function Exigencias({ edital, lidas, setLidas, lerSozinho }) {
       {lidas?.situacao === "lidas" && <ListaDeExigencias lidas={lidas} />}
 
       {lidas && lidas.situacao !== "lidas" && (
-        <p className="mensagem mensagem-alerta" role="status">
+        <p className="aviso" role="status">
           {lidas.mensagem}
         </p>
       )}
@@ -350,133 +355,147 @@ function DetalheDoEdital({
   empresa,
   cnpjDesconhecido,
   lerSozinho = false,
+  volta = VOLTA_DA_BUSCA,
 }) {
   // As exigências lidas valem para a seção delas e para o checklist: ler no
   // botão já atualiza os dois.
   const [lidas, setLidas] = useState(edital.exigencias ?? null);
 
   return (
-    <main className="pagina">
-      <Head>
-        <title>{`${edital.objeto_compra} - Shoyu`}</title>
-      </Head>
+    <>
+      <Cabecalho titulo={`Shoyu · ${edital.objeto_compra}`} />
+      <header className="topo">
+        <Logo href={volta.href} />
+        <a className="volta" href={volta.href}>
+          ← {volta.texto}
+        </a>
+      </header>
 
-      <Link className="voltar" href="/">
-        Voltar para a busca
-      </Link>
-
-      {edital.elegibilidade ? (
-        <section className="cartao" style={{ marginTop: 16 }}>
-          <Elegibilidade decisao={edital.elegibilidade} />
-        </section>
-      ) : (
-        <FaseNaOrigem origem={edital.fase_na_origem} />
-      )}
-      {!edital.elegibilidade && encerrado && (
-        <p className="mensagem mensagem-alerta" role="status">
-          Proposta encerrada: o prazo para enviar propostas já passou.
+      <main className="edital">
+        <p className="eyebrow">
+          edital no PNCP
+          {edital.modalidade_nome ? ` · ${edital.modalidade_nome}` : ""}
         </p>
-      )}
+        <h1>{edital.objeto_compra}</h1>
 
-      <section className="cartao">
-        <h1 style={{ fontSize: "1.25rem", marginTop: 0 }}>
-          {edital.objeto_compra}
-        </h1>
-        <dl className="dados">
-          <dt>Órgão</dt>
-          <dd>{edital.orgao_razao_social ?? "não informado"}</dd>
-          <dt>Local</dt>
-          <dd>
-            {apresentacao.cidadeUf(
-              edital.unidade_municipio_nome,
-              edital.unidade_uf_sigla,
-            )}
-          </dd>
-          <dt>Modalidade</dt>
-          <dd>{edital.modalidade_nome ?? "não informada"}</dd>
-          <dt>Valor estimado</dt>
-          <dd>{apresentacao.formatarValor(edital.valor_total_estimado)}</dd>
-          <dt>Prazo da proposta</dt>
-          <dd>
-            {apresentacao.formatarPrazo(edital.data_encerramento_proposta)}
-          </dd>
-        </dl>
-        {edital.link_original && (
-          <p style={{ margin: "16px 0 0" }}>
-            <a
-              className="botao"
-              href={edital.link_original}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Ver no PNCP / site do órgão
-            </a>
+        <section className="bloco" aria-label="Elegibilidade">
+          <p className="eyebrow">Elegibilidade</p>
+          {edital.elegibilidade ? (
+            <Elegibilidade decisao={edital.elegibilidade} />
+          ) : (
+            <>
+              <FaseNaOrigem origem={edital.fase_na_origem} />
+              {encerrado ? (
+                <p className="aviso" role="status">
+                  Proposta encerrada: o prazo para enviar propostas já passou.
+                </p>
+              ) : (
+                <p className="fraco">
+                  Fora do escopo das regras de Elegibilidade do Shoyu: valem o
+                  prazo e a situação informados no PNCP.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        <section className="bloco" aria-label="Dados do edital">
+          <h2>Dados oficiais do PNCP</h2>
+          <dl className="ficha">
+            <Dado nome="Órgão">
+              {edital.orgao_razao_social ?? "não informado"}
+            </Dado>
+            <Dado nome="Local">
+              {apresentacao.cidadeUf(
+                edital.unidade_municipio_nome,
+                edital.unidade_uf_sigla,
+              )}
+            </Dado>
+            <Dado nome="Modalidade">
+              {edital.modalidade_nome ?? "não informada"}
+            </Dado>
+            <Dado nome="Valor estimado">
+              {apresentacao.formatarValor(edital.valor_total_estimado)}
+            </Dado>
+            <Dado nome="Prazo da proposta">
+              {apresentacao.formatarPrazo(edital.data_encerramento_proposta)}
+            </Dado>
+          </dl>
+          {edital.link_original && (
+            <p className="acoes">
+              <a
+                className="btn b3"
+                href={edital.link_original}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ver no PNCP / site do órgão
+              </a>
+            </p>
+          )}
+        </section>
+
+        <ComoParticipar edital={edital} />
+
+        <Exigencias
+          edital={edital}
+          lidas={lidas}
+          setLidas={setLidas}
+          lerSozinho={lerSozinho}
+        />
+
+        {empresa && (
+          <ChecklistDaEmpresa empresa={empresa} edital={edital} lidas={lidas} />
+        )}
+
+        {cnpjDesconhecido && (
+          <p className="aviso" role="status">
+            Consulte este CNPJ na página inicial para ver o checklist de
+            Prontidão da empresa neste edital.
           </p>
         )}
-      </section>
 
-      <ComoParticipar edital={edital} />
+        <section className="bloco" aria-label="Itens">
+          <h2>Itens ({edital.itens.length})</h2>
+          {edital.itens.length > 0 ? (
+            <ul className="itens">
+              {edital.itens.map((item) => (
+                <Item item={item} key={item.id} />
+              ))}
+            </ul>
+          ) : (
+            <p className="fraco">Nenhum item informado no PNCP.</p>
+          )}
+        </section>
 
-      <Exigencias
-        edital={edital}
-        lidas={lidas}
-        setLidas={setLidas}
-        lerSozinho={lerSozinho}
-      />
-
-      {empresa && (
-        <ChecklistDaEmpresa empresa={empresa} edital={edital} lidas={lidas} />
-      )}
-
-      {cnpjDesconhecido && (
-        <p className="mensagem mensagem-alerta" role="status">
-          Consulte este CNPJ na página inicial para ver o checklist da empresa
-          neste edital.
-        </p>
-      )}
-
-      <section aria-label="Itens">
-        <h2 style={{ fontSize: "1.1rem" }}>Itens ({edital.itens.length})</h2>
-        {edital.itens.length > 0 ? (
-          <ul className="lista">
-            {edital.itens.map((item) => (
-              <Item item={item} key={item.id} />
-            ))}
-          </ul>
-        ) : (
-          <p className="suave">Nenhum item informado no PNCP.</p>
-        )}
-      </section>
-
-      <section aria-label="Documentos">
-        <h2 style={{ fontSize: "1.1rem" }}>
-          Documentos ({edital.arquivos.length})
-        </h2>
-        {edital.arquivos.length > 0 ? (
-          <ul className="cartao" style={{ paddingLeft: 32 }}>
-            {edital.arquivos.map((documento) => (
-              <li key={documento.id}>
-                <a
-                  href={documento.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {documento.titulo}
-                </a>
-                {documento.tipo_documento_nome && (
-                  <span className="suave">
-                    {" "}
-                    ({documento.tipo_documento_nome})
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="suave">Nenhum documento publicado no PNCP.</p>
-        )}
-      </section>
-    </main>
+        <section className="bloco" aria-label="Documentos">
+          <h2>Documentos ({edital.arquivos.length})</h2>
+          {edital.arquivos.length > 0 ? (
+            <ul className="arquivos">
+              {edital.arquivos.map((documento) => (
+                <li key={documento.id}>
+                  <a
+                    href={documento.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {documento.titulo}
+                  </a>
+                  {documento.tipo_documento_nome && (
+                    <span className="fraco">
+                      {" "}
+                      ({documento.tipo_documento_nome})
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fraco">Nenhum documento publicado no PNCP.</p>
+          )}
+        </section>
+      </main>
+    </>
   );
 }
 

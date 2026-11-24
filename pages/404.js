@@ -1,23 +1,32 @@
-import Head from "next/head";
-import Link from "next/link";
+import Cabecalho from "components/Cabecalho.js";
+import Logo from "components/Logo.js";
 
+// A página que não existe, quase sempre um edital que saiu do PNCP. É
+// estática: sem saber se a pessoa entrou, volta para a busca.
 function NaoEncontrada() {
   return (
-    <main className="pagina">
-      <Head>
-        <title>Página não encontrada - Shoyu</title>
-      </Head>
-      <div className="cartao">
+    <>
+      <Cabecalho titulo="Shoyu · Página não encontrada" />
+      <header className="topo">
+        <Logo />
+        <a className="volta" href="/">
+          ← Voltar para a busca
+        </a>
+      </header>
+      <main className="edital nao-encontrada">
+        <p className="eyebrow">erro 404</p>
         <h1>Não achamos esta página</h1>
-        <p className="suave">
+        <p className="lead">
           O edital pode ter sido removido do PNCP, ou o endereço está
           incompleto.
         </p>
-        <Link className="botao" href="/">
-          Buscar editais pelo CNPJ
-        </Link>
-      </div>
-    </main>
+        <p className="acoes">
+          <a className="btn b2" href="/">
+            Buscar editais pelo CNPJ
+          </a>
+        </p>
+      </main>
+    </>
   );
 }
 

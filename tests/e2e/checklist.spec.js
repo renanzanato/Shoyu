@@ -149,3 +149,20 @@ test("com o token da Infosimples, consulta as certidões sozinha e mostra a cons
   await expect(checklist(page)).toContainText("Faltam 1 de 3 documentos");
   expect(pedidos).toHaveLength(1);
 });
+
+test("a página do edital está no visual do Shoyu e volta para a busca", async ({
+  page,
+}) => {
+  await responderCertidoes(page);
+
+  await page.goto(`/editais/${preparado.ids.jaLido}?cnpj=${dados.CNPJ}`);
+
+  await expect(page.getByRole("link", { name: "Shoyu" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Elegibilidade" }),
+  ).toBeVisible();
+  await expect(checklist(page)).toContainText("Prontidão");
+
+  await page.getByRole("link", { name: "Voltar para a busca" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

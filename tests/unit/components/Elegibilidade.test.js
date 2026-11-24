@@ -1,9 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import Elegibilidade, {
-  FaseNaOrigem,
-  ForaDasNovas,
-} from "components/Elegibilidade.js";
-import ListaDeEditais from "components/ListaDeEditais.js";
+import Elegibilidade, { FaseNaOrigem } from "components/Elegibilidade.js";
+import ListaDeEditais, { ForaDasNovas } from "components/ListaDeEditais.js";
 
 const PORTAL =
   "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=92546605000472026";
@@ -53,7 +50,7 @@ describe("Elegibilidade", () => {
     const pagina = html(<Elegibilidade decisao={ABERTO} />);
 
     expect(pagina).toMatch(
-      /class="elegibilidade elegibilidade-aberto"[\s\S]*Aberto para nova proposta/,
+      /class="decisao decisao-aberto"[\s\S]*Aberto para nova proposta/,
     );
     expect(pagina).toContain(ABERTO.motivo);
     expect(pagina).toMatch(

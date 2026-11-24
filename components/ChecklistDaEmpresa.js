@@ -13,6 +13,8 @@ import minhaEmpresa from "models/minha-empresa.js";
 // empresa que a pessoa acompanha, fica guardado no Shoyu, só para ela; nas
 // outras (e para quem não entrou), só neste navegador (localStorage), por
 // CNPJ. Ver models/minha-empresa.js.
+//
+// No visual unificado: as classes estão em public/css/edital.css.
 
 const SITUACOES = {
   conferido: "Conferido pelo Shoyu",
@@ -46,7 +48,7 @@ function Paginas({ exigencias, arquivo }) {
   }
 
   return (
-    <span className="suave">
+    <span className="fraco">
       {" ("}
       {[...porArquivo.values()].map(({ arquivo: deOnde, paginas }, indice) => (
         <span key={deOnde.url}>
@@ -91,10 +93,13 @@ function ItemDoChecklist({ item, marcado, arquivo, onMarcar }) {
   const catalogo = documentos.DOCUMENTOS[item.documento];
 
   return (
-    <li data-situacao={item.situacao} style={{ marginBottom: 12 }}>
-      <strong>{item.nome}</strong>: {SITUACOES[item.situacao]}
-      <Paginas exigencias={item.exigencias} arquivo={arquivo} />
-      {item.detalhe && <div className="suave">{item.detalhe}</div>}
+    <li className="item-do-checklist" data-situacao={item.situacao}>
+      <div>
+        <strong>{item.nome}</strong>:{" "}
+        <span className="estado">{SITUACOES[item.situacao]}</span>
+        <Paginas exigencias={item.exigencias} arquivo={arquivo} />
+      </div>
+      {item.detalhe && <div className="fraco">{item.detalhe}</div>}
       {item.certidao?.comprovante && (
         <div>
           <a
@@ -107,7 +112,7 @@ function ItemDoChecklist({ item, marcado, arquivo, onMarcar }) {
         </div>
       )}
       {!catalogo.conferido && !item.certidao && (
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+        <div className="marcacoes">
           <label>
             <input
               type="checkbox"
@@ -143,7 +148,7 @@ function Resumo({ resumo }) {
 
   if (resumo.preparar > 0) partes.push(`${resumo.preparar} a preparar`);
 
-  return <p style={{ fontWeight: 600 }}>{partes.join(", ")}.</p>;
+  return <p className="resumo-do-checklist">{partes.join(", ")}.</p>;
 }
 
 // O botão que consulta as certidões federal, FGTS e trabalhista na
@@ -185,9 +190,9 @@ function ConsultaDeCertidoes({ cnpj, onConsultadas, sozinho }) {
   }, []);
 
   return (
-    <div style={{ margin: "12px 0" }}>
+    <div className="consulta-de-certidoes">
       <button
-        className="botao botao-secundario"
+        className="btn b3"
         type="button"
         onClick={consultar}
         disabled={carregando}
@@ -197,12 +202,12 @@ function ConsultaDeCertidoes({ cnpj, onConsultadas, sozinho }) {
           : "Consultar certidões federal, FGTS e trabalhista"}
       </button>
       {erro && (
-        <p className="mensagem mensagem-alerta" role="status">
+        <p className="aviso" role="status">
           {erro}
         </p>
       )}
       {Object.entries(falhas).map(([documento, mensagem]) => (
-        <p className="mensagem mensagem-alerta" role="status" key={documento}>
+        <p className="aviso" role="status" key={documento}>
           {documentos.DOCUMENTOS[documento]?.nome ?? documento}: {mensagem}
         </p>
       ))}
@@ -267,14 +272,14 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
       : null;
 
   return (
-    <section className="cartao" aria-label="Checklist da empresa">
-      <h2 style={{ fontSize: "1.1rem", marginTop: 0 }}>
-        Checklist da {empresa.razao_social}
-      </h2>
+    <section className="bloco" aria-label="Checklist da empresa">
+      <p className="eyebrow">Prontidão</p>
+      <h2>Checklist da {empresa.razao_social}</h2>
 
-      <ul style={{ paddingLeft: 20 }} aria-label="Conferido pelo CNPJ">
+      <ul className="verificacoes" aria-label="Conferido pelo CNPJ">
         {verificacoes.map((verificacao) => (
           <li key={verificacao.id} data-situacao={verificacao.situacao}>
+            <span className="ic" aria-hidden="true"></span>
             <strong>{VERIFICACOES[verificacao.situacao]}:</strong>{" "}
             {verificacao.texto}
           </li>
@@ -290,7 +295,7 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
       )}
 
       {checklist === null ? (
-        <p className="suave">
+        <p className="fraco">
           Os documentos que faltam aparecem aqui assim que as exigências do
           edital forem lidas (acima).
         </p>
@@ -306,8 +311,8 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
 
             return (
               <div key={categoria}>
-                <h3 style={{ fontSize: "1rem" }}>{nome}</h3>
-                <ul style={{ paddingLeft: 20 }}>
+                <h3>{nome}</h3>
+                <ul className="itens-do-checklist">
                   {itens.map((item) => (
                     <ItemDoChecklist
                       key={item.chave}
@@ -322,11 +327,11 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
             );
           })}
           {erroAoGuardar && (
-            <p className="mensagem mensagem-erro" role="alert">
+            <p className="aviso erro" role="alert">
               {erroAoGuardar}
             </p>
           )}
-          <p className="suave" style={{ margin: "16px 0 0" }}>
+          <p className="fraco rodape">
             {minhaEmpresa.situacao(conta, empresa.cnpj) === "minha"
               ? "O que você marca fica guardado na sua conta e vale para os outros editais desta empresa."
               : "O que você marca fica só neste navegador e vale para os outros editais desta empresa."}{" "}
