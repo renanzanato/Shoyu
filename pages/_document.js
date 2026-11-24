@@ -1,10 +1,8 @@
 import Document, { Head, Html, Main, NextScript } from "next/document";
 
-// As páginas no visual unificado do Shoyu e a folha de estilos de cada uma
-// (public/css/, sempre junto com tokens.css). As outras páginas ainda usam a
-// folha antiga (styles/globais.css) até serem migradas. A antiga entra pelo
-// _app.js e vale também nestas páginas até a issue #15: uma classe com o
-// mesmo nome herda as regras dela (tests/unit/estilos-legados.test.js).
+// A folha de estilos de cada página do Shoyu (public/css/, sempre junto com
+// tokens.css): o visual unificado. Página nova entra aqui; a guarda
+// tests/unit/visual-unificado.test.js cobra.
 export const ESTILOS_DAS_PAGINAS = {
   "/": "landing",
   "/entrar": "auth",

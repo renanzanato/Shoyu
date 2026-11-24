@@ -1,6 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import Elegibilidade, { FaseNaOrigem } from "components/Elegibilidade.js";
-import ListaDeEditais, { ForaDasNovas } from "components/ListaDeEditais.js";
 
 const PORTAL =
   "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=92546605000472026";
@@ -30,15 +29,6 @@ const CONFLITO = {
   trecho:
     "Aviso de Revogacao do Pregao 90013-2026 e Compras GOV n. 47-2026.pdf",
   portal: PORTAL,
-};
-
-const CONVOCADOS = {
-  ...CONFLITO,
-  status: "restrito_a_convocados",
-  texto: "Restrito a convocados",
-  motivo: "O prazo é para a proposta ajustada de quem já foi convocado.",
-  fonte: ABERTO.fonte,
-  trecho: "Proposta ajustada somente pelo licitante convocado.",
 };
 
 function html(elemento) {
@@ -84,63 +74,6 @@ describe("Elegibilidade", () => {
   test("sem decisão (fora do escopo): nada", () => {
     expect(html(<Elegibilidade decisao={null} />)).toBe("");
   });
-});
-
-describe("ForaDasNovas", () => {
-  const FORA = [
-    {
-      id: "e1",
-      objeto_compra: "Aquisição de equipamentos para cozinha",
-      resumo: null,
-      nota: 80,
-      elegibilidade: CONVOCADOS,
-    },
-    {
-      id: "e2",
-      objeto_compra: "Material hospitalar",
-      resumo: { titulo: "Material hospitalar para UBS" },
-      nota: 60,
-      elegibilidade: CONFLITO,
-    },
-  ];
-
-  test("quantos ficaram fora e por quê, com o link para cada edital", () => {
-    const pagina = html(<ForaDasNovas editais={FORA} />);
-
-    expect(pagina).toMatch(
-      /2 editais combinam, mas ficaram fora das novas oportunidades/,
-    );
-    expect(pagina).toContain('href="/editais/e1"');
-    expect(pagina).toContain("Restrito a convocados");
-    expect(pagina).toContain("Prazo de nova proposta encerrado");
-    expect(pagina).toContain(CONVOCADOS.trecho);
-  });
-
-  test("nenhum fora: nada", () => {
-    expect(html(<ForaDasNovas editais={[]} />)).toBe("");
-  });
-});
-
-test("o card das novas oportunidades mostra a decisão", () => {
-  const pagina = html(
-    <ListaDeEditais
-      editais={[
-        {
-          id: "e3",
-          objeto_compra: "Material de escritório",
-          resumo: null,
-          nota: 70,
-          detalhamento: { ramo: 40, palavras: 0, localizacao: 20, prazo: 10 },
-          motivos: [],
-          data_encerramento_proposta: "2026-12-04T13:30:00Z",
-          elegibilidade: ABERTO,
-        },
-      ]}
-    />,
-  );
-
-  expect(pagina).toContain("Aberto para nova proposta");
-  expect(pagina).toContain(ABERTO.motivo);
 });
 
 test("sem emoji", () => {

@@ -7,7 +7,6 @@ import Entrar, { getServerSideProps } from "pages/entrar.js";
 import Cadastro, {
   getServerSideProps as propsDoCadastro,
 } from "pages/cadastro.js";
-import Conta from "components/Conta.js";
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(() => {
@@ -190,46 +189,5 @@ describe("página", () => {
     );
 
     expect(pagina).toContain("Não deu para entrar com o Google.");
-  });
-});
-
-describe("Conta, no topo das páginas", () => {
-  test("ninguém entrou: link para entrar", () => {
-    expect(html(<Conta usuario={null} />)).toContain('href="/entrar"');
-  });
-
-  test("entrou pelo Google: o nome e o botão de sair", () => {
-    const topo = html(
-      <Conta
-        usuario={{ nome: "Maria Souza", email: "m@x.com", telefone: null }}
-      />,
-    );
-
-    expect(topo).toContain("Maria Souza");
-    expect(topo).toContain("Sair");
-    expect(topo).not.toContain('href="/entrar"');
-  });
-
-  test("quem entrou tem o link para os documentos da empresa", () => {
-    const topo = html(
-      <Conta usuario={{ nome: "Maria Souza", email: null, telefone: null }} />,
-    );
-
-    expect(topo).toContain('href="/documentos"');
-    expect(html(<Conta usuario={null} />)).not.toContain('href="/documentos"');
-  });
-
-  test("entrou pelo WhatsApp: o telefone formatado", () => {
-    const topo = html(
-      <Conta
-        usuario={{ nome: null, email: null, telefone: "+5511988887777" }}
-      />,
-    );
-
-    expect(topo).toContain("(11) 98888-7777");
-  });
-
-  test("ainda conferindo a sessão: nada, para não piscar o link", () => {
-    expect(html(<Conta usuario={undefined} />)).toBe("");
   });
 });

@@ -79,7 +79,7 @@ function estaAtiva(empresa) {
 }
 
 // Converte a resposta da Minha Receita (ou da BrasilAPI, que é igual) em uma
-// empresa plana, no formato dos outros converters da Shoyu. Todo campo sempre
+// empresa plana, no formato dos outros converters do Shoyu. Todo campo sempre
 // existe no resultado: o que a fonte não mandar vira null. podeLicitar é
 // false para toda empresa que não está ATIVA.
 //

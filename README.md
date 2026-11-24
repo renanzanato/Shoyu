@@ -581,8 +581,6 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   interessa" vão para o **Funil** (`GET /api/v1/minha-empresa/funil` e
   `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`); a aba
   **Documentos** mostra os documentos da empresa.
-- `/prototipo`, `/prototipo/entrar`, `/prototipo/cadastro` e
-  `/prototipo/app` levam para `/`, `/entrar`, `/cadastro` e `/app`.
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.

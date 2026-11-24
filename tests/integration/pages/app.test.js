@@ -5,10 +5,6 @@ import empresaModel from "models/empresa.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import Painel, { getServerSideProps } from "pages/app.js";
-import Redirecionar from "pages/prototipo/app.js";
-import { getServerSideProps as prototipoDoApp } from "pages/prototipo/app.js";
-import { getServerSideProps as prototipoDeEntrar } from "pages/prototipo/entrar.js";
-import { getServerSideProps as prototipoDoCadastro } from "pages/prototipo/cadastro.js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
@@ -182,18 +178,5 @@ describe("/app#inicio", () => {
       expect(pagina).not.toContain('role="log"');
       expect(pagina).not.toMatch(/WhatsApp/);
     }
-  });
-});
-
-describe("/prototipo/* do login e do painel", () => {
-  test.each([
-    ["/prototipo/app", prototipoDoApp, "/app"],
-    ["/prototipo/entrar", prototipoDeEntrar, "/entrar"],
-    ["/prototipo/cadastro", prototipoDoCadastro, "/cadastro"],
-  ])("%s leva para %s", (_, props, destino) => {
-    expect(props()).toEqual({
-      redirect: { destination: destino, permanent: false },
-    });
-    expect(html(<Redirecionar />)).toBe("");
   });
 });

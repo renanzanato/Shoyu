@@ -1,6 +1,6 @@
 // Os arquivos que um conjunto de arquivos usa, seguindo os imports até o
 // fim. `alcancados` segue só os de components/ (pelo caminho da raiz,
-// "components/X.js", ou relativo, "./X.js"): guardas estilos-legados e
+// "components/X.js", ou relativo, "./X.js"): guarda
 // componentes-usados. `modulosAlcancados` segue também models/, infra/ e
 // config/, com import e require: guarda codigo-do-navegador.
 const fs = require("node:fs");

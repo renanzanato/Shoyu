@@ -58,15 +58,10 @@
   }
 }
 
-/* Restabelece a tipografia e os links da referência junto ao CSS do app existente. */
-html:root,
-html body {
-  background: var(--creme);
-  color: var(--mata);
-  font-family: var(--fs);
-  font-size: medium;
-  line-height: normal;
-}
-body a {
-  color: revert;
+/* Vale em todas as páginas, inclusive nos ::before e ::after desenhados com
+   borda (como o visto da Home): a medida inclui a borda. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }

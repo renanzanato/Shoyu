@@ -4,15 +4,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { alcancados } = require("tests/importados.js");
 
-// Os que ainda estão fora, da interface antiga. A issue #15 apaga cada um e
-// o tira daqui; ficar sobrando também falha.
-const SEM_PAGINA = [
-  "components/AcompanharEmpresa.js",
-  "components/CertidoesDaEmpresa.js",
-  "components/Conta.js",
-  "components/ListaDeEditais.js",
-];
-
 function arquivosJs(pasta) {
   return fs
     .readdirSync(pasta, { recursive: true })
@@ -40,5 +31,5 @@ test("todo componente é importado por alguma página", () => {
     .filter((arquivo) => !usados.has(arquivo))
     .sort();
 
-  expect(fora).toEqual(SEM_PAGINA);
+  expect(fora).toEqual([]);
 });

@@ -758,11 +758,13 @@ h4 {
   color: var(--muted);
 }
 
-.descartados-do-funil {
+.descartados-do-funil,
+.fora-das-novas {
   margin-top: 24px;
 }
 
-.descartados-do-funil summary {
+.descartados-do-funil summary,
+.fora-das-novas summary {
   cursor: pointer;
   padding: 8px 0;
 }

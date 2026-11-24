@@ -6,9 +6,6 @@ import database from "infra/database.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import Home, { getServerSideProps } from "pages/index.js";
-import Redirecionar, {
-  getServerSideProps as prototipoDaHome,
-} from "pages/prototipo/index.js";
 
 // Precisa do banco no ar (npm run services:up). Os dois testes que pedem a
 // página por HTTP precisam também do servidor (npm run dev).
@@ -178,14 +175,5 @@ describe("pelo servidor de verdade", () => {
     );
 
     expect(oportunidades.status).toBe(400);
-  });
-});
-
-describe("/prototipo", () => {
-  test("leva para a Home", () => {
-    expect(prototipoDaHome()).toEqual({
-      redirect: { destination: "/", permanent: false },
-    });
-    expect(html(<Redirecionar />)).toBe("");
   });
 });
