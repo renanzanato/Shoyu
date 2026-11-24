@@ -560,19 +560,25 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   - **Checklist da empresa** (com `?cnpj=`, pelo botão "Ver o que falta"
     dos cards da busca): ver "Checklist da empresa".
 
-- `/prototipo` abre a landing page (a consulta gratuita ainda é simulada).
-  `/prototipo/entrar` e `/prototipo/cadastro` usam o login de verdade
-  (Google e WhatsApp, sem senha; ver `docs/login.md`) e levam ao painel.
-- `/prototipo/app` é o painel de quem entrou (sem sessão, volta para
-  `/prototipo/entrar`), com os dados de verdade: a pessoa informa o CNPJ e
-  passa a acompanhar a empresa; a aba Editais lista as oportunidades dela
-  (com a nota de encaixe, os motivos e quantos documentos faltam); "Quero
-  participar" e "Não me interessa" vão para o funil, guardado no banco
-  (`GET /api/v1/minha-empresa/funil` e `PUT`/`DELETE
-/api/v1/minha-empresa/funil/<edital_id>`); a aba Documentos mostra os
-  documentos da empresa. O chat responde com os dados do painel, mas ainda
-  só reconhece o assunto da pergunta, e as Configurações ainda são de
-  exemplo.
+- `/entrar` e `/cadastro`, no visual do Shoyu (`public/css/`,
+  `public/assets/`), usam o login de verdade (Google e WhatsApp, sem senha;
+  ver `docs/login.md`) e levam ao painel `/app`.
+- `/app` é o painel de quem entrou (sem sessão, o servidor manda para
+  `/entrar`). No **Início** (`#inicio`), quem ainda não tem empresa informa o
+  CNPJ (numérico ou alfanumérico, `models/campos.js`) e confirma; quem já tem
+  vê o resumo da empresa (situação cadastral e alertas), as certidões
+  automáticas (o painel consulta sozinho, `POST
+/api/v1/empresas/<cnpj>/certidoes`, quando a API de oportunidades devolve
+  `consultar_certidoes`) e os contadores de Oportunidades, Funil e
+  Documentos, com atalho para cada aba (`models/painel.js`,
+  `resumoDoInicio`). A aba **Oportunidades** (`#oportunidades`; `#editais`
+  ainda funciona) lista os editais da empresa; "Quero participar" e "Não me
+  interessa" vão para o **Funil** (`GET /api/v1/minha-empresa/funil` e
+  `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`); a aba
+  **Documentos** mostra os documentos da empresa.
+- `/prototipo` ainda abre a landing page de demonstração (a consulta
+  gratuita é simulada); `/prototipo/entrar`, `/prototipo/cadastro` e
+  `/prototipo/app` levam para `/entrar`, `/cadastro` e `/app`.
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.
@@ -585,7 +591,8 @@ já com um código escrito; a pessoa só envia e a página entra sozinha. É de
 graça, porque quem manda a mensagem é a pessoa (a Meta só cobra as que a
 empresa inicia). A primeira entrada cria a conta. A sessão fica num cookie
 `httpOnly` e dura 30 dias desde a última visita. O topo da página inicial
-mostra "Entrar" ou o nome e "Sair". Por enquanto nada do site exige login.
+mostra "Entrar" ou o nome e "Sair". Quem entra vai para o painel (`/app`),
+que exige login; a busca, os editais e os guias continuam abertos.
 
 Sem as variáveis do Google ou do WhatsApp no `.env.development`, o botão
 correspondente não aparece. Como criar as credenciais, o fluxo e as rotas:

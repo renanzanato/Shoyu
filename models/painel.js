@@ -1,4 +1,4 @@
-// O painel do protótipo (/prototipo/app) com os dados de verdade: os editais
+// O painel (/app) com os dados de verdade: os editais
 // da empresa (GET /api/v1/empresas/<cnpj>/oportunidades), o funil (GET
 // /api/v1/minha-empresa/funil) e os documentos (GET
 // /api/v1/minha-empresa/documentos), no formato que as telas mostram.
@@ -284,12 +284,175 @@ export function descricaoDaEmpresa(empresa) {
     .join(" · ");
 }
 
-// Do que a pessoa perguntou no chat, o assunto da resposta.
-export function temaDaResposta(texto) {
-  const pergunta = texto.toLowerCase();
-  if (pergunta.includes("certid") || pergunta.includes("document")) {
-    return "certidoes";
+function contar(n, singular, plural) {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+function situacaoCadastral(empresa) {
+  const nome = empresa.situacao_cadastral_nome?.trim();
+  if (!nome) return "Situação cadastral não informada";
+
+  return `${primeiraLetraMaiuscula(nome.toLowerCase())} na Receita Federal`;
+}
+
+function contadorDeOportunidades(editais) {
+  const base = {
+    aba: "oportunidades",
+    titulo: "Oportunidades",
+    acao: "Ver oportunidades",
+  };
+
+  if (editais.estado === "pronto") {
+    return {
+      ...base,
+      valor: editais.total,
+      detalhe: "editais abertos para a sua empresa",
+    };
   }
-  if (pergunta.includes("apta") || pergunta.includes("falta")) return "aptidao";
-  return "editais";
+
+  return {
+    ...base,
+    valor: null,
+    detalhe:
+      editais.estado === "erro" ? "não deu para carregar agora" : "carregando…",
+  };
+}
+
+function contadorDoFunil(funil) {
+  const partes = funil.etapas
+    .map(({ id, nome }) => ({
+      nome,
+      quantos: funil.itens.filter(({ etapa }) => etapa === id).length,
+    }))
+    .filter(({ quantos }) => quantos > 0)
+    .map(({ nome, quantos }) => `${quantos} em ${nome}`);
+
+  if (funil.descartados.length > 0) {
+    partes.push(contar(funil.descartados.length, "descartado", "descartados"));
+  }
+
+  return {
+    aba: "funil",
+    titulo: "Funil",
+    valor: funil.itens.length,
+    detalhe: partes.join(" · ") || "nenhum edital no funil ainda",
+    acao: "Abrir o funil",
+  };
+}
+
+const PENDENCIAS_DE_DOCUMENTO = [
+  ["vencida", "vencido", "vencidos"],
+  ["vence_em_breve", "vencendo", "vencendo"],
+  ["faltando", "faltando", "faltando"],
+];
+
+function contadorDeDocumentos(documentos) {
+  const base = {
+    aba: "documentos",
+    titulo: "Documentos",
+    acao: "Ver documentos",
+  };
+
+  if (!documentos) return { ...base, valor: null, detalhe: "carregando…" };
+
+  const partes = PENDENCIAS_DE_DOCUMENTO.map(([situacao, singular, plural]) => {
+    const quantos = documentos.filter(
+      (linha) => linha.situacao === situacao,
+    ).length;
+    return quantos ? contar(quantos, singular, plural) : null;
+  }).filter(Boolean);
+
+  return {
+    ...base,
+    valor: documentosComPendencia(documentos),
+    detalhe: partes.join(" · ") || "todos em dia",
+  };
+}
+
+// As certidões que o Shoyu consulta sozinho (infra/infosimples.js).
+export const CERTIDOES_AUTOMATICAS = [
+  "certidao_federal",
+  "certidao_fgts",
+  "certidao_trabalhista",
+];
+
+function situacaoDaCertidao(certidao, hoje) {
+  if (certidao.situacao !== "regular") {
+    return {
+      estado: "pendencia",
+      texto:
+        "Com pendência (certidão positiva). Resolva no órgão antes de licitar.",
+    };
+  }
+
+  if (!certidao.validade) return { estado: "regular", texto: "Regular" };
+
+  if (certidao.validade < DIA_ISO.format(hoje)) {
+    return {
+      estado: "vencida",
+      texto: `Vencida em ${dataBrasileira(certidao.validade)}`,
+    };
+  }
+
+  return {
+    estado: "regular",
+    texto: `Regular, vale até ${dataBrasileira(certidao.validade)}`,
+  };
+}
+
+// certidoes: { certidoes, consultando, falhas, erro }, do que veio da API
+// (GET .../oportunidades e POST .../certidoes).
+function resumoDasCertidoes(
+  { certidoes = {}, consultando = false, falhas = {}, erro = null },
+  hoje,
+) {
+  const itens = CERTIDOES_AUTOMATICAS.map((documento) => {
+    const certidao = certidoes?.[documento];
+    let situacao;
+
+    if (certidao) situacao = situacaoDaCertidao(certidao, hoje);
+    else if (falhas[documento])
+      situacao = { estado: "falha", texto: falhas[documento] };
+    else if (consultando)
+      situacao = { estado: "consultando", texto: "Consultando…" };
+    else situacao = { estado: "nao_consultada", texto: "Ainda não consultada" };
+
+    return {
+      documento,
+      nome: documentos.DOCUMENTOS[documento].nome,
+      ...situacao,
+      comprovante: certidao?.comprovante ?? null,
+    };
+  });
+
+  return { consultando, erro, itens };
+}
+
+// O que o Início mostra de quem já tem empresa: a empresa (com os alertas da
+// situação cadastral), as certidões automáticas e os contadores de cada aba,
+// com os dados que o painel já carregou.
+export function resumoDoInicio({
+  empresa,
+  aviso,
+  editais,
+  funil,
+  documentos,
+  certidoes = {},
+  hoje = new Date(),
+}) {
+  return {
+    certidoes: resumoDasCertidoes(certidoes, hoje),
+    empresa: {
+      nome: nomeDaEmpresa(empresa),
+      descricao: descricaoDaEmpresa(empresa),
+      situacao: situacaoCadastral(empresa),
+      podeLicitar: empresa.pode_licitar !== false,
+      alertas: aviso ? [aviso] : [],
+    },
+    contadores: [
+      contadorDeOportunidades(editais),
+      contadorDoFunil(funil),
+      contadorDeDocumentos(documentos),
+    ],
+  };
 }

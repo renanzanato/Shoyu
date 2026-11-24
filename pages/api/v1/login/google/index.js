@@ -1,10 +1,10 @@
 import google from "infra/google.js";
 import loginGoogle from "models/login-google.js";
 
-// GET /api/v1/login/google?destino=/prototipo/app: o botão "Continuar com
+// GET /api/v1/login/google?destino=/app: o botão "Continuar com
 // Google" é um link para cá. Manda a pessoa ao Google, que a devolve em
 // ./callback; de lá ela vai para o destino (só caminhos deste site; sem
-// destino, a página inicial).
+// destino, o painel).
 function irAoGoogle(request, response) {
   response.setHeader("Cache-Control", "no-store");
 
@@ -13,7 +13,7 @@ function irAoGoogle(request, response) {
   if (!google.configurado()) {
     return response.redirect(
       302,
-      `${loginGoogle.paginaDeEntrar(destino)}?erro=google`,
+      `${loginGoogle.PAGINA_DE_ENTRAR}?erro=google`,
     );
   }
 

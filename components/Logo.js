@@ -1,6 +1,6 @@
 export default function Logo({
   className = "",
-  href = "/prototipo",
+  href = "/",
   claro = false,
   ...props
 }) {
@@ -13,11 +13,7 @@ export default function Logo({
       <span className="logo-cat" aria-hidden="true" />
       <img
         className="logo-nome"
-        src={
-          claro
-            ? "/prototipo/assets/nome-claro.svg"
-            : "/prototipo/assets/nome.svg"
-        }
+        src={claro ? "/assets/nome-claro.svg" : "/assets/nome.svg"}
         alt=""
       />
     </a>

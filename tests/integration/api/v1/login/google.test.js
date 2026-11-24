@@ -95,7 +95,7 @@ test("manda para o Google com state, PKCE e nonce guardados no cookie", async ()
   );
 });
 
-test("volta do Google: cria o usuário, abre a sessão e vai para a página inicial", async () => {
+test("volta do Google: cria o usuário, abre a sessão e vai para o painel", async () => {
   const { inicio, url } = await irAoGoogle();
   simularGoogle();
 
@@ -105,7 +105,7 @@ test("volta do Google: cria o usuário, abre a sessão e vai para a página inic
   });
 
   expect(volta.status).toBe(302);
-  expect(volta.redirecionamento).toBe("/");
+  expect(volta.redirecionamento).toBe("/app");
   expect(volta.cookies.shoyu_login_google.maxAge).toBe(0);
   expect(volta.cookies.shoyu_sessao.maxAge).toBe(30 * 24 * 60 * 60);
 
@@ -188,7 +188,7 @@ test("Google não configurado: volta para /entrar com erro", async () => {
 });
 
 test("com destino: depois de entrar, vai para ele", async () => {
-  const { inicio, url } = await irAoGoogle({ destino: "/prototipo/app" });
+  const { inicio, url } = await irAoGoogle({ destino: "/editais/abc" });
   simularGoogle();
 
   const volta = await chamar(callback, {
@@ -196,12 +196,12 @@ test("com destino: depois de entrar, vai para ele", async () => {
     cookies: cookiesDe(inicio),
   });
 
-  expect(volta.redirecionamento).toBe("/prototipo/app");
+  expect(volta.redirecionamento).toBe("/editais/abc");
   expect(volta.cookies.shoyu_sessao.maxAge).toBe(30 * 24 * 60 * 60);
 });
 
 test.each(["https://outro.site/roubo", "//outro.site", "/\\outro.site"])(
-  "destino de fora do Shoyu (%s) vira a página inicial",
+  "destino de fora do Shoyu (%s) vira o painel",
   async (destino) => {
     const { inicio, url } = await irAoGoogle({ destino });
     simularGoogle();
@@ -211,18 +211,18 @@ test.each(["https://outro.site/roubo", "//outro.site", "/\\outro.site"])(
       cookies: cookiesDe(inicio),
     });
 
-    expect(volta.redirecionamento).toBe("/");
+    expect(volta.redirecionamento).toBe("/app");
   },
 );
 
-test("login começado no protótipo que falha volta para a tela de entrar do protótipo", async () => {
-  const { inicio } = await irAoGoogle({ destino: "/prototipo/app" });
+test("login que falha volta para /entrar, com o aviso", async () => {
+  const { inicio } = await irAoGoogle({ destino: "/app" });
 
   const volta = await chamar(callback, {
     query: { error: "access_denied" },
     cookies: cookiesDe(inicio),
   });
 
-  expect(volta.redirecionamento).toBe("/prototipo/entrar?erro=google");
+  expect(volta.redirecionamento).toBe("/entrar?erro=google");
   expect(volta.cookies.shoyu_sessao).toBeUndefined();
 });

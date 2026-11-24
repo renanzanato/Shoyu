@@ -1,4 +1,4 @@
-// As chamadas que o painel do protótipo faz à API do Shoyu. Roda no
+// As chamadas que o painel (/app) faz à API do Shoyu. Roda no
 // navegador; o fetch vem de fora para os testes poderem simular a API.
 
 export class ErroDaApi extends Error {
@@ -99,4 +99,15 @@ export function buscarDocumentos({ fetch }) {
 
 export function sair({ fetch }) {
   return chamar(fetch, "/api/v1/sessao", { metodo: "DELETE" });
+}
+
+// Consulta as certidões federal, FGTS e trabalhista da empresa (leva até 2
+// minutos): { certidoes, falhas }. Só quando a API de oportunidades avisa
+// (consultar_certidoes), para não pagar consulta à toa.
+export function consultarCertidoes(cnpj, { fetch }) {
+  return chamar(
+    fetch,
+    `/api/v1/empresas/${encodeURIComponent(cnpj)}/certidoes`,
+    { metodo: "POST" },
+  );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NOTA_ALTA, filtros, indicadores } from "models/prototipo/painel.js";
+import { NOTA_ALTA, filtros, indicadores } from "models/painel.js";
 
 const SELO_DA_IA = "Resumo gerado por IA. Confira o edital original.";
 
@@ -118,7 +118,7 @@ export default function Editais({
   return (
     <>
       <p className="eyebrow">editais compatíveis com o seu ramo</p>
-      <h1>Editais</h1>
+      <h1>Oportunidades</h1>
       <p className="lead">
         O que compram, quanto, até quando e onde, em linguagem simples.
       </p>
@@ -208,7 +208,7 @@ function SituacaoDosDocumentos({ edital, cnpj }) {
       <>
         <h4>Você está apta?</h4>
         <p className="meta">
-          A Shoyu ainda não leu os documentos que este edital pede.{" "}
+          O Shoyu ainda não leu os documentos que este edital pede.{" "}
           {checklist && (
             <a href={checklist} style={{ color: "var(--azul7)" }}>
               Ler o edital e ver o que falta →

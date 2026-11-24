@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { colunasDoFunil, proximaEtapa } from "models/prototipo/painel.js";
+import { colunasDoFunil, proximaEtapa } from "models/painel.js";
 import { TEXTOS } from "models/situacao-do-documento.js";
 
 function SemEmpresa({ oQue }) {
@@ -90,8 +89,8 @@ export function Documentos({ empresa, documentos }) {
       <p className="eyebrow">habilitação</p>
       <h1>Documentos e certidões</h1>
       <p className="lead">
-        A Shoyu confere as certidões federais sozinha e avisa antes de cada uma
-        vencer.
+        O Shoyu consulta sozinho as certidões federal, do FGTS e trabalhista e
+        mostra a validade de cada documento.
       </p>
       {!empresa ? (
         <SemEmpresa oQue="ver os documentos dela" />
@@ -134,72 +133,6 @@ export function Documentos({ empresa, documentos }) {
           </p>
         </>
       )}
-    </>
-  );
-}
-
-// Ainda de exemplo: as preferências de aviso não estão guardadas no Shoyu.
-const avisos = [
-  {
-    titulo: "Alertas diários no WhatsApp",
-    descricao: "editais novos, todo dia às 8h",
-    ativo: true,
-  },
-  {
-    titulo: "Aviso de certidão vencendo",
-    descricao: "15 dias antes",
-    ativo: true,
-  },
-  {
-    titulo: "Resumo semanal por e-mail",
-    descricao: "segunda-feira",
-    ativo: false,
-  },
-];
-
-export function Configuracoes() {
-  const [preferencias, setPreferencias] = useState(() =>
-    Object.fromEntries(avisos.map(({ titulo, ativo }) => [titulo, ativo])),
-  );
-
-  function alternar(titulo) {
-    setPreferencias((atuais) => ({ ...atuais, [titulo]: !atuais[titulo] }));
-  }
-
-  return (
-    <>
-      <p className="eyebrow">sua conta</p>
-      <h1>Configurações</h1>
-      <p className="lead">Como e quando a Shoyu fala com você.</p>
-      <p className="meta">
-        Em construção: estas preferências ainda não ficam guardadas.
-      </p>
-      <div className="set">
-        {avisos.map(({ titulo, descricao }) => (
-          <div className="sw" key={titulo}>
-            <div>
-              <b>{titulo}</b>
-              <div className="meta">{descricao}</div>
-            </div>
-            <button
-              className={preferencias[titulo] ? "tg" : "tg off"}
-              aria-label={titulo}
-              role="switch"
-              aria-checked={preferencias[titulo]}
-              onClick={() => alternar(titulo)}
-            />
-          </div>
-        ))}
-        <div className="sw">
-          <div>
-            <b>Onde vender</b>
-            <div className="meta">
-              municípios, estados e União · raio de 300 km
-            </div>
-          </div>
-          <button className="btn b3">Editar</button>
-        </div>
-      </div>
     </>
   );
 }

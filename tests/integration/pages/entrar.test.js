@@ -4,6 +4,9 @@ import database from "infra/database.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import Entrar, { getServerSideProps } from "pages/entrar.js";
+import Cadastro, {
+  getServerSideProps as propsDoCadastro,
+} from "pages/cadastro.js";
 import Conta from "components/Conta.js";
 
 // Precisa do banco no ar (npm run services:up).
@@ -69,7 +72,7 @@ describe("getServerSideProps", () => {
     const { props } = await getServerSideProps(ctx);
 
     expect(props.google).toBe(
-      "https://shoyu.exemplo.com.br/api/v1/login/google",
+      "https://shoyu.exemplo.com.br/api/v1/login/google?destino=%2Fapp",
     );
     expect(props.whatsapp.codigo).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ2-9]{6}$/);
     expect(props.whatsapp.link).toMatch(/^https:\/\/wa\.me\//);
@@ -79,17 +82,27 @@ describe("getServerSideProps", () => {
     expect(JSON.parse(JSON.stringify(props))).toEqual(props);
   });
 
-  test("quem já entrou vai direto para a página inicial", async () => {
+  test.each([
+    ["/entrar", getServerSideProps],
+    ["/cadastro", propsDoCadastro],
+  ])("quem já entrou e abre %s vai direto para o painel", async (_, props) => {
     const conta = await usuario.entrarComTelefone(TELEFONE);
     const { token } = await sessao.criar(conta.id);
 
-    const resultado = await getServerSideProps(
-      contexto({ shoyu_sessao: token }),
-    );
+    const resultado = await props(contexto({ shoyu_sessao: token }));
 
     expect(resultado).toEqual({
-      redirect: { destination: "/", permanent: false },
+      redirect: { destination: "/app", permanent: false },
     });
+  });
+
+  test("/cadastro começa o mesmo login de /entrar", async () => {
+    const { props } = await propsDoCadastro(contexto());
+
+    expect(props.google).toBe(
+      "https://shoyu.exemplo.com.br/api/v1/login/google?destino=%2Fapp",
+    );
+    expect(props.whatsapp.link).toMatch(/^https:\/\/wa\.me\//);
   });
 
   test("nada configurado: sem botões", async () => {
@@ -142,6 +155,33 @@ describe("página", () => {
     expect(pagina).not.toContain("Continuar com Google");
     expect(pagina).toContain("Continuar com WhatsApp");
   });
+
+  test.each([
+    ["/entrar", Entrar, 'href="/cadastro"'],
+    ["/cadastro", Cadastro, 'href="/entrar"'],
+  ])(
+    "%s: visual do Shoyu, sem aceite de LGPD que não fica guardado e sem links vazios",
+    (_, Pagina, outraPagina) => {
+      const pagina = html(
+        <Pagina
+          google="https://shoyu.exemplo.com.br/api/v1/login/google?destino=%2Fapp"
+          whatsapp={WHATSAPP}
+          erro={null}
+        />,
+      );
+
+      expect(pagina).toContain('class="page"');
+      expect(pagina).toContain("/assets/gato-papel.png");
+      expect(pagina).toContain("Continuar com Google");
+      expect(pagina).toContain("Continuar com WhatsApp");
+      expect(pagina).toContain(outraPagina);
+      expect(pagina).not.toContain('type="checkbox"');
+      expect(pagina).not.toContain('href="#"');
+      expect(pagina).not.toContain("aria-disabled");
+      expect(pagina).not.toContain("/prototipo");
+      expect(pagina).not.toMatch(/\ba Shoyu\b/i);
+    },
+  );
 
   test("o aviso de erro", () => {
     const pagina = html(

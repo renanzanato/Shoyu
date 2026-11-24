@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import Logo from "./Logo.js";
-import { formatarCnpj, formatarTelefone } from "models/prototipo/campos.js";
+import Logo from "components/Logo.js";
+import { formatarCnpj, formatarTelefone } from "models/campos.js";
 import { VAGAS_DE_FUNDADOR } from "models/prototipo/consulta.js";
 
-const CADASTRO = "/prototipo/cadastro";
+const CADASTRO = "/cadastro";
 const ATIVOS = VAGAS_DE_FUNDADOR.ocupadas;
 const TOTAL_DE_VAGAS = VAGAS_DE_FUNDADOR.total;
 const VAGAS_RESTANTES = TOTAL_DE_VAGAS - ATIVOS;
 const DURACAO_CONTAGEM = 1400;
-const VIDEO_DOS_GATOS = "/prototipo/assets/gatos-faixa-verde";
+const VIDEO_DOS_GATOS = "/assets/gatos-faixa-verde";
 const NUMERO_DE_VIDEOS = 6;
 
 const CLASSE_DA_CHANCE = {
@@ -556,7 +556,7 @@ export default function Landing({
             <a href="#planos">Planos</a>
             <a href="#perguntas">Dúvidas</a>
           </nav>
-          <a className="btn b3" href="/prototipo/entrar">
+          <a className="btn b3" href="/entrar">
             Entrar
           </a>
           <a className="btn b1" href="#consulta">
@@ -621,7 +621,7 @@ export default function Landing({
       </section>
       <footer>
         <div className="wrap">
-          <img src="/prototipo/assets/nome.svg" alt="Shoyu" />
+          <img src="/assets/nome.svg" alt="Shoyu" />
           <span>
             © Shoyu · <a href="#">Termos</a> · <a href="#">Privacidade</a>
           </span>

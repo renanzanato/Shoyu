@@ -1,4 +1,4 @@
-import { emailValido, somenteDigitos } from "./campos.js";
+import { emailValido, somenteDigitos } from "models/campos.js";
 
 const CHAVE_CONSULTAS = "shoyu_consultas";
 const PESOS_DO_PRIMEIRO_DIGITO = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];

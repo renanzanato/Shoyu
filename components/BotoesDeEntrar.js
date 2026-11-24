@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mensagem } from "./Autenticacao.js";
 
-// Os botões de entrar do protótipo: Google e WhatsApp, os mesmos do login
-// do Shoyu (docs/login.md). Quem entra vai para o painel.
+// Os botões de entrar do Shoyu: Google e WhatsApp, sem senha
+// (docs/login.md). Quem entra vai para o painel.
 //
 // google: a URL de início do login (ou null, sem Google configurado).
 // whatsapp: { codigo, link, numero } do login começado no servidor (ou null).
-// liberado: false enquanto falta aceitar os termos (na tela de criar conta).
 
-const PAINEL = "/prototipo/app";
+const PAINEL = "/app";
 const INTERVALO_DA_CONFERENCIA_MS = 2500;
 
 function IconeGoogle() {
@@ -52,7 +51,7 @@ function IconeWhatsapp() {
   );
 }
 
-function PeloWhatsapp({ inicial, liberado, pedirAceite }) {
+function PeloWhatsapp({ inicial }) {
   const [login, setLogin] = useState(inicial);
   // aguardando | expirado | entrou
   const [estado, setEstado] = useState("aguardando");
@@ -137,15 +136,7 @@ function PeloWhatsapp({ inicial, liberado, pedirAceite }) {
         href={login.link}
         target="_blank"
         rel="noopener noreferrer"
-        aria-disabled={!liberado || undefined}
-        onClick={(evento) => {
-          if (!liberado) {
-            evento.preventDefault();
-            pedirAceite();
-            return;
-          }
-          setTimeout(conferir, 1500);
-        }}
+        onClick={() => setTimeout(conferir, 1500)}
       >
         <IconeWhatsapp />
         Continuar com WhatsApp
@@ -161,25 +152,7 @@ function PeloWhatsapp({ inicial, liberado, pedirAceite }) {
   );
 }
 
-export default function BotoesDeEntrar({
-  google,
-  whatsapp,
-  erro,
-  liberado = true,
-  avisoDeAceite = "",
-}) {
-  const [mensagem, setMensagem] = useState(erro ?? "");
-
-  // Aceitou os termos: o pedido de aceite sai da tela.
-  useEffect(() => {
-    if (liberado)
-      setMensagem((atual) => (atual === avisoDeAceite ? "" : atual));
-  }, [liberado, avisoDeAceite]);
-
-  function pedirAceite() {
-    setMensagem(avisoDeAceite);
-  }
-
+export default function BotoesDeEntrar({ google, whatsapp, erro }) {
   if (!google && !whatsapp) {
     return <Mensagem>O login ainda não está disponível.</Mensagem>;
   }
@@ -187,30 +160,14 @@ export default function BotoesDeEntrar({
   return (
     <>
       {google && (
-        <a
-          className="btn gbtn"
-          href={google}
-          aria-disabled={!liberado || undefined}
-          onClick={(evento) => {
-            if (!liberado) {
-              evento.preventDefault();
-              pedirAceite();
-            }
-          }}
-        >
+        <a className="btn gbtn" href={google}>
           <IconeGoogle />
           Continuar com Google
         </a>
       )}
       {google && whatsapp && <div className="or">ou</div>}
-      {whatsapp && (
-        <PeloWhatsapp
-          inicial={whatsapp}
-          liberado={liberado}
-          pedirAceite={pedirAceite}
-        />
-      )}
-      <Mensagem>{mensagem}</Mensagem>
+      {whatsapp && <PeloWhatsapp inicial={whatsapp} />}
+      <Mensagem>{erro}</Mensagem>
     </>
   );
 }

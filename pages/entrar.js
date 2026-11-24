@@ -1,228 +1,40 @@
-import Head from "next/head";
-import { useCallback, useEffect, useRef, useState } from "react";
-import google from "infra/google.js";
-import whatsapp from "infra/whatsapp.js";
-import loginWhatsapp from "models/login-whatsapp.js";
-import sessao from "models/sessao.js";
+import Autenticacao from "components/Autenticacao.js";
+import BotoesDeEntrar from "components/BotoesDeEntrar.js";
+import { propsDoLogin } from "models/paginas-de-login.js";
 
-// /entrar: sem cadastro nem senha. Quem entra pela primeira vez já ganha
-// a conta.
-//
-// O login pelo WhatsApp já sai pronto do servidor, para o botão ser um link
-// comum: um toque abre a conversa com a mensagem escrita e outro envia. A
-// página fica perguntando (e pergunta na hora quando a pessoa volta para a
-// aba) até a mensagem chegar.
-export async function getServerSideProps({ req, res, query }) {
-  if (await sessao.usuarioDaRequisicao(req)) {
-    return { redirect: { destination: "/", permanent: false } };
-  }
-
-  let loginPeloWhatsapp = null;
-
-  if (whatsapp.configurado()) {
-    const { cookie, ...login } = await loginWhatsapp.iniciar();
-    res.setHeader("Set-Cookie", cookie);
-    // A data vira texto: as props precisam ser JSON.
-    loginPeloWhatsapp = JSON.parse(JSON.stringify(login));
-  }
-
-  return {
-    props: {
-      google: google.urlDeInicio(),
-      whatsapp: loginPeloWhatsapp,
-      erro:
-        query?.erro === "google"
-          ? "Não deu para entrar com o Google. Tente de novo."
-          : null,
-    },
-  };
+// /entrar: Google ou WhatsApp, sem senha. Quem entra pela primeira vez já
+// ganha a conta, e quem já entrou vai direto para o painel (/app).
+export function getServerSideProps(contexto) {
+  return propsDoLogin(contexto);
 }
 
-const INTERVALO_DA_CONFERENCIA_MS = 2500;
-
-function IconeGoogle() {
+export default function Entrar({ google, whatsapp, erro }) {
   return (
-    <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
-      <path
-        fill="#FFC107"
-        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
-      />
-      <path
-        fill="#FF3D00"
-        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
-      />
-      <path
-        fill="#4CAF50"
-        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
-      />
-      <path
-        fill="#1976D2"
-        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
-      />
-    </svg>
-  );
-}
-
-function IconeWhatsapp() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"
-      />
-    </svg>
-  );
-}
-
-function LoginPeloWhatsapp({ inicial }) {
-  const [login, setLogin] = useState(inicial);
-  // aguardando | expirado | entrou
-  const [estado, setEstado] = useState("aguardando");
-  const [gerando, setGerando] = useState(false);
-  const conferindo = useRef(false);
-
-  const conferir = useCallback(async () => {
-    if (conferindo.current) return;
-    conferindo.current = true;
-
-    try {
-      const resposta = await fetch("/api/v1/login/whatsapp");
-
-      if (resposta.status === 200) {
-        setEstado("entrou");
-        window.location.assign("/");
-      } else if (resposta.status === 410) {
-        setEstado("expirado");
+    <Autenticacao
+      titulo="Entrar"
+      lateral={
+        <>
+          <h2>
+            Sua empresa sempre pronta para vender <em>ao governo.</em>
+          </h2>
+          <p>
+            O Shoyu acha os editais do seu ramo e mostra, em linguagem simples,
+            o que falta para participar.
+          </p>
+        </>
       }
-    } catch {
-      // Sem rede agora: tenta na próxima.
-    } finally {
-      conferindo.current = false;
-    }
-  }, []);
-
-  useEffect(() => {
-    if (estado !== "aguardando") return;
-
-    const intervalo = setInterval(conferir, INTERVALO_DA_CONFERENCIA_MS);
-
-    // No celular a pessoa sai para o WhatsApp e volta: confere na hora.
-    function aoVoltar() {
-      if (document.visibilityState === "visible") conferir();
-    }
-    document.addEventListener("visibilitychange", aoVoltar);
-
-    return () => {
-      clearInterval(intervalo);
-      document.removeEventListener("visibilitychange", aoVoltar);
-    };
-  }, [estado, conferir]);
-
-  async function gerarOutro() {
-    setGerando(true);
-
-    try {
-      const resposta = await fetch("/api/v1/login/whatsapp", {
-        method: "POST",
-      });
-
-      if (resposta.ok) {
-        setLogin(await resposta.json());
-        setEstado("aguardando");
-      }
-    } finally {
-      setGerando(false);
-    }
-  }
-
-  if (estado === "expirado") {
-    return (
-      <div className="login-whatsapp">
-        <p className="mensagem mensagem-alerta">
-          O código expirou. Gere outro e mande de novo.
+    >
+      <div className="form">
+        <p className="eyebrow">bem-vindo de volta</p>
+        <h1>Entrar</h1>
+        <p className="lead">
+          Sem senha: entre com a sua conta Google ou pelo WhatsApp.
         </p>
-        <button
-          className="botao botao-entrar"
-          type="button"
-          onClick={gerarOutro}
-          disabled={gerando}
-        >
-          <IconeWhatsapp />
-          Gerar outro código
-        </button>
+        <BotoesDeEntrar google={google} whatsapp={whatsapp} erro={erro} />
+        <p className="small">
+          Primeira vez? <a href="/cadastro">Criar conta</a>
+        </p>
       </div>
-    );
-  }
-
-  return (
-    <div className="login-whatsapp">
-      <a
-        className="botao botao-entrar botao-whatsapp"
-        href={login.link}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => setTimeout(conferir, 1500)}
-      >
-        <IconeWhatsapp />
-        Continuar com WhatsApp
-      </a>
-      <p className="suave pequeno">
-        {estado === "entrou"
-          ? "Pronto, entrando…"
-          : "Abre o WhatsApp com a mensagem pronta: é só enviar."}{" "}
-        Está em outro aparelho? Mande <strong>{login.codigo}</strong> para{" "}
-        {login.numero}.
-      </p>
-    </div>
-  );
-}
-
-export default function Entrar({
-  google: comGoogle,
-  whatsapp: comWhatsapp,
-  erro,
-}) {
-  const nenhum = !comGoogle && !comWhatsapp;
-
-  return (
-    <main className="pagina pagina-entrar">
-      <Head>
-        <title>Entrar - Shoyu</title>
-      </Head>
-      <header className="cabecalho">
-        <h1>
-          <a href="/" className="marca">
-            Shoyu
-          </a>
-        </h1>
-        <p>Entre para acompanhar os editais da sua empresa.</p>
-      </header>
-
-      <section className="cartao entrar">
-        <h2>Entrar</h2>
-        {erro && (
-          <p className="mensagem mensagem-erro" role="alert">
-            {erro}
-          </p>
-        )}
-        {comGoogle && (
-          <a className="botao botao-entrar botao-google" href={comGoogle}>
-            <IconeGoogle />
-            Continuar com Google
-          </a>
-        )}
-        {comWhatsapp && <LoginPeloWhatsapp inicial={comWhatsapp} />}
-        {nenhum && (
-          <p className="mensagem mensagem-alerta">
-            O login ainda não está disponível.
-          </p>
-        )}
-        {!nenhum && (
-          <p className="suave pequeno">
-            Primeira vez? A conta é criada na hora, sem cadastro nem senha.
-          </p>
-        )}
-      </section>
-    </main>
+    </Autenticacao>
   );
 }

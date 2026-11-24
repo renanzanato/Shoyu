@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import Logo from "components/prototipo/Logo.js";
+import Logo from "components/Logo.js";
 
 const abas = [
   {
@@ -10,8 +10,8 @@ const abas = [
     ),
   },
   {
-    id: "editais",
-    titulo: "Editais",
+    id: "oportunidades",
+    titulo: "Oportunidades",
     icone: (
       <>
         <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
@@ -40,20 +40,13 @@ const abas = [
       </>
     ),
   },
-  {
-    id: "config",
-    titulo: "Configurações",
-    icone: (
-      <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-      </>
-    ),
-  },
 ];
 
+// Links antigos para #editais abrem as Oportunidades.
+const APELIDOS = { editais: "oportunidades" };
+
 export function abaDoHash(hash) {
-  const id = hash.slice(1);
+  const id = APELIDOS[hash.slice(1)] ?? hash.slice(1);
   return abas.some((aba) => aba.id === id) ? id : "inicio";
 }
 
@@ -119,11 +112,6 @@ function MenuDaConta({ usuario, empresa, trocarEmpresa, sair }) {
     if (aberto && evento.key === "Escape") fecharMenu();
   }
 
-  function abrirConfiguracoes() {
-    fecharMenu();
-    window.location.hash = "config";
-  }
-
   function trocar() {
     fecharMenu();
     trocarEmpresa();
@@ -155,7 +143,6 @@ function MenuDaConta({ usuario, empresa, trocarEmpresa, sair }) {
       </button>
       <div className={aberto ? "umenu on" : "umenu"} id="umenu">
         {contato && <div className="em">{contato}</div>}
-        <button onClick={abrirConfiguracoes}>Minha conta</button>
         {empresa && <button onClick={trocar}>Trocar de empresa</button>}
         <button onClick={sair}>Sair</button>
       </div>
@@ -171,13 +158,11 @@ export default function BarraLateral({
   trocarEmpresa,
   sair,
 }) {
-  const configuracoes = abas[abas.length - 1];
-
   return (
     <aside>
       <Logo className="side-logo" href="#inicio" />
       <nav aria-label="Painel">
-        {abas.slice(0, -1).map((aba) => (
+        {abas.map((aba) => (
           <Atalho
             key={aba.id}
             aba={aba}
@@ -187,15 +172,6 @@ export default function BarraLateral({
         ))}
       </nav>
       <div className="side-bottom">
-        {usuario.telefone && (
-          <div className="wa">
-            <span className="dot" />
-            WhatsApp conectado
-          </div>
-        )}
-        <nav aria-label="Configurações">
-          <Atalho aba={configuracoes} atual={atual} />
-        </nav>
         <MenuDaConta
           usuario={usuario}
           empresa={empresa}

@@ -1,5 +1,5 @@
-import Cabecalho from "./Cabecalho.js";
-import Logo from "./Logo.js";
+import Cabecalho from "components/Cabecalho.js";
+import Logo from "components/Logo.js";
 
 export default function Autenticacao({ titulo, lateral, children }) {
   return (
@@ -9,7 +9,7 @@ export default function Autenticacao({ titulo, lateral, children }) {
         <aside className="side">
           <Logo className="logo-neg" claro />
           {lateral}
-          <img className="cat" src="/prototipo/assets/gato-papel.png" alt="" />
+          <img className="cat" src="/assets/gato-papel.png" alt="" />
         </aside>
         <main className="main">{children}</main>
       </div>

@@ -1,34 +1,34 @@
 import Document, { Head, Html, Main, NextScript } from "next/document";
 
-const ESTILOS_DO_PROTOTIPO = {
+// As páginas no visual unificado do Shoyu e a folha de estilos de cada uma
+// (public/css/, sempre junto com tokens.css). As outras páginas ainda usam a
+// folha antiga (styles/globais.css) até serem migradas.
+const ESTILOS_DAS_PAGINAS = {
+  "/entrar": "auth",
+  "/cadastro": "auth",
+  "/app": "app",
   "/prototipo": "landing",
-  "/prototipo/entrar": "auth",
-  "/prototipo/cadastro": "auth",
-  "/prototipo/app": "app",
 };
 
-const FONTES_DO_PROTOTIPO =
+const FONTES =
   "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Courier+Prime:wght@400;700&display=swap";
 
-export default function Documento({ estiloDoPrototipo }) {
+export default function Documento({ estilo }) {
   return (
     <Html lang="pt-BR">
       <Head>
-        {estiloDoPrototipo && (
+        {estilo && (
           <>
-            <link rel="icon" href="/prototipo/assets/icone.svg" />
+            <link rel="icon" href="/assets/icone.svg" />
             <link rel="preconnect" href="https://fonts.googleapis.com" />
             <link
               rel="preconnect"
               href="https://fonts.gstatic.com"
               crossOrigin=""
             />
-            <link rel="stylesheet" href={FONTES_DO_PROTOTIPO} />
-            <link rel="stylesheet" href="/prototipo/css/tokens.css" />
-            <link
-              rel="stylesheet"
-              href={`/prototipo/css/${estiloDoPrototipo}.css`}
-            />
+            <link rel="stylesheet" href={FONTES} />
+            <link rel="stylesheet" href="/css/tokens.css" />
+            <link rel="stylesheet" href={`/css/${estilo}.css`} />
           </>
         )}
       </Head>
@@ -44,6 +44,6 @@ Documento.getInitialProps = async function (contexto) {
   const props = await Document.getInitialProps(contexto);
   return {
     ...props,
-    estiloDoPrototipo: ESTILOS_DO_PROTOTIPO[contexto.pathname],
+    estilo: ESTILOS_DAS_PAGINAS[contexto.pathname],
   };
 };

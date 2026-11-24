@@ -131,7 +131,7 @@ se ela ainda não tiver nenhuma.
 
 | Rota                                 | O que faz                                            |
 | ------------------------------------ | ---------------------------------------------------- |
-| `GET /entrar`                        | Página de login (quem já entrou vai para `/`)        |
+| `GET /entrar`                        | Página de login (quem já entrou vai para `/app`)     |
 | `GET /api/v1/login/google`           | Manda ao Google                                      |
 | `GET /api/v1/login/google/callback`  | Volta do Google, abre a sessão                       |
 | `POST /api/v1/login/whatsapp`        | Novo código (quando o anterior expira)               |

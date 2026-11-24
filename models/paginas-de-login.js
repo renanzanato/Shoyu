@@ -1,4 +1,4 @@
-// As props das telas de entrar e de criar conta do protótipo. Roda só no
+// As props das telas de entrar (/entrar) e de criar conta (/cadastro). Roda só no
 // servidor (getServerSideProps). Sem cadastro e sem senha: quem entra pela
 // primeira vez já ganha a conta (docs/login.md).
 
@@ -7,7 +7,7 @@ import whatsapp from "infra/whatsapp.js";
 import loginWhatsapp from "models/login-whatsapp.js";
 import sessao from "models/sessao.js";
 
-export const PAINEL = "/prototipo/app";
+export const PAINEL = "/app";
 
 export async function propsDoLogin({ req, res, query }) {
   if (await sessao.usuarioDaRequisicao(req)) {

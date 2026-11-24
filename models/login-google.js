@@ -19,22 +19,18 @@ function aleatorio() {
   return crypto.randomBytes(32).toString("base64url");
 }
 
-const DESTINO_PADRAO = "/";
+// Sem destino, quem entra vai para o painel.
+const DESTINO_PADRAO = "/app";
 
-// Só caminhos deste site ("/prototipo/app"), nunca "//outro.site" nem
+// Se o login não deu certo, a pessoa volta para cá, com o aviso.
+const PAGINA_DE_ENTRAR = "/entrar";
+
+// Só caminhos deste site ("/app"), nunca "//outro.site" nem
 // "https://...": senão o login viraria um redirecionamento aberto.
 function destinoSeguro(destino) {
   const texto = String(destino ?? "");
 
   return /^\/(?![\/\\])/.test(texto) ? texto : DESTINO_PADRAO;
-}
-
-// A página de entrar de quem começou o login nesse destino: quem veio do
-// protótipo volta para a tela de entrar do protótipo.
-function paginaDeEntrar(destino) {
-  return destinoSeguro(destino).startsWith("/prototipo")
-    ? "/prototipo/entrar"
-    : "/entrar";
 }
 
 function iniciar({ destino } = {}) {
@@ -112,4 +108,4 @@ exports.concluir = concluir;
 exports.cookieApagado = cookieApagado;
 exports.destinoSeguro = destinoSeguro;
 exports.destinoDoCookie = destinoDoCookie;
-exports.paginaDeEntrar = paginaDeEntrar;
+exports.PAGINA_DE_ENTRAR = PAGINA_DE_ENTRAR;

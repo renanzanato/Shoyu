@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Cabecalho from "components/prototipo/Cabecalho.js";
+import Cabecalho from "components/Cabecalho.js";
 import Landing from "components/prototipo/Landing.js";
 import { consultarCnpj, validarContato } from "models/prototipo/consulta.js";
 

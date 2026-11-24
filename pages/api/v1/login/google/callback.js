@@ -3,8 +3,8 @@ import loginGoogle from "models/login-google.js";
 import sessao from "models/sessao.js";
 
 // GET /api/v1/login/google/callback: a volta do Google. Entrou: abre a
-// sessão e vai para o destino escolhido no início do login (sem ele, a
-// página inicial). Não entrou: volta à página de entrar com o aviso.
+// sessão e vai para o destino escolhido no início do login (sem ele, o
+// painel). Não entrou: volta à página de entrar com o aviso.
 async function voltaDoGoogle(request, response) {
   response.setHeader("Cache-Control", "no-store");
 
@@ -27,7 +27,7 @@ async function voltaDoGoogle(request, response) {
 
     return response.redirect(
       302,
-      `${loginGoogle.paginaDeEntrar(destino)}?erro=google`,
+      `${loginGoogle.PAGINA_DE_ENTRAR}?erro=google`,
     );
   }
 
