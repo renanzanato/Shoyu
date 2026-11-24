@@ -11,12 +11,9 @@ const arquivo = require("./arquivo.js");
 const { CATEGORIAS } = require("./categorias-de-exigencia.js");
 const { DOCUMENTOS } = require("./documentos.js");
 
-// Muda quando a leitura muda de um jeito que exige ler de novo os editais já
-// lidos. 2: cada exigência diz a qual documento do catálogo se refere
-// (models/documentos.js), para o checklist da empresa. 3: junta as
-// exigências de todos os arquivos candidatos (a 2 parava no primeiro que
-// trazia alguma e perdia as que só o TR pede), cada uma com o seu arquivo.
-const VERSAO = 3;
+// A versão da leitura e o formato da lista ficam em
+// models/exigencias-lidas.js, que o painel também usa no navegador.
+const { VERSAO, paraLista } = require("./exigencias-lidas.js");
 
 const FORMATO_DE_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -528,22 +525,6 @@ async function ler(editalId) {
   if (guardavel) await guardar(editalId, final);
 
   return final;
-}
-
-// O que a lista de editais precisa para dizer quantos documentos faltam:
-// as exigências só com categoria, documento e descrição (sem trecho nem
-// página), ou null se o edital não foi lido nesta VERSAO ou não trouxe a
-// lista de exigências.
-function paraLista(guardado) {
-  if (guardado?.versao !== VERSAO || guardado.situacao !== "lidas") {
-    return null;
-  }
-
-  return guardado.exigencias.map(({ categoria, documento, descricao }) => ({
-    categoria,
-    documento,
-    descricao,
-  }));
 }
 
 exports.paraLista = paraLista;

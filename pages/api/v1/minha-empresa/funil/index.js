@@ -4,8 +4,9 @@ import sessao from "models/sessao.js";
 // GET /api/v1/minha-empresa/funil
 //
 // O funil de quem entrou, na empresa que ele acompanha:
-// { etapas: [{ id, nome }], itens: [...], descartados: [edital_id] }.
-// Cada item traz a etapa e os dados do edital para o cartão.
+// { etapas: [{ id, nome }], itens: [...], descartados: [...] }.
+// Cada item (e cada descartado) traz a etapa e os dados do edital para o
+// cartão.
 async function rotaDoFunil(request, response) {
   response.setHeader("Cache-Control", "no-store");
 

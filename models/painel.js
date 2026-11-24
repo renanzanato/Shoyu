@@ -6,6 +6,7 @@
 
 import apresentacao from "models/apresentacao.js";
 import documentos from "models/documentos.js";
+import exigenciasLidas from "models/exigencias-lidas.js";
 
 const DIA_EM_MS = 24 * 60 * 60 * 1000;
 
@@ -189,6 +190,36 @@ export function editalParaCartao(edital, daEmpresa = {}, agora = new Date()) {
   };
 }
 
+// O edital de GET /api/v1/editais/<id> no formato do cartão, para o
+// detalhe de um cartão do funil que não está na página carregada de
+// Oportunidades. Ali a fase na origem vem em fase_na_origem, e o encaixe
+// (que depende da empresa) não vem: nota null.
+export function cartaoDoDetalhe(detalhe, daEmpresa = {}, agora = new Date()) {
+  const edital = {
+    ...detalhe,
+    confirmacao_na_origem: detalhe.fase_na_origem ?? null,
+    // Ali elas vêm como estão guardadas; a lista usa só as lidas na versão
+    // de hoje.
+    exigencias: exigenciasLidas.paraLista(detalhe.exigencias),
+  };
+
+  return {
+    ...editalParaCartao(edital, daEmpresa, agora),
+    nota: null,
+    carregando: false,
+  };
+}
+
+// O cartão que o detalhe mostra enquanto GET /api/v1/editais/<id> não
+// chega: só os dados que o item do funil já tem.
+export function cartaoDoItem(item, agora = new Date()) {
+  return {
+    ...editalParaCartao({ ...item, id: item.edital_id }, {}, agora),
+    nota: null,
+    carregando: true,
+  };
+}
+
 // A página completa do edital, com o checklist de Prontidão da empresa.
 export function linkDaPaginaDoEdital(id, cnpj) {
   return cnpj
@@ -242,10 +273,9 @@ export function indicadores(cartoes, { total, pagina, totalPaginas }) {
 
 // Tira da lista o que já está no funil ou foi descartado.
 export function semOsDoFunil(cartoes, funil) {
-  const fora = new Set([
-    ...funil.descartados,
-    ...funil.itens.map(({ edital_id }) => edital_id),
-  ]);
+  const fora = new Set(
+    [...funil.itens, ...funil.descartados].map(({ edital_id }) => edital_id),
+  );
 
   return cartoes.filter(({ id }) => !fora.has(id));
 }
@@ -281,22 +311,48 @@ export function proximaEtapa(etapas, atual) {
   return etapas[indice + 1] ?? null;
 }
 
-// Põe (ou move) o item no funil local, sem esperar a API.
+// A etapa anterior, ou null na primeira.
+export function etapaAnterior(etapas, atual) {
+  const indice = etapas.findIndex(({ id }) => id === atual);
+
+  return indice > 0 ? etapas[indice - 1] : null;
+}
+
+// Põe (ou move) o item no funil local, sem esperar a API. Descartado vai
+// para os descartados, com os dados do edital.
 export function moverNoFunil(funil, item) {
-  const outros = funil.itens.filter(
-    ({ edital_id }) => edital_id !== item.edital_id,
-  );
-  const descartados = funil.descartados.filter((id) => id !== item.edital_id);
+  const { itens, descartados } = tirarDoFunil(funil, item.edital_id);
 
   if (item.etapa === "descartado") {
-    return {
-      ...funil,
-      itens: outros,
-      descartados: [...descartados, item.edital_id],
-    };
+    return { ...funil, itens, descartados: [...descartados, item] };
   }
 
-  return { ...funil, itens: [...outros, item], descartados };
+  return { ...funil, itens: [...itens, item], descartados };
+}
+
+// Quando a gravação de um edital falha: só ele volta para onde estava em
+// `antes` (etapa, descartados ou fora do funil). O que mudou nos outros
+// enquanto isso fica.
+export function comoEstava(funil, antes, editalId) {
+  const doEdital = ({ edital_id }) => edital_id === editalId;
+  const anterior =
+    antes.itens.find(doEdital) ?? antes.descartados.find(doEdital);
+
+  return anterior
+    ? moverNoFunil(funil, anterior)
+    : tirarDoFunil(funil, editalId);
+}
+
+// Tira o edital do funil local (das etapas e dos descartados): ele volta
+// para a lista de Oportunidades. É o "remover do funil" e o "restaurar".
+export function tirarDoFunil(funil, editalId) {
+  const outro = ({ edital_id }) => edital_id !== editalId;
+
+  return {
+    ...funil,
+    itens: funil.itens.filter(outro),
+    descartados: funil.descartados.filter(outro),
+  };
 }
 
 // Do cartão da lista para o item do funil (os campos que a API devolveria).

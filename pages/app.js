@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
-import { Funil } from "components/painel/Acompanhamento.js";
+import { AcoesDoFunil, Funil } from "components/painel/Acompanhamento.js";
 import BarraLateral, { abaDoHash } from "components/painel/BarraLateral.js";
 import Documentos from "components/painel/Documentos.js";
 import Editais, { DetalheDoEdital } from "components/painel/Editais.js";
@@ -10,13 +10,17 @@ import sessao from "models/sessao.js";
 import usuarioModel from "models/usuario.js";
 import * as api from "models/api-do-painel.js";
 import {
+  cartaoDoDetalhe,
+  cartaoDoItem,
   cartaoParaItem,
+  comoEstava,
   documentosComPendencia,
   editalParaCartao,
   foraDasNovas,
   linhaDoDocumento,
   moverNoFunil,
   semOsDoFunil,
+  tirarDoFunil,
 } from "models/painel.js";
 
 // /app: o painel de quem entrou. Sem sessão, volta para /entrar. A empresa
@@ -342,26 +346,70 @@ export default function Painel({
     setDetalheAberto(true);
   }
 
-  // Muda na tela na hora e grava na API; se falhar, volta como estava.
-  async function mover(cartaoOuItem, etapa, textoDoAviso) {
-    const anterior = funil;
+  // O detalhe de um cartão do funil: o edital já carregado em Oportunidades,
+  // ou, se ele não está na página carregada, o da API. Enquanto ela não
+  // responde, o detalhe mostra o que o item do funil já tem.
+  async function abrirDoFunil(editalId) {
+    const bruto = editais.brutos.find(({ id }) => id === editalId);
+    if (bruto) {
+      abrir(editalParaCartao(bruto, daEmpresa));
+      return;
+    }
+
+    const item = funil.itens.find(({ edital_id }) => edital_id === editalId);
+    if (!item) return;
+    abrir(cartaoDoItem(item));
+
+    // A resposta só vale se o detalhe ainda é deste edital.
+    const seAindaForEste = (cartao) => (atual) =>
+      atual?.id === editalId ? cartao(atual) : atual;
+
+    try {
+      const detalhe = await api.buscarEdital(editalId, { fetch });
+      setEditalEmDetalhe(
+        seAindaForEste(() => cartaoDoDetalhe(detalhe, daEmpresa)),
+      );
+    } catch {
+      setEditalEmDetalhe(
+        seAindaForEste((atual) => ({
+          ...atual,
+          carregando: false,
+          erro: "Não deu para carregar este edital agora. Tente de novo.",
+        })),
+      );
+    }
+  }
+
+  // Muda o funil na tela na hora e grava na API. Se a gravação falhar, só
+  // esse edital volta para onde estava: o que mudou nos outros fica.
+  async function gravarNoFunil(editalId, mudar, gravar, textoDoAviso) {
+    const antes = funil;
+
+    setFunil(mudar);
+    avisar(textoDoAviso);
+
+    try {
+      await gravar();
+    } catch {
+      setFunil((atual) => comoEstava(atual, antes, editalId));
+      avisar("Não deu para salvar. Tente de novo.");
+    }
+  }
+
+  function mover(cartaoOuItem, etapa, textoDoAviso) {
     const edital = editais.brutos.find(({ id }) => id === cartaoOuItem.id);
     const item = cartaoParaItem(cartaoOuItem, edital, etapa);
     const existente = funil.itens.find(
       ({ edital_id }) => edital_id === item.edital_id,
     );
 
-    setFunil((atual) =>
-      moverNoFunil(atual, existente ? { ...existente, etapa } : item),
+    return gravarNoFunil(
+      item.edital_id,
+      (atual) =>
+        moverNoFunil(atual, existente ? { ...existente, etapa } : item),
+      () => api.moverNoFunil(item.edital_id, etapa, { fetch }),
+      textoDoAviso,
     );
-    avisar(textoDoAviso);
-
-    try {
-      await api.moverNoFunil(item.edital_id, etapa, { fetch });
-    } catch {
-      setFunil(anterior);
-      avisar("Não deu para salvar. Tente de novo.");
-    }
   }
 
   function avaliar(cartao, participar) {
@@ -375,9 +423,34 @@ export default function Painel({
     );
   }
 
-  function avancar(item, destino) {
-    mover(item, destino.id, `Movido para "${destino.nome}"`);
+  // Voltar ou avançar um cartão do funil.
+  function moverNoKanban(editalId, destino) {
+    mover({ id: editalId }, destino.id, `Movido para "${destino.nome}"`);
   }
+
+  // Tira o edital do funil (ou dos descartados): ele volta para
+  // Oportunidades.
+  function tirar(editalId, textoDoAviso) {
+    return gravarNoFunil(
+      editalId,
+      (atual) => tirarDoFunil(atual, editalId),
+      () => api.tirarDoFunil(editalId, { fetch }),
+      textoDoAviso,
+    );
+  }
+
+  function remover(editalId) {
+    setDetalheAberto(false);
+    tirar(editalId, "Saiu do funil e voltou para Oportunidades");
+  }
+
+  function restaurar(editalId) {
+    tirar(editalId, "Restaurado: o edital voltou para Oportunidades");
+  }
+
+  const itemEmDetalhe =
+    editalEmDetalhe &&
+    funil.itens.find(({ edital_id }) => edital_id === editalEmDetalhe.id);
 
   const contagem = {
     oportunidades: empresa ? cartoes.length : null,
@@ -424,7 +497,14 @@ export default function Painel({
             />
           </Tela>
           <Tela nome="funil" atual={aba}>
-            <Funil empresa={empresa} funil={funil} avancar={avancar} />
+            <Funil
+              empresa={empresa}
+              funil={funil}
+              abrir={abrirDoFunil}
+              mover={moverNoKanban}
+              remover={remover}
+              restaurar={restaurar}
+            />
           </Tela>
           <Tela nome="documentos" atual={aba}>
             <Documentos
@@ -441,6 +521,17 @@ export default function Painel({
         aberto={detalheAberto}
         fechar={() => setDetalheAberto(false)}
         avaliar={avaliar}
+        acoes={
+          itemEmDetalhe && (
+            <AcoesDoFunil
+              etapas={funil.etapas}
+              editalId={itemEmDetalhe.edital_id}
+              etapa={itemEmDetalhe.etapa}
+              mover={moverNoKanban}
+              remover={remover}
+            />
+          )
+        }
       />
       <div className={avisoVisivel ? "toast on" : "toast"} role="status">
         {mensagem}

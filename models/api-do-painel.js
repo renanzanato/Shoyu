@@ -75,6 +75,12 @@ export async function buscarResumos(ids, { fetch }) {
   return resumos;
 }
 
+// O edital completo (GET /api/v1/editais/<id>): o detalhe de um cartão do
+// funil que não está na página carregada de Oportunidades.
+export function buscarEdital(id, { fetch }) {
+  return chamar(fetch, `/api/v1/editais/${encodeURIComponent(id)}`);
+}
+
 export function buscarFunil({ fetch }) {
   return chamar(fetch, "/api/v1/minha-empresa/funil");
 }

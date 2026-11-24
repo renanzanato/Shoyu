@@ -122,7 +122,14 @@ test("quero participar, avançar e não me interessa", async () => {
     edital_id: primeiro,
     etapa: "documentos",
   });
-  expect(lista.corpo.descartados).toEqual([segundo]);
+  // Os descartados vêm com os dados do edital, para a seção Descartados.
+  expect(lista.corpo.descartados).toEqual([
+    expect.objectContaining({
+      edital_id: segundo,
+      etapa: "descartado",
+      objeto_compra: "Objeto do teste-funil-2/2026",
+    }),
+  ]);
 });
 
 test("tirar do funil devolve o edital para a lista", async () => {

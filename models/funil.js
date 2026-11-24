@@ -45,9 +45,9 @@ const COLUNAS = `
   editais.data_encerramento_proposta
 `;
 
-// { empresaId, itens } da empresa que o usuário acompanha, com os
-// descartados de fora dos itens (só os ids, em `descartados`). empresaId
-// null: ele ainda não escolheu empresa.
+// { empresaId, itens, descartados } da empresa que o usuário acompanha: os
+// descartados ficam de fora dos itens, com os mesmos dados do edital, para a
+// pessoa poder restaurar. empresaId null: ele ainda não escolheu empresa.
 async function listar(usuarioId) {
   const resultado = await database.query({
     text: `
@@ -66,14 +66,12 @@ async function listar(usuarioId) {
   const empresaId = resultado.rows[0]?.empresa_id ?? null;
   const linhas = resultado.rows.filter((linha) => linha.edital_id);
 
+  const itens = linhas.map(({ empresa_id: _, ...item }) => item);
+
   return {
     empresaId,
-    itens: linhas
-      .filter((linha) => linha.etapa !== DESCARTADO)
-      .map(({ empresa_id: _, ...item }) => item),
-    descartados: linhas
-      .filter((linha) => linha.etapa === DESCARTADO)
-      .map((linha) => linha.edital_id),
+    itens: itens.filter((item) => item.etapa !== DESCARTADO),
+    descartados: itens.filter((item) => item.etapa === DESCARTADO),
   };
 }
 

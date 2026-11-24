@@ -15,9 +15,16 @@ import {
   resumoDoInicio,
   proximaEtapa,
   semOsDoFunil,
+  etapaAnterior,
+  tirarDoFunil,
+  comoEstava,
+  cartaoDoDetalhe,
+  cartaoDoItem,
   tituloDoEdital,
   valorCurto,
 } from "models/painel.js";
+
+import { VERSAO as VERSAO_DAS_EXIGENCIAS } from "models/exigencias-lidas.js";
 
 const AGORA = new Date("2026-11-21T15:00:00-03:00");
 
@@ -399,7 +406,10 @@ describe("funil", () => {
     const cartoes = [{ id: "e1" }, { id: "e2" }, { id: "e3" }];
 
     expect(
-      semOsDoFunil(cartoes, { itens: [item], descartados: ["e3"] }),
+      semOsDoFunil(cartoes, {
+        itens: [item],
+        descartados: [{ ...item, edital_id: "e3", etapa: "descartado" }],
+      }),
     ).toEqual([{ id: "e2" }]);
   });
 
@@ -419,7 +429,7 @@ describe("funil", () => {
     expect(proximaEtapa(etapas, "documentos")).toBeNull();
   });
 
-  test("mover troca de etapa e descartar tira dos itens", () => {
+  test("mover troca de etapa e descartar leva o item para os descartados", () => {
     const funil = { etapas, itens: [item], descartados: [] };
 
     const avancado = moverNoFunil(funil, { ...item, etapa: "documentos" });
@@ -427,7 +437,145 @@ describe("funil", () => {
 
     const descartado = moverNoFunil(funil, { ...item, etapa: "descartado" });
     expect(descartado.itens).toEqual([]);
-    expect(descartado.descartados).toEqual(["e1"]);
+    expect(descartado.descartados).toEqual([{ ...item, etapa: "descartado" }]);
+  });
+
+  test("remover do funil ou restaurar um descartado devolve o edital à lista", () => {
+    const descartado = { ...item, edital_id: "e2", etapa: "descartado" };
+    const funil = { etapas, itens: [item], descartados: [descartado] };
+    const cartoes = [{ id: "e1" }, { id: "e2" }, { id: "e3" }];
+
+    const removido = tirarDoFunil(funil, "e1");
+    expect(removido.itens).toEqual([]);
+    expect(removido.descartados).toEqual([descartado]);
+    expect(semOsDoFunil(cartoes, removido)).toEqual([
+      { id: "e1" },
+      { id: "e3" },
+    ]);
+
+    const restaurado = tirarDoFunil(funil, "e2");
+    expect(restaurado.itens).toEqual([item]);
+    expect(restaurado.descartados).toEqual([]);
+    expect(semOsDoFunil(cartoes, restaurado)).toEqual([
+      { id: "e2" },
+      { id: "e3" },
+    ]);
+  });
+
+  test("se a gravação falha, só aquele edital volta como estava", () => {
+    const outro = { ...item, edital_id: "e2", etapa: "documentos" };
+    const descartado = { ...item, edital_id: "e3", etapa: "descartado" };
+    const antes = { etapas, itens: [item, outro], descartados: [descartado] };
+
+    // Enquanto e1 avançava (e falhou), e2 foi removido e gravou.
+    const depois = tirarDoFunil(
+      moverNoFunil(antes, { ...item, etapa: "documentos" }),
+      "e2",
+    );
+    const revertido = comoEstava(depois, antes, "e1");
+    expect(revertido.itens).toEqual([item]);
+    expect(revertido.descartados).toEqual([descartado]);
+
+    // O restaurado volta para os descartados; o que não estava, sai.
+    expect(
+      comoEstava(tirarDoFunil(antes, "e3"), antes, "e3").descartados,
+    ).toEqual([descartado]);
+    const novo = moverNoFunil(antes, { ...item, edital_id: "e9" });
+    expect(comoEstava(novo, antes, "e9")).toEqual(antes);
+  });
+
+  test("voltar: a etapa anterior, ou null na primeira", () => {
+    expect(etapaAnterior(etapas, "documentos")).toEqual(etapas[0]);
+    expect(etapaAnterior(etapas, "analisando")).toBeNull();
+  });
+
+  test("o detalhe de um edital fora da página carregada vira cartão", () => {
+    const detalhe = {
+      ...EDITAL,
+      link_original: "https://compras.exemplo/1",
+      link_pncp: "https://pncp.gov.br/app/editais/1",
+      elegibilidade: {
+        status: "aberto",
+        texto: "Aberto para proposta",
+        motivo: "Prazo e fase conferidos.",
+        fonte: { nome: "PNCP", link: "https://pncp.gov.br/app/editais/1" },
+      },
+      fase_na_origem: {
+        estado: "aceitando",
+        descricao: "A plataforma recebe propostas agora.",
+        fonte: { link: "https://bll.exemplo/1" },
+      },
+    };
+
+    const cartao = cartaoDoDetalhe(detalhe, {}, AGORA);
+
+    expect(cartao).toMatchObject({
+      id: "e1",
+      orgao: "Prefeitura de Campinas",
+      linkOriginal: "https://compras.exemplo/1",
+      // O encaixe só é calculado na lista de oportunidades.
+      nota: null,
+      carregando: false,
+    });
+    expect(cartao.elegibilidade).toMatchObject({
+      status: "aberto",
+      texto: "Aberto para proposta",
+      origem: { estado: "aceitando", link: "https://bll.exemplo/1" },
+    });
+  });
+
+  test("no detalhe, as exigências guardadas contam como na lista de Oportunidades", () => {
+    const guardadas = (versao) => ({
+      situacao: "lidas",
+      versao,
+      exigencias: [
+        {
+          categoria: "fiscal",
+          documento: "cnpj",
+          descricao: "Inscrição no CNPJ.",
+          trecho: "prova de inscrição no CNPJ",
+          pagina: 2,
+        },
+        {
+          categoria: "economica",
+          documento: "balanco",
+          descricao: "Balanço patrimonial.",
+          trecho: "Balanço patrimonial do último exercício",
+          pagina: 3,
+        },
+      ],
+    });
+    const daEmpresa = {
+      empresa: { cnpj: "12345678000190", situacao_cadastral_nome: "ATIVA" },
+    };
+
+    expect(
+      cartaoDoDetalhe(
+        { ...EDITAL, exigencias: guardadas(VERSAO_DAS_EXIGENCIAS) },
+        daEmpresa,
+        AGORA,
+      ).pendencias,
+      // A empresa ainda não tem nenhum dos dois.
+    ).toEqual({ faltam: 2, total: 2 });
+    // Lidas numa versão antiga: a lista também não conta.
+    expect(
+      cartaoDoDetalhe(
+        { ...EDITAL, exigencias: guardadas(VERSAO_DAS_EXIGENCIAS - 1) },
+        daEmpresa,
+        AGORA,
+      ).pendencias,
+    ).toBeNull();
+  });
+
+  test("enquanto o detalhe carrega, o cartão sai do item do funil", () => {
+    expect(cartaoDoItem(item, AGORA)).toMatchObject({
+      id: "e1",
+      titulo: "Papel",
+      orgao: "Prefeitura",
+      valorCompleto: "R$\u00a022.000,00",
+      nota: null,
+      carregando: true,
+    });
   });
 
   test("cartaoParaItem leva os dados do edital", () => {
@@ -579,7 +727,7 @@ describe("resumoDoInicio", () => {
         { edital_id: "b", etapa: "analisando" },
         { edital_id: "c", etapa: "proposta_enviada" },
       ],
-      descartados: ["d"],
+      descartados: [{ edital_id: "d", etapa: "descartado" }],
     },
     documentos: [
       { tipo: "x", situacao: "valida", precisaAcao: false },

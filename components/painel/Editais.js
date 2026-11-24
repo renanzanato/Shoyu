@@ -365,7 +365,18 @@ function Prontidao({ edital, empresa }) {
   );
 }
 
-export function DetalheDoEdital({ edital, empresa, aberto, fechar, avaliar }) {
+// acoes: os botões do fim (por padrão, "Não me interessa" e "Quero
+// participar"; para um edital do funil, voltar, avançar e remover). Um
+// edital do funil que não está na página carregada chega com carregando
+// (enquanto GET /api/v1/editais/<id> não volta) ou erro.
+export function DetalheDoEdital({
+  edital,
+  empresa,
+  aberto,
+  fechar,
+  avaliar,
+  acoes,
+}) {
   const botaoFechar = useRef(null);
 
   useEffect(() => {
@@ -424,12 +435,26 @@ export function DetalheDoEdital({ edital, empresa, aberto, fechar, avaliar }) {
               </div>
               <div className="cell">
                 <div className="k">encaixe</div>
-                <div className="v">{edital.nota}/100</div>
+                <div className="v">
+                  {edital.nota === null ? "—" : `${edital.nota}/100`}
+                </div>
               </div>
             </div>
             <p className="meta">Propostas até {edital.prazoCompleto}.</p>
-            <h4>Elegibilidade</h4>
-            <Elegibilidade elegibilidade={edital.elegibilidade} completa />
+            {edital.carregando ? (
+              <p className="meta" role="status">
+                Carregando a Elegibilidade e a Prontidão…
+              </p>
+            ) : edital.erro ? (
+              <p className="meta" role="alert">
+                {edital.erro}
+              </p>
+            ) : (
+              <>
+                <h4>Elegibilidade</h4>
+                <Elegibilidade elegibilidade={edital.elegibilidade} completa />
+              </>
+            )}
             {edital.motivos.length > 0 && (
               <>
                 <h4>Por que combina com você</h4>
@@ -443,8 +468,10 @@ export function DetalheDoEdital({ edital, empresa, aberto, fechar, avaliar }) {
                 </ul>
               </>
             )}
-            <Prontidao edital={edital} empresa={empresa} />
-            <Acoes edital={edital} avaliar={avaliar} />
+            {!edital.carregando && !edital.erro && (
+              <Prontidao edital={edital} empresa={empresa} />
+            )}
+            {acoes ?? <Acoes edital={edital} avaliar={avaliar} />}
             {edital.linkOriginal && (
               <p className="meta" style={{ marginTop: 16 }}>
                 <a
