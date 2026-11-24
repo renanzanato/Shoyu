@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { NOTA_ALTA, filtros, indicadores } from "models/painel.js";
+import { classeDoEncaixe, filtros, indicadores } from "models/painel.js";
 
 const SELO_DA_IA = "Resumo gerado por IA. Confira o edital original.";
-
-function classeDaNota(nota) {
-  if (nota >= NOTA_ALTA) return "t-ok";
-  if (nota >= 40) return "t-y";
-  return "t-n";
-}
 
 function Acoes({ edital, avaliar }) {
   return (
@@ -80,7 +74,7 @@ function Cartao({ edital, abrir, avaliar }) {
           {`${edital.valor} · propostas até ${edital.prazo} · ${edital.local}`}
         </p>
         <div className="tags">
-          <span className={`tag ${classeDaNota(edital.nota)}`}>
+          <span className={`tag ${classeDoEncaixe(edital.nota)}`}>
             {`encaixe ${edital.nota}/100`}
           </span>
           <EtiquetaDeDocumentos pendencias={edital.pendencias} />

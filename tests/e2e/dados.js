@@ -97,9 +97,10 @@ async function limpar() {
   });
 }
 
-// Grava a empresa e os dois editais. Devolve os ids dos editais e a empresa
-// como a rota POST /api/v1/empresas responderia.
-async function preparar() {
+// Grava a empresa e os dois editais, mais `outros` editais do mesmo ramo
+// (com prazo mais longo, vêm depois na lista). Devolve os ids dos editais e
+// a empresa como a rota POST /api/v1/empresas responderia.
+async function preparar({ outros = 0 } = {}) {
   await limpar();
 
   await database.query({
@@ -120,10 +121,19 @@ async function preparar() {
     values: [jaLido, JSON.stringify(LIDAS)],
   });
 
+  const idsDosOutros = [];
+
+  for (let numero = 1; numero <= outros; numero++) {
+    idsDosOutros.push(
+      await salvarEdital(`outro-${numero}`, `OBJETO E2E OUTRO ${numero}`, 30),
+    );
+  }
+
   const linha = await empresa.buscarPorCnpj(CNPJ);
 
   return {
     ids: { semLeitura, jaLido },
+    idsDosOutros,
     empresa: JSON.parse(JSON.stringify(empresa.paraResposta(linha))),
   };
 }

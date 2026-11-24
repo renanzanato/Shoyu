@@ -1,227 +1,259 @@
-// A busca por CNPJ no navegador: a lista aparece, a IA resume os editais da
-// tela e o card dos editais já lidos diz quantos documentos faltam.
+// A Home pública (/): a consulta por CNPJ no navegador, contra as rotas de
+// verdade e o banco de desenvolvimento. Só a Receita Federal (que não conhece
+// o CNPJ de teste) é respondida pelo teste, na rota que cadastra a empresa.
 const { test, expect } = require("@playwright/test");
+const database = require("../../infra/database.js");
+const sessao = require("../../models/sessao.js");
+const usuario = require("../../models/usuario.js");
 const dados = require("./dados.js");
 const { bloquearGastos } = require("./sem-gasto.js");
 
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
+const TELEFONE = "+5500000000911";
+// Os 2 editais de dados.js e mais 2: a Home mostra só 3 dos 4.
+const OUTROS = 2;
+
 let preparado;
+// O que o navegador pediu às rotas que custam (IA e Infosimples).
+let gastos;
+
+// Pregão eletrônico no Compras.gov.br: o escopo em que o Shoyu decide a
+// Elegibilidade (models/elegibilidade.js). O edital já lido fica de fora: a
+// decisão dele é null, e a Home diz que vale o prazo do PNCP.
+async function noEscopoDaElegibilidade() {
+  await database.query({
+    text: `
+      UPDATE editais SET modalidade_id = 6,
+        link_sistema_origem = 'https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=e2e'
+      WHERE id = ANY($1::uuid[]);
+    `,
+    values: [[preparado.ids.semLeitura, ...preparado.idsDosOutros]],
+  });
+}
 
 test.beforeEach(async ({ page }) => {
-  preparado = await dados.preparar();
+  preparado = await dados.preparar({ outros: OUTROS });
+  await noEscopoDaElegibilidade();
   await bloquearGastos(page);
+
+  gastos = [];
+  page.on("request", (pedido) => {
+    if (/\/resumos$|\/exigencias$|\/certidoes$/.test(pedido.url())) {
+      gastos.push(pedido.url());
+    }
+  });
+});
+
+test.afterEach(async () => {
+  await database.query({
+    text: "DELETE FROM usuarios WHERE telefone = $1;",
+    values: [TELEFONE],
+  });
 });
 
 test.afterAll(async () => {
   await dados.limpar();
 });
 
-const RESUMO = {
-  o_que_compra: "Luvas de procedimento para a rede municipal de saúde.",
-  quantidade_principal: "1000 caixas de luva M",
-  valor: 1000,
-  prazo: null,
-  onde: "Campinas/SP",
-};
-
 // A Receita não conhece o CNPJ de teste: a rota que cadastra a empresa
-// responde com a empresa já gravada no banco. A lista de oportunidades é a
-// de verdade.
-async function responderEmpresa(page) {
+// responde com a empresa já gravada no banco. As oportunidades são as de
+// verdade.
+async function responderEmpresa(page, { aviso = null } = {}) {
   await page.route("**/api/v1/empresas", (rota) =>
     rota.fulfill({
       status: 201,
-      json: { empresa: preparado.empresa, aviso: null },
+      json: { empresa: preparado.empresa, aviso },
     }),
   );
 }
 
-// A rota de resumos chama a IA (custa): responde aqui, depois de `espera`
-// ms, e guarda os ids pedidos.
-async function responderResumos(page, { espera = 0 } = {}) {
-  const pedidos = [];
-
-  await page.route("**/api/v1/editais/resumos", async (rota) => {
-    const { ids } = rota.request().postDataJSON();
-
-    pedidos.push(ids);
-    await new Promise((resolver) => setTimeout(resolver, espera));
-    await rota.fulfill({
-      json: {
-        resumos: Object.fromEntries(
-          ids.map((id) => [
-            id,
-            id === preparado.ids.semLeitura ? RESUMO : null,
-          ]),
-        ),
-      },
-    });
-  });
-
-  return pedidos;
+// O botão só habilita quando a página hidrata: antes disso, o que se
+// digita no campo se perde.
+async function abrir(page) {
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Ver oportunidades" }),
+  ).toBeEnabled();
 }
 
-async function buscar(page) {
-  await page.goto("/");
-  await page.fill("#cnpj", dados.CNPJ);
+async function buscar(page, cnpj) {
+  await abrir(page);
+  await page.getByLabel("CNPJ da empresa").fill(cnpj);
   await page.getByRole("button", { name: "Ver oportunidades" }).click();
 }
 
-function card(page, objetoOuResumo) {
-  return page.locator("li.card", { hasText: objetoOuResumo });
+function consultaPorCnpj(page) {
+  return page.getByRole("region", { name: "Consulta por CNPJ" });
 }
 
-test("a lista aparece antes do resumo, e o resumo da IA entra no card", async ({
+function resultado(page) {
+  return page.getByLabel("Resultado da consulta");
+}
+
+function alerta(page) {
+  return consultaPorCnpj(page).getByRole("alert");
+}
+
+test("CNPJ alfanumérico: a empresa, o total real e só 3 Oportunidades", async ({
   page,
 }) => {
   await responderEmpresa(page);
-  const pedidos = await responderResumos(page, { espera: 1500 });
 
-  await buscar(page);
-
-  // Primeiro o objeto original, com o aviso de que a IA está resumindo.
-  const doEdital = card(page, dados.OBJETOS.semLeitura);
-
-  await expect(doEdital).toBeVisible();
-  await expect(doEdital).toContainText("Resumindo com IA...");
-
-  // Depois o resumo, com o selo.
-  const resumido = card(page, RESUMO.o_que_compra);
-
-  await expect(resumido).toBeVisible();
-  await expect(resumido).toContainText("Resumo gerado por IA");
-  await expect(page.getByText("Resumindo com IA...")).toHaveCount(0);
-
-  // A IA só foi chamada para os editais da tela.
-  expect(pedidos.flat()).toEqual(
-    expect.arrayContaining([preparado.ids.semLeitura]),
+  // Digitado em minúsculas e sem pontuação: o campo pontua e aceita letras.
+  await abrir(page);
+  await page.getByLabel("CNPJ da empresa").pressSequentially("zze2eteste0084");
+  await expect(page.getByLabel("CNPJ da empresa")).toHaveValue(
+    "ZZ.E2E.TES/TE00-84",
   );
+  await page.getByRole("button", { name: "Ver oportunidades" }).click();
+
+  const consulta = resultado(page);
+
+  await expect(consulta).toContainText("EMPRESA E2E LTDA");
+  await expect(consulta).toContainText(
+    "4 oportunidades abertas para esta empresa, as 3 que mais combinam",
+  );
+
+  const oportunidades = consulta.getByRole("listitem");
+
+  await expect(oportunidades).toHaveCount(3);
+  // A de prazo mais curto vem primeiro (as notas empatam).
+  await expect(oportunidades.first()).toContainText(dados.OBJETOS.semLeitura);
+  for (const oportunidade of await oportunidades.all()) {
+    await expect(oportunidade).toContainText("ÓRGÃO E2E");
+    await expect(oportunidade).toContainText("R$ 1 mil");
+    await expect(oportunidade).toContainText(/até \d{2}\/\d{2}/);
+    await expect(oportunidade).toContainText(/Encaixe \d+\/100/);
+    // Toda Elegibilidade com o motivo e a fonte.
+    await expect(oportunidade).toContainText("Fonte:");
+    await expect(
+      oportunidade.getByRole("link", { name: "PNCP" }),
+    ).toHaveAttribute("href", /^https:\/\/pncp\.gov\.br\//);
+  }
+
+  // No escopo da Elegibilidade: a decisão do Shoyu.
+  await expect(oportunidades.nth(0)).toContainText("Aberto para nova proposta");
+  await expect(oportunidades.nth(2)).toContainText("Aberto para nova proposta");
+  // Fora do escopo: vale o prazo do PNCP, e a Home diz isso.
+  await expect(oportunidades.nth(1)).toContainText(dados.OBJETOS.jaLido);
+  await expect(oportunidades.nth(1)).toContainText("Prazo aberto no PNCP");
+  await expect(oportunidades.nth(1)).toContainText("vale o que o PNCP publica");
+
+  await expect(
+    consulta.getByRole("link", { name: "Criar conta grátis" }),
+  ).toHaveAttribute("href", "/cadastro");
+  await expect(consulta.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+    "href",
+    "/entrar",
+  );
+  await expect(consulta).toContainText("Veja as 4 oportunidades no painel");
+
+  // A prévia não chama a IA nem a Infosimples.
+  expect(gastos).toEqual([]);
 });
 
-test("sem resposta da IA, o card fica com o objeto original", async ({
+test("CNPJ numérico: o campo pontua e manda o CNPJ digitado à rota", async ({
   page,
 }) => {
-  await responderEmpresa(page);
-  await page.route("**/api/v1/editais/resumos", (rota) =>
-    rota.fulfill({ status: 500, json: { erro: "fora do ar" } }),
-  );
+  const enviados = [];
 
-  await buscar(page);
-
-  const doEdital = card(page, dados.OBJETOS.semLeitura);
-
-  await expect(doEdital).toBeVisible();
-  await expect(page.getByText("Resumindo com IA...")).toHaveCount(0);
-  await expect(doEdital).not.toContainText("Resumo gerado por IA");
-});
-
-test("o card do edital já lido diz quantos documentos faltam", async ({
-  page,
-}) => {
-  await responderEmpresa(page);
-  await responderResumos(page);
-
-  await buscar(page);
-
-  // CNPJ o Shoyu confere; faltam FGTS e balanço.
-  await expect(card(page, dados.OBJETOS.jaLido)).toContainText(
-    "Faltam 2 de 3 documentos",
-  );
-  // O edital ainda não lido não mostra a conta.
-  await expect(card(page, RESUMO.o_que_compra)).not.toContainText("Faltam");
-});
-
-test("a conta do card usa as marcações guardadas no navegador", async ({
-  page,
-}) => {
-  await page.addInitScript((cnpj) => {
-    localStorage.setItem(
-      `shoyu:documentos:${cnpj}`,
-      JSON.stringify({ balanco: { tem: true, validade: null } }),
-    );
-  }, dados.CNPJ);
-  await responderEmpresa(page);
-  await responderResumos(page);
-
-  await buscar(page);
-
-  await expect(card(page, dados.OBJETOS.jaLido)).toContainText(
-    "Faltam 1 de 3 documentos",
-  );
-});
-
-test("'Ver o que falta' leva ao checklist da empresa no edital", async ({
-  page,
-}) => {
-  await responderEmpresa(page);
-  await responderResumos(page);
-
-  await buscar(page);
-  await card(page, dados.OBJETOS.jaLido)
-    .getByRole("link", { name: "Ver o que falta" })
-    .click();
-
-  await expect(page).toHaveURL(
-    new RegExp(`/editais/${preparado.ids.jaLido}\\?cnpj=${dados.CNPJ}`),
-  );
-  await expect(page.getByText("Checklist da EMPRESA E2E LTDA")).toBeVisible();
-});
-
-test("com o token da Infosimples, consulta as certidões ao achar a empresa, sem abrir edital", async ({
-  page,
-}) => {
-  test.skip(
-    !process.env.INFOSIMPLES_TOKEN,
-    "Sem INFOSIMPLES_TOKEN o servidor não consulta certidões.",
-  );
-
-  await responderEmpresa(page);
-  await responderResumos(page);
-
-  // A consulta leva até 2 minutos: aqui ela só responde quando o teste
-  // mandar, para ver os editais aparecerem antes dela.
-  const pedidos = [];
-  let responder;
-  const respondida = new Promise((resolver) => (responder = resolver));
-
-  await page.route("**/api/v1/empresas/*/certidoes", async (rota) => {
-    pedidos.push(rota.request().method());
-    await respondida;
-    await rota.fulfill({
-      json: {
-        certidoes: {
-          certidao_fgts: {
-            documento: "certidao_fgts",
-            situacao: "regular",
-            tipo: "negativa",
-            validade: "2099-12-31",
-            emissao: "2026-11-18",
-            codigo: "2026111",
-            comprovante: "https://www.exemplo.com/comprovante",
-            consultada_em: new Date().toISOString(),
-          },
-        },
-        falhas: { certidao_federal: "O site oficial não respondeu agora." },
-      },
+  await page.route("**/api/v1/empresas", (rota) => {
+    enviados.push(rota.request().postDataJSON());
+    return rota.fulfill({
+      status: 201,
+      json: { empresa: preparado.empresa, aviso: null },
     });
   });
 
-  await buscar(page);
+  await abrir(page);
+  await page.getByLabel("CNPJ da empresa").pressSequentially("26546841000192");
+  await expect(page.getByLabel("CNPJ da empresa")).toHaveValue(
+    "26.546.841/0001-92",
+  );
+  await page.getByRole("button", { name: "Ver oportunidades" }).click();
 
-  const empresa = page.getByRole("region", { name: "Empresa" });
+  await expect(resultado(page).getByRole("listitem")).toHaveCount(3);
+  expect(enviados).toEqual([{ cnpj: "26.546.841/0001-92" }]);
+});
 
-  await expect(empresa).toContainText("Consultando nos sites oficiais");
-  await expect(card(page, dados.OBJETOS.jaLido)).toContainText(
-    "Faltam 2 de 3 documentos",
+test("empresa que não pode licitar: o aviso da situação cadastral", async ({
+  page,
+}) => {
+  const AVISO =
+    "A empresa está BAIXADA na Receita Federal e não pode participar de licitações.";
+
+  await responderEmpresa(page, { aviso: AVISO });
+  await buscar(page, dados.CNPJ);
+
+  await expect(resultado(page).getByRole("alert")).toHaveText(AVISO);
+});
+
+test("CNPJ inválido: a explicação da rota, sem resultado", async ({ page }) => {
+  // Sem simular nada: o servidor recusa antes de ir à Receita.
+  await buscar(page, "11.111.111/1111-11");
+
+  await expect(alerta(page)).toContainText("inválido");
+  await expect(resultado(page)).toHaveCount(0);
+});
+
+test("CNPJ incompleto: pede os 14 caracteres", async ({ page }) => {
+  await buscar(page, "12.345");
+
+  await expect(alerta(page)).toHaveText(
+    "CNPJ inválido. Confira os 14 caracteres.",
+  );
+});
+
+test("CNPJ que a Receita não conhece", async ({ page }) => {
+  await page.route("**/api/v1/empresas", (rota) =>
+    rota.fulfill({ status: 404, json: { erro: "não encontrada" } }),
   );
 
-  responder();
+  await buscar(page, dados.CNPJ);
 
-  await expect(empresa).toContainText("Regular, vale até 31/12/2099");
-  await expect(empresa).toContainText("O site oficial não respondeu agora.");
-  await expect(empresa).not.toContainText("Consultando nos sites oficiais");
-  // Com o FGTS consultado, o card do edital já lido atualiza a conta.
-  await expect(card(page, dados.OBJETOS.jaLido)).toContainText(
-    "Faltam 1 de 3 documentos",
+  await expect(alerta(page)).toHaveText(
+    "Não achamos esse CNPJ na Receita Federal.",
   );
-  expect(pedidos).toEqual(["POST"]);
+});
+
+test("consulta indisponível", async ({ page }) => {
+  await page.route("**/api/v1/empresas", (rota) =>
+    rota.fulfill({ status: 503, json: { erro: "Receita fora do ar" } }),
+  );
+
+  await buscar(page, dados.CNPJ);
+
+  await expect(alerta(page)).toHaveText(
+    "A consulta está com problema agora. Tente de novo em alguns minutos.",
+  );
+});
+
+test("quem já entrou fica na Home, com 'Ir para o painel'", async ({
+  page,
+  context,
+}) => {
+  const conta = await usuario.entrarComTelefone(TELEFONE);
+  const { token } = await sessao.criar(conta.id);
+
+  await context.addCookies([
+    { name: "shoyu_sessao", value: token, url: BASE_URL, httpOnly: true },
+  ]);
+  await responderEmpresa(page);
+
+  await buscar(page, dados.CNPJ);
+
+  await expect(page).toHaveURL(`${BASE_URL}/`);
+
+  const cabecalho = page.getByRole("banner");
+
+  await expect(
+    cabecalho.getByRole("link", { name: "Ir para o painel" }),
+  ).toHaveAttribute("href", "/app");
+  await expect(cabecalho.getByRole("link", { name: "Entrar" })).toHaveCount(0);
+
+  // A busca continua funcionando, e o convite leva ao painel.
+  await expect(resultado(page).getByRole("listitem")).toHaveCount(3);
+  await expect(
+    resultado(page).getByRole("link", { name: "Ir para o painel" }),
+  ).toHaveAttribute("href", "/app");
 });

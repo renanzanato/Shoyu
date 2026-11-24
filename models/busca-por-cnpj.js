@@ -34,8 +34,8 @@ async function chamar(fetch, url, opcoes) {
   return corpo;
 }
 
-function urlDasOportunidades(cnpj, pagina) {
-  return `/api/v1/empresas/${encodeURIComponent(cnpj)}/oportunidades?por_pagina=${POR_PAGINA}&pagina=${pagina}`;
+function urlDasOportunidades(cnpj, pagina, porPagina = POR_PAGINA) {
+  return `/api/v1/empresas/${encodeURIComponent(cnpj)}/oportunidades?por_pagina=${porPagina}&pagina=${pagina}`;
 }
 
 // Uma página das oportunidades de uma empresa já cadastrada.
@@ -72,7 +72,8 @@ function estadoDoErro(erro) {
 // - "cnpj_invalido", "nao_encontrada" ou "erro": { mensagem }
 // consultarCertidoes diz que falta certidão válida: a página chama
 // consultarCertidoes assim que acha a empresa.
-async function buscarOportunidades(cnpj, { fetch }) {
+// porPagina: quantos editais vêm na primeira página (a Home pede só 3).
+async function buscarOportunidades(cnpj, { fetch, porPagina = POR_PAGINA }) {
   const caracteres = String(cnpj ?? "").replace(/[^A-Za-z0-9]/g, "");
 
   if (caracteres.length !== 14) {
@@ -93,7 +94,10 @@ async function buscarOportunidades(cnpj, { fetch }) {
 
   try {
     const { empresa, aviso } = cadastro;
-    const corpo = await chamar(fetch, urlDasOportunidades(empresa.cnpj, 1));
+    const corpo = await chamar(
+      fetch,
+      urlDasOportunidades(empresa.cnpj, 1, porPagina),
+    );
 
     if (corpo.total === 0) {
       return {

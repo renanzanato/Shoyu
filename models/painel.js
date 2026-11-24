@@ -11,6 +11,15 @@ const DIA_EM_MS = 24 * 60 * 60 * 1000;
 
 // A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
 export const NOTA_ALTA = 70;
+// A partir dessa nota, o encaixe é médio; abaixo, fraco.
+const NOTA_MEDIA = 40;
+
+// A cor da etiqueta de Encaixe, igual no painel e na Home.
+export function classeDoEncaixe(nota) {
+  if (nota >= NOTA_ALTA) return "t-ok";
+  if (nota >= NOTA_MEDIA) return "t-y";
+  return "t-n";
+}
 
 const DIA_E_MES = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",

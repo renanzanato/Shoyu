@@ -4,10 +4,10 @@ import Document, { Head, Html, Main, NextScript } from "next/document";
 // (public/css/, sempre junto com tokens.css). As outras páginas ainda usam a
 // folha antiga (styles/globais.css) até serem migradas.
 const ESTILOS_DAS_PAGINAS = {
+  "/": "landing",
   "/entrar": "auth",
   "/cadastro": "auth",
   "/app": "app",
-  "/prototipo": "landing",
 };
 
 const FONTES =

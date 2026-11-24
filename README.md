@@ -534,17 +534,19 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
 
 ## Páginas
 
-- `/`: campo de CNPJ com máscara. Cadastra a empresa e mostra nome,
-  cidade/UF, ramos e os editais abertos, pela nota, 20 por vez ("Ver mais
-  editais"). Cada card (`components/ListaDeEditais.js`) mostra a nota (ao
-  clicar, a conta: "Ramo 40/40, Palavras-chave 20/30..."), o resumo da IA
-  ou o objeto original, órgão, cidade/UF, valor ou "não informado", prazo em
-  horário de Brasília com "faltam X dias", os motivos e o link do original.
-  Logo depois que a lista aparece, a IA resume os editais da tela que ainda
-  não têm resumo, e o card mostra "Resumindo com IA..." até o resumo chegar.
-  Todo resumo da IA vem com o selo "Resumo gerado por IA. Confira o edital
-  original.". A lógica fica em `models/busca-por-cnpj.js` e a formatação em
-  `models/apresentacao.js`.
+- `/`: a Home pública, no visual do Shoyu (`components/Landing.js`,
+  `public/css/landing.css`). O campo aceita CNPJ numérico ou alfanumérico
+  (`models/campos.js`) e consulta as rotas de verdade (`POST
+/api/v1/empresas` e `GET /api/v1/empresas/<cnpj>/oportunidades?por_pagina=3`,
+  em `models/previa-da-home.js`): nome e atividade da empresa, o aviso da
+  situação cadastral quando houver, o total real de oportunidades abertas e
+  uma prévia de até 3, cada uma com órgão, valor, prazo, nota de Encaixe e
+  Elegibilidade com motivo e fonte (fora do escopo das regras, "Prazo aberto
+  no PNCP"). CNPJ inválido, não encontrado ou consulta fora do ar ganham uma mensagem. Logo
+  abaixo, o convite para criar a conta (`/cadastro`) ou entrar (`/entrar`);
+  quem já entrou vê "Ir para o painel" (`/app`) no cabeçalho e no convite, e
+  continua na Home. A prévia não chama a IA nem as certidões; a lista
+  completa fica no `/app` (ADR 0001).
 - `/editais/<id>`: o edital completo, com itens, documentos e o botão para o
   original. Prazo vencido mostra "Proposta encerrada"; edital inexistente
   cai na página 404. Tem também:
@@ -558,7 +560,7 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   - **O que o edital exige**: botão que lê o arquivo do edital com IA (ver
     "Exigências do edital com IA").
   - **Checklist da empresa** (com `?cnpj=`, pelo botão "Ver o que falta"
-    dos cards da busca): ver "Checklist da empresa".
+    dos cards): ver "Checklist da empresa".
 
 - `/entrar` e `/cadastro`, no visual do Shoyu (`public/css/`,
   `public/assets/`), usam o login de verdade (Google e WhatsApp, sem senha;
@@ -576,9 +578,8 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   interessa" vão para o **Funil** (`GET /api/v1/minha-empresa/funil` e
   `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`); a aba
   **Documentos** mostra os documentos da empresa.
-- `/prototipo` ainda abre a landing page de demonstração (a consulta
-  gratuita é simulada); `/prototipo/entrar`, `/prototipo/cadastro` e
-  `/prototipo/app` levam para `/entrar`, `/cadastro` e `/app`.
+- `/prototipo`, `/prototipo/entrar`, `/prototipo/cadastro` e
+  `/prototipo/app` levam para `/`, `/entrar`, `/cadastro` e `/app`.
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
 então o `npm run dev` precisa estar no ar.
@@ -591,7 +592,8 @@ já com um código escrito; a pessoa só envia e a página entra sozinha. É de
 graça, porque quem manda a mensagem é a pessoa (a Meta só cobra as que a
 empresa inicia). A primeira entrada cria a conta. A sessão fica num cookie
 `httpOnly` e dura 30 dias desde a última visita. O topo da página inicial
-mostra "Entrar" ou o nome e "Sair". Quem entra vai para o painel (`/app`),
+mostra "Entrar" e "Criar conta grátis", ou "Ir para o painel" para quem já
+entrou. Quem entra vai para o painel (`/app`),
 que exige login; a busca, os editais e os guias continuam abertos.
 
 Sem as variáveis do Google ou do WhatsApp no `.env.development`, o botão
