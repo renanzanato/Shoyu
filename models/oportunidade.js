@@ -6,7 +6,7 @@ const filtro = require("./filtro.js");
 const ramo = require("./ramo.js");
 
 const MOTIVO_SEM_INTERESSE =
-  "A empresa não tem ramo nem palavra-chave. Diga o que ela vende para a Shoyu procurar editais.";
+  "A empresa não tem ramo nem palavra-chave. Diga o que ela vende para o Shoyu procurar editais.";
 const MOTIVO_SEM_EDITAIS_CONFERIDOS =
   "O catálogo está sem editais abertos conferidos no momento. Tente novamente mais tarde.";
 

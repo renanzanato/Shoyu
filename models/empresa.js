@@ -84,7 +84,7 @@ function estaAtiva(empresa) {
 // false para toda empresa que não está ATIVA.
 //
 // LGPD: só os campos abaixo saem daqui. O quadro de sócios (qsa), com nomes
-// e CPFs de pessoas, a Shoyu não usa e não guarda.
+// e CPFs de pessoas, o Shoyu não usa e não guarda.
 function converter(dados) {
   const cnaePrincipal =
     dados.cnae_fiscal == null ? null : codigoDoCnae(dados.cnae_fiscal);

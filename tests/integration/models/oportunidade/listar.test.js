@@ -304,7 +304,7 @@ describe("empresa sem ramo e sem palavra-chave", () => {
     expect(resultado.total).toBe(0);
     expect(resultado.editais).toEqual([]);
     expect(resultado.motivoDaListaVazia).toBe(
-      "A empresa não tem ramo nem palavra-chave. Diga o que ela vende para a Shoyu procurar editais.",
+      "A empresa não tem ramo nem palavra-chave. Diga o que ela vende para o Shoyu procurar editais.",
     );
   });
 

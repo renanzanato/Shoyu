@@ -1,3 +1,6 @@
+// Helpers dos testes de ponta a ponta: este arquivo (rotas que custam) e
+// pagina.js (abrir esperando a hidratação; alertas sem o anunciador de
+// rotas do Next).
 // As rotas que gastam dinheiro: IA (resumos e exigências) e Infosimples
 // (certidões). Nos testes de ponta a ponta, nenhuma chega ao servidor sem o
 // teste responder por ela: por padrão, o navegador recebe um erro. O teste

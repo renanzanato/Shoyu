@@ -13,7 +13,7 @@ _Evitar_: Aptidão (quando considera apenas documentos)
 
 **Encaixe** — Quão bem o edital combina com o que a empresa vende (ramo, palavra-chave, localização, prazo). É uma **nota**, não garante que ainda dá para mandar proposta.
 
-**Elegibilidade** — Se a empresa ainda pode enviar uma **proposta nova** naquele edital (prazo, situação, fase, itens com resultado, convocados, etc.). Define o que entra em “novas oportunidades”.
+**Elegibilidade** — Se a empresa ainda pode enviar uma **proposta nova** naquele edital (prazo, situação, fase, itens com resultado, convocados, etc.). Define o que entra em “novas oportunidades”. Só é decidida no escopo das regras (hoje: Pregão Eletrônico no Compras.gov.br, `noEscopo` em `models/elegibilidade.js`); fora dele a API devolve `elegibilidade: null` e valem as regras do PNCP.
 
 **Garantia** — O Shoyu conferiu os dados nas últimas horas (`HORAS_DE_GARANTIA`) e a elegibilidade não aponta impedimento. Só assim o edital entra na lista principal.
 

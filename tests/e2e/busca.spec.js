@@ -6,6 +6,7 @@ const database = require("../../infra/database.js");
 const sessao = require("../../models/sessao.js");
 const usuario = require("../../models/usuario.js");
 const dados = require("./dados.js");
+const { abrir, alertas } = require("./pagina.js");
 const { bloquearGastos } = require("./sem-gasto.js");
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
@@ -67,31 +68,14 @@ async function responderEmpresa(page, { aviso = null } = {}) {
   );
 }
 
-// O botão só habilita quando a página hidrata: antes disso, o que se
-// digita no campo se perde.
-async function abrir(page) {
-  await page.goto("/");
-  await expect(
-    page.getByRole("button", { name: "Ver oportunidades" }),
-  ).toBeEnabled();
-}
-
 async function buscar(page, cnpj) {
-  await abrir(page);
+  await abrir(page, "/");
   await page.getByLabel("CNPJ da empresa").fill(cnpj);
   await page.getByRole("button", { name: "Ver oportunidades" }).click();
 }
 
-function consultaPorCnpj(page) {
-  return page.getByRole("region", { name: "Consulta por CNPJ" });
-}
-
 function resultado(page) {
   return page.getByLabel("Resultado da consulta");
-}
-
-function alerta(page) {
-  return consultaPorCnpj(page).getByRole("alert");
 }
 
 test("CNPJ alfanumérico: a empresa, o total real e só 3 Oportunidades", async ({
@@ -100,7 +84,7 @@ test("CNPJ alfanumérico: a empresa, o total real e só 3 Oportunidades", async 
   await responderEmpresa(page);
 
   // Digitado em minúsculas e sem pontuação: o campo pontua e aceita letras.
-  await abrir(page);
+  await abrir(page, "/");
   await page.getByLabel("CNPJ da empresa").pressSequentially("zze2eteste0084");
   await expect(page.getByLabel("CNPJ da empresa")).toHaveValue(
     "ZZ.E2E.TES/TE00-84",
@@ -165,7 +149,7 @@ test("CNPJ numérico: o campo pontua e manda o CNPJ digitado à rota", async ({
     });
   });
 
-  await abrir(page);
+  await abrir(page, "/");
   await page.getByLabel("CNPJ da empresa").pressSequentially("26546841000192");
   await expect(page.getByLabel("CNPJ da empresa")).toHaveValue(
     "26.546.841/0001-92",
@@ -192,14 +176,14 @@ test("CNPJ inválido: a explicação da rota, sem resultado", async ({ page }) =
   // Sem simular nada: o servidor recusa antes de ir à Receita.
   await buscar(page, "11.111.111/1111-11");
 
-  await expect(alerta(page)).toContainText("inválido");
+  await expect(alertas(page)).toContainText("inválido");
   await expect(resultado(page)).toHaveCount(0);
 });
 
 test("CNPJ incompleto: pede os 14 caracteres", async ({ page }) => {
   await buscar(page, "12.345");
 
-  await expect(alerta(page)).toHaveText(
+  await expect(alertas(page)).toHaveText(
     "CNPJ inválido. Confira os 14 caracteres.",
   );
 });
@@ -211,7 +195,7 @@ test("CNPJ que a Receita não conhece", async ({ page }) => {
 
   await buscar(page, dados.CNPJ);
 
-  await expect(alerta(page)).toHaveText(
+  await expect(alertas(page)).toHaveText(
     "Não achamos esse CNPJ na Receita Federal.",
   );
 });
@@ -223,7 +207,7 @@ test("consulta indisponível", async ({ page }) => {
 
   await buscar(page, dados.CNPJ);
 
-  await expect(alerta(page)).toHaveText(
+  await expect(alertas(page)).toHaveText(
     "A consulta está com problema agora. Tente de novo em alguns minutos.",
   );
 });

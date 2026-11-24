@@ -165,8 +165,14 @@ header nav a:hover {
   flex-wrap: wrap;
 }
 .trust span::before {
-  content: "✓ ";
-  color: var(--verde);
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 9px;
+  margin: 0 8px 2px 2px;
+  border: solid var(--verde);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 .runner {
   position: absolute;

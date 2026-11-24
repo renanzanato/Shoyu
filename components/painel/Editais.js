@@ -307,7 +307,7 @@ export function DetalheDoEdital({ edital, cnpj, aberto, fechar, avaliar }) {
                 <ul className="check">
                   {edital.motivos.map((motivo) => (
                     <li key={`${motivo.tipo}:${motivo.descricao}`}>
-                      <span className="ic ok">✓</span>
+                      <span className="ic ok" aria-hidden="true"></span>
                       {motivo.descricao}
                     </li>
                   ))}

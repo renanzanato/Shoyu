@@ -124,34 +124,10 @@ describe("sem nada simulado da Camada 2", () => {
     // Chance de vencer e limite de consultas no navegador.
     expect(pagina).not.toMatch(/chance/i);
     expect(pagina).not.toMatch(/consulta por CNPJ por mês/i);
-    // Banner de rascunho, dados de exemplo e links quebrados.
+    // Banner de rascunho e dados de exemplo.
     expect(pagina).not.toMatch(/rascunho|dados de exemplo/i);
-    expect(pagina).not.toContain('href="#"');
-    expect(pagina).not.toContain("/prototipo");
-    // "o Shoyu", nunca "a Shoyu".
-    expect(pagina).not.toMatch(/\ba Shoyu\b/i);
+    // Emoji, "a Shoyu", href="#" e /prototipo: tests/unit/copy.test.js.
     expect(pagina).toMatch(/\bo Shoyu\b/i);
-  });
-
-  test("sem emoji no código da Home", () => {
-    // Pictogramas, símbolos e o seletor de variação que vira emoji.
-    const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u;
-
-    for (const arquivo of [
-      "pages/index.js",
-      "components/Landing.js",
-      "models/previa-da-home.js",
-    ]) {
-      const conteudo = fs.readFileSync(
-        path.join(process.cwd(), arquivo),
-        "utf8",
-      );
-
-      expect({ arquivo, temEmoji: EMOJI.test(conteudo) }).toEqual({
-        arquivo,
-        temEmoji: false,
-      });
-    }
   });
 
   test("o código da Home não usa localStorage", () => {

@@ -661,6 +661,16 @@ h1 {
   background: var(--limao);
   color: var(--mata);
 }
+/* O visto desenhado com bordas: sem caractere que vire emoji. */
+.ic.ok:empty::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
 .ic.no {
   background: #f6dcd9;
   color: var(--err);

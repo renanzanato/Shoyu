@@ -176,10 +176,7 @@ describe("página", () => {
       expect(pagina).toContain("Continuar com WhatsApp");
       expect(pagina).toContain(outraPagina);
       expect(pagina).not.toContain('type="checkbox"');
-      expect(pagina).not.toContain('href="#"');
       expect(pagina).not.toContain("aria-disabled");
-      expect(pagina).not.toContain("/prototipo");
-      expect(pagina).not.toMatch(/\ba Shoyu\b/i);
     },
   );
 

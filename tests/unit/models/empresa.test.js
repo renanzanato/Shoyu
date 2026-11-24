@@ -86,7 +86,7 @@ describe("validarCnpj", () => {
 });
 
 describe("converter", () => {
-  test("empresa ativa no formato da Shoyu", () => {
+  test("empresa ativa no formato do Shoyu", () => {
     expect(empresa.converter(ativa)).toEqual({
       cnpj: "26546841000192",
       razaoSocial: "REI ASSISTENCIA LTDA",

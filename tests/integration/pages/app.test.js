@@ -181,9 +181,6 @@ describe("/app#inicio", () => {
       expect(pagina).not.toContain("Pergunte à Shoyu");
       expect(pagina).not.toContain('role="log"');
       expect(pagina).not.toMatch(/WhatsApp/);
-      expect(pagina).not.toMatch(/\ba Shoyu\b/i);
-      expect(pagina).not.toContain("/prototipo");
-      expect(pagina).not.toContain('href="#"');
     }
   });
 });

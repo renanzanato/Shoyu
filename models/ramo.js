@@ -119,7 +119,7 @@ function linhaDoCnae(codigo) {
 // - cnaesSemRamo: os CNAEs da empresa que não estão no mapa, para quem for
 //   completar o config/cnaes.json.
 // - perguntarOQueVende: true quando a empresa ficou sem ramo. Pelo CNAE não
-//   dá para saber o que ela vende; a Shoyu precisa perguntar.
+//   dá para saber o que ela vende; o Shoyu precisa perguntar.
 function classificarEmpresa({ cnaePrincipalCodigo, cnaesSecundarios = [] }) {
   const codigos = [
     cnaePrincipalCodigo,

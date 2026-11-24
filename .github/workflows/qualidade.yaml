@@ -1,7 +1,8 @@
 name: Qualidade
 
-# Formatação, ESLint e a suíte do Jest (unitários e integração) a cada push e
-# pull request: as mesmas etapas do `npm run check` local.
+# Formatação, ESLint, a suíte do Jest (unitários e integração) e os testes
+# de ponta a ponta (Playwright) a cada push e pull request: o `npm run check`
+# local mais o `npm run test:e2e`.
 on:
   push:
   pull_request:
@@ -55,6 +56,18 @@ jobs:
           cat next-dev.log
           exit 1
       - run: npm test
+      # Os testes de ponta a ponta (tests/e2e), a fronteira principal de
+      # teste: um Chromium de verdade contra o mesmo next dev e o mesmo
+      # Postgres. As rotas que custam são respondidas pelo próprio teste.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Resultados do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: test-results/
+          retention-days: 7
       - name: Log do servidor
         if: failure()
         run: cat next-dev.log

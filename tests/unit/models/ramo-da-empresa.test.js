@@ -130,7 +130,7 @@ describe("classificarEmpresa", () => {
 });
 
 describe("CNAE sem mapeamento", () => {
-  test("não quebra: a empresa fica sem ramo e a Shoyu pergunta o que ela vende", () => {
+  test("não quebra: a empresa fica sem ramo e o Shoyu pergunta o que ela vende", () => {
     // Cabeleireiros.
     expect(ramo.classificarEmpresa(empresaCom("9602501"))).toEqual({
       ramos: [],
