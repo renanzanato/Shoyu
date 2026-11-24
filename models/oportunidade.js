@@ -207,7 +207,7 @@ async function listar(
     const decisao = elegibilidade.avaliarElegibilidade(candidato, {
       agora,
       avisos: candidato.avisos,
-      origem: filtro.origemParaAElegibilidade(candidato.origem),
+      origem: filtro.origemParaAElegibilidade(candidato, agora),
     });
 
     if (decisao !== null && decisao.status !== "aberto") {

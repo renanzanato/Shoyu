@@ -102,7 +102,18 @@ async function dispararConferenciaNaOrigem({
   esperar,
   avisar,
 }) {
-  const total = { chamadas: 0, conferidos: 0, fases: {} };
+  const total = {
+    chamadas: 0,
+    conferidos: 0,
+    estados: {},
+    motivos: {},
+    adiados: 0,
+  };
+  const somar = (destino, origem) => {
+    for (const [chave, quantos] of Object.entries(origem ?? {})) {
+      destino[chave] = (destino[chave] ?? 0) + quantos;
+    }
+  };
 
   for (;;) {
     if (total.chamadas === limiteDeChamadas) {
@@ -123,13 +134,12 @@ async function dispararConferenciaNaOrigem({
 
     total.chamadas++;
     total.conferidos += lote.conferidos;
-
-    for (const [fase, quantos] of Object.entries(lote.fases ?? {})) {
-      total.fases[fase] = (total.fases[fase] ?? 0) + quantos;
-    }
+    total.adiados += lote.adiados ?? 0;
+    somar(total.estados, lote.estados);
+    somar(total.motivos, lote.motivos);
 
     avisar(
-      `Origem: ${lote.conferidos} conferidos (${JSON.stringify(lote.fases ?? {})}), ${lote.restantes} restantes.`,
+      `Origem: ${lote.conferidos} conferidos (${JSON.stringify(lote.estados ?? {})}), não confirmados por ${JSON.stringify(lote.motivos ?? {})}, ${lote.adiados ?? 0} adiados, ${lote.restantes} restantes.`,
     );
 
     if (lote.restantes === 0 || lote.conferidos === 0) return total;

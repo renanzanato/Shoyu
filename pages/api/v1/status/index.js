@@ -22,6 +22,8 @@ async function status(request, response) {
     editais: await monitoramento.indicadoresDoFeed(),
     ultimaColeta: await coleta.ultima(),
     ultimaRevalidacao: await coleta.ultimaRevalidacao(),
+    // Indicadores, alertas e limiares da qualidade do feed (issue #6).
+    qualidade: await monitoramento.qualidade(),
   });
 }
 

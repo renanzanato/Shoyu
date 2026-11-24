@@ -1,0 +1,1903 @@
+{
+  "verificado_em": "2026-11-22T19:55:25.074Z",
+  "quantos": 70,
+  "casos": [
+    {
+      "numero_controle_pncp": "14105704000133-1-000001/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]BwCJQ7WBVslf9E1canUxGUzZzH6RMPEiktlySEHjW17NbEXZxoLUHtkPJvun/kKN/PhsEDqf8_qxRwOvz4y5PQ7YO1g0FTBRwIrkvj1Euok=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "PE 093/2025",
+        "processo": "0534/2025",
+        "encerramento": "2027-05-20T00:00:00"
+      },
+      "integracao": {
+        "estado": "nao_aceitando",
+        "fase": "encerrada",
+        "texto": "HOMOLOGADO",
+        "encerramento": "2026-01-16T10:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:25.741Z",
+        "status": "HOMOLOGADO",
+        "fim_rec_proposta": "2026-01-16T10:00:00.000Z",
+        "numero": "PE 093/2025",
+        "processo": "0534/2025"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13714142000162-1-000022/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]azywjB_15BjnFKunT_Y1Q_bX/uQA5SzmX3D__7n7U59jtH5O6d1nRjOU3hCoGwvMRgM1MAs1ou8_GYdRZ_tTYT3oiauBnMoFJcilM1cqHSQ=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "021",
+        "processo": "071/2026",
+        "encerramento": "2026-12-01T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-01T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:29.511Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-01T11:00:00.000Z",
+        "numero": "021/2026",
+        "processo": "071/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "01623783000122-1-000049/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]GKs/xStlB8onrLNhaP5dWBtvASUA7XZxZgwS3BKeDePBKUf5zCotW5uc3kyyY51vz8EUTwH0NLa6kel4AWdWQ_anY5Cl3ACC_cFrRLtALNM=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "039",
+        "processo": "1626/2026",
+        "encerramento": "2026-11-25T09:59:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-25T12:59:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:31.976Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-25T12:59:00.000Z",
+        "numero": "039/2026",
+        "processo": "1626/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "29138344000143-1-000243/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]y3TLvLJaZ9PDGRJTuCvpqJLMI6t096_SqcuNbiThqyvjbbSaDrswZ3fgMFF2EyW01Mh/eXEXn0esp0tel8x0SoXotYOv_s_VJzdd4M5D2x4=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "0000085",
+        "processo": "0005928/2026",
+        "encerramento": "2026-11-30T09:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-30T12:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:34.797Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-30T12:00:00.000Z",
+        "numero": "0000085/2026",
+        "processo": "0005928/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "18025940000109-1-000209/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]pNSoacj6DdehOd/GMgzeKWN1GLjtpwkJKhKL1CVT2XtdZebLTFXRB7ysaWkKDneZGgtPBfOFTVn1NBd5tba_vMXRCKPBlRRJl2lQV2i1yLk=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "040",
+        "processo": "176/2026",
+        "encerramento": "2026-11-23T12:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T15:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:38.676Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T15:00:00.000Z",
+        "numero": "040/2026",
+        "processo": "176/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "31157861000101-1-000026/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]IgC/58HyqSC890e_mHc1E7f_oJplrMpQoWcjl_3IAMsT_uZ8wHoiZ20Mj6YLtITkr9vUc6aLLgWQ5vDl8rYG_Uj3cshCNI1mO09KpxCMABE=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "007",
+        "processo": "012/2026",
+        "encerramento": "2026-11-26T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-26T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:41.395Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-26T11:00:00.000Z",
+        "numero": "007/2026",
+        "processo": "012/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "11800731000138-1-000153/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]8c2vf8E6q0MvOld9_zwhH9gurntoiIbdyYRAmyyVdQFhewlSk331IPWR35ztU8R6FG8pS3BTTlEYjfdT4C_0w008351sbF2yMnpQsfRTHes=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "PE 300",
+        "processo": "RSD-020116/006321/2026",
+        "encerramento": "2026-11-23T13:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T16:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:43.795Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T16:00:00.000Z",
+        "numero": "PE 300/2026",
+        "processo": "RSD-020116/006321/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "04502571000185-1-000044/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]5FXwieo8yj7h5KkDvmLTolGp_2DH5iOleTuNnkTw3awKaMpGzCXstPKSgsubb2Nnh/2Ym6o7mEXxL9ZFDKtQoMJGfB1MuXexD8nWUVQtjqo=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "013",
+        "processo": "148/2026/ADM/CMCP",
+        "encerramento": "2026-11-25T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-25T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:46.495Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-25T11:00:00.000Z",
+        "numero": "013/2026",
+        "processo": "148/2026/ADM/CMCP"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "04502571000185-1-000045/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]kqENPcBpT6wyyRqGlbOb_HdPr7DyUi/omW3/tWCI7gy3_K3bBLa3PJoJmwEJcowgVnyFBWYFHTwwSCH5mj2NrxOmJRwTGNnR7PnXpD1YU2w=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "015",
+        "processo": "151/2026/ADM/CMCP",
+        "encerramento": "2026-11-25T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-25T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:48.909Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-25T11:00:00.000Z",
+        "numero": "015/2026",
+        "processo": "151/2026/ADM/CMCP"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13845086000103-1-000097/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]8ZLZ1xvA1IEQ/12_31_5M2F1Aibj7CFBTWXJBxcBR8ydIZtmE0zPpx7xHBbBJdLDzFfxxdUU3M/cBNek4OChj1wgMZ3_RE0jTM84hxn5bGY=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Suspensa",
+        "numero_compra": "038",
+        "processo": "3714/2026",
+        "encerramento": "2026-11-26T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-26T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:51.394Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-26T11:00:00.000Z",
+        "numero": "038/2026",
+        "processo": "3714/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46634168000150-1-000195/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]RlMCopzg1FWn3CnAI4zypEhYFGyLcrSAop7tMwNclRdbg46/JQ5s4KB4FW_IcbVL2tfBvsEw0rjmL6j8Vx3BReCIvtoogGPRYTyLCgf8KrI=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "098",
+        "processo": "195/2026",
+        "encerramento": "2026-11-30T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-30T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:53.808Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-30T11:00:00.000Z",
+        "numero": "098/2026",
+        "processo": "195/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "11800731000138-1-000180/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]z1wwr6g9jSwde9pmYgdCUHx5xJe/qZomSyTy7UG_P9BDGNIfBwHLX9z_HfFtxtRhlQ4vSOova1j/k7GGS6Hgn_EM9n5W3zwzIuCqcyK5Ysg=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "PE 325",
+        "processo": "RSD-020116/006329/2026",
+        "encerramento": "2026-12-09T14:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-09T17:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:56.607Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-09T17:00:00.000Z",
+        "numero": "PE 325/2026",
+        "processo": "RSD-020116/006329/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "54682836000142-1-000054/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]8x5YDtYFU1f1LFAA8Upfqe3uBruwLvQlX6EejU73o0kEngINOpc2cp3hTUXtbKPZ_TDY0Hv7UCAPWr9Si0xvkm18Ooj1O8HHHHO/ZxjWe0w=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "002",
+        "processo": "050/2026",
+        "encerramento": "2026-12-03T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-03T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:55:59.331Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-03T11:00:00.000Z",
+        "numero": "002/2026",
+        "processo": "050/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "76339688000109-1-000100/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]OLeA3Jh6xqxO0Dq0ht12bE/32ufv/X0ds1AHbtabwcJMyedqECEJ_JCePGGYzCl5ioo1iIglau20Yo_Dsh4PAvFC7MUmOCq42Z/XiJGdcjM=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "32",
+        "processo": "81/2026",
+        "encerramento": "2026-12-04T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-04T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:01.785Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-04T11:00:00.000Z",
+        "numero": "32/2026",
+        "processo": "81/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "16752446000102-1-000234/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]HPI8gMIiD5EJf/6H47yEN/Ob48LBA0/4J1TIofYWOxh5eGHHASAtWeRITy5zlnF2_cj4LiWZGzEdDWywN_7M939YtvPvqul5pYlW80Fe9Pw=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "037",
+        "processo": "159/2026",
+        "encerramento": "2026-11-30T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-30T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:04.157Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-30T11:00:00.000Z",
+        "numero": "037/2026",
+        "processo": "159/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "11294386000108-1-000139/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]8Lf3gMO8kXp7xRjO4Eh1ZFeWkPZANMWuh8PDe9Hj1dlxZdcMm15JmLl3Vkt1QzlWJqDbfKf60pK8jwP_x6DSwnlVbmSviWlHNXPTcF9qgwg=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "040",
+        "processo": "161/2026",
+        "encerramento": "2026-11-23T09:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T12:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:06.874Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T12:00:00.000Z",
+        "numero": "040/2026",
+        "processo": "161/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "29178233000160-1-000147/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]VfIgBSbcPTC3Vq7VPnKVD/N7Yj/EKrI_LMv_IJZRUmsdfQ0lAFb8mo6iCE2gAPDaU2d3l4b/zUfxJkvjW3a6GWIr40oh3M6Kl_8CUIDQntY=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "PE 338",
+        "processo": "RSD-020115/000606/2026",
+        "encerramento": "2026-12-01T14:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-01T17:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:09.287Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-01T17:00:00.000Z",
+        "numero": "PE 338/2026",
+        "processo": "RSD-020115/000606/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46341038000129-1-000584/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]3JFCfPFBIgLLSLB_tWTnNb_DxTTn48MolSTWdZNnzk4arbrjDfj2VSjBfts755mds3cXxdfRMGyOBiDqKTmC3AZ9nviHajZ2shpiID4ySAk=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "269",
+        "processo": "133871/2026",
+        "encerramento": "2026-11-23T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:11.817Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T11:00:00.000Z",
+        "numero": "269/2026",
+        "processo": "133871/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "11389542000114-1-000027/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]RXOpr_AKtrRuI8YDWC_Jq5FSjnlYcvQsHhCzmlgUtel794/BiHMyZ211OrpsZRZ0xtJPGkowjsCk36NW3CHO0qqRHwyehSO0/DuzWBKD64o=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "023",
+        "processo": "3923/2026",
+        "encerramento": "2026-11-24T09:59:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-24T12:59:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:14.308Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-24T12:59:00.000Z",
+        "numero": "023/2026",
+        "processo": "3923/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46634523000190-1-000215/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]ey4CQAysVq1yfnIMyX8OL4HAa01f3pKZ_7rz_zm2HMsmMgMxRoxD37kB_TVt3nUzkKfTu0ZTcKvZ/KOMBSBnkpiG791oHQM1JsF74SA2cpw=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "90126",
+        "processo": "11123/2026",
+        "encerramento": "2026-11-24T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-24T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:16.841Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-24T11:00:00.000Z",
+        "numero": "90126/2026",
+        "processo": "11123/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46634523000190-1-000216/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]epJK81dWeYM9VpGABmf/aZmZe4PsHppekLFUMkYUKCsMQ5n/EOVupGqOR75QUF88WvWV8ZWDbnhtx0PYqSTpXvZIpsSs87nSIBpLZVfEDSc=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "90127",
+        "processo": "11160/2026",
+        "encerramento": "2026-11-25T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-25T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:19.214Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-25T11:00:00.000Z",
+        "numero": "90127/2026",
+        "processo": "11160/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46634523000190-1-000218/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]2w05Rb5gbyh07fQu_6BxCvxj8hG097mX3kdHCFe4Ynrd7d6IzZS9zh_eAnHdu6CZVC0g6JucTKXvP1_tcIOe7fkKY/WgmkPpXoH1om4nGug=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "90128",
+        "processo": "11165/2026",
+        "encerramento": "2026-11-26T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-26T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:21.775Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-26T11:00:00.000Z",
+        "numero": "90128/2026",
+        "processo": "11165/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46634523000190-1-000219/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]pHup4cQHMmpdOtsOqpc2fKWxAsp4sZDTLKETXBYxDmDmij/Alv31LtT1aFeNJtE9iFGLsBpmT_JmnJ0UjMUcD_9dSuEudl06wkv1ORcTUJY=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "90129",
+        "processo": "11181/2026",
+        "encerramento": "2026-11-27T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-27T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:24.174Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-27T11:00:00.000Z",
+        "numero": "90129/2026",
+        "processo": "11181/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "45164654000199-1-000065/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]lypPYEjSAVREwGlu7fp7pn_U8Csalp8Xn5Malupvda_Tf_OmtuSrvYHaDLkiI7wrC1mLMCV96i4Jgjt_FFLzvUH4QMpUpKEIn_M1R9XisIE=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "032/2026 - RETIFICADO",
+        "processo": "051/2026",
+        "encerramento": "2026-11-25T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-25T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:26.867Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-25T11:00:00.000Z",
+        "numero": "032/2026 - RETIFICADO",
+        "processo": "051/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46313714000150-1-000115/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]ofWbBPmC8TTskXFFykLGLnZz9hHPmEVyZhNdAu3cbZGOPzDDia4EN10meau87OWMHZRynA_jZU4N553scB385QjfFMk3M34w8kxkslln3iQ=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "47/20226",
+        "processo": "1103/2026",
+        "encerramento": "2026-12-03T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-03T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:29.261Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-03T11:00:00.000Z",
+        "numero": "47/20226",
+        "processo": "1103/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "01611210000189-1-000041/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]xoB0J7AfLx8P4oycTA3FyAT6IvMUTO9WOitVZPxR9CoZSdxBruDeDoyuoWBPgVUaeTJQWqx71idDYa3xpOQ7klXlvXXHGsmbaHT9PFFXt8g=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "021",
+        "processo": "045/2026",
+        "encerramento": "2026-11-23T07:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T10:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:31.869Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T10:00:00.000Z",
+        "numero": "021/2026",
+        "processo": "045/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "01559766000173-1-000070/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]sm7SrTZ/WkdBeM24f2NZsJmgIqsQumEVqcJjB1EsCXlH/HZV19sw5LXtMOpmwmS0NzflJH1A1Bn8LobtC7NB9x0Fff3xHZK3Z2IQvM/QlSs=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "022",
+        "processo": "067/2026",
+        "encerramento": "2026-11-30T08:30:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-30T11:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:34.337Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-30T11:30:00.000Z",
+        "numero": "022/2026",
+        "processo": "067/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "01815216000178-1-000170/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]Iz_QAoJNpvhXLvgxi6j7mAGMRCwuePO26zxOZHmF1lXki6oAWCrwHyme7sn5lvALGoAGwlFcA/FmFQu9nYEGMIfFFz4pFTZ8AnWw/Kx95CE=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "44",
+        "processo": "000000000000",
+        "encerramento": "2026-11-27T08:29:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-27T11:29:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:37.083Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-27T11:29:00.000Z",
+        "numero": "44/2026",
+        "processo": "000000000000"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13654421000188-1-000021/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]an8WUanemNoDOUYRQHl5UTe09gnwFRgdr5nZt//HMSLnjI733lI9pKgLJyXDpgkhvAQeDAAQkAqMEuD5fJqGjiNt/00/rZCz_KqXTXIuGMI=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "003",
+        "processo": "243/2026",
+        "encerramento": "2026-12-21T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-21T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:39.915Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-21T11:00:00.000Z",
+        "numero": "003/2026",
+        "processo": "243/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "03501541000191-1-000036/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]WOgPBrkwadHVdFFCbmzU11irgMRwCi4dqq0GZISiAx72MDU1pKyANIkS6RlZk8/YQ4gnN1_EBTlWLdkK4iF_OdMQomhp6xHiCB8zu2qAhcE=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "007",
+        "processo": "044/2026",
+        "encerramento": "2026-12-10T08:30:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-10T11:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:42.351Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-10T11:30:00.000Z",
+        "numero": "007/2026",
+        "processo": "044/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13915632000127-1-000108/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]trUbo7rCcsX8GBznAqaUK0Y9zjXRbXJ3mmA8EWCl9A6bYdSoCc9aXKUEa9yVR0rGrQf0hPAkXMeepptyArPlmlf7gx80bwUPuHBqNEuQEFY=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "CN 013",
+        "processo": "181/2026",
+        "encerramento": "2026-12-03T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-03T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:44.717Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-03T11:00:00.000Z",
+        "numero": "CN 013-2026",
+        "processo": "181/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "29138344000143-1-000197/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]lDqvdnHwqZXF0QbiokZlw2ngUV0qR/aThbla2OEOA2taLnTm40LUY6lCo/MO9j4ow0M8ethslVjiCTwDdRgKGuLnrkbjx99ezBrJ22kj1wo=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "15",
+        "processo": "9914/2026",
+        "encerramento": "2027-01-18T10:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2027-01-18T13:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:47.155Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2027-01-18T13:00:00.000Z",
+        "numero": "15/2026",
+        "processo": "9914/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "76022516000107-1-000087/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]JvS_1DrJT8I/SjtPHzp/qr6I/JfOfkfsbLH0UvG4yqq7DYTCcMb55HEmqXeOJJpHfdqRPlCuv1PZfYW8GCqj99z3SMrS_ohuN3d1O/_KMKU=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Suspensa",
+        "numero_compra": "007",
+        "processo": "065/2026",
+        "encerramento": "2026-12-07T08:30:00"
+      },
+      "integracao": {
+        "estado": "nao_aceitando",
+        "fase": "suspensa",
+        "texto": "SUSPENSO",
+        "encerramento": "2026-12-07T11:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:49.572Z",
+        "status": "SUSPENSO",
+        "fim_rec_proposta": "2026-12-07T11:30:00.000Z",
+        "numero": "007/2026",
+        "processo": "065/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13915632000127-1-000128/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]MRCB1bY6ASamt/t6DeTKnLLfnTFrVF35DBDGz3se002BvlrxJU3rC_viu5M6hnoxwU0Ub7O2rydtR46PwA9Y4PpPJWmSQlYD9JwvmxKxu2U=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "CN-016",
+        "processo": "224/2026",
+        "encerramento": "2026-11-27T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-27T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:51.969Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-27T11:00:00.000Z",
+        "numero": "CN-016-2026",
+        "processo": "224/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "17387437000122-1-000016/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]aR3zxl2fZb_VDJIxzIztohveYswCobXx3xUQ3Hqfgh9D2Phk6Wnv31_35Yh3znYU_WVXCJlu2LN4BcEkfqtRrO5FXdPNZ5iu3FJtGyHqPOE=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "009",
+        "processo": "2026001506",
+        "encerramento": "2026-11-24T07:30:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-24T10:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:54.673Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-24T10:30:00.000Z",
+        "numero": "009/2026",
+        "processo": "2026001506"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "88861430000149-1-000902/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]ycMCbA8upWBPfK9obHeIuSa6GIkCds8aqHFPSpIVCxBER8CjJGU7U86TlRXemcYIBsGfw9POU/8YODzU_esPIal2EQQ5aLEdyMeb11TPNmc=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "11",
+        "processo": "1055/2026",
+        "encerramento": "2026-11-30T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-30T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:57.509Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-30T11:00:00.000Z",
+        "numero": "11/2026",
+        "processo": "1055/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "88861430000149-1-000905/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]F9zOMZiKOdmYHk6Za83sU9/e4xJW_9bZrE5_btr5oIXLtzpSanHrmRN_Hi3ooPCdUZ72DJ0MRiMvI8ew0eNBT6AwdExLlxfAWY_MOkSBORw=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "12",
+        "processo": "1106/2026",
+        "encerramento": "2026-12-02T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-02T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:56:59.933Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-02T11:00:00.000Z",
+        "numero": "12/2026",
+        "processo": "1106/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "88861430000149-1-000907/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]Gf8OI3enRFdBxTTqjxf2TqxRlKy0r8vDLYLTuRBqL197kSvOCNNvXhlPFQYzAzWFju17ZXMvvAZLPXA4hivuX0ECbxXQdn99GXi7Q1rq8b0=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "13",
+        "processo": "1112/2026",
+        "encerramento": "2026-12-04T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-04T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:02.332Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-04T11:00:00.000Z",
+        "numero": "13/2026",
+        "processo": "1112/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "88861430000149-1-000908/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]CGW4/b3kVnA4ZG4Vl1dpoznV9OJ46ARAW1boIvvpb4Vq7iZq0BfswUfsijbYm0lw2YKqKELFKrmytbsgNJK05336osVQ3Gd2ttkE3sd_i7g=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "14",
+        "processo": "1118/2026",
+        "encerramento": "2026-12-07T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-07T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:04.791Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-07T11:00:00.000Z",
+        "numero": "14/2026",
+        "processo": "1118/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "04838496000128-1-000040/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]5pHhTES8V7f_HyQWS3F6rYk33ohMkp1gGxynSLUHhCacLWdIdAw2A6oNFkW8QIYpBSsssJXTnza_NqPPnIGECCtTS5PYB/Vo5zI4_i/GfYQ=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "006",
+        "processo": "096/2026",
+        "encerramento": "2026-11-26T07:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-26T10:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:07.741Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-26T10:00:00.000Z",
+        "numero": "006/2026",
+        "processo": "096/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "49413800000123-1-000052/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]3EgmvV4eJkhkSQ7BInx_93hASN3PNlJ6enqQuWkp0avR/2uf5zIS6yYFp_vW5Ja_2iEcLoP09GLOY8PCj19lV7KPZQiKjojWpFt8RSyJ4us=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "13 DE 2026",
+        "processo": "7492-84",
+        "encerramento": "2026-12-10T09:59:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-10T12:59:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:10.606Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-10T12:59:00.000Z",
+        "numero": "13 DE 2026",
+        "processo": "7492-84"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13654454000128-1-000105/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]bT9tjcrhw3Xj882OYbwboNMYoNkQSpVxp5qoe1X1f2jOq5lfr9iw0iOCCRYO481T5d3GF52c0v4lOws/2I0/FnN4HJsTh0UAUx_2VhrqJHQ=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "002",
+        "processo": "2.866/2026",
+        "encerramento": "2026-12-02T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-02T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:12.984Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-02T11:00:00.000Z",
+        "numero": "002/2026",
+        "processo": "2.866/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13915632000127-1-000153/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]9wDtpGu6XMkpyRJiYARSlckyDFPlJw5AOI1/O9FdlOEevN37ADb7TGEj/Ua_Hk6/Cfcy3iuWAeMAUXwel2EF1zmcYqzpSg4rcVakfKb1tWo=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "CN-025",
+        "processo": "265/2026",
+        "encerramento": "2026-11-27T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-27T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:15.415Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-27T11:00:00.000Z",
+        "numero": "CN-025-2026",
+        "processo": "265/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "01614334000118-1-000019/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]/xCi_zbwADzqINmIEvK5saeTNV9/Xpa7fuX/sUN7gyZsHi9RPpZwhzExgRydi28nzr8daxZq8W0Zz/b8wdIsbKH_qG7kWBUFv2V7dc7MpJA=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "003",
+        "processo": "000077/2026",
+        "encerramento": "2026-12-04T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-04T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:17.871Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-04T11:00:00.000Z",
+        "numero": "003/2026",
+        "processo": "000077/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "50784248000169-1-000005/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]7siXHB4o8Oz4SqAHdiGhyle2fG1MiaDhkMHz5fqpX4xuVGp6yggtkkspk_X8ZGIv1LYMVNlnjo4de9QTcmmsRu4IbRSl4VuF6uZmFANiRvA=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "01",
+        "processo": "61/2026",
+        "encerramento": "2026-11-23T10:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T13:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:20.262Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T13:00:00.000Z",
+        "numero": "01/2026",
+        "processo": "61/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "37464716000150-1-000090/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]vcf3CxKAOlv9M3wIbY5Wqe/BzzI1C6u0nGvhOjLX7ZvMR18_jvhxAAJXguJRlgwHF7MXZuvcBmZ_pRuDu4CNbsAw4kQD3HvsyO8if38aiUU=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "0000007",
+        "processo": "0000124/2026",
+        "encerramento": "2026-12-16T08:30:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-16T11:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:22.773Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-16T11:30:00.000Z",
+        "numero": "0000007/2026",
+        "processo": "0000124/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "45547403000193-1-000098/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]hI_AAZPbSVDpmiHJ4o_hX0ZRZBxnG7Vyo3xA/d8xBvjF_769Uy0/7B2/SncsJn60rvjTqe5a9ubk2YmxMAGjAbBvAN_tuMrevnr6sWjuaSA=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "010",
+        "processo": "237/2026",
+        "encerramento": "2026-11-24T08:00:00"
+      },
+      "integracao": {
+        "estado": "nao_aceitando",
+        "fase": "suspensa",
+        "texto": "SUSPENSO",
+        "encerramento": "2026-11-24T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:25.232Z",
+        "status": "SUSPENSO",
+        "fim_rec_proposta": "2026-11-24T11:00:00.000Z",
+        "numero": "010/2026",
+        "processo": "237/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46634572000123-1-000122/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]hTqolNMChS/X_nUikDRQB8UZuAQWVZQC7bXea_GX9ynNh5zh2WvRlsde7fxgIBxLMbg9vq5tf6RWRu16v/xyKgYCDUxgOi2tooCuRcBh6oU=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "05",
+        "processo": "2070/2026",
+        "encerramento": "2026-11-27T09:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-27T12:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:27.757Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-27T12:00:00.000Z",
+        "numero": "05/2026",
+        "processo": "2070/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "45164654000199-1-000064/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]v3htTSCssK47/0OIHTz1UgonOPzFKism99ZOiTuseWI769YbH7NYtcghUoV194x084yTpTNyrnOJpnI5gfmmjfcOqPW9VZMFS1R3T0HdwP4=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Suspensa",
+        "numero_compra": "002",
+        "processo": "046/2026",
+        "encerramento": "2026-12-15T08:00:00"
+      },
+      "integracao": {
+        "estado": "nao_aceitando",
+        "fase": "suspensa",
+        "texto": "SUSPENSO",
+        "encerramento": "2026-12-15T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:30.260Z",
+        "status": "SUSPENSO",
+        "fim_rec_proposta": "2026-12-15T11:00:00.000Z",
+        "numero": "002/2026",
+        "processo": "046/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "64037815000128-1-000294/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]28dUYiSx9ZNnVDtkegavmrE/xEj8TTPMI4hY/wB5HoTK5St1buayR58RmR4BNSymokQqv7_PNRldikiWVDxn1ud4KZ7b/gpkamHQokKF1AI=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "CCE020/2026CJ",
+        "processo": "562/2026",
+        "encerramento": "2026-11-27T08:59:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-27T11:59:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:32.634Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-27T11:59:00.000Z",
+        "numero": "CCE020/2026CJ",
+        "processo": "562/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "14042667000161-1-000169/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]vE5oj07AzDDTDdX4VVl5yb/DClNmHHUmHSZQrCIShkZmu5oUpuspicumoe7V_bis1ROENEAmBRL8sgXs0XJsCRqkTOqc2JBmD0W2wXGydYw=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "020/2026CONC",
+        "processo": "330/2026",
+        "encerramento": "2027-01-20T07:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2027-01-20T10:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:35.023Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2027-01-20T10:00:00.000Z",
+        "numero": "020/2026CONC",
+        "processo": "330/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "13796289000149-1-000036/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]uzoaVBxWPPhGZSWVs3s8zfRhPc0K697wuV0aMK1pfzqWk61ty1yZ6c3fe7keqvj60S6iJLQN_3bHTchg9UC5GoJFQaCWgAikNW8k04qJBKw=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "004",
+        "processo": "993/2026",
+        "encerramento": "2027-01-11T09:30:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2027-01-11T12:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:37.436Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2027-01-11T12:30:00.000Z",
+        "numero": "004/2026",
+        "processo": "993/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "72962806000171-1-000089/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]o3l_avh2hzmzJ7hxQP4XI1cs9hvWSIl7Yl5m8TG5yEktTY38rWmD83Iy9vg4zIHLjRsQDQeST0JGIyB07grShE/jch1ygFui0aHTNWp0UT4=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "02",
+        "processo": "82/2026",
+        "encerramento": "2026-12-17T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-17T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:39.936Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-17T11:00:00.000Z",
+        "numero": "02/2026",
+        "processo": "82/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "82916818000113-1-000198/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]5mOqGP3bXBi66M5MNHvAaRR24XKRBHqIPpE57MFCYy48Q__GwJvJmQaHfzueJEDTH6eFpbWgp4W8KLsBfg887bR9RnMtMNYkr1Dqywzbg8Y=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "121/PMC",
+        "processo": "708983/2026",
+        "encerramento": "2026-11-25T08:30:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-25T11:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:42.423Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-25T11:30:00.000Z",
+        "numero": "121/PMC/2026",
+        "processo": "708983/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "01815216000178-1-000171/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]Sv6Tv3hvKhMBEpeMmxM_q1Z9oAbFTkIAxzR/z7wyjuDXe7tWahIZAdSgidcqAt5sUSfAV9svmAE26nKYs_zyu6PnIjpe4nyeZgD/J4yn1qY=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "00000004",
+        "processo": "2774/2026",
+        "encerramento": "2026-12-03T08:29:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-03T11:29:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:45.094Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-03T11:29:00.000Z",
+        "numero": "00000004/2026",
+        "processo": "2774/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "46634572000123-1-000131/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]VmZOBzN7t6hzaTRZyc2ASzEkzWC84VOPVNDBczgyPlJQ01yWOQGRh3aogbihX5pm8O35gVMan7k9PYTNELuMQgHLqjqc/U_ONaVDOpRCHOE=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "04",
+        "processo": "2096/2026",
+        "encerramento": "2026-11-26T09:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-26T12:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:47.858Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-26T12:00:00.000Z",
+        "numero": "04/2026",
+        "processo": "2096/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "25063991000182-1-000025/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]aeNirRw8wN35RaOQDZl/fd9W6QtSj9NoBuvwceeJssooTqJcOLKvyp0GeRJDYz/SIkBFC5kQQidTPED1B5f0X_dlSxm/j_kdbPURj9cuZdg=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "003",
+        "processo": "1159/2026",
+        "encerramento": "2026-12-08T07:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-08T10:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:50.903Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-08T10:00:00.000Z",
+        "numero": "003/2026",
+        "processo": "1159/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "29138344000143-1-000305/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]uupxL9LY8YYBwzkCu0fze7r5OlwYosJo1tjlxXHxQzmKJAF12iGfRD4JBbEaDJoh6TABty_G29oobmLS9UHzJPS744EusbFmukVPRBJ12/o=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "31",
+        "processo": "17825/2026",
+        "encerramento": "2026-12-01T10:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-01T13:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:53.658Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-01T13:00:00.000Z",
+        "numero": "31/2026",
+        "processo": "17825/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "75462820000102-1-000081/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]bL6l3uosHRquh8/tslQS8wnt4m_QlJ65MP9rMAuFhUyQwutf2YloKuaV9USQIJLLDgL6_Ac9xKNmqOwSn9l4F4hDoJLI9bHRO9LecGtvHrY=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "015",
+        "processo": "142/2026",
+        "encerramento": "2026-12-03T08:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-03T11:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:56.112Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-03T11:00:00.000Z",
+        "numero": "015/2026",
+        "processo": "142/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "29138344000143-1-000308/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]43LjbS6VghjUy28gyJzDA5uekkndM/pJqLf5VPv1kFtLwYnepK3b0ObMv8/rA4eOMzFkUrURLyYxMnvdLwaWHRSSuiDAW3gkl9Vb_JCf0TA=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "32",
+        "processo": "19209/2026",
+        "encerramento": "2026-12-04T10:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-12-04T13:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:57:58.503Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-12-04T13:00:00.000Z",
+        "numero": "32/2026",
+        "processo": "19209/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "07605850000162-1-000255/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]4biNXThurozDLlwCiLBhDCxOFwSSrF2rx4EvjZmadw/kkiQSdMukoHD3nSLHG9lYs3LlZpOlTv61erbHXtUCRJdTwt1UU3myqPMxitAoHP0=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "08.015",
+        "processo": "08.015/2026",
+        "encerramento": "2026-11-23T08:59:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T11:59:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:00.944Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T11:59:00.000Z",
+        "numero": "08.015/2026",
+        "processo": "08.015/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "37388295000125-1-000073/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]Dbuyr3uhZ6ZMc5dL_kYAPf5eYf_bUInIBZfouQ9uQNlvBrbwFq8SwL/N45aofblL4DoWapO6u7yA6ET8/fLFMHOGI4bnleXtShMufUKkslI=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "06",
+        "processo": "2391/2026",
+        "encerramento": "2026-11-30T08:59:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-30T11:59:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:03.662Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-30T11:59:00.000Z",
+        "numero": "06/2026",
+        "processo": "2391/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "02215275000178-1-000738/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]8IWO_JEC9uymcbiafgBIHRJpqi5eOwXJ1WaG_Bp6QA3crh4mpP8JlNcRljdoP3_wGj4nVlKquKwQNq8glH9S/vKta3vaX06/oqqY5h49a0A=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "33",
+        "processo": "08680/2026",
+        "encerramento": "2027-08-05T08:29:00"
+      },
+      "integracao": {
+        "estado": "nao_aceitando",
+        "fase": "encerrada",
+        "texto": "HOMOLOGADO",
+        "encerramento": "2026-08-05T11:29:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:06.189Z",
+        "status": "HOMOLOGADO",
+        "fim_rec_proposta": "2026-08-05T11:29:00.000Z",
+        "numero": "33/2026",
+        "processo": "08680/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "11408655000110-1-000005/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]LPASGs0nXD/dF352_TODfAwRabwwovdl_qv9uG8yYMiQZ6375rxSo0oXaMfwHo1lnMaOcoSKNiwkrHVz3NBTEu_2p949MOB_bwh_8NUdlzc=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "004",
+        "processo": "008/2026",
+        "encerramento": "2026-11-26T09:45:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-26T12:45:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:08.621Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-26T12:45:00.000Z",
+        "numero": "004/2026",
+        "processo": "008/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "76022516000107-1-000116/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]stSrNpytZl/2kgqjA2NvAfROAuJunEfufxIg4afGcPjgzMdIws31XhWXRjRkNsdXB29tIvNvruMu5U5AWo9AVk3EzyOWLM5fARrQ3zammv0=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "025",
+        "processo": "081/2026",
+        "encerramento": "2026-11-26T08:30:00"
+      },
+      "integracao": {
+        "estado": "nao_confirmado",
+        "fase": "desconhecida",
+        "texto": "PUBLICADO",
+        "encerramento": "2026-11-26T11:30:00.000Z",
+        "motivo": "fase_desconhecida"
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:11.450Z",
+        "status": "PUBLICADO",
+        "fim_rec_proposta": "2026-11-26T11:30:00.000Z",
+        "numero": "025/2026",
+        "processo": "081/2026"
+      },
+      "confere": true,
+      "porque": "não confirmado (fase_desconhecida)"
+    },
+    {
+      "numero_controle_pncp": "20834317000130-1-000017/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]0lf0UOM54tiExFnJZHD4ekaQMNKP1/VFjnVjwooXZar9yFOXzO4PPBNBRte4uMg6H2m1qdIikm/pSxqVt7l9SBFxXQdHtushb7ezT_/9EEU=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "008",
+        "processo": "017/2026",
+        "encerramento": "2026-11-23T17:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T20:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:13.825Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T20:00:00.000Z",
+        "numero": "008/2026",
+        "processo": "017/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "03330461000110-1-000176/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]KmPG7xZiw9Dy_kvs0EegXo5hK5aZtevjgRaQFZMcrgAhO6VVtz9/YoNA7gVnZ_bV3nVjs_mBC13_sKOMtmicg80YTCrzQ5oQZpC2JRElBwI=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "1179",
+        "processo": "29436/2026",
+        "encerramento": "2026-11-25T09:29:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-25T12:29:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:16.275Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-25T12:29:00.000Z",
+        "numero": "1179/2026",
+        "processo": "29436/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "01086969000190-1-000003/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]eYRuA8ottpkyDSYB3sPBtHc7rVADlp78nG/f/I0YJt_D16r7gyjQrwhh74jF1TW2OiFnP9ZO7ZUf4v49QtkY7QvTH2OVAy1nOtp6sqq4B68=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "08",
+        "processo": "08/2026",
+        "encerramento": "2026-11-29T00:00:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-29T03:00:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:19.037Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-29T03:00:00.000Z",
+        "numero": "08/2026",
+        "processo": "08/2026"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "50853555000154-1-000319/2026",
+      "link": "https://bnccompras.com/Process/ProcessView?param1=[gkz]dn2LhzWA63fdn3PQlFpnowTf_OXNY9FVN6DPF6ABugbZIvnwiq6Ny_0TflLMra7mM5RfHEIOeR2ynYCQ_ZMfp3K/_zK8NvAbA4cbX6tYVNU=",
+      "plataforma": "BNC Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "2026/000065",
+        "processo": "2026/014653",
+        "encerramento": "2026-11-23T08:30:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T11:30:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:21.392Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T11:30:00.000Z",
+        "numero": "2026/000065",
+        "processo": "2026/014653"
+      },
+      "confere": true,
+      "porque": null
+    },
+    {
+      "numero_controle_pncp": "17955386000198-1-000237/2026",
+      "link": "https://bllcompras.com/Process/ProcessView?param1=[gkz]C1IVnn1Zy5vXAsOzAZWa7mtTrJOcv17nnARflTt1t1PF3Sfpz3k2lh6GFqSB5tFQ9rLJxzZcI2tjhYywcmSuhdUqZPTF7T1FGFVBoOPHvQ4=",
+      "plataforma": "BLL Compras",
+      "pncp": {
+        "situacao": "Divulgada no PNCP",
+        "numero_compra": "0000065",
+        "processo": "0000242/2026",
+        "encerramento": "2026-11-23T08:59:00"
+      },
+      "integracao": {
+        "estado": "aceitando",
+        "fase": "aberta",
+        "texto": "RECEPÇÃO DE PROPOSTAS",
+        "encerramento": "2026-11-23T11:59:00.000Z",
+        "motivo": null
+      },
+      "tela": {
+        "verificado_em": "2026-11-22T19:58:24.200Z",
+        "status": "RECEPÇÃO DE PROPOSTAS",
+        "fim_rec_proposta": "2026-11-23T11:59:00.000Z",
+        "numero": "0000065/2026",
+        "processo": "0000242/2026"
+      },
+      "confere": true,
+      "porque": null
+    }
+  ],
+  "resumo": {
+    "confirmados": 69,
+    "nao_confirmados": 1,
+    "divergem_da_tela": 0,
+    "tela_nao_abriu": 0,
+    "divergem_do_pncp": 5
+  }
+}

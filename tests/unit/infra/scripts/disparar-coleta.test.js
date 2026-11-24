@@ -213,13 +213,17 @@ describe("conferência na origem", () => {
       {
         modo: "origem",
         conferidos: 100,
-        fases: { aberta: 90, encerrada: 10 },
+        estados: { aceitando: 85, nao_aceitando: 10, nao_confirmado: 5 },
+        motivos: { timeout: 3, fase_desconhecida: 2 },
+        adiados: 4,
         restantes: 20,
       },
       {
         modo: "origem",
         conferidos: 20,
-        fases: { aberta: 18, suspensa: 2 },
+        estados: { aceitando: 18, nao_confirmado: 2 },
+        motivos: { timeout: 1, limite_de_consulta: 1 },
+        adiados: 0,
         restantes: 0,
       },
     ]);
@@ -234,14 +238,16 @@ describe("conferência na origem", () => {
     expect(total).toEqual({
       chamadas: 2,
       conferidos: 120,
-      fases: { aberta: 108, encerrada: 10, suspensa: 2 },
+      estados: { aceitando: 103, nao_aceitando: 10, nao_confirmado: 7 },
+      motivos: { timeout: 4, fase_desconhecida: 2, limite_de_consulta: 1 },
+      adiados: 4,
     });
   });
 
   test("uma chamada que não conferiu nenhum encerra, mesmo com restantes", async () => {
     // Evita repetir para sempre se a mesma página ficar travada.
     const cron = simularCron([
-      { modo: "origem", conferidos: 0, fases: {}, restantes: 5 },
+      { modo: "origem", conferidos: 0, estados: {}, restantes: 5 },
     ]);
 
     await disparar({ modo: "origem" });
@@ -254,7 +260,7 @@ describe("conferência na origem", () => {
       Array.from({ length: 5 }, () => ({
         modo: "origem",
         conferidos: 100,
-        fases: { aberta: 100 },
+        estados: { aceitando: 100 },
         restantes: 1000,
       })),
     );

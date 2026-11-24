@@ -236,9 +236,17 @@ async function criarEditais() {
 
       await database.query({
         text: `
-          INSERT INTO conferencias_na_origem
-            (edital_id, conferido_em, plataforma, url, fase, texto, encerramento)
-          SELECT id, now(), 'portal_de_compras_publicas', $2, $3, $4, $5
+          -- A confirmação, com a validade de models/confirmacao-na-origem.js.
+          INSERT INTO conferencias_na_origem (
+            edital_id, conferido_em, plataforma, url, fase, texto, encerramento,
+            estado, confirmado_em, valido_ate, tentativa_resultado
+          )
+          SELECT id, now(), 'portal_de_compras_publicas', $2, $3, $4, $5,
+            CASE $3::text WHEN 'aberta' THEN 'aceitando' ELSE 'nao_aceitando' END,
+            now(),
+            CASE $3::text WHEN 'encerrada' THEN now() + interval '7 days'
+              ELSE now() + interval '3 hours' END,
+            'confirmado'
           FROM editais WHERE numero_controle_pncp = $1;
         `,
         values: [

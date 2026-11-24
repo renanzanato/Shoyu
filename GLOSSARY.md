@@ -2,7 +2,14 @@
 
 Termos de negócio do Shoyu (sem detalhe de implementação).
 
-**Pipeline** — O conjunto de editais que uma empresa pode perseguir para venda ao governo a partir do CNPJ cadastrado.
+**Oportunidades** — O conjunto de editais elegíveis recomendados para uma empresa a partir do seu CNPJ.
+_Evitar_: Pipeline
+
+**Funil** — O acompanhamento por etapas (_Analisando_, _Documentos_, _Proposta enviada_, _Resultado_) dos editais que a empresa escolheu perseguir, além dos _Descartados_.
+_Evitar_: Pipeline
+
+**Prontidão** — A condição da empresa para participar de um edital específico, considerando situação cadastral, ausência de sanções (CEIS/CNEP), porte/ramo e certidões e documentos exigidos.
+_Evitar_: Aptidão (quando considera apenas documentos)
 
 **Encaixe** — Quão bem o edital combina com o que a empresa vende (ramo, palavra-chave, localização, prazo). É uma **nota**, não garante que ainda dá para mandar proposta.
 
@@ -19,3 +26,19 @@ Termos de negócio do Shoyu (sem detalhe de implementação).
 **Sumido** — Edital aberto no banco que não veio numa coleta completa íntegra (sem erro e sem interrupção). Em coleta com erro não se afirma sumiço: a ausência pode ser a página que falhou.
 
 **Obsoleto** — Versão de um edital que chega do PNCP mais velha (`dataAtualizacaoGlobal`) do que a do banco. Não sobrescreve a mais nova.
+
+**Confirmação na origem** — O que a plataforma onde se envia a proposta (BLL, BNC, Portal de Compras Públicas) mostra sobre a fase do edital, lido pelo Shoyu na página pública. Tem fonte, fase, horário e validade. Uma tentativa que falha não apaga a confirmação que ainda vale.
+
+**Aceitando / Não aceitando / Não confirmado** — Os três estados na origem. _Aceitando_: a plataforma confirma que recebe propostas agora. _Não aceitando_: confirma uma fase que impede proposta nova (disputa, habilitação, homologado, suspenso...), e o edital sai das oportunidades mesmo com o prazo do PNCP no futuro. _Não confirmado_: não deu para saber (timeout, link fora do ar, limite de consulta, fase desconhecida, página de outro processo, plataforma sem integração). Nunca vira confirmação; valem as regras do PNCP, com o motivo à vista.
+
+**Sem integração** — Plataforma em que o Shoyu não lê a fase, por falta de fonte oficial ou porque a página exige captcha. Hoje inclui o Compras.gov.br (`docs/fase-na-origem.md`).
+
+**Coleta íntegra** — Execução da coleta que terminou, sem interrupção e sem nenhuma página ou edital com erro. É a que garante o feed; o atraso da última coleta íntegra é o primeiro indicador de qualidade (`docs/monitoramento.md`).
+
+**Falso aberto** — Edital que o Shoyu mostra como aberto para proposta nova quando a plataforma de origem ou o PNCP já dizem que está encerrado ou suspenso. A meta do marco "Coleta confiável" é zero na amostra conferida.
+
+**Motivo de exclusão** — A primeira regra do filtro que tira do feed um edital que ainda aceitaria proposta pelo prazo (sem conferência recente, contrato ou ata, situação, item com resultado, fase na origem, prazo implausível...). Contado a cada execução.
+
+**Divergência PNCP × origem** — Edital que a plataforma de origem confirma como não aceitando enquanto o PNCP ainda diz que recebe propostas. O Shoyu segue a origem; a taxa mede o quanto o PNCP está atrasado ou errado.
+
+**Cobertura de verificação** — Dos editais abertos de uma plataforma, quantos têm a fase confirmada na origem agora. **Lacuna de cobertura** é a plataforma que o Shoyu não lê (sem integração, captcha, Cloudflare, sem link): ali o edital só tem o que o PNCP diz, e isso fica explícito.

@@ -137,14 +137,16 @@ test("nenhum dos abertos confirmados vem marcado como fechado ou não confirmado
   }
 });
 
-// Classe D: não confirmado (README, "Não confirmados"). O feed ainda o
-// mostra: tirar do feed o que não foi confirmado é da issue #5. O teste
-// registra a lacuna para ela não passar despercebida; quando a #5 tirar o
-// D do feed, este teste muda junto com o README.
-test("classe D (não confirmado): lacuna registrada, o feed ainda a mostra, e só ela além de E e F", async () => {
+// Classe D: Compras.gov sem integração (#5). Continua no feed com aviso.
+test("classe D (não confirmado): no feed, rotulada, só ela além de E e F", async () => {
   const { total, porNumero } = await buscarTodos();
+  const numero = "05469845000144-1-000013/2026";
 
-  expect(daClasse("D")).toEqual(["05469845000144-1-000013/2026"]);
+  expect(daClasse("D")).toEqual([numero]);
   expect(Object.keys(porNumero).sort()).toEqual(daClasse("D", "E", "F"));
   expect(total).toBe(15);
+  expect(porNumero[numero].elegibilidade?.origem).toMatchObject({
+    estado: "nao_confirmado",
+    motivo: "sem_integracao",
+  });
 });

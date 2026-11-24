@@ -152,13 +152,13 @@ async function noNavegador(url) {
 }
 
 // { verificado_em, como, status_http, resultado, fase, texto, encerramento }
-async function naOrigem(url) {
+async function naOrigem(url, edital) {
   const verificadoEm = new Date().toISOString();
 
   if (faseNaOrigem.plataforma(url)) {
     try {
-      const pagina = await origemHttp.baixar(url);
-      const lida = faseNaOrigem.ler(url, pagina);
+      const { html: pagina } = await origemHttp.baixar(url);
+      const lida = faseNaOrigem.ler(url, pagina, { edital });
 
       return {
         verificado_em: verificadoEm,
@@ -225,7 +225,10 @@ async function comparar(numero) {
   const linkDoFeed = comProtocolo(feed?.link_sistema_origem);
   const urlDaOrigem = linkDoPncp ?? linkDoFeed;
   const origem = urlDaOrigem
-    ? await naOrigem(urlDaOrigem)
+    ? await naOrigem(urlDaOrigem, {
+        numero_compra: compra.numeroCompra ?? null,
+        processo: compra.processo ?? null,
+      })
     : {
         verificado_em: null,
         como: null,

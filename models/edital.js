@@ -512,6 +512,8 @@ async function buscarPorId(id) {
     ),
     arquivos: arquivos.rows,
     elegibilidade: elegibilidade?.decisao ?? null,
+    // O estado na plataforma de origem (models/confirmacao-na-origem.js).
+    fase_na_origem: elegibilidade?.origem ?? null,
     data_encerramento_proposta:
       elegibilidade?.dataEncerramentoProposta ??
       dados.data_encerramento_proposta,

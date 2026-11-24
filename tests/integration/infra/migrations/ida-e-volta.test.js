@@ -118,6 +118,90 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await colunas("conferencias")).toContain("sumiu_da_listagem_em");
 
   expect(await colunas("usuarios")).toContain("empresa_id");
+  expect(await colunas("conferencias_na_origem")).toEqual(
+    expect.arrayContaining([
+      "estado",
+      "motivo",
+      "confirmado_em",
+      "valido_ate",
+      "tentativa_resultado",
+      "url_final",
+    ]),
+  );
+
+  expect(await colunas("coletas")).toContain("qualidade");
+
+  // Desfaz a da qualidade por coleta: só a coluna sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(comLogin);
+  expect(await colunas("coletas")).not.toContain("qualidade");
+
+  // Desfaz a da confirmação na origem: as colunas novas saem, a tabela
+  // fica com a fase de antes.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(comLogin);
+  expect(await colunas("conferencias_na_origem")).not.toContain("estado");
+  expect(await colunas("conferencias_na_origem")).not.toContain("valido_ate");
+  expect(await colunas("conferencias_na_origem")).toContain("fase");
+
+  // As conferências de antes ganham o estado e a validade ao refazer.
+  await noBanco(
+    BANCO,
+    `
+      WITH novos AS (
+        INSERT INTO editais (numero_controle_pncp, dados_pncp)
+        VALUES ('ida-aberta', '{}'), ('ida-encerrada', '{}'),
+          ('ida-desconhecida', '{}')
+        RETURNING id, numero_controle_pncp
+      )
+      INSERT INTO conferencias_na_origem
+        (edital_id, conferido_em, plataforma, url, fase, texto, erro)
+      SELECT id, '2026-11-22T12:00:00Z', 'bll', 'https://bllcompras.com/x',
+        CASE numero_controle_pncp
+          WHEN 'ida-aberta' THEN 'aberta'
+          WHEN 'ida-encerrada' THEN 'encerrada'
+          ELSE 'desconhecida' END,
+        'TEXTO',
+        CASE WHEN numero_controle_pncp = 'ida-desconhecida' THEN 'status 503' END
+      FROM novos;
+    `,
+  );
+  migrar("up", "1");
+  const migradas = await noBanco(
+    BANCO,
+    `
+      SELECT editais.numero_controle_pncp AS numero, estado, confirmado_em,
+        valido_ate, tentativa_resultado
+      FROM conferencias_na_origem
+      JOIN editais ON editais.id = conferencias_na_origem.edital_id
+      ORDER BY 1;
+    `,
+  );
+  expect(migradas.rows).toEqual([
+    {
+      numero: "ida-aberta",
+      estado: "aceitando",
+      confirmado_em: new Date("2026-11-22T12:00:00Z"),
+      valido_ate: new Date("2026-11-22T15:00:00Z"),
+      tentativa_resultado: "confirmado",
+    },
+    {
+      numero: "ida-desconhecida",
+      estado: "nao_confirmado",
+      confirmado_em: null,
+      valido_ate: null,
+      tentativa_resultado: "link_indisponivel",
+    },
+    {
+      numero: "ida-encerrada",
+      estado: "nao_aceitando",
+      confirmado_em: new Date("2026-11-22T12:00:00Z"),
+      valido_ate: new Date("2026-11-29T12:00:00Z"),
+      tentativa_resultado: "confirmado",
+    },
+  ]);
+  await noBanco(BANCO, "DELETE FROM editais;");
+  migrar("down", "1");
 
   // Desfaz a da reconciliação: revalidacoes sai, as colunas novas também.
   migrar("down", "1");

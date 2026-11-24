@@ -159,6 +159,16 @@ test("o aberto leva a decisão com o motivo e a fonte", async () => {
     },
     trecho: null,
     portal: COMPRAS_GOV,
+    // Aberto pelo PNCP, sem dizer que a plataforma confirmou: o Shoyu não
+    // lê a fase no Compras.gov.br (docs/fase-na-origem.md).
+    origem: {
+      estado: "nao_confirmado",
+      descricao:
+        "Fase na plataforma de origem não confirmada (Compras.gov.br): o Shoyu ainda não lê a fase nesta plataforma.",
+      fonte: null,
+      confirmadoEm: null,
+      motivo: "sem_integracao",
+    },
   });
 });
 

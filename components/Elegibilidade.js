@@ -34,7 +34,28 @@ export default function Elegibilidade({ decisao }) {
           {decisao.fonte.nome}
         </LinkExterno>
       </p>
+      <FaseNaOrigem origem={decisao.origem} soNaoConfirmada />
     </div>
+  );
+}
+
+// O que se sabe da plataforma de origem (models/confirmacao-na-origem.js),
+// na frase que o model monta. Com soNaoConfirmada, só aparece quando não
+// há confirmação: a confirmada já está no motivo da decisão.
+export function FaseNaOrigem({ origem, soNaoConfirmada = false }) {
+  if (!origem?.descricao) return null;
+  if (soNaoConfirmada && origem.estado !== "nao_confirmado") return null;
+
+  return (
+    <p className={`pequeno fase-na-origem fase-na-origem-${origem.estado}`}>
+      {origem.descricao}
+      {origem.fonte?.link && origem.estado !== "nao_confirmado" && (
+        <>
+          {" "}
+          <LinkExterno href={origem.fonte.link}>Ver na plataforma</LinkExterno>
+        </>
+      )}
+    </p>
   );
 }
 

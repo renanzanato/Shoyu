@@ -37,7 +37,20 @@ function daquiADias(dias) {
   return new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString();
 }
 
-async function criar(nome, { link, prazoEmDias = 10, situacao = 1 } = {}) {
+// Os números de cada página da BLL, como o PNCP publica: a página só vale
+// se for do mesmo processo (models/fase-na-origem.js).
+const NUMEROS_NA_BLL = { numeroCompra: "PE 093/2025", processo: "0534/2025" };
+
+async function criar(
+  nome,
+  {
+    link,
+    prazoEmDias = 10,
+    situacao = 1,
+    numeros = NUMEROS_NA_BLL,
+    atualizadoEm = "2026-11-01T10:00:00",
+  } = {},
+) {
   await edital.salvar({
     numeroControlePNCP: PREFIXO + nome,
     objetoCompra: `Objeto ${nome}`,
@@ -45,11 +58,12 @@ async function criar(nome, { link, prazoEmDias = 10, situacao = 1 } = {}) {
     situacaoCompraId: situacao,
     dataAberturaProposta: daquiADias(-5),
     dataEncerramentoProposta: daquiADias(prazoEmDias),
-    dataAtualizacaoGlobal: "2026-11-01T10:00:00",
+    dataAtualizacaoGlobal: atualizadoEm,
     linkSistemaOrigem: link,
     anoCompra: 2026,
     sequencialCompra: 1,
     orgaoEntidade: { cnpj: "11111111000111" },
+    ...numeros,
   });
 
   return PREFIXO + nome;
@@ -79,7 +93,10 @@ async function conferencia(numero) {
 async function conferidaHa(numero, intervalo) {
   await database.query({
     text: `
-      UPDATE conferencias_na_origem SET conferido_em = now() - $2::interval
+      UPDATE conferencias_na_origem SET
+        conferido_em = now() - $2::interval,
+        confirmado_em = CASE WHEN confirmado_em IS NULL THEN NULL
+          ELSE now() - $2::interval END
       FROM editais
       WHERE editais.id = conferencias_na_origem.edital_id
         AND editais.numero_controle_pncp = $1;
@@ -88,13 +105,18 @@ async function conferidaHa(numero, intervalo) {
   });
 }
 
+// porLink: o HTML de cada link, ou o erro que infra/origem.js daria.
 function simularPaginas(porLink) {
   return jest.spyOn(origem, "baixar").mockImplementation(async (url) => {
     if (porLink[url] instanceof Error) throw porLink[url];
     if (porLink[url] === undefined) throw new Error(`não simulado: ${url}`);
 
-    return porLink[url];
+    return { html: porLink[url], urlFinal: url };
   });
+}
+
+function falha(motivo, mensagem = `falhou: ${motivo}`) {
+  return new origem.ErroDaOrigem(motivo, mensagem);
 }
 
 function conferir(numeros, opcoes = {}) {
@@ -110,7 +132,11 @@ function haPouco(data) {
   return Date.now() - new Date(data).getTime() < 60 * 1000;
 }
 
-test("lê a página e guarda a fase, o texto, o prazo e a hora", async () => {
+function emHoras(de, ate) {
+  return (new Date(ate) - new Date(de)) / (60 * 60 * 1000);
+}
+
+test("lê a página e guarda o estado, a fase, o texto, o prazo, a hora e a validade", async () => {
   const numero = await criar("pcp", { link: PCP });
   simularPaginas({ [PCP]: pagina("pcp-recebendo-propostas") });
 
@@ -118,31 +144,59 @@ test("lê a página e guarda a fase, o texto, o prazo e a hora", async () => {
 
   expect(resultado).toEqual({
     conferidos: 1,
-    fases: { aberta: 1 },
+    estados: { aceitando: 1 },
+    motivos: {},
+    adiados: 0,
     restantes: 0,
   });
   const guardada = await conferencia(numero);
   expect(guardada).toMatchObject({
     plataforma: "portal_de_compras_publicas",
     url: PCP,
+    url_final: PCP,
+    estado: "aceitando",
     fase: "aberta",
     texto: "Recebendo propostas",
-    encerramento: new Date("2026-11-23T14:59:00Z"),
+    encerramento: new Date("2027-11-23T14:59:00Z"),
+    motivo: null,
+    tentativa_resultado: "confirmado",
     erro: null,
   });
   expect(haPouco(guardada.conferido_em)).toBe(true);
+  expect(guardada.confirmado_em).toEqual(guardada.conferido_em);
+  expect(emHoras(guardada.confirmado_em, guardada.valido_ate)).toBe(3);
 });
 
-test("homologado na BLL com o PNCP dizendo divulgada: encerrada", async () => {
+test("homologado na BLL com o PNCP dizendo divulgada: não aceitando por 7 dias", async () => {
   const numero = await criar("bll", { link: BLL });
   simularPaginas({ [BLL]: pagina("bll-homologado") });
 
   await conferir([numero]);
 
-  expect(await conferencia(numero)).toMatchObject({
+  const guardada = await conferencia(numero);
+  expect(guardada).toMatchObject({
     plataforma: "bll",
+    estado: "nao_aceitando",
     fase: "encerrada",
     texto: "HOMOLOGADO",
+  });
+  expect(emHoras(guardada.confirmado_em, guardada.valido_ate)).toBe(7 * 24);
+});
+
+test("página da BLL de outro processo: não confirmado, nada confirmado", async () => {
+  const numero = await criar("outro-processo", {
+    link: BLL,
+    numeros: { numeroCompra: "PE 093/2025", processo: "0999/2025" },
+  });
+  simularPaginas({ [BLL]: pagina("bll-homologado") });
+
+  const resultado = await conferir([numero]);
+
+  expect(resultado.motivos).toEqual({ pagina_de_outro_processo: 1 });
+  expect(await conferencia(numero)).toMatchObject({
+    estado: "nao_confirmado",
+    confirmado_em: null,
+    tentativa_resultado: "pagina_de_outro_processo",
   });
 });
 
@@ -157,19 +211,130 @@ test("plataforma que o Shoyu não lê: nem abre a página", async () => {
   expect(await conferencia(numero)).toBeNull();
 });
 
-test("a página não abriu: guarda o erro, com a fase desconhecida", async () => {
+test("a página não abriu: guarda a tentativa e o motivo, sem confirmar nada", async () => {
   const numero = await criar("fora-do-ar", { link: PCP });
-  simularPaginas({ [PCP]: new Error("A plataforma respondeu com status 503") });
+  simularPaginas({
+    [PCP]: falha("link_indisponivel", "A plataforma respondeu com status 503"),
+  });
 
   const resultado = await conferir([numero]);
 
-  expect(resultado.fases).toEqual({ desconhecida: 1 });
+  expect(resultado.estados).toEqual({ nao_confirmado: 1 });
+  expect(resultado.motivos).toEqual({ link_indisponivel: 1 });
   expect(await conferencia(numero)).toMatchObject({
+    estado: "nao_confirmado",
     fase: "desconhecida",
     texto: null,
     encerramento: null,
+    confirmado_em: null,
+    valido_ate: null,
+    tentativa_resultado: "link_indisponivel",
     erro: "A plataforma respondeu com status 503",
   });
+});
+
+test.each(["timeout", "link_indisponivel", "bloqueado", "limite_de_consulta"])(
+  "%s depois de um HOMOLOGADO: a confirmação continua valendo",
+  async (motivo) => {
+    const numero = await criar(`homologado-${motivo}`, { link: BLL });
+    simularPaginas({ [BLL]: pagina("bll-homologado") });
+    await conferir([numero]);
+    const confirmada = await conferencia(numero);
+    await conferidaHa(numero, "2 hours");
+    jest.restoreAllMocks();
+    simularPaginas({ [BLL]: falha(motivo) });
+
+    await conferir([numero]);
+
+    const depois = await conferencia(numero);
+    expect(depois).toMatchObject({
+      estado: "nao_aceitando",
+      fase: "encerrada",
+      texto: "HOMOLOGADO",
+      valido_ate: confirmada.valido_ate,
+      tentativa_resultado: motivo,
+      erro: `falhou: ${motivo}`,
+    });
+    expect(haPouco(depois.conferido_em)).toBe(true);
+    expect(haPouco(depois.confirmado_em)).toBe(false);
+  },
+);
+
+test("timeout depois de um aceitando: o aceitando fica até vencer (3 h)", async () => {
+  const numero = await criar("aceitando-timeout", {
+    link: BLL,
+    numeros: {
+      numeroCompra: "040",
+      processo: "176/2026",
+    },
+  });
+  simularPaginas({ [BLL]: pagina("bll-recepcao-de-propostas") });
+  await conferir([numero]);
+  await conferidaHa(numero, "70 minutes");
+  jest.restoreAllMocks();
+  simularPaginas({ [BLL]: falha("timeout") });
+
+  await conferir([numero]);
+
+  expect(await conferencia(numero)).toMatchObject({
+    estado: "aceitando",
+    tentativa_resultado: "timeout",
+  });
+});
+
+test("fase desconhecida depois de um aceitando: a página não mostra mais a recepção, o aceitando cai", async () => {
+  const numeros = { numeroCompra: "040", processo: "176/2026" };
+  const numero = await criar("aceitando-depois-desconhecida", {
+    link: BLL,
+    numeros,
+  });
+  simularPaginas({ [BLL]: pagina("bll-recepcao-de-propostas") });
+  await conferir([numero]);
+  await conferidaHa(numero, "70 minutes");
+  jest.restoreAllMocks();
+  simularPaginas({
+    [BLL]: pagina("bll-recepcao-de-propostas").replace(
+      'value="RECEPÇÃO DE PROPOSTAS"',
+      'value="FASE NOVA"',
+    ),
+  });
+
+  await conferir([numero]);
+
+  expect(await conferencia(numero)).toMatchObject({
+    estado: "nao_confirmado",
+    fase: "desconhecida",
+    texto: "FASE NOVA",
+    confirmado_em: null,
+    valido_ate: null,
+    tentativa_resultado: "fase_desconhecida",
+  });
+});
+
+test("limite de consulta: a plataforma fica fora do resto da rodada; as outras seguem", async () => {
+  const BLL_2 = BLL.replace("abc", "def");
+  const numeros = [
+    await criar("limite-1", { link: BLL, prazoEmDias: 1 }),
+    await criar("limite-2", { link: BLL_2, prazoEmDias: 2 }),
+    await criar("limite-pcp", { link: PCP, prazoEmDias: 3 }),
+  ];
+  const baixar = simularPaginas({
+    [BLL]: falha("limite_de_consulta"),
+    [BLL_2]: pagina("bll-homologado"),
+    [PCP]: pagina("pcp-recebendo-propostas"),
+  });
+
+  const resultado = await conferir(numeros);
+
+  expect(resultado).toEqual({
+    conferidos: 2,
+    estados: { nao_confirmado: 1, aceitando: 1 },
+    motivos: { limite_de_consulta: 1 },
+    adiados: 1,
+    restantes: 1,
+  });
+  expect(baixar).not.toHaveBeenCalledWith(BLL_2);
+  expect(await conferencia(numeros[1])).toBeNull();
 });
 
 test("revogada ou anulada no PNCP, ou com o prazo vencido há mais de 7 dias: não confere", async () => {
@@ -195,7 +360,7 @@ test("conferida há menos de 1 hora fica para depois; a mais antiga vai primeiro
   const antiga = await criar("antiga", { link: BLL });
   simularPaginas({
     [PCP]: pagina("pcp-recebendo-propostas"),
-    [BLL]: pagina("bll-recepcao-de-propostas"),
+    [BLL]: pagina("bll-homologado"),
   });
   await conferir([recente, antiga]);
   await conferidaHa(recente, "10 minutes");
@@ -206,6 +371,31 @@ test("conferida há menos de 1 hora fica para depois; a mais antiga vai primeiro
   expect(resultado.conferidos).toBe(1);
   expect(haPouco((await conferencia(antiga)).conferido_em)).toBe(true);
   expect(haPouco((await conferencia(recente)).conferido_em)).toBe(false);
+});
+
+test("o PNCP republicou depois da confirmação: confere de novo antes da hora, na frente da fila", async () => {
+  const republicado = await criar("republicado", {
+    link: BLL,
+    prazoEmDias: 20,
+  });
+  const antiga = await criar("antiga-da-fila", { link: PCP, prazoEmDias: 1 });
+  simularPaginas({
+    [BLL]: pagina("bll-homologado"),
+    [PCP]: pagina("pcp-recebendo-propostas"),
+  });
+  await conferir([republicado, antiga]);
+  await conferidaHa(republicado, "10 minutes");
+  await conferidaHa(antiga, "3 hours");
+  await database.query({
+    text: `UPDATE editais SET data_atualizacao_global = now() - interval '1 minute'
+      WHERE numero_controle_pncp = $1;`,
+    values: [republicado],
+  });
+
+  await conferir([republicado, antiga], { limite: 1 });
+
+  expect(haPouco((await conferencia(republicado)).conferido_em)).toBe(true);
+  expect(haPouco((await conferencia(antiga)).conferido_em)).toBe(false);
 });
 
 test("limite por rodada: confere os primeiros e conta os que faltam", async () => {

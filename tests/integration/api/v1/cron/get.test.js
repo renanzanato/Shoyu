@@ -464,7 +464,7 @@ describe("com o segredo certo", () => {
       .spyOn(conferenciaNaOrigem, "conferir")
       .mockResolvedValue({
         conferidos: 100,
-        fases: { aberta: 90, encerrada: 10 },
+        estados: { aceitando: 90, nao_aceitando: 10 },
         restantes: 35,
       });
 
@@ -479,7 +479,7 @@ describe("com o segredo certo", () => {
     expect(resposta.corpo).toEqual({
       modo: "origem",
       conferidos: 100,
-      fases: { aberta: 90, encerrada: 10 },
+      estados: { aceitando: 90, nao_aceitando: 10 },
       restantes: 35,
     });
   });
@@ -487,7 +487,7 @@ describe("com o segredo certo", () => {
   test("?modo=origem&limite=20: o limite vai para a conferência", async () => {
     const conferir = jest
       .spyOn(conferenciaNaOrigem, "conferir")
-      .mockResolvedValue({ conferidos: 0, fases: {}, restantes: 0 });
+      .mockResolvedValue({ conferidos: 0, estados: {}, restantes: 0 });
 
     await chamarCron({
       ...comSegredo(),

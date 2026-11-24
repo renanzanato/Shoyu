@@ -349,40 +349,94 @@ function prazosDoPncp(edital, agora) {
 }
 
 function conferido(origem) {
-  return `Conferido em ${dataHora(origem.conferido_em)}.`;
+  return `Confirmado em ${dataHora(origem.confirmadoEm)}.`;
 }
 
-// A fase lida na plataforma de origem há pouco (models/fase-na-origem.js).
-// null se não leu, ou se a fase é desconhecida.
-function conferirNaOrigem(edital, agora, origem) {
-  if (!origem || !["aberta", "suspensa", "encerrada"].includes(origem.fase)) {
+// O estado na plataforma de origem em uma frase, para a tela
+// (models/confirmacao-na-origem.js calcula o estado). Nunca diz
+// "confirmado" sem confirmação que ainda vale. null sem estado.
+function descreverOrigem(origem) {
+  if (
+    !["aceitando", "nao_aceitando", "nao_confirmado"].includes(origem?.estado)
+  ) {
     return null;
   }
 
-  const fonte = { nome: origem.plataforma, link: origem.url };
-  const fase = `No ${origem.plataforma}, a fase é “${origem.texto}”`;
-  const comDecisao = (status, motivo) =>
-    decisao(status, edital, { motivo, fonte, trecho: origem.texto });
+  if (origem.estado === "nao_confirmado") {
+    const onde = origem.plataforma ? ` (${origem.plataforma})` : "";
+    const porque = origem.explicacao ? `: ${origem.explicacao}` : "";
 
-  if (origem.fase === "encerrada") {
-    return comDecisao(
-      "prazo_encerrado",
-      `${fase}: não recebe mais propostas. ${conferido(origem)}`,
-    );
+    return `Fase na plataforma de origem não confirmada${onde}${porque}.`;
   }
 
-  if (origem.fase === "suspensa") {
+  const fase = `“${origem.texto}”`;
+  const quando = dataHora(origem.confirmadoEm);
+
+  if (origem.estado === "aceitando") {
+    return `Confirmado no ${origem.fonte.nome} em ${quando}: ${fase}, recebendo propostas.`;
+  }
+
+  return `Confirmado no ${origem.fonte.nome} em ${quando}: ${fase}, não aceita proposta nova.`;
+}
+
+// O resumo da origem que vai junto de toda decisão.
+function resumoDaOrigem(origem) {
+  if (!origem) return null;
+
+  return {
+    estado: origem.estado,
+    descricao: descreverOrigem(origem),
+    fonte: origem.fonte ?? null,
+    confirmadoEm: origem.confirmadoEm ?? null,
+    motivo: origem.motivo ?? null,
+  };
+}
+
+// A confirmação que ainda vale na plataforma de origem
+// (models/confirmacao-na-origem.js). "nao_aceitando" tira o edital mesmo
+// com o prazo do PNCP no futuro. null se não há confirmação que valha:
+// "nao_confirmado" nunca decide nada, as regras do PNCP seguem.
+function conferirNaOrigem(edital, agora, origem) {
+  if (!origem || !["aceitando", "nao_aceitando"].includes(origem.estado)) {
+    return null;
+  }
+
+  const fonte = origem.fonte;
+  const fase = `No ${fonte.nome}, a fase é “${origem.texto}”`;
+  const comDecisao = (status, motivo) =>
+    decisao(status, edital, { motivo, fonte, trecho: origem.texto });
+  const encerramento = origem.encerramento
+    ? new Date(origem.encerramento)
+    : null;
+
+  if (origem.estado === "nao_aceitando" && origem.fase === "suspensa") {
     return comDecisao(
       "suspensa",
       `${fase}: não recebe propostas até ser reaberta. ${conferido(origem)}`,
     );
   }
 
-  if (!origem.encerramento) {
-    return comDecisao("aberto", `${fase}. ${conferido(origem)}`);
+  if (
+    origem.estado === "nao_aceitando" &&
+    origem.motivo === "prazo_da_plataforma_passou" &&
+    encerramento
+  ) {
+    return comDecisao(
+      "prazo_encerrado",
+      `${fase}, mas o recebimento de propostas terminou em ${dataHora(encerramento)} (horário de Brasília). ${conferido(origem)}`,
+    );
   }
 
-  const encerramento = new Date(origem.encerramento);
+  if (origem.estado === "nao_aceitando") {
+    return comDecisao(
+      "prazo_encerrado",
+      `${fase}: não recebe mais propostas. ${conferido(origem)}`,
+    );
+  }
+
+  if (!encerramento) {
+    return comDecisao("aberto", `${fase}. ${conferido(origem)}`);
+  }
 
   if (encerramento < agora) {
     return comDecisao(
@@ -413,11 +467,14 @@ function conferirNaOrigem(edital, agora, origem) {
 // PNCP diz "em andamento"; sem eles, os itens não entram na decisão). avisos: os arquivos do edital no PNCP
 // ({ titulo, url, data_publicacao_pncp }). preQualificacaoConfirmada: a
 // empresa confirmou que atende à pré-qualificação que o edital exige.
-// origem: a fase lida há pouco na plataforma de origem ({ plataforma, url,
-// fase, texto, encerramento, conferido_em }), ou null.
-// Devolve { status, texto, motivo, fonte: { nome, link }, trecho, portal },
-// ou null se nada impede e o edital está fora do Compras.gov.br.
-function avaliarElegibilidade(
+// origem: o estado na plataforma de origem, de
+// models/confirmacao-na-origem.js ({ estado, fase, texto, encerramento,
+// fonte, confirmadoEm, motivo, explicacao, plataforma }), ou null.
+// Devolve { status, texto, motivo, fonte: { nome, link }, trecho, portal,
+// origem }, ou null se nada impede e o edital está fora do Compras.gov.br.
+// origem (só quando o estado na origem foi passado): { estado, descricao,
+// fonte, confirmadoEm, motivo }.
+function decidir(
   edital,
   {
     agora = new Date(),
@@ -526,6 +583,16 @@ function avaliarElegibilidade(
   });
 }
 
+function avaliarElegibilidade(edital, opcoes = {}) {
+  const decisaoTomada = decidir(edital, opcoes);
+
+  if (decisaoTomada === null || !opcoes.origem) return decisaoTomada;
+
+  // Toda decisão diz o que se sabe da plataforma de origem, confirmado ou
+  // não.
+  return { ...decisaoTomada, origem: resumoDaOrigem(opcoes.origem) };
+}
+
 exports.TEXTOS = TEXTOS;
 // Para models/filtro.js repetir as mesmas regras em SQL.
 exports.CREDENCIAMENTO = CREDENCIAMENTO;
@@ -538,3 +605,4 @@ exports.TIPOS_DE_AVISO = TIPOS_DE_AVISO;
 exports.PRE_ANALISE = PRE_ANALISE;
 exports.noEscopo = noEscopo;
 exports.avaliarElegibilidade = avaliarElegibilidade;
+exports.descreverOrigem = descreverOrigem;

@@ -2,7 +2,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ChecklistDaEmpresa from "components/ChecklistDaEmpresa.js";
-import Elegibilidade from "components/Elegibilidade.js";
+import Elegibilidade, { FaseNaOrigem } from "components/Elegibilidade.js";
 import ia from "infra/ia.js";
 import infosimples from "infra/infosimples.js";
 import certidoes from "models/certidoes.js";
@@ -370,11 +370,12 @@ function DetalheDoEdital({
           <Elegibilidade decisao={edital.elegibilidade} />
         </section>
       ) : (
-        encerrado && (
-          <p className="mensagem mensagem-alerta" role="status">
-            Proposta encerrada: o prazo para enviar propostas já passou.
-          </p>
-        )
+        <FaseNaOrigem origem={edital.fase_na_origem} />
+      )}
+      {!edital.elegibilidade && encerrado && (
+        <p className="mensagem mensagem-alerta" role="status">
+          Proposta encerrada: o prazo para enviar propostas já passou.
+        </p>
       )}
 
       <section className="cartao">

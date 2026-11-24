@@ -606,22 +606,35 @@ test("não mexe no edital nem nos avisos", () => {
   expect(REVOGACAO_CONFLITANTE).toEqual(copia);
 });
 
-// A fase lida na plataforma de origem (models/fase-na-origem.js), conferida
-// há pouco. Vale mais que o PNCP, que atrasa; só não desfaz o que o próprio
-// PNCP já diz que fechou.
+// O estado na plataforma de origem (models/confirmacao-na-origem.js). A
+// confirmação que vale pesa mais que o PNCP, que atrasa; só não desfaz o
+// que o próprio PNCP já diz que fechou. "nao_confirmado" não decide nada.
 describe("com a fase na plataforma de origem", () => {
   const PORTAL =
     "https://www.portaldecompraspublicas.com.br/processos/RS/Pelotas-54/PMP-014-2026-2026-468231";
   const EDITAL = { ...OUTRO_PORTAL, link_sistema_origem: PORTAL };
 
-  function naOrigem(campos) {
+  const ESTADO_DA_FASE = {
+    aberta: "aceitando",
+    encerrada: "nao_aceitando",
+    suspensa: "nao_aceitando",
+    desconhecida: "nao_confirmado",
+  };
+
+  function naOrigem(campos = {}) {
+    const fase = campos.fase ?? "aberta";
+
     return {
-      plataforma: "Portal de Compras Públicas",
-      url: PORTAL,
-      fase: "aberta",
+      estado: ESTADO_DA_FASE[fase],
+      fase,
       texto: "Recebendo propostas",
       encerramento: "2026-12-04T13:30:00.000Z",
-      conferido_em: "2026-11-19T14:10:00.000Z",
+      fonte: { nome: "Portal de Compras Públicas", link: PORTAL },
+      confirmadoEm: new Date("2026-11-19T14:10:00.000Z"),
+      validoAte: new Date("2026-11-19T17:10:00.000Z"),
+      motivo: null,
+      explicacao: null,
+      plataforma: "Portal de Compras Públicas",
       ...campos,
     };
   }
@@ -635,10 +648,18 @@ describe("com a fase na plataforma de origem", () => {
       status: "aberto",
       texto: "Aberto para nova proposta",
       motivo:
-        "No Portal de Compras Públicas, a fase é “Recebendo propostas”, com propostas até 04/12/2026 às 10:30 (horário de Brasília). Conferido em 19/11/2026 às 11:10.",
+        "No Portal de Compras Públicas, a fase é “Recebendo propostas”, com propostas até 04/12/2026 às 10:30 (horário de Brasília). Confirmado em 19/11/2026 às 11:10.",
       fonte: { nome: "Portal de Compras Públicas", link: PORTAL },
       trecho: "Recebendo propostas",
       portal: PORTAL,
+      origem: {
+        estado: "aceitando",
+        descricao:
+          "Confirmado no Portal de Compras Públicas em 19/11/2026 às 11:10: “Recebendo propostas”, recebendo propostas.",
+        fonte: { nome: "Portal de Compras Públicas", link: PORTAL },
+        confirmadoEm: new Date("2026-11-19T14:10:00.000Z"),
+        motivo: null,
+      },
     });
   });
 
@@ -650,7 +671,7 @@ describe("com a fase na plataforma de origem", () => {
 
     expect(resultado.status).toBe("prazo_encerrado");
     expect(resultado.motivo).toBe(
-      "No Portal de Compras Públicas, a fase é “Cancelado”: não recebe mais propostas. Conferido em 19/11/2026 às 11:10.",
+      "No Portal de Compras Públicas, a fase é “Cancelado”: não recebe mais propostas. Confirmado em 19/11/2026 às 11:10.",
     );
     expect(resultado.fonte).toEqual({
       nome: "Portal de Compras Públicas",
@@ -717,7 +738,7 @@ describe("com a fase na plataforma de origem", () => {
 
     expect(resultado.status).toBe("aberto");
     expect(resultado.motivo).toBe(
-      "No Portal de Compras Públicas, a fase é “Recebendo propostas”. Conferido em 19/11/2026 às 11:10.",
+      "No Portal de Compras Públicas, a fase é “Recebendo propostas”. Confirmado em 19/11/2026 às 11:10.",
     );
   });
 
@@ -734,13 +755,97 @@ describe("com a fase na plataforma de origem", () => {
     }
   });
 
-  test("desconhecida na origem: decide só pelo PNCP", () => {
+  test("não confirmado na origem: decide só pelo PNCP", () => {
     expect(
       avaliarComOrigem(
         EDITAL,
-        naOrigem({ fase: "desconhecida", texto: null, encerramento: null }),
+        naOrigem({
+          fase: "desconhecida",
+          texto: null,
+          encerramento: null,
+          fonte: null,
+          confirmadoEm: null,
+          motivo: "timeout",
+          explicacao: "a plataforma não respondeu a tempo",
+        }),
       ),
     ).toBeNull();
+  });
+
+  test("a recepção aparece, mas o prazo da plataforma já passou: encerrado, com o prazo", () => {
+    const resultado = avaliarComOrigem(
+      EDITAL,
+      naOrigem({
+        estado: "nao_aceitando",
+        fase: "encerrada",
+        texto: "RECEPÇÃO DE PROPOSTAS",
+        encerramento: "2026-11-19T13:00:00.000Z",
+        motivo: "prazo_da_plataforma_passou",
+      }),
+    );
+
+    expect(resultado.status).toBe("prazo_encerrado");
+    expect(resultado.motivo).toBe(
+      "No Portal de Compras Públicas, a fase é “RECEPÇÃO DE PROPOSTAS”, mas o recebimento de propostas terminou em 19/11/2026 às 10:00 (horário de Brasília). Confirmado em 19/11/2026 às 11:10.",
+    );
+  });
+
+  test("não aceitando na origem tira o edital mesmo com o prazo do PNCP no futuro", () => {
+    const resultado = avaliarComOrigem(
+      { ...EDITAL, data_encerramento_proposta: "2027-05-20T03:00:00.000Z" },
+      naOrigem({ fase: "encerrada", texto: "HOMOLOGADO" }),
+    );
+
+    expect(resultado).toMatchObject({
+      status: "prazo_encerrado",
+      fonte: { nome: "Portal de Compras Públicas", link: PORTAL },
+      trecho: "HOMOLOGADO",
+    });
+  });
+
+  describe("o não confirmado nunca aparece como confirmado", () => {
+    const NAO_CONFIRMADO = {
+      estado: "nao_confirmado",
+      fase: "desconhecida",
+      texto: null,
+      encerramento: null,
+      fonte: null,
+      confirmadoEm: null,
+      validoAte: null,
+      motivo: "sem_integracao",
+      explicacao: "o Shoyu ainda não lê a fase nesta plataforma",
+      plataforma: "Compras.gov.br",
+    };
+
+    test("decisão pelo PNCP leva a origem não confirmada, com o motivo", () => {
+      const resultado = avaliarComOrigem(
+        { ...EDITAL, situacao_compra_id: 4 },
+        NAO_CONFIRMADO,
+      );
+
+      expect(resultado.fonte.nome).toBe("PNCP");
+      expect(resultado.origem).toEqual({
+        estado: "nao_confirmado",
+        descricao:
+          "Fase na plataforma de origem não confirmada (Compras.gov.br): o Shoyu ainda não lê a fase nesta plataforma.",
+        fonte: null,
+        confirmadoEm: null,
+        motivo: "sem_integracao",
+      });
+    });
+
+    test.each(["timeout", "confirmacao_vencida", "fase_desconhecida"])(
+      "%s: nunca vira aberto com a plataforma como fonte",
+      (motivo) => {
+        const resultado = avaliarComOrigem(
+          { ...EDITAL, data_encerramento_proposta: "2026-11-18T12:00:00.000Z" },
+          { ...NAO_CONFIRMADO, motivo, plataforma: "BLL Compras" },
+        );
+
+        expect(resultado.status).not.toBe("aberto");
+        expect(resultado.fonte.nome).toBe("PNCP");
+      },
+    );
   });
 });
 
@@ -804,12 +909,13 @@ describe("com contrato ou ata da compra no PNCP", () => {
         {
           agora: AGORA,
           origem: {
-            plataforma: "BLL Compras",
-            url: "https://bllcompras.com/x",
+            estado: "aceitando",
             fase: "aberta",
             texto: "RECEPÇÃO DE PROPOSTAS",
             encerramento: "2026-12-04T13:30:00.000Z",
-            conferido_em: "2026-11-19T14:10:00.000Z",
+            fonte: { nome: "BLL Compras", link: "https://bllcompras.com/x" },
+            confirmadoEm: new Date("2026-11-19T14:10:00.000Z"),
+            motivo: null,
           },
         },
       ).status,

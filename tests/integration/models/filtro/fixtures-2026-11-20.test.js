@@ -168,14 +168,18 @@ test.each(
   expect(porNumero[numero]).toBeUndefined();
 });
 
-// Classe D (README, "Não confirmados"): a medição não confirma que está
-// aberto (aviso de suspensão no PNCP, origem atrás de hCaptcha). O feed de
-// hoje ainda o mostra, porque nenhuma regra do produto tira o pregão do
-// Compras.gov.br com aviso de suspensão anterior à última atualização.
-// Tirar do feed o que não foi confirmado é da issue #5; este teste registra
-// a lacuna, e o README diz o mesmo.
-test("05469845000144-1-000013/2026 (classe D, não confirmado): lacuna registrada, o feed ainda o mostra", async () => {
+// Classe D (README): Compras.gov.br sem integração (#5). Pelas regras do PNCP
+// o edital continua na busca, mas a tela avisa que a fase na origem não foi
+// confirmada.
+test("05469845000144-1-000013/2026 (classe D): no feed com fase na origem não confirmada", async () => {
+  const numero = "05469845000144-1-000013/2026";
   const porNumero = await buscarTodos();
+  const encontrado = porNumero[numero];
 
-  expect(porNumero["05469845000144-1-000013/2026"]).toBeDefined();
+  expect(encontrado).toBeDefined();
+  expect(encontrado.elegibilidade?.origem).toMatchObject({
+    estado: "nao_confirmado",
+    motivo: "sem_integracao",
+    descricao: expect.stringMatching(/não confirmada.*Compras\.gov\.br/i),
+  });
 });

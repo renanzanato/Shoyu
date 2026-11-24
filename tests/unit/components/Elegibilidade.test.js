@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import Elegibilidade, { ForaDasNovas } from "components/Elegibilidade.js";
+import Elegibilidade, {
+  FaseNaOrigem,
+  ForaDasNovas,
+} from "components/Elegibilidade.js";
 import ListaDeEditais from "components/ListaDeEditais.js";
 
 const PORTAL =
@@ -147,4 +150,53 @@ test("sem emoji", () => {
   const pagina = html(<Elegibilidade decisao={CONFLITO} />);
 
   expect(pagina).not.toMatch(/\p{Extended_Pictographic}/u);
+});
+
+// O estado na plataforma de origem, na frase que o model monta
+// (models/elegibilidade.js descreverOrigem).
+describe("FaseNaOrigem", () => {
+  const NAO_CONFIRMADA = {
+    estado: "nao_confirmado",
+    descricao:
+      "Fase na plataforma de origem não confirmada (Compras.gov.br): o Shoyu ainda não lê a fase nesta plataforma.",
+    fonte: null,
+    confirmadoEm: null,
+    motivo: "sem_integracao",
+  };
+  const CONFIRMADA = {
+    estado: "nao_aceitando",
+    descricao:
+      "Confirmado no BLL Compras em 22/11/2026 às 16:55: “HOMOLOGADO”, não aceita proposta nova.",
+    fonte: { nome: "BLL Compras", link: "https://bllcompras.com/x" },
+    confirmadoEm: "2026-11-22T19:55:00.000Z",
+    motivo: null,
+  };
+
+  test("a decisão pelo PNCP mostra que a fase na plataforma não foi confirmada", () => {
+    const pagina = html(
+      <Elegibilidade decisao={{ ...ABERTO, origem: NAO_CONFIRMADA }} />,
+    );
+
+    expect(pagina).toContain(NAO_CONFIRMADA.descricao);
+    expect(pagina).not.toContain("Ver na plataforma");
+  });
+
+  test("na decisão, a confirmada não se repete: o motivo já diz", () => {
+    const pagina = html(
+      <Elegibilidade decisao={{ ...CONFLITO, origem: CONFIRMADA }} />,
+    );
+
+    expect(pagina).not.toContain(CONFIRMADA.descricao);
+  });
+
+  test("sozinha (detalhe sem decisão), a confirmada traz o link para a plataforma", () => {
+    const pagina = html(<FaseNaOrigem origem={CONFIRMADA} />);
+
+    expect(pagina).toContain(CONFIRMADA.descricao);
+    expect(pagina).toContain('href="https://bllcompras.com/x"');
+  });
+
+  test("sem estado, nada", () => {
+    expect(html(<FaseNaOrigem origem={null} />)).toBe("");
+  });
 });

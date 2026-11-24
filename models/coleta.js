@@ -775,6 +775,14 @@ async function executar({
     });
   }
 
+  // A qualidade do feed medida ao fim de cada execução (issue #6), gravada
+  // na linha da coleta. Tardio para não carregar o filtro na coleta.
+  if (terminou) {
+    const monitoramento = require("./monitoramento.js");
+
+    await monitoramento.registrarNaColeta(id);
+  }
+
   return resultado;
 }
 

@@ -217,29 +217,37 @@ oportunidade nunca mostra:
   sem prazo numa modalidade com disputa e, no pregão do Compras.gov.br,
   aviso de revogação, pré-análise ou aviso novo depois da última
   atualização do prazo.
-- **edital encerrado ou suspenso na plataforma de origem**: a cada hora,
-  depois da coleta, o Shoyu abre a página pública do edital nas plataformas
-  que entregam a fase sem captcha (Portal de Compras Públicas, BLL e BNC;
-  `models/fase-na-origem.js`) e guarda a fase na tabela
-  `conferencias_na_origem`. Conferida nas últimas 3 horas, ela vale mais que
-  o PNCP, que atrasa: "Cancelado", "Sessão pública iniciada" ou
-  "HOMOLOGADO" tiram o edital; "Recebendo propostas" confirma que está
-  aberto, com o prazo da plataforma, mesmo que o do PNCP seja outro. Só não
-  desfaz o que o próprio PNCP já diz que fechou.
+- **edital que a plataforma de origem confirma que não aceita proposta
+  nova**: a cada hora, depois da coleta, o Shoyu abre a página pública do
+  edital nas plataformas que entregam a fase sem captcha (BLL e BNC com o
+  mapa completo e a conferência do processo; Portal de Compras Públicas;
+  `models/fase-na-origem.js`). Ele guarda a tentativa e a confirmação na
+  tabela `conferencias_na_origem`. Os estados são "aceitando", "não
+  aceitando" e "não confirmado". "Não aceitando" (disputa, habilitação,
+  homologado, suspenso...) tira o edital mesmo com o prazo do PNCP no
+  futuro. "Aceitando" confirma que está aberto, com o prazo da plataforma.
+  A confirmação vale 3 horas (aceitando, suspensa) ou 7 dias (encerrada) e
+  deixa de valer se o PNCP republicar o edital
+  (`models/confirmacao-na-origem.js`). Timeout, link fora do ar, limite de
+  consulta e fase desconhecida nunca viram confirmação, nem apagam a que
+  ainda vale. Só não desfaz o que o próprio PNCP já diz que fechou.
+  Decisão e mapa em `docs/fase-na-origem.md`.
 
 O Shoyu nunca manda a pessoa "confirmar no portal": o que ele não garante
 sai do feed. As regras estão em `models/elegibilidade.js` e, iguais, em SQL
 em `models/filtro.js` (para sair também do total e da paginação). Cada
 edital da busca traz a `elegibilidade`, a mesma das oportunidades.
 
-Onde a página da origem não é legível automaticamente (Compras.gov.br com
-hCaptcha, Cloudflare em alguns portais), valem os sinais do PNCP e a busca
-de **API ou canal oficial** antes de qualquer outra forma de leitura. Ver
-`docs/milestone-2-plano.md`.
+Onde a fase na origem não é legível automaticamente (Compras.gov.br, cuja
+API oficial espelha o PNCP e cuja página exige hCaptcha; Cloudflare em
+alguns portais), valem os sinais do PNCP. A decisão mostra "fase na
+plataforma de origem não confirmada", com o motivo. Ver
+`docs/fase-na-origem.md`.
 
 `/api/v1/cron?modo=origem&limite=100` confere até 100 páginas e devolve
-`{ modo, conferidos, fases, restantes }`; o `agendar-coletas.js` repete até
-não restar nenhum.
+`{ modo, conferidos, estados, motivos, adiados, restantes }`. `adiados` são
+as páginas de uma plataforma que pediu para esperar (limite de consulta). O
+`agendar-coletas.js` repete até não restar nenhum.
 
 A amostra que mediu o problema está em `docs/qualidade-do-feed/`.
 
@@ -774,12 +782,24 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias.js`).
   revalidação).
 - `editais.semDetalhes`: abertos sem itens e arquivos coletados.
 - `editais.plataformas`: volume por domínio de origem (issue #5).
+- `editais.origem`: por plataforma lida, as confirmações que valem
+  (`aceitando`, `naoAceitando`), as sem confirmação (`naoConfirmado`), as
+  `divergencias` (não aceitando na origem com o PNCP ainda recebendo
+  propostas) e os `motivos24h` das tentativas que não confirmaram.
 - `ultimaColeta`: a coleta mais recente, ou `null` se nenhuma rodou.
   `situacao` é `em_andamento` (ainda há lotes por vir, ou a coleta foi cortada
   no meio), `finalizada` ou `interrompida` (desistiu por muitas páginas
   seguidas com erro). `erros` soma páginas que não vieram do PNCP e editais
   que não foram salvos; o detalhe fica na coluna `detalhes_dos_erros` da
   tabela `coletas`.
+- `qualidade` (issue #6): `indicadores` da qualidade do feed (atraso da
+  última coleta íntegra, falhas e páginas pendentes, editais fora do feed
+  por motivo, divergências PNCP × origem e cobertura da verificação por
+  plataforma, com as lacunas), os `alertas` e os `limiares`. Os mesmos
+  indicadores ficam gravados em `coletas.qualidade` ao fim de cada
+  execução. Alerta crítico faz o workflow da coleta falhar. Indicadores,
+  limiares e o que fazer em cada alerta:
+  [docs/monitoramento.md](docs/monitoramento.md).
 
 ## Comandos
 

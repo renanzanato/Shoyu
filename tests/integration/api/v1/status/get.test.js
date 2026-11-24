@@ -225,3 +225,41 @@ test("a situação da última coleta diz se ela terminou", async () => {
   });
   expect((await buscarStatus()).ultimaColeta.situacao).toBe("interrompida");
 });
+
+test("mostra a qualidade do feed: indicadores, alertas e limiares (issue #6)", async () => {
+  // Uma coleta íntegra que terminou há 4 horas: a coleta está atrasada.
+  await inserirColeta({
+    iniciada_em: daquiAHoras(-4.1),
+    finalizada_em: daquiAHoras(-4),
+    modo: "incremental",
+  });
+
+  const { qualidade } = await buscarStatus();
+
+  expect(qualidade.indicadores).toMatchObject({
+    coleta: {
+      ultimaIntegra: { modo: "incremental", atrasoS: expect.any(Number) },
+      seguidasSemIntegra: expect.any(Number),
+    },
+    exclusoes: {
+      abertosPeloPrazo: expect.any(Number),
+      noFeed: expect.any(Number),
+      porMotivo: expect.objectContaining({
+        sem_conferencia_recente: expect.any(Number),
+      }),
+    },
+    origem: {
+      confirmados: expect.any(Number),
+      divergencias: expect.any(Number),
+    },
+  });
+  expect(Array.isArray(qualidade.indicadores.cobertura)).toBe(true);
+  expect(qualidade.limiares.atrasoCriticoS).toBe(3 * 60 * 60);
+  expect(qualidade.alertas).toContainEqual(
+    expect.objectContaining({
+      codigo: "coleta_atrasada",
+      nivel: "critico",
+      procedimento: "docs/monitoramento.md#coleta-atrasada",
+    }),
+  );
+});

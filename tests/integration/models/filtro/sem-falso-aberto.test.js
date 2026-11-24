@@ -122,10 +122,20 @@ const EDITAIS = [
     conferidoHaHoras: 4,
     origem: { fase: "aberta", encerramentoEmDias: 5 },
   },
-  // Lida há mais de 3 horas: não vale; decide o PNCP.
+  // Encerrada na origem vale 7 dias: uma consulta que falhe depois não
+  // devolve o edital ao feed. Passados os 7 dias, decide o PNCP.
   {
     nome: "origem-encerrada-ha-4-horas",
     origem: { fase: "encerrada", texto: "Cancelado", haHoras: 4 },
+  },
+  {
+    nome: "origem-encerrada-ha-8-dias",
+    origem: { fase: "encerrada", texto: "Cancelado", haHoras: 8 * 24 },
+  },
+  // Aberta na origem vale 3 horas; depois, decide o PNCP.
+  {
+    nome: "origem-aberta-ha-4-horas",
+    origem: { fase: "aberta", encerramentoEmDias: 5, haHoras: 4 },
   },
   { nome: "origem-desconhecida", origem: { fase: "desconhecida" } },
   // Contrato ou ata que o PNCP liga à compra (tabela atos_da_compra).
@@ -194,11 +204,22 @@ async function criarEditais() {
 
       await database.query({
         text: `
-          INSERT INTO conferencias_na_origem
-            (edital_id, conferido_em, plataforma, url, fase, texto, encerramento)
-          SELECT id, now() - make_interval(hours => $2), 'portal_de_compras_publicas',
-            $3, $4, $5, $6
-          FROM editais WHERE numero_controle_pncp = $1;
+          -- A confirmação, com a validade de models/confirmacao-na-origem.js
+          -- (aberta e suspensa 3 h, encerrada 7 dias).
+          INSERT INTO conferencias_na_origem (
+            edital_id, conferido_em, plataforma, url, fase, texto, encerramento,
+            estado, confirmado_em, valido_ate, tentativa_resultado
+          )
+          SELECT id, momento, 'portal_de_compras_publicas', $3, $4, $5, $6,
+            CASE $4::text WHEN 'aberta' THEN 'aceitando'
+              WHEN 'desconhecida' THEN 'nao_confirmado' ELSE 'nao_aceitando' END,
+            CASE WHEN $4::text <> 'desconhecida' THEN momento END,
+            CASE $4::text WHEN 'encerrada' THEN momento + interval '7 days'
+              WHEN 'desconhecida' THEN NULL ELSE momento + interval '3 hours' END,
+            CASE WHEN $4::text <> 'desconhecida' THEN 'confirmado'
+              ELSE 'fase_desconhecida' END
+          FROM editais, (SELECT now() - make_interval(hours => $2) AS momento) m
+          WHERE numero_controle_pncp = $1;
         `,
         values: [
           numero,
@@ -261,15 +282,16 @@ test("só aparece o que o Shoyu garante que está aberto, também no total", asy
     "conferido-ha-2-horas",
     "credenciamento-com-contrato",
     "credenciamento-com-resultado",
+    "origem-aberta-ha-4-horas",
     "origem-aberta-prazo-do-pncp-vencido",
     "origem-aberta-prazo-impossivel",
     "origem-aberta-sem-conferencia-no-pncp",
     "origem-desconhecida",
-    "origem-encerrada-ha-4-horas",
+    "origem-encerrada-ha-8-dias",
     "pregao-sem-link",
     "um-item-em-andamento",
   ]);
-  expect(resultado.total).toBe(12);
+  expect(resultado.total).toBe(13);
 });
 
 test("aberta na origem: a plataforma é a fonte, com o prazo dela", async () => {
@@ -283,6 +305,18 @@ test("aberta na origem: a plataforma é a fonte, com o prazo dela", async () => 
     motivo: expect.stringMatching(/vale o prazo da plataforma/),
   });
   expect(editais["origem-desconhecida"].elegibilidade).toBeNull();
+});
+
+test("aberta na origem há mais de 3 horas: decide o PNCP, sem dizer que a plataforma confirmou", async () => {
+  const editais = porNome(await buscar());
+  const vencida = editais["origem-aberta-ha-4-horas"];
+
+  expect(vencida.elegibilidade).toBeNull();
+  // O prazo mostrado volta a ser o do PNCP (daqui a 30 dias), não o da
+  // plataforma (5 dias).
+  expect(
+    new Date(vencida.data_encerramento_proposta).getTime(),
+  ).toBeGreaterThan(Date.now() + 10 * 24 * 60 * 60 * 1000);
 });
 
 test("aberta na origem: o prazo mostrado é o da plataforma, não o do PNCP", async () => {

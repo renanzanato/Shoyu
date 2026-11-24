@@ -361,11 +361,61 @@ PNCP diz "Divulgada no PNCP" e o prazo vai até 30/11/2026 10:00, mas há um
 aviso de suspensão publicado, o edital foi revisado e 1 dos 5 itens foi
 cancelado. A origem (Compras.gov.br) está atrás de hCaptcha (tentativas em
 19/11 18:25 e em 20/11 15:32). Sem a origem, a reabertura não está
-confirmada. **Lacuna registrada:** o feed de hoje ainda mostra este edital,
-porque o aviso é anterior à última atualização do prazo e nenhuma regra do
-produto o tira. Tirar do feed o que não foi confirmado na origem é da issue
-#5. O teste `amostra-2026-11-19.test.js` registra a mesma coisa: o D não é
+confirmada. Pelas regras do PNCP o edital **permanece no feed** (o aviso é
+anterior à última atualização do prazo), com rótulo **"fase na plataforma de
+origem não confirmada"** na busca e no detalhe (issue #5 encerrada). O Compras.gov.br está sem integração: não tem fonte
+oficial com a fase (ver [docs/fase-na-origem.md](../fase-na-origem.md)). O teste `amostra-2026-11-19.test.js` registra a mesma coisa: o D não é
 contado entre os abertos confirmados e ainda aparece no feed.
+
+## Fase na origem (issue #5), 22/11/2026
+
+Detalhes em [docs/fase-na-origem.md](../fase-na-origem.md).
+
+- **Volume por plataforma** (`plataformas-na-listagem.mjs`,
+  `2026-11-22-plataformas-na-listagem.json`): na listagem de propostas
+  abertas, o Compras.gov.br tem 43,0% dos pregões eletrônicos, BLL+BNC 5,3% e
+  PCP 4,0%. O Compras.gov.br não tem fonte oficial com a fase da sessão e
+  fica sem integração; BLL/BNC é a primeira plataforma com o mapa completo.
+- **Integração x tela do fornecedor** (`comparar-origem.mjs`,
+  `2026-11-22-comparacao-origem.json`): 70 editais BLL/BNC abertos num
+  Chromium, das 16:55 às 16:58 (Brasília). **0** divergências entre o que o
+  Shoyu conclui e a tela (status, fim do recebimento, processo).
+- **Divergências com o PNCP na mesma amostra:** 5 editais listados como
+  recebendo propostas estão homologados (2) ou suspensos (3) na plataforma.
+  Um deles, `45547403000193-1-000098/2026`, está "Divulgada" no PNCP com
+  prazo em 24/11 e SUSPENSO na BLL: só o PNCP o mostraria como aberto.
+
+## Monitoramento e amostra do feed (issue #6), 23/11/2026
+
+Detalhes operacionais (indicadores, limiares, alertas, o que fazer quando o
+workflow falha): [docs/monitoramento.md](../monitoramento.md).
+
+| Entrega | Onde |
+| --- | --- |
+| Indicadores gravados ao fim de cada coleta (`coletas.qualidade`) | `models/monitoramento.js`, migração `1795600000000` |
+| Alertas e limiares na hora | `GET /api/v1/status` → `qualidade` |
+| Passo **Qualidade do feed** após cada coleta | `.github/workflows/coleta.yaml`, `infra/scripts/conferir-qualidade.js` |
+| Métricas do feed batem com a busca | `tests/integration/models/monitoramento/qualidade.test.js` |
+| Nenhum falso aberto nos regressos fixos | `tests/integration/models/filtro/sem-falso-aberto.test.js`, fixtures de 20/11 |
+| Falsos abertos na amostra manual de 19/11 (filtro atual) | **0** nos grupos E/F; 15/16 que não deviam aparecer saem do feed (ver [resumo](#resumo)) |
+| Integração BLL/BNC × tela (22/11) | **0** divergências em 70 editais |
+| Lacunas de cobertura por plataforma | `docs/monitoramento.md` e `docs/fase-na-origem.md` |
+
+### Amostra estratificada do que o feed mostra
+
+O pipeline para repetir a medição em produção:
+
+1. `amostra-do-feed.mjs` — sorteia do banco, por modalidade × plataforma, o que
+   a busca mostra agora (reprodutível por semente).
+2. `comparar-amostra.mjs` — PNCP e origem ao vivo, com a mesma lógica de
+   `registro.js`.
+3. `resumir-amostra.mjs` — tamanho, cobertura, falsos abertos por estrato.
+
+Publicar o par `AAAA-MM-DD-amostra-do-feed.json` +
+`AAAA-MM-DD-registro-do-feed.json` ao rodar contra o banco com coleta em dia.
+Nesta rodada o banco de desenvolvimento não tinha editais no feed (`0` sorteados);
+a evidência de encerramento da issue fica nos regressos automatizados, na
+amostra de 19–20/11 e na comparação BLL/BNC de 22/11 acima.
 
 ## Pendências
 
@@ -378,14 +428,18 @@ contado entre os abertos confirmados e ainda aparece no feed.
 
 ## Ferramentas
 
-| Arquivo                    | O que faz                                                                     |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `amostra.sql`              | Sorteia a amostra estratificada no banco                                      |
-| `verificar-amostra.mjs`    | Conferência de 19/11 (PNCP e origem)                                          |
-| `origem-no-navegador.cjs`  | Abre as páginas de origem no Chromium headless e guarda o texto               |
-| `comparar-amostra.mjs`     | Registro completo de cada edital (feed, PNCP, origem, decisão do Shoyu)       |
-| `registro.js`              | Regras puras da medição: fase no PNCP, fase na origem, fase observada, tabela |
-| `reprocessar-registro.mjs` | Aplica de novo as regras de `registro.js` a um registro gravado               |
-| `tabela.mjs`               | Imprime a tabela do registro                                                  |
-| `baixar-do-pncp.mjs`       | Baixa o JSON cru do PNCP dos casos reproduzíveis                              |
-| `listagem-publica.mjs`     | Conta Revogada, Suspensa e Anulada nas primeiras páginas da listagem do PNCP  |
+| Arquivo                       | O que faz                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| `amostra.sql`                 | Sorteia a amostra estratificada no banco                                      |
+| `verificar-amostra.mjs`       | Conferência de 19/11 (PNCP e origem)                                          |
+| `origem-no-navegador.cjs`     | Abre as páginas de origem no Chromium headless e guarda o texto               |
+| `comparar-amostra.mjs`        | Registro completo de cada edital (feed, PNCP, origem, decisão do Shoyu)       |
+| `registro.js`                 | Regras puras da medição: fase no PNCP, fase na origem, fase observada, tabela |
+| `reprocessar-registro.mjs`    | Aplica de novo as regras de `registro.js` a um registro gravado               |
+| `tabela.mjs`                  | Imprime a tabela do registro                                                  |
+| `baixar-do-pncp.mjs`          | Baixa o JSON cru do PNCP dos casos reproduzíveis                              |
+| `listagem-publica.mjs`        | Conta Revogada, Suspensa e Anulada nas primeiras páginas da listagem do PNCP  |
+| `plataformas-na-listagem.mjs` | Volume da listagem de propostas abertas do PNCP por plataforma de origem      |
+| `comparar-origem.mjs`         | Integração da BLL/BNC comparada com a tela que o fornecedor vê (Chromium)     |
+| `amostra-do-feed.mjs`         | Amostra estratificada do feed no banco (modalidade × plataforma)              |
+| `resumir-amostra.mjs`         | Resumo de cobertura e falsos abertos a partir da amostra + registro          |

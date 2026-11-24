@@ -2,7 +2,7 @@ const database = require("../infra/database.js");
 const arquivo = require("./arquivo.js");
 const edital = require("./edital.js");
 const elegibilidade = require("./elegibilidade.js");
-const faseNaOrigem = require("./fase-na-origem.js");
+const confirmacaoNaOrigem = require("./confirmacao-na-origem.js");
 const ramo = require("./ramo.js");
 
 const UFS = [
@@ -252,16 +252,27 @@ const COLUNAS_DO_RESUMO = [
 // seguidas.
 const HORAS_DE_GARANTIA = 3;
 
-// A fase lida na plataforma de origem há pouco (tabela
-// conferencias_na_origem), na mesma janela de garantia do PNCP. A
-// desconhecida não decide nada.
+// A confirmação da fase na plataforma de origem que ainda vale (tabela
+// conferencias_na_origem; regras em models/confirmacao-na-origem.js):
+// confirmada ("aceitando" ou "nao_aceitando"), dentro da validade e sem o
+// PNCP ter republicado o edital depois dela. Tentativa que falhou e fase
+// desconhecida não decidem nada.
+const VALIDA_NA_ORIGEM = `
+  conferencias_na_origem.edital_id = editais.id
+  AND conferencias_na_origem.estado IN ('aceitando', 'nao_aceitando')
+  AND conferencias_na_origem.confirmado_em IS NOT NULL
+  AND conferencias_na_origem.valido_ate >= now()
+  AND (
+    editais.data_atualizacao_global IS NULL
+    OR editais.data_atualizacao_global <= conferencias_na_origem.confirmado_em
+  )
+`;
+
 function daOrigem(coluna) {
   return `(
     SELECT conferencias_na_origem.${coluna}
     FROM conferencias_na_origem
-    WHERE conferencias_na_origem.edital_id = editais.id
-      AND conferencias_na_origem.conferido_em >= now() - interval '${HORAS_DE_GARANTIA} hours'
-      AND conferencias_na_origem.fase <> 'desconhecida'
+    WHERE ${VALIDA_NA_ORIGEM}
   )`;
 }
 
@@ -289,37 +300,45 @@ const ATO_DA_COMPRA = `(
   LIMIT 1
 ) AS ato_da_compra`;
 
-// O que a elegibilidade recebe como `origem` (models/elegibilidade.js).
+// A conferência na origem, inteira (vencida ou não): a elegibilidade
+// decide com models/confirmacao-na-origem.js o que ainda vale.
 const ORIGEM_PARA_A_ELEGIBILIDADE = `(
   SELECT jsonb_build_object(
     'plataforma', conferencias_na_origem.plataforma,
     'url', conferencias_na_origem.url,
+    'estado', conferencias_na_origem.estado,
     'fase', conferencias_na_origem.fase,
     'texto', conferencias_na_origem.texto,
     'encerramento', conferencias_na_origem.encerramento,
-    'conferido_em', conferencias_na_origem.conferido_em
+    'motivo', conferencias_na_origem.motivo,
+    'confirmado_em', conferencias_na_origem.confirmado_em,
+    'valido_ate', conferencias_na_origem.valido_ate,
+    'conferido_em', conferencias_na_origem.conferido_em,
+    'tentativa_resultado', conferencias_na_origem.tentativa_resultado
   )
   FROM conferencias_na_origem
   WHERE conferencias_na_origem.edital_id = editais.id
-    AND conferencias_na_origem.conferido_em >= now() - interval '${HORAS_DE_GARANTIA} hours'
-    AND conferencias_na_origem.fase <> 'desconhecida'
 ) AS origem`;
 
-// A linha do banco tem o id da plataforma; a elegibilidade mostra o nome.
-function origemParaAElegibilidade(origem) {
-  if (!origem) return null;
+// O estado na origem que a elegibilidade e as páginas usam.
+function origemParaAElegibilidade(linha, agora = new Date()) {
+  return confirmacaoNaOrigem.estadoNaOrigem(linha, linha.origem ?? null, agora);
+}
 
-  const plataforma = faseNaOrigem.PLATAFORMAS.find(
-    ({ id }) => id === origem.plataforma,
-  );
+// Aceitando na origem (confirmação válida), o prazo que vale é o da
+// plataforma; senão, o do PNCP.
+function prazoQueVale(linha) {
+  const naOrigem = origemParaAElegibilidade(linha);
 
-  return { ...origem, plataforma: plataforma?.nome ?? origem.plataforma };
+  return naOrigem.estado === "aceitando" && naOrigem.encerramento
+    ? naOrigem.encerramento
+    : linha.data_encerramento_proposta;
 }
 
 function decisaoDeElegibilidade(linha) {
   return elegibilidade.avaliarElegibilidade(linha, {
     avisos: linha.avisos ?? [],
-    origem: origemParaAElegibilidade(linha.origem),
+    origem: origemParaAElegibilidade(linha),
   });
 }
 
@@ -395,47 +414,62 @@ function avisoDoTipo(tipos) {
 // com uma restrição que a pessoa precisa ver (convocados,
 // pré-qualificação).
 //
+// Cada regra é um fragmento nomeado que diz quando o edital PASSA. O filtro
+// junta os fragmentos; models/monitoramento.js usa os mesmos fragmentos, na
+// mesma ordem, para contar por que cada edital ficou de fora
+// (MOTIVOS_DE_EXCLUSAO). Assim a contagem não descola do filtro.
+//
 // 1. Os fatos do PNCP que fecham a licitação: nem a origem desfaz.
-const FATOS_DO_PNCP = `(
-  -- Contrato ou ata que o PNCP liga à compra: a disputa já aconteceu. Só
-  -- nas modalidades com disputa.
-  (
-    modalidade_id IS NULL
-    OR modalidade_id NOT IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
-    OR NOT EXISTS (
-      SELECT 1 FROM atos_da_compra
-      WHERE atos_da_compra.numero_controle_pncp_compra = editais.numero_controle_pncp
-        AND NOT atos_da_compra.cancelado
-    )
+
+// Contrato ou ata que o PNCP liga à compra: a disputa já aconteceu. Só nas
+// modalidades com disputa.
+const SEM_ATO_DA_COMPRA = `(
+  modalidade_id IS NULL
+  OR modalidade_id NOT IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
+  OR NOT EXISTS (
+    SELECT 1 FROM atos_da_compra
+    WHERE atos_da_compra.numero_controle_pncp_compra = editais.numero_controle_pncp
+      AND NOT atos_da_compra.cancelado
   )
-  AND (
-    situacao_compra_id IS NULL
-    OR situacao_compra_id NOT IN (${elegibilidade.SITUACOES_SEM_PROPOSTA.join(", ")})
+)`;
+
+// Revogada, anulada ou suspensa no PNCP.
+const SITUACAO_QUE_ACEITA = `(
+  situacao_compra_id IS NULL
+  OR situacao_compra_id NOT IN (${elegibilidade.SITUACOES_SEM_PROPOSTA.join(", ")})
+)`;
+
+// Item com resultado: a disputa já aconteceu. No credenciamento, não.
+const SEM_ITEM_COM_RESULTADO = `(
+  modalidade_id IS NOT DISTINCT FROM ${elegibilidade.CREDENCIAMENTO}
+  OR NOT EXISTS (
+    SELECT 1 FROM itens
+    WHERE itens.edital_id = editais.id
+      AND (itens.dados_pncp->>'temResultado')::boolean
   )
-  -- Item com resultado: a disputa já aconteceu. No credenciamento, não.
-  AND (
-    modalidade_id IS NOT DISTINCT FROM ${elegibilidade.CREDENCIAMENTO}
-    OR NOT EXISTS (
-      SELECT 1 FROM itens
-      WHERE itens.edital_id = editais.id
-        AND (itens.dados_pncp->>'temResultado')::boolean
-    )
-  )
-  -- Algum item em andamento (ou nenhum item conhecido).
-  AND (
-    NOT EXISTS (SELECT 1 FROM itens WHERE itens.edital_id = editais.id)
-    OR EXISTS (
-      SELECT 1 FROM itens
-      WHERE itens.edital_id = editais.id
-        AND (
-          coalesce(itens.dados_pncp->>'situacaoCompraItem', '1') = '1'
-          OR (
-            modalidade_id = ${elegibilidade.CREDENCIAMENTO}
-            AND (itens.dados_pncp->>'temResultado')::boolean
-          )
+)`;
+
+// Algum item em andamento (ou nenhum item conhecido).
+const ALGUM_ITEM_EM_ANDAMENTO = `(
+  NOT EXISTS (SELECT 1 FROM itens WHERE itens.edital_id = editais.id)
+  OR EXISTS (
+    SELECT 1 FROM itens
+    WHERE itens.edital_id = editais.id
+      AND (
+        coalesce(itens.dados_pncp->>'situacaoCompraItem', '1') = '1'
+        OR (
+          modalidade_id = ${elegibilidade.CREDENCIAMENTO}
+          AND (itens.dados_pncp->>'temResultado')::boolean
         )
-    )
+      )
   )
+)`;
+
+const FATOS_DO_PNCP = `(
+  ${SEM_ATO_DA_COMPRA}
+  AND ${SITUACAO_QUE_ACEITA}
+  AND ${SEM_ITEM_COM_RESULTADO}
+  AND ${ALGUM_ITEM_EM_ANDAMENTO}
 )`;
 
 // 2. A fase na origem: encerrada, suspensa ou com o prazo dela vencido.
@@ -449,54 +483,99 @@ const NADA_FECHOU_NA_ORIGEM = `(
 
 // 3. Os prazos do PNCP e, no pregão do Compras.gov.br, o texto e os
 // avisos. Não valem quando a origem diz que está aberta.
-const PRAZOS_E_AVISOS_DO_PNCP = `(
-  -- Ainda não abriu no PNCP (a origem aberta vale antes deste bloco).
-  (
-    data_abertura_proposta IS NULL
-    OR data_abertura_proposta <= now()
-  )
-  -- Sem prazo, só o que não tem disputa (credenciamento...).
+
+// Ainda não abriu no PNCP (a origem aberta vale antes deste bloco).
+const JA_ABRIU_NO_PNCP = `(
+  data_abertura_proposta IS NULL
+  OR data_abertura_proposta <= now()
+)`;
+
+// Sem prazo, só o que não tem disputa (credenciamento...).
+const TEM_PRAZO_SE_TEM_DISPUTA = `(
+  data_encerramento_proposta IS NOT NULL
+  OR modalidade_id IS NULL
+  OR modalidade_id NOT IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
+)`;
+
+// Prazo impossível para a modalidade: a data está errada.
+const PRAZO_PLAUSIVEL = `NOT (
+  modalidade_id IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
+  AND data_abertura_proposta IS NOT NULL
+  AND data_encerramento_proposta
+    >= data_abertura_proposta + interval '${elegibilidade.MESES_DE_PRAZO_IMPOSSIVEL} months'
+)`;
+
+// No pregão do Compras.gov.br: aviso de revogação, pré-análise ou aviso
+// novo depois da última atualização do prazo.
+const SEM_AVISO_DO_COMPRAS_GOV = `NOT (
+  ${NO_ESCOPO_DO_COMPRAS_GOV}
   AND (
-    data_encerramento_proposta IS NOT NULL
-    OR modalidade_id IS NULL
-    OR modalidade_id NOT IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
-  )
-  -- Prazo impossível para a modalidade: a data está errada.
-  AND NOT (
-    modalidade_id IN (${elegibilidade.MODALIDADES_COM_DISPUTA.join(", ")})
-    AND data_abertura_proposta IS NOT NULL
-    AND data_encerramento_proposta
-      >= data_abertura_proposta + interval '${elegibilidade.MESES_DE_PRAZO_IMPOSSIVEL} months'
-  )
-  -- No pregão do Compras.gov.br: aviso de revogação, pré-análise ou aviso
-  -- novo depois da última atualização do prazo.
-  AND NOT (
-    ${NO_ESCOPO_DO_COMPRAS_GOV}
-    AND (
-      ${semAcentosEmSql("objeto_compra")} || ' ' || ${semAcentosEmSql("informacao_complementar")}
-        ~ '${elegibilidade.PRE_ANALISE.source}'
-      OR EXISTS (
-        SELECT 1 FROM arquivos
-        WHERE arquivos.edital_id = editais.id
-          AND (
-            ${semAcentosEmSql("arquivos.titulo")} ~ '${avisoDoTipo(["revogacao"])}'
-            OR (
-              ${semAcentosEmSql("arquivos.titulo")} ~ '${avisoDoTipo(["suspensao", "alteracao"])}'
-              AND (
-                editais.data_atualizacao IS NULL
-                OR arquivos.data_publicacao_pncp > editais.data_atualizacao
-              )
+    ${semAcentosEmSql("objeto_compra")} || ' ' || ${semAcentosEmSql("informacao_complementar")}
+      ~ '${elegibilidade.PRE_ANALISE.source}'
+    OR EXISTS (
+      SELECT 1 FROM arquivos
+      WHERE arquivos.edital_id = editais.id
+        AND (
+          ${semAcentosEmSql("arquivos.titulo")} ~ '${avisoDoTipo(["revogacao"])}'
+          OR (
+            ${semAcentosEmSql("arquivos.titulo")} ~ '${avisoDoTipo(["suspensao", "alteracao"])}'
+            AND (
+              editais.data_atualizacao IS NULL
+              OR arquivos.data_publicacao_pncp > editais.data_atualizacao
             )
           )
-      )
+        )
     )
   )
 )`;
 
+const PRAZOS_E_AVISOS_DO_PNCP = `(
+  ${JA_ABRIU_NO_PNCP}
+  AND ${TEM_PRAZO_SE_TEM_DISPUTA}
+  AND ${PRAZO_PLAUSIVEL}
+  AND ${SEM_AVISO_DO_COMPRAS_GOV}
+)`;
+
+const ABERTA_SEGUNDO_A_ORIGEM = `${FASE_NA_ORIGEM} IS NOT DISTINCT FROM 'aberta'`;
+
 const CONDICAO_SEM_IMPEDIMENTO = `(
   ${FATOS_DO_PNCP}
   AND ${NADA_FECHOU_NA_ORIGEM}
-  AND (${FASE_NA_ORIGEM} IS NOT DISTINCT FROM 'aberta' OR ${PRAZOS_E_AVISOS_DO_PNCP})
+  AND (${ABERTA_SEGUNDO_A_ORIGEM} OR ${PRAZOS_E_AVISOS_DO_PNCP})
+)`;
+
+// Por que um edital com prazo aberto ficou fora do feed: o primeiro motivo
+// da lista, na ordem do filtro. Cada entrada é [motivo, SQL verdadeiro
+// quando esse motivo tira o edital]. O que não cai em nenhum está no feed.
+// Um fragmento que dá NULL também tira o edital (o WHERE descarta NULL),
+// por isso o coalesce.
+function naoPassa(fragmento) {
+  return `NOT coalesce(${fragmento}, false)`;
+}
+
+function naoPassaSemOrigemAberta(fragmento) {
+  return `(NOT (${ABERTA_SEGUNDO_A_ORIGEM}) AND ${naoPassa(fragmento)})`;
+}
+
+const MOTIVOS_DE_EXCLUSAO = [
+  ["sem_conferencia_recente", naoPassa(CONDICAO_DE_ABERTO)],
+  ["ato_da_compra", naoPassa(SEM_ATO_DA_COMPRA)],
+  ["situacao_da_compra", naoPassa(SITUACAO_QUE_ACEITA)],
+  ["item_com_resultado", naoPassa(SEM_ITEM_COM_RESULTADO)],
+  ["sem_item_em_andamento", naoPassa(ALGUM_ITEM_EM_ANDAMENTO)],
+  ["fechou_na_origem", naoPassa(NADA_FECHOU_NA_ORIGEM)],
+  ["ainda_nao_abriu", naoPassaSemOrigemAberta(JA_ABRIU_NO_PNCP)],
+  ["sem_prazo", naoPassaSemOrigemAberta(TEM_PRAZO_SE_TEM_DISPUTA)],
+  ["prazo_implausivel", naoPassaSemOrigemAberta(PRAZO_PLAUSIVEL)],
+  ["aviso_compras_gov", naoPassaSemOrigemAberta(SEM_AVISO_DO_COMPRAS_GOV)],
+];
+
+// O universo das exclusões: o que ainda aceitaria proposta pelo prazo do
+// PNCP ou pela origem. Tudo o que o feed mostra está aqui dentro.
+const PRAZO_ABERTO_EM_ALGUMA_FONTE = `(
+  ${ABERTA_NA_ORIGEM}
+  OR data_encerramento_proposta IS NULL
+  OR data_encerramento_proposta >= now()
 )`;
 
 // Condição do filtro palavra; `parametro` é o $n com o texto digitado.
@@ -597,6 +676,8 @@ const COLUNAS_DA_ELEGIBILIDADE = [
   "situacao_compra_id",
   "data_abertura_proposta",
   "data_atualizacao",
+  // A confirmação na origem perde a validade se o PNCP republicar depois.
+  "data_atualizacao_global",
   "informacao_complementar",
 ];
 
@@ -769,11 +850,7 @@ async function buscarOnde(
           linha.valor_total_estimado === null
             ? null
             : Number(linha.valor_total_estimado),
-        // Aberta na origem, o prazo que vale é o da plataforma.
-        data_encerramento_proposta:
-          linha.origem?.fase === "aberta" && linha.origem.encerramento
-            ? new Date(linha.origem.encerramento)
-            : linha.data_encerramento_proposta,
+        data_encerramento_proposta: prazoQueVale(linha),
         ...edital.links(linha),
         arquivo_principal: linha.arquivo_principal,
         detalhes_coletados_em: linha.detalhes_coletados_em,
@@ -924,7 +1001,7 @@ async function candidatosParaEmpresa(
         -- com resultado (a disputa já aconteceu), de qualquer edital.
         editais.modalidade_id, editais.link_sistema_origem,
         editais.situacao_compra_id, editais.data_atualizacao,
-        editais.data_abertura_proposta,
+        editais.data_atualizacao_global, editais.data_abertura_proposta,
         editais.orgao_cnpj, editais.ano_compra, editais.sequencial_compra,
         ${CONTAGEM_DOS_ITENS},
         ${ORIGEM_PARA_A_ELEGIBILIDADE},
@@ -971,6 +1048,7 @@ async function elegibilidadeDoEdital(id) {
       SELECT
         editais.modalidade_id, editais.link_sistema_origem,
         editais.situacao_compra_id, editais.data_atualizacao,
+        editais.data_atualizacao_global,
         editais.data_abertura_proposta, editais.data_encerramento_proposta,
         editais.orgao_cnpj, editais.ano_compra, editais.sequencial_compra,
         editais.objeto_compra,
@@ -999,14 +1077,18 @@ async function elegibilidadeDoEdital(id) {
 
   const [linha] = resultado.rows;
   const decisao = decisaoDeElegibilidade(linha);
+  const naOrigem = origemParaAElegibilidade(linha);
 
   return {
     decisao,
-    // Aberta na origem, o prazo que vale é o da plataforma (como em buscarOnde).
-    dataEncerramentoProposta:
-      linha.origem?.fase === "aberta" && linha.origem.encerramento
-        ? new Date(linha.origem.encerramento)
-        : linha.data_encerramento_proposta,
+    origem: {
+      estado: naOrigem.estado,
+      descricao: elegibilidade.descreverOrigem(naOrigem),
+      fonte: naOrigem.fonte,
+      confirmadoEm: naOrigem.confirmadoEm,
+      motivo: naOrigem.motivo,
+    },
+    dataEncerramentoProposta: prazoQueVale(linha),
   };
 }
 
@@ -1042,6 +1124,9 @@ function palavrasDaEmpresa(palavrasChave = []) {
 
 exports.ErroDeValidacao = ErroDeValidacao;
 exports.HORAS_DE_GARANTIA = HORAS_DE_GARANTIA;
+exports.MOTIVOS_DE_EXCLUSAO = MOTIVOS_DE_EXCLUSAO;
+exports.PRAZO_ABERTO_EM_ALGUMA_FONTE = PRAZO_ABERTO_EM_ALGUMA_FONTE;
+exports.VALIDA_NA_ORIGEM = VALIDA_NA_ORIGEM;
 exports.LIMITE_DE_CANDIDATOS = LIMITE_DE_CANDIDATOS;
 exports.candidatosParaEmpresa = candidatosParaEmpresa;
 exports.temEditaisAbertosConferidos = temEditaisAbertosConferidos;
