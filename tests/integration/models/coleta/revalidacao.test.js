@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
@@ -7,10 +6,6 @@ const filtro = require("../../../../models/filtro.js");
 
 // A revalidação consulta no PNCP, um por um, os editais abertos no banco que
 // sumiram da listagem de abertos ou estão sem conferência recente.
-
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const PREFIXO = "teste-revalidacao-";
 const CNPJ = "11111111000111";

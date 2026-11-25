@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import empresaModel from "models/empresa.js";
 import sessao from "models/sessao.js";
@@ -9,11 +8,6 @@ import { chamar } from "tests/rota.js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const CNPJ = "26546841000192";
 const OUTRO_CNPJ = "67112284000189";

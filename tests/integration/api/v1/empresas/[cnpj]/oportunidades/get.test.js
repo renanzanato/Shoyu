@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import infosimples from "infra/infosimples.js";
 import edital from "models/edital.js";
@@ -7,8 +6,6 @@ import oportunidades from "pages/api/v1/empresas/[cnpj]/oportunidades.js";
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
   await criarEditais();
   await criarEmpresas();

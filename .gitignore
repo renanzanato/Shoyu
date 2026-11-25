@@ -1,5 +1,6 @@
 node_modules
 .next
+.next-teste*
 .env
 .env.development
 AGENTS.md

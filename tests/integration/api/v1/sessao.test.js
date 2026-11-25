@@ -1,14 +1,8 @@
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import sessaoModel from "models/sessao.js";
 import usuario from "models/usuario.js";
 import sessao from "pages/api/v1/sessao.js";
 import { chamar } from "tests/rota.js";
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const TELEFONE = "+5500000000401";
 

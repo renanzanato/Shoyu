@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
@@ -7,8 +7,6 @@ import editais from "pages/api/v1/editais/index.js";
 
 // Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
   await criarEditais();
 }, 30000);
@@ -315,7 +313,7 @@ test("método que não é GET: 405", async () => {
 });
 
 describe("pelo servidor de verdade", () => {
-  const URL_DOS_EDITAIS = "http://localhost:3000/api/v1/editais";
+  const URL_DOS_EDITAIS = `${urlDeTeste()}/api/v1/editais`;
 
   test("busca com a query string", async () => {
     const consulta = new URLSearchParams({

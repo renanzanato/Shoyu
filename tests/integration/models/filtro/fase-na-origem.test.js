@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const origem = require("../../../../infra/origem.js");
 const edital = require("../../../../models/edital.js");
@@ -12,11 +11,6 @@ const monitoramento = require("../../../../models/monitoramento.js");
 // fornecedor manda a proposta já passou da recepção. Do começo ao fim: a
 // rodada de conferência (com a página da BLL simulada), a busca e o
 // detalhe do edital.
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 afterEach(async () => {
   jest.restoreAllMocks();

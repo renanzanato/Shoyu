@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import ia from "infra/ia.js";
 import arquivo from "models/arquivo.js";
@@ -16,8 +16,6 @@ import arquivosDaDispensa from "tests/fixtures/pncp/arquivos-46634044000174-2024
 
 // Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
 }, 30000);
 
@@ -57,7 +55,7 @@ async function limpar() {
 }
 
 async function abrir(id, { cookie } = {}) {
-  const resposta = await fetch(`http://localhost:3000/editais/${id}`, {
+  const resposta = await fetch(`${urlDeTeste()}/editais/${id}`, {
     headers: cookie ? { Cookie: cookie } : {},
   });
 

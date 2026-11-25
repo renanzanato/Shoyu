@@ -1,5 +1,10 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  aplicarAmbienteDeTeste,
+  verificarServidorDeTeste,
+} = require("../infra/ambiente-de-teste.js");
+const { migrarBancoDeTeste } = require("../infra/banco-de-teste.js");
 
 const ARQUIVO = path.join(__dirname, ".capacidades.json");
 
@@ -13,9 +18,10 @@ function versaoDoPostgresNoCompose() {
   return encontrado?.[1] ?? "17.6";
 }
 
-// Os testes de integração pedem as páginas e a API ao servidor. Sem ele, cada
-// teste falharia sozinho com ECONNREFUSED; melhor parar antes, com uma linha.
-// Quem roda só os testes de unidade (npx jest tests/unit/...) não precisa dele.
+// Os testes de integração pedem as páginas e a API ao servidor de teste. Sem
+// ele, cada teste falharia sozinho com ECONNREFUSED; melhor parar antes, com
+// uma linha. Quem roda só os testes de unidade (npx jest tests/unit/...) não
+// precisa dele.
 function precisaDoServidor(globalConfig) {
   const padroes = globalConfig?.testPathPatterns?.patterns ?? [];
 
@@ -24,24 +30,24 @@ function precisaDoServidor(globalConfig) {
   );
 }
 
-async function exigirServidor() {
-  try {
-    const resposta = await fetch("http://localhost:3000/api/v1/status", {
-      signal: AbortSignal.timeout(5000),
-    });
-    if (resposta.ok) return;
-  } catch {
-    // Cai na mensagem abaixo.
-  }
-
-  throw new Error(
-    "Os testes de integração pedem o servidor em localhost:3000: suba o `npm run dev:teste` e rode de novo.",
+function gravarCapacidades(dados) {
+  const temporario = path.join(
+    __dirname,
+    `.capacidades.${process.pid}.${Date.now()}.tmp`,
   );
+  fs.writeFileSync(temporario, JSON.stringify(dados));
+  fs.renameSync(temporario, ARQUIVO);
 }
 
 module.exports = async function globalSetup(globalConfig) {
+  const ambiente = aplicarAmbienteDeTeste();
+
   if (precisaDoServidor(globalConfig)) {
-    await exigirServidor();
+    await verificarServidorDeTeste({
+      url: ambiente.urlDeTeste,
+      bancoEsperado: ambiente.bancoDeTeste,
+    });
+    await migrarBancoDeTeste();
   }
 
   const postgresComposeVersao = versaoDoPostgresNoCompose();
@@ -64,13 +70,10 @@ module.exports = async function globalSetup(globalConfig) {
     ocr = false;
   }
 
-  fs.writeFileSync(
-    ARQUIVO,
-    JSON.stringify({
-      ocr,
-      postgresCompose,
-      postgresVersao,
-      postgresComposeVersao,
-    }),
-  );
+  gravarCapacidades({
+    ocr,
+    postgresCompose,
+    postgresVersao,
+    postgresComposeVersao,
+  });
 };

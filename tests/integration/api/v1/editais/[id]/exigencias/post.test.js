@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import ia from "infra/ia.js";
 import edital from "models/edital.js";
@@ -7,8 +6,6 @@ import lerExigencias from "pages/api/v1/editais/[id]/exigencias.js";
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
 }, 30000);
 

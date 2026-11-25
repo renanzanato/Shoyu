@@ -1,8 +1,8 @@
-const { execSync } = require("node:child_process");
+const { migrarBancoDeTeste } = require("../../../infra/banco-de-teste.js");
 const monitoramento = require("../../../models/monitoramento.js");
 
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
+beforeAll(async () => {
+  await migrarBancoDeTeste();
 }, 30000);
 
 test("indicadoresDoFeed devolve a estrutura esperada", async () => {

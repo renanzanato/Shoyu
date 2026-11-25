@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import { renderToStaticMarkup } from "react-dom/server";
 import database from "infra/database.js";
 import sessao from "models/sessao.js";
@@ -7,11 +6,6 @@ import Entrar, { getServerSideProps } from "pages/entrar.js";
 import Cadastro, {
   getServerSideProps as propsDoCadastro,
 } from "pages/cadastro.js";
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const TELEFONE = "+5500000000501";
 

@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
@@ -7,10 +6,6 @@ const edital = require("../../../../models/edital.js");
 // Reconciliação da coleta com o PNCP (issue #4): o estado dos editais fica
 // certo entre coletas completas e incrementais, com lote repetido, página
 // com erro, versão fora de ordem e edital reaberto.
-
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 afterEach(async () => {
   jest.restoreAllMocks();

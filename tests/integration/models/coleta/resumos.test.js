@@ -1,13 +1,7 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
 const resumo = require("../../../../models/resumo.js");
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const PREFIXO = "teste-coleta-resumos-";
 

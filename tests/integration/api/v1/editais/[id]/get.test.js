@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
@@ -12,8 +12,6 @@ import arquivosDaDispensa from "tests/fixtures/pncp/arquivos-46634044000174-2024
 
 // Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
 }, 30000);
 
@@ -236,7 +234,7 @@ describe("edital inexistente", () => {
 
   test("pelo servidor de verdade: 404", async () => {
     const resposta = await fetch(
-      "http://localhost:3000/api/v1/editais/00000000-0000-4000-8000-000000000000",
+      `${urlDeTeste()}/api/v1/editais/00000000-0000-4000-8000-000000000000`,
     );
 
     expect(resposta.status).toBe(404);
@@ -247,7 +245,7 @@ describe("edital inexistente", () => {
 test("pelo servidor de verdade, devolve o edital", async () => {
   const id = await salvarEdital();
 
-  const resposta = await fetch(`http://localhost:3000/api/v1/editais/${id}`);
+  const resposta = await fetch(`${urlDeTeste()}/api/v1/editais/${id}`);
 
   expect(resposta.status).toBe(200);
   expect(await resposta.json()).toMatchObject({ id, itens: [], arquivos: [] });

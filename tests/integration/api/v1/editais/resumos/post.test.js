@@ -1,3 +1,4 @@
+import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import resumo from "models/resumo.js";
 import resumir from "pages/api/v1/editais/resumos.js";
 
@@ -73,7 +74,7 @@ test("método que não é POST: 405", async () => {
 });
 
 test("pelo servidor de verdade, a rota existe (não cai no /editais/<id>)", async () => {
-  const resposta = await fetch("http://localhost:3000/api/v1/editais/resumos", {
+  const resposta = await fetch(`${urlDeTeste()}/api/v1/editais/resumos`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ids: [] }),

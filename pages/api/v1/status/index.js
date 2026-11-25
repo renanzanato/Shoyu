@@ -1,8 +1,12 @@
+import { CABECALHO_BANCO_DE_TESTE } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import coleta from "models/coleta.js";
 import monitoramento from "models/monitoramento.js";
 
 async function status(request, response) {
+  if (process.env.SHOYU_MODO_DE_TESTE === "1") {
+    response.setHeader(CABECALHO_BANCO_DE_TESTE, process.env.POSTGRES_DB || "");
+  }
   const versao = await database.query("SHOW server_version;");
   const conexoesMaximas = await database.query("SHOW max_connections;");
   const conexoesAbertas = await database.query({

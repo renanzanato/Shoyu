@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../infra/database.js");
 const edital = require("../../../models/edital.js");
 const filtro = require("../../../models/filtro.js");
@@ -6,8 +5,6 @@ const oportunidade = require("../../../models/oportunidade.js");
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
   await criarEditais();
 }, 30000);

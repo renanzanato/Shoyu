@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
 const item = require("../../../../models/item.js");
@@ -26,8 +25,6 @@ const casos = require("../../../fixtures/qualidade-do-feed/casos-2026-11-20.json
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
   await criarEditais();
 }, 60000);

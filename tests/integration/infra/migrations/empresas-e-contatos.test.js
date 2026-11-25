@@ -1,10 +1,4 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 // CNPJs e telefones só destes testes, apagados antes e depois de cada um.
 const CNPJS = ["TESTE000000100", "TESTE000000200"];

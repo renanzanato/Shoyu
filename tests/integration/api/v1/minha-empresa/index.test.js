@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import documentosDaEmpresa from "models/documentos-da-empresa.js";
 import empresaModel from "models/empresa.js";
@@ -11,11 +10,6 @@ import { chamar } from "tests/rota.js";
 // chama a fonte de verdade: o fetch é simulado.
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const CNPJ_ATIVA = "26546841000192";
 const CNPJ_BAIXADA = "67112284000189";

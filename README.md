@@ -38,16 +38,27 @@ hora, pelo workflow do GitHub ("Coleta pelo GitHub Actions") ou pelo
 ## Testes
 
 ```bash
+npm run dev:teste   # em outro terminal: servidor de teste na porta 3001 e banco shoyu_teste
 npm test
+npm run test:e2e
 ```
 
-Os testes de integração usam o banco de desenvolvimento e o servidor, então o
-`services:up` e o `dev:teste` precisam estar rodando (sem o servidor, o
-`npm test` para logo no começo e diz isso). O `dev:teste` é o `dev` com a
-`TRANSPARENCIA_API_KEY` e o `INFOSIMPLES_TOKEN` vazios: mesmo com as chaves no
-`.env.development`, o servidor dos testes não consulta o Portal da
-Transparência nem a Infosimples, como na CI. Nenhum teste chama o PNCP de
-verdade: ele é simulado.
+Os testes de integração e ponta a ponta são isolados do ambiente de
+desenvolvimento:
+
+- **Banco dedicado (`shoyu_teste`)**: criado e migrado automaticamente a
+  partir do Postgres local (`services:up`), sem tocar no catálogo de
+  desenvolvimento (`shoyu`). Comandos de teste têm trava explícita contra
+  alterar o banco de desenvolvimento.
+- **Servidor dedicado (`http://localhost:3001`)**: `npm run dev:teste` sobe o
+  Next.js na porta `3001` com diretório de build próprio (`.next-teste-3001`),
+  rodando em paralelo com o `npm run dev` da porta `3000`, sem chaves pagas
+  (`TRANSPARENCIA_API_KEY`, `INFOSIMPLES_TOKEN`, Google e WhatsApp zeradas e
+  IA falsa para `lerSozinho`). Para parar: `npm run dev:teste:stop`.
+- **Execuções paralelas isoladas**: sobrescreva com `POSTGRES_DB_TESTE`,
+  `PORTA_DE_TESTE` e `URL_DE_TESTE` (ou `PLAYWRIGHT_BASE_URL`).
+
+Nenhum teste chama o PNCP de verdade: ele é simulado.
 
 ## Coleta de editais
 
@@ -585,8 +596,8 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`); a aba
   **Documentos** mostra os documentos da empresa.
 
-Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
-então o `npm run dev:teste` precisa estar no ar.
+Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor de
+teste (`localhost:3001`), então o `npm run dev:teste` precisa estar no ar.
 
 ## Login
 
@@ -816,13 +827,17 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias-lidas.js`).
 
 ## Comandos
 
-| Comando                             | O que faz                          |
-| ----------------------------------- | ---------------------------------- |
-| `npm run dev`                       | Sobe o servidor de desenvolvimento |
-| `npm run dev:teste`                 | Sobe o servidor para o `npm test`  |
-| `npm test`                          | Roda todos os testes               |
-| `npm run services:up` / `:stop`     | Sobe / para o Postgres local       |
-| `npm run migrations:up`             | Aplica as migrations pendentes     |
-| `npm run migrations:create -- nome` | Cria um arquivo de migration       |
-| `npm run lint:check` / `lint:fix`   | Confere / corrige a formatação     |
-| `npm run ramos:reclassificar`       | Refaz os ramos dos editais salvos  |
+| Comando                             | O que faz                                        |
+| ----------------------------------- | ------------------------------------------------ |
+| `npm run dev`                       | Sobe o servidor de desenvolvimento (3000)        |
+| `npm run dev:teste`                 | Sobe o servidor de testes (3001 / `shoyu_teste`) |
+| `npm run dev:teste:stop`            | Para o servidor de testes                        |
+| `npm test`                          | Roda unitários e integração (Jest)               |
+| `npm run test:e2e`                  | Roda os testes ponta a ponta (Playwright)        |
+| `npm run services:up` / `:stop`     | Sobe / para o Postgres local                     |
+| `npm run migrations:up`             | Aplica as migrations no banco de dev             |
+| `npm run migrations:up:teste`       | Cria e migra o banco de testes                   |
+| `npm run db:teste:limpar`           | Limpa os dados do banco de testes                |
+| `npm run migrations:create -- nome` | Cria um arquivo de migration                     |
+| `npm run lint:check` / `lint:fix`   | Confere / corrige a formatação                   |
+| `npm run ramos:reclassificar`       | Refaz os ramos dos editais salvos                |

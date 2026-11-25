@@ -14,17 +14,20 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const {
+  aplicarAmbienteDeTeste,
+  urlDeTeste,
+  verificarServidorDeTeste,
+} = require("../../infra/ambiente-de-teste.js");
 
-if (fs.existsSync(".env.development")) {
-  process.loadEnvFile(".env.development");
-}
+const ambiente = aplicarAmbienteDeTeste();
 
 const { chromium } = require("@playwright/test");
 const dados = require("./dados.js");
 const conta = require("./conta.js");
 const { bloquearGastos } = require("./sem-gasto.js");
 
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
+const BASE_URL = urlDeTeste();
 const TELEFONE = "+5500000000990";
 const LARGURAS = { desktop: 1280, celular: 390 };
 
@@ -38,18 +41,17 @@ async function responderGastos(page) {
   );
 }
 
-// Sem o servidor no ar, o Playwright só diz ERR_CONNECTION_REFUSED no meio
-// de uma pilha: melhor dizer o que fazer.
+// Sem o servidor de teste no ar, o Playwright só diz ERR_CONNECTION_REFUSED
+// no meio de uma pilha: melhor conferir antes se ele está no ar e em modo
+// de teste.
 async function exigirServidor() {
-  const noAr = await fetch(`${BASE_URL}/api/v1/status`).then(
-    (resposta) => resposta.ok,
-    () => false,
-  );
-
-  if (!noAr) {
-    console.error(
-      `O Shoyu não responde em ${BASE_URL}. Suba o npm run dev antes (ou aponte PLAYWRIGHT_BASE_URL para outro servidor).`,
-    );
+  try {
+    await verificarServidorDeTeste({
+      url: BASE_URL,
+      bancoEsperado: ambiente.bancoDeTeste,
+    });
+  } catch (erro) {
+    console.error(erro.message);
     process.exit(1);
   }
 }

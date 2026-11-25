@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
@@ -7,11 +6,6 @@ const edital = require("../../../../models/edital.js");
 // Cada edital tem a hora em que o Shoyu conferiu no PNCP, pela última vez,
 // que ele continua como está (tabela conferencias). A busca só mostra o que
 // foi conferido há pouco (models/filtro.js): dado velho não vira garantia.
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 afterEach(async () => {
   jest.restoreAllMocks();

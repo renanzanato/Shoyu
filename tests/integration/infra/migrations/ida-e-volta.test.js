@@ -1,10 +1,17 @@
 const { execFileSync } = require("node:child_process");
 const { Client } = require("pg");
+const {
+  BANCO_ADMINISTRATIVO,
+  validarNomeDoBancoDeTeste,
+} = require("../../../../infra/ambiente-de-teste.js");
+const { apagarBancoDeTeste } = require("../../../../infra/banco-de-teste.js");
 
 // Rodar as migrations para baixo apaga as tabelas. Para não perder os dados
-// do banco de desenvolvimento, este teste usa um banco só dele, criado aqui
-// e apagado no fim. Precisa do Postgres no ar (npm run services:up).
-const BANCO = "shoyu_teste_ida_e_volta";
+// de outros bancos, este teste usa um banco só dele, criado aqui e apagado
+// no fim. Precisa do Postgres no ar (npm run services:up).
+const BANCO = validarNomeDoBancoDeTeste(
+  `${process.env.POSTGRES_DB}_ida_e_volta`,
+);
 
 function conectar(database) {
   return new Client({
@@ -71,19 +78,12 @@ async function colunas(tabela) {
   return resultado.rows.map((linha) => linha.column_name);
 }
 
-async function apagarBanco() {
-  await noBanco(
-    process.env.POSTGRES_DB,
-    `DROP DATABASE IF EXISTS ${BANCO} WITH (FORCE);`,
-  );
-}
-
 beforeAll(async () => {
-  await apagarBanco();
-  await noBanco(process.env.POSTGRES_DB, `CREATE DATABASE ${BANCO};`);
+  await apagarBancoDeTeste(BANCO);
+  await noBanco(BANCO_ADMINISTRATIVO, `CREATE DATABASE "${BANCO}";`);
 }, 30000);
 
-afterAll(apagarBanco);
+afterAll(() => apagarBancoDeTeste(BANCO));
 
 test("as migrations rodam para cima, para baixo e para cima de novo", async () => {
   migrar("up");

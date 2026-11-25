@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import pncp from "infra/pncp.js";
 import coleta from "models/coleta.js";
@@ -6,11 +6,6 @@ import conferenciaNaOrigem from "models/conferencia-na-origem.js";
 import atosDaCompra from "models/atos-da-compra.js";
 import edital from "models/edital.js";
 import cron from "pages/api/v1/cron/index.js";
-
-// Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const SEGREDO = "segredo-de-teste";
 const PREFIXO = "teste-cron-";
@@ -176,7 +171,7 @@ describe("sem o segredo certo", () => {
   });
 
   test("pelo servidor de verdade, sem cabeçalho: 401", async () => {
-    const resposta = await fetch("http://localhost:3000/api/v1/cron");
+    const resposta = await fetch(`${urlDeTeste()}/api/v1/cron`);
 
     expect(resposta.status).toBe(401);
     expect(await resposta.json()).toEqual({ erro: "Não autorizado." });

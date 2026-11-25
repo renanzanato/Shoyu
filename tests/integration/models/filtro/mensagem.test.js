@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const arquivo = require("../../../../models/arquivo.js");
 const edital = require("../../../../models/edital.js");
@@ -8,11 +7,6 @@ const item = require("../../../../models/item.js");
 // O que a busca devolve além do resumo, para quem monta a mensagem do edital
 // (WhatsApp) não precisar abrir edital por edital: os links, o arquivo
 // principal e os itens que bateram com a palavra.
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const PREFIXO = "teste-filtro-mensagem-";
 

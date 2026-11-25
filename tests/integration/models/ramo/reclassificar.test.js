@@ -1,13 +1,7 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
 const item = require("../../../../models/item.js");
 const ramo = require("../../../../models/ramo.js");
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 // reclassificarTodos percorre todos os editais do banco de desenvolvimento,
 // que tem milhares depois de uma coleta completa: os 5 s padrão não bastam.

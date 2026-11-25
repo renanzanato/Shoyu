@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import ia from "infra/ia.js";
 import edital from "models/edital.js";
@@ -15,8 +14,6 @@ import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 // (POST /api/v1/empresas), lista as oportunidades e abre o edital. Nada
 // disso pode chamar a IA: o resumo é feito na coleta e só lido daqui.
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
   await criarEdital();
 }, 30000);

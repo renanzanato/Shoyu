@@ -1,20 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
 import { renderToStaticMarkup } from "react-dom/server";
+import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import Home, { getServerSideProps } from "pages/index.js";
 
-// Precisa do banco no ar (npm run services:up). Os dois testes que pedem a
-// página por HTTP precisam também do servidor (npm run dev).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
-
 const TELEFONE = "+5500000000910";
-const URL_DA_PAGINA = "http://localhost:3000/";
+const BASE_URL = urlDeTeste();
+const URL_DA_PAGINA = `${BASE_URL}/`;
 
 async function limpar() {
   await database.query({
@@ -161,7 +156,7 @@ describe("pelo servidor de verdade", () => {
 
   test("as rotas que a Home chama respondem", async () => {
     // CNPJ inválido não chega na Receita: a rota responde na hora.
-    const cadastro = await fetch("http://localhost:3000/api/v1/empresas", {
+    const cadastro = await fetch(`${BASE_URL}/api/v1/empresas`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cnpj: "11111111111111" }),
@@ -171,7 +166,7 @@ describe("pelo servidor de verdade", () => {
     expect((await cadastro.json()).erro).toContain("inválido");
 
     const oportunidades = await fetch(
-      "http://localhost:3000/api/v1/empresas/11111111111111/oportunidades?por_pagina=3",
+      `${BASE_URL}/api/v1/empresas/11111111111111/oportunidades?por_pagina=3`,
     );
 
     expect(oportunidades.status).toBe(400);

@@ -6,14 +6,13 @@
 //
 //   node tests/e2e/fotos.js <pasta>
 //
-// Precisa do banco e de um servidor no ar (npm run dev, ou outro em
-// PLAYWRIGHT_BASE_URL).
+// Precisa do banco e do servidor de teste no ar (npm run dev:teste, ou outro
+// em URL_DE_TESTE / PLAYWRIGHT_BASE_URL).
 const fs = require("node:fs");
 const path = require("node:path");
+const { aplicarAmbienteDeTeste } = require("../../infra/ambiente-de-teste.js");
 
-if (fs.existsSync(".env.development")) {
-  process.loadEnvFile(".env.development");
-}
+aplicarAmbienteDeTeste();
 
 const { chromium } = require("@playwright/test");
 const conta = require("./conta.js");

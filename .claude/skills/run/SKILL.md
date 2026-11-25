@@ -8,11 +8,12 @@ description: Subir o Shoyu e ver uma página no navegador. Use para tirar foto (
 ## Subir
 
 1. Banco: `npm run services:up` (container `shoyu-postgres-dev`).
-2. Servidor: `npm run dev` em segundo plano, em `http://localhost:3000`. Está no ar quando `curl -s localhost:3000/api/v1/status` responde 200. Para o `npm test`, suba o `npm run dev:teste`: o mesmo servidor sem as chaves da Transparência e da Infosimples, que levariam os testes à API de verdade e ao timeout.
+2. Servidor de desenvolvimento: `npm run dev` em segundo plano, em `http://localhost:3000` (usa o banco `shoyu`). Está no ar quando `curl -s localhost:3000/api/v1/status` responde 200.
+3. Servidor de testes: `npm run dev:teste` em segundo plano, em `http://localhost:3001` (usa o banco dedicado `shoyu_teste` e `.next-teste-3001`, sem chaves pagas). Roda em paralelo ao `dev` sem disputa; pare com `npm run dev:teste:stop`. Para `npm test`, `npm run test:e2e`, `foto.js` e `fotos.js`, suba o `npm run dev:teste`.
 
 ## Foto de uma página
 
-O banco de desenvolvimento quase nunca tem o estado que interessa (edital com exigências lidas, empresa com checklist). Use os dados dos testes de ponta a ponta, que o script grava e apaga sozinho:
+O banco de testes (`shoyu_teste`) é isolado do desenvolvimento. Use os dados dos testes de ponta a ponta, que o script grava e apaga sozinho:
 
 ```sh
 node tests/e2e/foto.js "/editais/{jaLido}?cnpj={cnpj}" <pasta> [--logado]
@@ -36,8 +37,8 @@ B=<commit base>; T=<pasta temporária>
 git worktree add --detach "$T/antes" "$B"
 cp .env.development "$T/antes/"
 (cd "$T/antes" && npm ci --prefer-offline --ignore-scripts)  # link simbólico para node_modules não serve: o Turbopack recusa
-(cd "$T/antes" && npx next dev -p 3001)   # em segundo plano; o atual fica no npm run dev (3000)
-PLAYWRIGHT_BASE_URL=http://localhost:3001 node tests/e2e/fotos.js "$T/fotos/antes"
+(cd "$T/antes" && PORTA_DE_TESTE=3002 npm run dev:teste)   # em segundo plano; o atual fica no npm run dev:teste (3001)
+URL_DE_TESTE=http://localhost:3002 node tests/e2e/fotos.js "$T/fotos/antes"
 node tests/e2e/fotos.js "$T/fotos/depois"
 node tests/e2e/comparar-fotos.js "$T/fotos/antes" "$T/fotos/depois"
 ```
@@ -49,7 +50,7 @@ node tests/e2e/comparar-fotos.js "$T/fotos/antes" "$T/fotos/depois"
   foto) e poucas dezenas de pixels nos cantos arredondados e nas bordas de
   texto. Ruído some ou muda de lugar de uma rodada para outra; regressão
   fica.
-- No fim: pare o servidor da 3001 e rode `git worktree remove --force "$T/antes"`.
+- No fim: pare o servidor da 3002 (`PORTA_DE_TESTE=3002 npm run dev:teste:stop`) e rode `git worktree remove --force "$T/antes"`.
 
 ## Banco de desenvolvimento
 

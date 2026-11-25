@@ -1,10 +1,9 @@
-const fs = require("node:fs");
 const nextJest = require("next/jest.js");
+const { aplicarAmbienteDeTeste } = require("./infra/ambiente-de-teste.js");
 
-// Os testes de integração usam o mesmo banco do ambiente de desenvolvimento.
-if (fs.existsSync(".env.development")) {
-  process.loadEnvFile(".env.development");
-}
+// Os testes usam banco, porta e diretório de build próprios, isolados do
+// desenvolvimento.
+aplicarAmbienteDeTeste();
 
 // O next/jest faz o Jest entender os arquivos de pages/ (import/export),
 // para os testes poderem chamar os endpoints direto.
@@ -17,8 +16,14 @@ module.exports = criarConfiguracaoDoJest({
   setupFiles: ["<rootDir>/tests/sem-ia-de-verdade.js"],
   // Os testes de ponta a ponta rodam no navegador, pelo Playwright
   // (npm run test:e2e), não no Jest.
-  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/e2e/"],
-  // Os testes de integração dividem o mesmo banco: em paralelo, um apaga o
-  // que o outro acabou de gravar. Vale também para quem chama npx jest direto.
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "/\\.next-teste",
+    "<rootDir>/tests/e2e/",
+  ],
+  watchPathIgnorePatterns: ["/\\.next-teste"],
+  // Os testes de integração dividem o banco da execução: em paralelo, um
+  // apaga o que o outro acabou de gravar. Vale também para quem chama npx jest
+  // direto. Para rodar em paralelo, use POSTGRES_DB_TESTE + PORTA_DE_TESTE.
   maxWorkers: 1,
 });

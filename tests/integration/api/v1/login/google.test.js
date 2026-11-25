@@ -1,15 +1,9 @@
 import crypto from "node:crypto";
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import iniciarGoogle from "pages/api/v1/login/google/index.js";
 import callback from "pages/api/v1/login/google/callback.js";
 import sessao from "pages/api/v1/sessao.js";
 import { chamar, cookiesDe } from "tests/rota.js";
-
-// Precisa do banco no ar (npm run services:up). O Google é simulado.
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const CLIENT_ID = "cliente-de-teste.apps.googleusercontent.com";
 const GOOGLE_ID = "teste-login-google-1";

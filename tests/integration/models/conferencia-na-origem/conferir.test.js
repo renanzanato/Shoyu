@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const origem = require("../../../../infra/origem.js");
 const edital = require("../../../../models/edital.js");
@@ -9,11 +8,6 @@ const conferenciaNaOrigem = require("../../../../models/conferencia-na-origem.js
 // A cada rodada, o Shoyu abre a página pública dos editais nas plataformas
 // que ele lê (models/fase-na-origem.js) e guarda a fase que encontrou
 // (tabela conferencias_na_origem).
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 afterEach(async () => {
   jest.restoreAllMocks();

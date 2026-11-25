@@ -1,6 +1,7 @@
-// Dados dos testes de ponta a ponta, gravados no banco de desenvolvimento e
-// apagados no fim. Tudo com um ramo e um CNPJ que só existem aqui, para os
-// editais de verdade do banco nunca aparecerem nos testes.
+// Dados dos testes de ponta a ponta, gravados no banco de testes e apagados
+// no fim. Tudo com um ramo e um CNPJ que só existem aqui, para manter o
+// cenário previsível e isolado.
+const { exigirBancoDeTeste } = require("../../infra/ambiente-de-teste.js");
 const database = require("../../infra/database.js");
 const edital = require("../../models/edital.js");
 const empresa = require("../../models/empresa.js");
@@ -87,6 +88,7 @@ async function salvarEdital(nome, objeto, prazoEmDias) {
 }
 
 async function limpar() {
+  exigirBancoDeTeste();
   await database.query({
     text: "DELETE FROM empresas WHERE cnpj = $1;",
     values: [CNPJ],
@@ -101,6 +103,7 @@ async function limpar() {
 // (com prazo mais longo, vêm depois na lista). Devolve os ids dos editais e
 // a empresa como a rota POST /api/v1/empresas responderia.
 async function preparar({ outros = 0 } = {}) {
+  exigirBancoDeTeste();
   await limpar();
 
   await database.query({

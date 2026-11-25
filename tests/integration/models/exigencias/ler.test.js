@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const documento = require("../../../../infra/documento.js");
 const ia = require("../../../../infra/ia.js");
@@ -14,8 +13,6 @@ const testeComOcr = capacidades.ocr ? test : test.skip;
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
 }, 30000);
 

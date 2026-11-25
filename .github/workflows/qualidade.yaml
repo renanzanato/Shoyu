@@ -38,27 +38,26 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Os testes e as migrations leem o .env.development; o exemplo já
-      # aponta para o Postgres acima, sem chave de IA nem de serviço pago.
+      # Os testes usam o banco dedicado `shoyu_teste` (criado e migrado a partir
+      # das credenciais de `.env.development`, sem tocar no banco `shoyu`).
       - run: cp .env.development.example .env.development
       - run: npm run lint:check
       - run: npm run lint:eslint
-      # Parte dos testes chama o servidor de verdade em localhost:3000
-      # ("pelo servidor de verdade"): sobe o next dev e espera responder.
+      # Parte dos testes chama o servidor de teste dedicado em localhost:3001
+      # ("pelo servidor de verdade"): sobe o dev:teste e espera responder.
       - name: Sobe o servidor
-        # Com a IA configurada, como na máquina de quem desenvolve: a página
-        # do edital lê as exigências sozinha (lerSozinho), e os testes contam
-        # com isso. A chave é falsa: os testes respondem as rotas que custam,
-        # e uma chamada que escape falha na Anthropic sem gastar.
+        # Com a IA configurada (chave falsa), como na máquina de quem
+        # desenvolve: a página do edital lê as exigências sozinha (lerSozinho),
+        # e os testes contam com isso sem gastar.
         env:
           IA_PROVEDOR: anthropic
           IA_MODELO: modelo-de-teste
           ANTHROPIC_API_KEY: chave-falsa-da-ci
         run: |
-          npm run migrations:up
+          npm run migrations:up:teste
           nohup npm run dev:teste > next-dev.log 2>&1 &
           for tentativa in $(seq 1 60); do
-            curl -sf http://localhost:3000/api/v1/status > /dev/null && exit 0
+            curl -sf http://localhost:3001/api/v1/status > /dev/null && exit 0
             sleep 2
           done
           cat next-dev.log

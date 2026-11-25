@@ -3,7 +3,10 @@ const database = require("../../../infra/database.js");
 
 // Precisa do banco no ar (npm run services:up).
 function rodarMigrations() {
-  return execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
+  return execSync("npm run migrations:up:teste", {
+    encoding: "utf8",
+    stdio: "pipe",
+  });
 }
 
 async function migrationsAplicadas() {

@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const infosimples = require("../../../../infra/infosimples.js");
 const certidoes = require("../../../../models/certidoes.js");
@@ -8,8 +7,6 @@ const ativa = require("../../../fixtures/brasilapi/ativa-26546841000192.json");
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
 }, 30000);
 

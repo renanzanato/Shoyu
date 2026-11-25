@@ -1,15 +1,9 @@
 import crypto from "node:crypto";
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import loginWhatsapp from "pages/api/v1/login/whatsapp.js";
 import webhook, { config } from "pages/api/v1/webhooks/whatsapp.js";
 import sessao from "pages/api/v1/sessao.js";
 import { chamar, cookiesDe } from "tests/rota.js";
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 // Telefones só deste teste.
 const TELEFONE = "+5500000000301";

@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
 const item = require("../../../../models/item.js");
@@ -9,8 +8,6 @@ const monitoramento = require("../../../../models/monitoramento.js");
 // Indicadores de qualidade por execução (issue #6). Precisa do banco no ar
 // (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
   await criarEditais();
 }, 30000);

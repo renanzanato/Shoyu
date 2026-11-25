@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import database from "infra/database.js";
 import empresas from "pages/api/v1/empresas/index.js";
 
@@ -9,8 +8,6 @@ import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-
   await limpar();
 }, 30000);
 

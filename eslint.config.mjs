@@ -34,6 +34,7 @@ export default defineConfig([
   },
   globalIgnores([
     ".next/**",
+    ".next-teste*/**",
     "out/**",
     "build/**",
     "test-results/**",

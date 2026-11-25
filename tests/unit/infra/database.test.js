@@ -4,8 +4,21 @@ const { Client } = require("pg");
 const database = require("../../../infra/database.js");
 
 let cliente;
+let ambienteOriginal;
+
+const VARIAVEIS_DO_BANCO = [
+  "POSTGRES_HOST",
+  "POSTGRES_PORT",
+  "POSTGRES_USER",
+  "POSTGRES_DB",
+  "POSTGRES_PASSWORD",
+];
 
 beforeEach(() => {
+  ambienteOriginal = Object.fromEntries(
+    VARIAVEIS_DO_BANCO.map((nome) => [nome, process.env[nome]]),
+  );
+
   cliente = {
     connect: jest.fn().mockResolvedValue(),
     query: jest.fn().mockResolvedValue({ rows: [{ soma: 2 }] }),
@@ -14,6 +27,16 @@ beforeEach(() => {
 
   Client.mockReset();
   Client.mockImplementation(() => cliente);
+});
+
+afterEach(() => {
+  for (const nome of VARIAVEIS_DO_BANCO) {
+    if (ambienteOriginal[nome] === undefined) {
+      delete process.env[nome];
+    } else {
+      process.env[nome] = ambienteOriginal[nome];
+    }
+  }
 });
 
 test("query devolve o resultado e fecha a conexão", async () => {

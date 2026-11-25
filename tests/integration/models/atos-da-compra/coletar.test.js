@@ -1,4 +1,3 @@
-const { execSync } = require("node:child_process");
 const database = require("../../../../infra/database.js");
 const pncp = require("../../../../infra/pncp.js");
 const edital = require("../../../../models/edital.js");
@@ -8,11 +7,6 @@ const atosDaCompra = require("../../../../models/atos-da-compra.js");
 // (numeroControlePncpCompra). A elegibilidade usa: com contrato ou ata, a
 // disputa já aconteceu (models/elegibilidade.js). O Shoyu guarda só os das
 // compras que ele tem (tabela atos_da_compra).
-
-// Precisa do banco no ar (npm run services:up).
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 beforeEach(limpar);
 

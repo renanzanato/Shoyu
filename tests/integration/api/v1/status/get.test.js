@@ -1,16 +1,11 @@
-import { execSync } from "node:child_process";
+import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import capacidades from "tests/capacidades.js";
-
-// Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
-beforeAll(() => {
-  execSync("npm run migrations:up", { encoding: "utf8", stdio: "pipe" });
-}, 30000);
 
 const PREFIXO = "teste-status-";
 
 async function buscarStatus() {
-  const resposta = await fetch("http://localhost:3000/api/v1/status");
+  const resposta = await fetch(`${urlDeTeste()}/api/v1/status`);
 
   expect(resposta.status).toBe(200);
 
