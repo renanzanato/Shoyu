@@ -6,14 +6,17 @@ const fs = require("node:fs");
 const { test, expect } = require("./teste.js");
 const database = require("../../infra/database.js");
 const conta = require("./conta.js");
-const { abrir, alertas } = require("./pagina.js");
+const dados = require("./dados.js");
+const pagina = require("./pagina.js");
+const { abrir, alertas } = pagina;
 const { bloquearGastos } = require("./sem-gasto.js");
 
-const CNPJ = "00000000000453";
+const CNPJ = "00000000000434";
 const TELEFONE = "+5500000000901";
 
 async function limpar() {
   await conta.apagarConta(TELEFONE);
+  await dados.limpar();
   await database.query({
     text: "DELETE FROM empresas WHERE cnpj = $1;",
     values: [CNPJ],
@@ -273,4 +276,162 @@ test("quem não entrou vai para o login", async ({ page }) => {
   await page.goto("/documentos");
 
   await expect(page).toHaveURL(/\/entrar$/);
+});
+
+test("enviar PDF atualiza na hora os cartões de Oportunidades, o detalhe lateral e persiste no SSR", async ({
+  page,
+  context,
+}) => {
+  const preparado = await dados.preparar();
+  await conta.entrar(context, TELEFONE, { cnpj: dados.CNPJ });
+  await abrir(page, "/app#oportunidades");
+
+  const lista = page.locator("#v-oportunidades #list");
+  const cartao = pagina.cartao(lista, preparado.ids.jaLido);
+  const detalhe = page.getByRole("dialog", { name: "Detalhe do edital" });
+
+  await expect(cartao.getByText("faltam 2 documentos")).toBeVisible();
+  await expect(pendencias(page)).toHaveText("9");
+
+  // Abre a aba Documentos sem recarregar e envia o PDF do balanço.
+  await page
+    .getByRole("navigation", { name: "Painel" })
+    .getByRole("link", { name: /Documentos/ })
+    .click();
+  const balanco = documento(page, "balanco");
+  await balanco.getByRole("button", { name: "Enviar" }).click();
+  await enviarPdf(balanco, { nome: "balanco.pdf", buffer: PDF });
+  await expect(balanco.getByText("válida", { exact: true })).toBeVisible();
+  await expect(pendencias(page)).toHaveText("8");
+
+  // Volta para Oportunidades sem recarregar: cartão e detalhe lateral já atualizaram.
+  await page
+    .getByRole("navigation", { name: "Painel" })
+    .getByRole("link", { name: /Oportunidades/ })
+    .click();
+  await expect(cartao.getByText("falta 1 documento")).toBeVisible();
+  await cartao
+    .getByRole("button", { name: dados.OBJETOS.jaLido, exact: false })
+    .click();
+  await expect(
+    detalhe.getByRole("region", { name: "Prontidão" }),
+  ).toContainText("Falta 1 de 3 documentos que o edital pede.");
+  await detalhe.getByRole("button", { name: "fechar" }).click();
+
+  // Envia também o FGTS válido até depois do prazo da proposta: fica em dia na hora.
+  await page
+    .getByRole("navigation", { name: "Painel" })
+    .getByRole("link", { name: /Documentos/ })
+    .click();
+  const fgts = documento(page, "certidao_fgts");
+  await fgts.getByRole("button", { name: "Enviar" }).click();
+  await enviarPdf(fgts, {
+    nome: "fgts.pdf",
+    buffer: PDF,
+    validade: daquiA(90),
+  });
+  await expect(pendencias(page)).toHaveText("7");
+
+  await page
+    .getByRole("navigation", { name: "Painel" })
+    .getByRole("link", { name: /Oportunidades/ })
+    .click();
+  await expect(cartao.getByText("documentos em dia")).toBeVisible();
+  await page
+    .locator("#v-oportunidades .filters")
+    .getByRole("button", { name: "Documentos em dia" })
+    .click();
+  await expect(cartao).toBeVisible();
+
+  // Recarrega /app#oportunidades (SSR): os PDFs enviados já vêm nas marcações iniciais.
+  await abrir(page, "/app#oportunidades");
+  await expect(cartao.getByText("documentos em dia")).toBeVisible();
+});
+
+test("se o envio de PDF falhar na API, reverte a atualização otimista nas Oportunidades", async ({
+  page,
+  context,
+}) => {
+  const preparado = await dados.preparar();
+  await conta.entrar(context, TELEFONE, { cnpj: dados.CNPJ });
+  let responderFalha;
+  const envioIniciado = new Promise((resolver) => {
+    page.route("**/api/v1/minha-empresa/documentos/balanco*", async (rota) => {
+      resolver();
+      await new Promise((liberar) => {
+        responderFalha = liberar;
+      });
+      return rota.fulfill({ status: 500, json: { erro: "Erro ao salvar." } });
+    });
+  });
+
+  await abrir(page, "/app#documentos");
+  const balanco = documento(page, "balanco");
+  await expect(pendencias(page)).toHaveText("9");
+
+  await balanco.getByRole("button", { name: "Enviar" }).click();
+  await enviarPdf(balanco, { nome: "balanco.pdf", buffer: PDF });
+  await envioIniciado;
+
+  // Antes da resposta da API, o cartão em Oportunidades já mudou otimisticamente.
+  await page
+    .getByRole("navigation", { name: "Painel" })
+    .getByRole("link", { name: /Oportunidades/ })
+    .click();
+  const lista = page.locator("#v-oportunidades #list");
+  const cartao = pagina.cartao(lista, preparado.ids.jaLido);
+  await expect(cartao.getByText("falta 1 documento")).toBeVisible();
+
+  // Ao falhar a gravação, reverte só aquele documento em Oportunidades e mostra o erro.
+  responderFalha();
+  await expect(cartao.getByText("faltam 2 documentos")).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "Painel" })
+    .getByRole("link", { name: /Documentos/ })
+    .click();
+  await expect(alertas(balanco)).toHaveText("Erro ao salvar.");
+  await expect(pendencias(page)).toHaveText("9");
+  await expect(balanco.getByText("faltando", { exact: true })).toBeVisible();
+});
+
+test("ao confirmar a empresa no painel, migra marcações anônimas feitas no navegador para o servidor", async ({
+  page,
+  context,
+}) => {
+  const preparado = await dados.preparar();
+
+  // Visitante anônimo marca "Tenho" no balanço pelo checklist do edital (salva no localStorage).
+  await abrir(page, `/editais/${preparado.ids.jaLido}?cnpj=${dados.CNPJ}`);
+  const checklist = page.getByRole("region", { name: "Checklist da empresa" });
+  await expect(checklist).toContainText("Faltam 2 de 3 documentos");
+  await checklist
+    .locator("li", { hasText: "Balanço patrimonial" })
+    .getByRole("checkbox", { name: "Tenho" })
+    .check();
+  await expect(checklist).toContainText("Faltam 1 de 3 documentos");
+
+  // Entra na conta ainda sem empresa acompanhada e confirma o mesmo CNPJ no painel.
+  await conta.entrar(context, TELEFONE);
+  await page.route("**/api/v1/empresas", (rota) =>
+    rota.fulfill({ json: { empresa: preparado.empresa, aviso: null } }),
+  );
+  await abrir(page, "/app#inicio");
+
+  await page.locator("#iCnpj").fill(dados.CNPJ);
+  await page.getByRole("button", { name: "Buscar empresa" }).click();
+  await page.getByRole("button", { name: "É essa" }).click();
+
+  await page
+    .getByRole("navigation", { name: "Painel" })
+    .getByRole("link", { name: /Oportunidades/ })
+    .click();
+  const lista = page.locator("#v-oportunidades #list");
+  const cartao = pagina.cartao(lista, preparado.ids.jaLido);
+  await expect(cartao.getByText("falta 1 documento")).toBeVisible();
+
+  // Apaga o localStorage inteiro e recarrega: a marcação migrada está salva no servidor.
+  await page.evaluate(() => window.localStorage.clear());
+  await abrir(page, "/app#oportunidades");
+  await expect(cartao.getByText("falta 1 documento")).toBeVisible();
 });

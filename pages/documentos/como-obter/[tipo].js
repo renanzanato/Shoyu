@@ -1,13 +1,16 @@
 import Cabecalho from "components/Cabecalho.js";
 import Logo from "components/Logo.js";
-import lista from "models/lista-de-documentos.js";
+import {
+  DOCUMENTOS_DA_EMPRESA,
+  buscarDocumentoDaEmpresa,
+} from "models/prontidao.js";
 
 // /documentos/como-obter/<tipo>: o passo a passo dos documentos que não têm
-// um site oficial único (models/lista-de-documentos.js). Os que têm, o
-// botão "Como obter" da aba Documentos do painel já leva direto para o site.
+// um site oficial único (models/prontidao.js). Os que têm, o botão "Como
+// obter" da aba Documentos do painel já leva direto para o site.
 export async function getStaticPaths() {
   return {
-    paths: lista.DOCUMENTOS_DA_EMPRESA.filter(
+    paths: DOCUMENTOS_DA_EMPRESA.filter(
       (documento) => documento.comoObter.passos,
     ).map(({ tipo }) => ({ params: { tipo } })),
     fallback: false,
@@ -15,9 +18,9 @@ export async function getStaticPaths() {
 }
 
 export async function getStaticProps({ params }) {
-  const documento = lista.buscar(params.tipo);
+  const documento = buscarDocumentoDaEmpresa(params.tipo);
 
-  if (!documento?.comoObter.passos) return { notFound: true };
+  if (!documento?.comoObter?.passos) return { notFound: true };
 
   return {
     props: { nome: documento.nome, passos: documento.comoObter.passos },

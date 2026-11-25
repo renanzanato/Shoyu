@@ -1,4 +1,6 @@
-import documentosDaEmpresa from "models/documentos-da-empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
+import { TAMANHO_MAXIMO_DO_PDF } from "models/prontidao.js";
+import sessao from "models/sessao.js";
 
 // Um documento da empresa de quem entrou.
 //
@@ -15,6 +17,30 @@ export const config = { api: { bodyParser: false, responseLimit: false } };
 
 const METODOS = ["GET", "PUT"];
 
+const STATUS_DO_ERRO_DE_DOCUMENTO = {
+  tipo_desconhecido: 404,
+  arquivo_vazio: 400,
+  arquivo_grande_demais: 413,
+  nao_eh_pdf: 415,
+  validade_invalida: 400,
+};
+
+// O Content-Disposition do download: o nome em ASCII para os navegadores
+// antigos e o nome inteiro em UTF-8 (RFC 6266).
+function cabecalhoDoDownload(nomeArquivo) {
+  const ascii = nomeArquivo
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7e]/g, "_")
+    .replace(/["\\]/g, "_");
+  const utf8 = encodeURIComponent(nomeArquivo).replace(
+    /['()*!]/g,
+    (caractere) => `%${caractere.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`;
+}
+
 // O corpo, ou null se passar do limite (para de ler na hora).
 async function lerCorpo(request) {
   const pedacos = [];
@@ -23,7 +49,7 @@ async function lerCorpo(request) {
   for await (const pedaco of request) {
     tamanho += pedaco.length;
 
-    if (tamanho > documentosDaEmpresa.TAMANHO_MAXIMO) return null;
+    if (tamanho > TAMANHO_MAXIMO_DO_PDF) return null;
 
     pedacos.push(Buffer.from(pedaco));
   }
@@ -31,44 +57,28 @@ async function lerCorpo(request) {
   return Buffer.concat(pedacos);
 }
 
-async function receber(request, response, acesso) {
+async function receber(request, response, usuarioId) {
   const declarado = Number(request.headers?.["content-length"]);
   const arquivo =
-    declarado > documentosDaEmpresa.TAMANHO_MAXIMO
-      ? null
-      : await lerCorpo(request);
+    declarado > TAMANHO_MAXIMO_DO_PDF ? null : await lerCorpo(request);
 
   if (arquivo === null) {
     return response.status(413).json({ erro: "O arquivo pode ter até 5 MB." });
   }
 
-  try {
-    const item = await documentosDaEmpresa.enviar(
-      acesso.usuarioId,
-      acesso.empresaId,
-      {
-        tipo: request.query.tipo,
-        arquivo,
-        nome: request.query.nome,
-        validade: request.query.validade,
-      },
-      { cnpj: acesso.cnpj },
-    );
+  const item = await empresaDoUsuario.enviarDocumento(usuarioId, {
+    tipo: request.query.tipo,
+    arquivo,
+    nome: request.query.nome,
+    validade: request.query.validade,
+  });
 
-    return response.status(200).json(item);
-  } catch (erro) {
-    if (!(erro instanceof documentosDaEmpresa.ErroDocumentoInvalido)) {
-      throw erro;
-    }
-
-    return response.status(erro.status).json({ erro: erro.message });
-  }
+  return response.status(200).json(item);
 }
 
-async function entregar(request, response, acesso) {
-  const encontrado = await documentosDaEmpresa.arquivo(
-    acesso.usuarioId,
-    acesso.empresaId,
+async function entregar(request, response, usuarioId) {
+  const encontrado = await empresaDoUsuario.buscarArquivo(
+    usuarioId,
     request.query.tipo,
   );
 
@@ -82,7 +92,7 @@ async function entregar(request, response, acesso) {
   response.setHeader("Content-Type", "application/pdf");
   response.setHeader(
     "Content-Disposition",
-    documentosDaEmpresa.cabecalhoDoDownload(encontrado.nomeArquivo),
+    cabecalhoDoDownload(encontrado.nomeArquivo),
   );
   response.setHeader("X-Content-Type-Options", "nosniff");
 
@@ -98,16 +108,35 @@ async function documento(request, response) {
     return response.status(405).json({ erro: "Método não permitido." });
   }
 
-  const acesso = await documentosDaEmpresa.acessoDaRequisicao(
-    request,
-    response,
-  );
+  const quem = await sessao.usuarioDaRequisicao(request);
 
-  if (!acesso) return;
+  if (!quem) {
+    return response
+      .status(401)
+      .json({ erro: "Entre no Shoyu para guardar os documentos." });
+  }
 
-  if (request.method === "PUT") return receber(request, response, acesso);
+  try {
+    if (request.method === "PUT") {
+      return await receber(request, response, quem.id);
+    }
 
-  return entregar(request, response, acesso);
+    return await entregar(request, response, quem.id);
+  } catch (erro) {
+    if (erro instanceof empresaDoUsuario.ErroSemEmpresaAcompanhada) {
+      return response
+        .status(409)
+        .json({ erro: "Escolha a sua empresa antes de enviar os documentos." });
+    }
+
+    if (erro instanceof empresaDoUsuario.ErroDocumentoInvalido) {
+      const status = STATUS_DO_ERRO_DE_DOCUMENTO[erro.motivo] ?? 400;
+
+      return response.status(status).json({ erro: erro.message });
+    }
+
+    throw erro;
+  }
 }
 
 export default documento;

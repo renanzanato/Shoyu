@@ -1,10 +1,10 @@
+import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
-import usuario from "models/usuario.js";
 
 // PUT /api/v1/minha-empresa/marcados  { "marcados": { [documento]: { tem, validade } } }
 //
-// Troca as marcações do checklist de quem entrou, para a empresa que ele
-// escolheu (GET /api/v1/minha-empresa devolve). Valem para todos os editais.
+// Troca as marcações manuais do checklist de quem entrou, para a empresa que
+// ele escolheu (GET /api/v1/minha-empresa devolve). Valem para todos os editais.
 async function marcados(request, response) {
   response.setHeader("Cache-Control", "no-store");
 
@@ -22,23 +22,26 @@ async function marcados(request, response) {
       .json({ erro: "Entre no Shoyu para guardar as marcações." });
   }
 
-  let guardados;
-
   try {
-    guardados = await usuario.guardarMarcados(quem.id, request.body?.marcados);
+    const guardados = await empresaDoUsuario.guardarMarcados(
+      quem.id,
+      request.body?.marcados,
+    );
+
+    return response.status(200).json({ marcados: guardados });
   } catch (erro) {
-    if (!(erro instanceof usuario.ErroMarcadosInvalidos)) throw erro;
+    if (erro instanceof empresaDoUsuario.ErroMarcadosInvalidos) {
+      return response.status(400).json({ erro: erro.message });
+    }
 
-    return response.status(400).json({ erro: erro.message });
+    if (erro instanceof empresaDoUsuario.ErroSemEmpresaAcompanhada) {
+      return response
+        .status(409)
+        .json({ erro: "Escolha a sua empresa antes de marcar os documentos." });
+    }
+
+    throw erro;
   }
-
-  if (guardados === null) {
-    return response
-      .status(409)
-      .json({ erro: "Escolha a sua empresa antes de marcar os documentos." });
-  }
-
-  return response.status(200).json({ marcados: guardados });
 }
 
 export default marcados;

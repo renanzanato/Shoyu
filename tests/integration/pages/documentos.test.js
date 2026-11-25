@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import database from "infra/database.js";
 import empresaModel from "models/empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import { getServerSideProps } from "pages/documentos/index.js";
@@ -34,7 +35,7 @@ async function entrar({ comEmpresa = true } = {}) {
 
   if (comEmpresa) {
     await empresaModel.salvar(empresaModel.converter(ativa));
-    await usuario.escolherEmpresa(conta.id, CNPJ);
+    await empresaDoUsuario.confirmar(conta.id, CNPJ);
   }
 
   return { conta, req: { cookies: { shoyu_sessao: token } } };

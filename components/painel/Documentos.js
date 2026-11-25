@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
 import { linkDoDocumento } from "models/api-do-painel.js";
 import { problemaDoEnvio } from "models/painel.js";
-import { TEXTOS } from "models/situacao-do-documento.js";
+import { TEXTOS_DA_SITUACAO } from "models/prontidao.js";
 
 // A aba Documentos do painel (/app#documentos): os documentos da empresa
 // com a validade e a situação de hoje, e, na própria linha, Enviar ou
@@ -117,7 +117,9 @@ function Linha({ documento, aberto, abrir, fechar, enviar }) {
         </td>
         <td data-rotulo="Situação">
           <span className={`tag ${documento.classe}`}>
-            {(TEXTOS[documento.situacao] ?? documento.situacao).toLowerCase()}
+            {(
+              TEXTOS_DA_SITUACAO[documento.situacao] ?? documento.situacao
+            ).toLowerCase()}
           </span>
         </td>
         <td className="acoes-do-documento">

@@ -8,12 +8,12 @@ const database = require("../infra/database.js");
 const documento = require("../infra/documento.js");
 const ia = require("../infra/ia.js");
 const arquivo = require("./arquivo.js");
-const { CATEGORIAS } = require("./categorias-de-exigencia.js");
-const { DOCUMENTOS } = require("./documentos.js");
-
-// A versão da leitura e o formato da lista ficam em
-// models/exigencias-lidas.js, que o painel também usa no navegador.
-const { VERSAO, paraLista } = require("./exigencias-lidas.js");
+const {
+  CATEGORIAS,
+  DOCUMENTOS,
+  VERSAO_DAS_EXIGENCIAS: VERSAO,
+  exigenciasParaLista: paraLista,
+} = require("./prontidao.js");
 
 const FORMATO_DE_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,7 +55,7 @@ Recebe o texto de um documento, página por página, em JSON, e lista o que a em
 Responda em JSON:
 - traz_exigencias: false se o documento não é o edital ou não lista exigências (por exemplo, é só um aviso, a relação de itens, uma minuta de contrato ou um projeto).
 - exigencias: a lista, cada uma com:
-  - categoria: "juridica" (documentos de constituição da empresa, como contrato social e procuração), "fiscal" (certidões e regularidade fiscal, social e trabalhista), "tecnica" (atestados, registro em conselho, equipe, visita técnica), "economica" (balanço, índices, capital ou patrimônio mínimo, certidão de falência) ou "proposta" (amostra, garantia, catálogo, declarações e outras exigências da proposta).
+  - categoria: "juridica" (documentos de constituição da empresa, como contrato social e procuração), "fiscal" (certidões e regularidade fiscal, social e trabalhista), "tecnica" (atestados, registro em conselho, equipe, visita técnica), "economica" (balanço, índices, capital ou patrimônio mínimo, certidão de falência) ou "proposta" (amostra, garantia da proposta, catálogo, declarações e outras exigências da proposta).
   - documento: a qual destes documentos a exigência se refere: ${Object.entries(
     DOCUMENTOS,
   )

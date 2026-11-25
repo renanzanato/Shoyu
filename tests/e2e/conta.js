@@ -6,6 +6,7 @@ const {
   urlDeTeste,
 } = require("../../infra/ambiente-de-teste.js");
 const database = require("../../infra/database.js");
+const empresaDoUsuario = require("../../models/empresa-do-usuario.js");
 const sessao = require("../../models/sessao.js");
 const usuario = require("../../models/usuario.js");
 
@@ -16,7 +17,7 @@ const BASE_URL = urlDeTeste();
 async function entrar(context, telefone, { cnpj = null } = {}) {
   exigirBancoDeTeste();
   const conta = await usuario.entrarComTelefone(telefone);
-  if (cnpj) await usuario.escolherEmpresa(conta.id, cnpj);
+  if (cnpj) await empresaDoUsuario.confirmar(conta.id, cnpj);
   const { token } = await sessao.criar(conta.id);
 
   await context.addCookies([

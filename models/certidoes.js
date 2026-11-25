@@ -11,6 +11,7 @@
 // Ver docs/certidoes-automaticas.md.
 const database = require("../infra/database.js");
 const infosimples = require("../infra/infosimples.js");
+const { CERTIDOES_AUTOMATICAS, dataEmBrasilia } = require("./prontidao.js");
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -33,12 +34,6 @@ const MENSAGENS = {
 
 function limitePadrao() {
   return Number(process.env.CERTIDOES_POR_DIA ?? 60);
-}
-
-function dataEmBrasilia(momento) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).format(momento);
 }
 
 function textoDaData(valor) {
@@ -156,7 +151,7 @@ async function planejar(cnpj, hoje) {
   const precisam = [];
   const haPouco = [];
 
-  for (const documento of infosimples.DOCUMENTOS_AUTOMATICOS) {
+  for (const documento of CERTIDOES_AUTOMATICAS) {
     const guardada = guardadas[documento];
 
     if (

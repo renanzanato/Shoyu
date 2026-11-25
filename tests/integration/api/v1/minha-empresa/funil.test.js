@@ -1,5 +1,6 @@
 import database from "infra/database.js";
 import empresaModel from "models/empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import rotaDoFunil from "pages/api/v1/minha-empresa/funil/index.js";
@@ -56,7 +57,7 @@ async function entrar({ telefone = TELEFONES[0], comEmpresa = true } = {}) {
 
   if (comEmpresa) {
     await empresaModel.salvar(empresaModel.converter(ativa));
-    await usuario.escolherEmpresa(conta.id, CNPJ);
+    await empresaDoUsuario.confirmar(conta.id, CNPJ);
   }
 
   return { conta, cookies: { shoyu_sessao: token } };
@@ -168,12 +169,12 @@ test("cada pessoa e cada empresa tem o seu funil", async () => {
 
   // Maria troca de empresa: o funil da outra fica guardado.
   await empresaModel.salvar(empresaModel.converter(baixada));
-  await usuario.escolherEmpresa(maria.conta.id, OUTRO_CNPJ);
+  await empresaDoUsuario.confirmar(maria.conta.id, OUTRO_CNPJ);
   expect(
     (await chamar(rotaDoFunil, { cookies: maria.cookies })).corpo.itens,
   ).toEqual([]);
 
-  await usuario.escolherEmpresa(maria.conta.id, CNPJ);
+  await empresaDoUsuario.confirmar(maria.conta.id, CNPJ);
   expect(
     (await chamar(rotaDoFunil, { cookies: maria.cookies })).corpo.itens,
   ).toHaveLength(1);

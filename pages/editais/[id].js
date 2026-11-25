@@ -12,7 +12,7 @@ import empresa from "models/empresa.js";
 import exigencias from "models/exigencias.js";
 import sancoes from "models/sancoes.js";
 import sessao from "models/sessao.js";
-import { CATEGORIAS } from "models/categorias-de-exigencia.js";
+import { CATEGORIAS } from "models/prontidao.js";
 
 // Para onde levam o logo e o link de volta.
 const VOLTA_DO_PAINEL = {
