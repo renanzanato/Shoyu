@@ -1,6 +1,9 @@
 jest.mock("pg");
 
 const { Client } = require("pg");
+const {
+  ErroBancoDeDesenvolvimentoProtegido,
+} = require("../../../infra/ambiente-de-teste.js");
 const database = require("../../../infra/database.js");
 
 let cliente;
@@ -12,6 +15,7 @@ const VARIAVEIS_DO_BANCO = [
   "POSTGRES_USER",
   "POSTGRES_DB",
   "POSTGRES_PASSWORD",
+  "SHOYU_MODO_DE_TESTE",
 ];
 
 beforeEach(() => {
@@ -65,6 +69,7 @@ test("query fecha a conexão mesmo quando a conexão falha", async () => {
 });
 
 test("query usa as credenciais das variáveis de ambiente", async () => {
+  delete process.env.SHOYU_MODO_DE_TESTE;
   process.env.POSTGRES_HOST = "localhost";
   process.env.POSTGRES_PORT = "5432";
   process.env.POSTGRES_USER = "usuario";
@@ -80,4 +85,30 @@ test("query usa as credenciais das variáveis de ambiente", async () => {
     database: "banco",
     password: "senha",
   });
+});
+
+test.each(["shoyu", "banco", "postgres"])(
+  "em modo de teste, recusa abrir conexão com banco protegido ou sem sufixo de teste (%p)",
+  async (banco) => {
+    process.env.SHOYU_MODO_DE_TESTE = "1";
+    process.env.POSTGRES_DB = banco;
+
+    await expect(database.query("SELECT 1;")).rejects.toThrow(
+      ErroBancoDeDesenvolvimentoProtegido,
+    );
+    expect(Client).not.toHaveBeenCalled();
+  },
+);
+
+test("em modo de teste, permite conectar no banco de teste e fecha a conexão", async () => {
+  process.env.SHOYU_MODO_DE_TESTE = "1";
+  process.env.POSTGRES_DB = "shoyu_teste";
+
+  const resultado = await database.query("SELECT 1 + 1 AS soma;");
+
+  expect(resultado.rows).toEqual([{ soma: 2 }]);
+  expect(Client).toHaveBeenCalledWith(
+    expect.objectContaining({ database: "shoyu_teste" }),
+  );
+  expect(cliente.end).toHaveBeenCalledTimes(1);
 });
