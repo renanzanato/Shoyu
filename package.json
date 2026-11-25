@@ -15,6 +15,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
+    "dev:teste": "TRANSPARENCIA_API_KEY= INFOSIMPLES_TOKEN= next dev",
     "dev:stop": "sh -c 'lsof -ti :3000 | xargs kill 2>/dev/null || true'",
     "dev:restart": "npm run dev:stop && npm run dev",
     "lint:check": "prettier --check .",

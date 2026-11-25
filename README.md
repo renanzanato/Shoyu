@@ -42,7 +42,11 @@ npm test
 ```
 
 Os testes de integração usam o banco de desenvolvimento e o servidor, então o
-`services:up` e o `dev` precisam estar rodando. Nenhum teste chama o PNCP de
+`services:up` e o `dev:teste` precisam estar rodando (sem o servidor, o
+`npm test` para logo no começo e diz isso). O `dev:teste` é o `dev` com a
+`TRANSPARENCIA_API_KEY` e o `INFOSIMPLES_TOKEN` vazios: mesmo com as chaves no
+`.env.development`, o servidor dos testes não consulta o Portal da
+Transparência nem a Infosimples, como na CI. Nenhum teste chama o PNCP de
 verdade: ele é simulado.
 
 ## Coleta de editais
@@ -582,7 +586,7 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   **Documentos** mostra os documentos da empresa.
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor,
-então o `npm run dev` precisa estar no ar.
+então o `npm run dev:teste` precisa estar no ar.
 
 ## Login
 
@@ -815,6 +819,7 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias-lidas.js`).
 | Comando                             | O que faz                          |
 | ----------------------------------- | ---------------------------------- |
 | `npm run dev`                       | Sobe o servidor de desenvolvimento |
+| `npm run dev:teste`                 | Sobe o servidor para o `npm test`  |
 | `npm test`                          | Roda todos os testes               |
 | `npm run services:up` / `:stop`     | Sobe / para o Postgres local       |
 | `npm run migrations:up`             | Aplica as migrations pendentes     |

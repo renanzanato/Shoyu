@@ -56,7 +56,7 @@ jobs:
           ANTHROPIC_API_KEY: chave-falsa-da-ci
         run: |
           npm run migrations:up
-          nohup npm run dev > next-dev.log 2>&1 &
+          nohup npm run dev:teste > next-dev.log 2>&1 &
           for tentativa in $(seq 1 60); do
             curl -sf http://localhost:3000/api/v1/status > /dev/null && exit 0
             sleep 2

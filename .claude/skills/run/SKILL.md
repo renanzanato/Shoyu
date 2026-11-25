@@ -8,7 +8,7 @@ description: Subir o Shoyu e ver uma página no navegador. Use para tirar foto (
 ## Subir
 
 1. Banco: `npm run services:up` (container `shoyu-postgres-dev`).
-2. Servidor: `npm run dev` em segundo plano, em `http://localhost:3000`. Está no ar quando `curl -s localhost:3000/api/v1/status` responde 200.
+2. Servidor: `npm run dev` em segundo plano, em `http://localhost:3000`. Está no ar quando `curl -s localhost:3000/api/v1/status` responde 200. Para o `npm test`, suba o `npm run dev:teste`: o mesmo servidor sem as chaves da Transparência e da Infosimples, que levariam os testes à API de verdade e ao timeout.
 
 ## Foto de uma página
 

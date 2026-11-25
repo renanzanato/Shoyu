@@ -13,7 +13,37 @@ function versaoDoPostgresNoCompose() {
   return encontrado?.[1] ?? "17.6";
 }
 
-module.exports = async function globalSetup() {
+// Os testes de integração pedem as páginas e a API ao servidor. Sem ele, cada
+// teste falharia sozinho com ECONNREFUSED; melhor parar antes, com uma linha.
+// Quem roda só os testes de unidade (npx jest tests/unit/...) não precisa dele.
+function precisaDoServidor(globalConfig) {
+  const padroes = globalConfig?.testPathPatterns?.patterns ?? [];
+
+  return (
+    padroes.length === 0 || padroes.some((padrao) => !padrao.includes("unit"))
+  );
+}
+
+async function exigirServidor() {
+  try {
+    const resposta = await fetch("http://localhost:3000/api/v1/status", {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (resposta.ok) return;
+  } catch {
+    // Cai na mensagem abaixo.
+  }
+
+  throw new Error(
+    "Os testes de integração pedem o servidor em localhost:3000: suba o `npm run dev:teste` e rode de novo.",
+  );
+}
+
+module.exports = async function globalSetup(globalConfig) {
+  if (precisaDoServidor(globalConfig)) {
+    await exigirServidor();
+  }
+
   const postgresComposeVersao = versaoDoPostgresNoCompose();
   let postgresVersao = null;
   let postgresCompose = false;
