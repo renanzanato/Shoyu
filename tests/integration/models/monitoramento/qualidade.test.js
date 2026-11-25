@@ -268,6 +268,7 @@ describe("cobertura da verificação por plataforma", () => {
     );
 
     expect(porPlataforma.portal_de_compras_publicas).toMatchObject({
+      nome: "Portal de Compras Públicas",
       integrada: true,
       lacuna: null,
       cobertura: expect.any(Number),
@@ -276,9 +277,52 @@ describe("cobertura da verificação por plataforma", () => {
       porPlataforma.portal_de_compras_publicas.verificadosNaOrigem,
     ).toBeGreaterThanOrEqual(2);
     expect(porPlataforma.compras_gov).toMatchObject({
+      nome: "Compras.gov.br",
       integrada: false,
       lacuna: expect.stringContaining("hCaptcha"),
     });
+  });
+
+  test("SQL de classificação concorda com o registro canônico em JS para todos os casos de borda", async () => {
+    const plataformas = require("../../../../models/plataformas.js");
+    const casos = [
+      [null, "sem_link"],
+      ["", "sem_link"],
+      ["   ", "sem_link"],
+      ["https://bllcompras.com/Process/1", "bll"],
+      ["https://www.bllcompras.com:443/Process/1", "bll"],
+      ["https://bll.org.br/Process/1", "bll_org"],
+      ["https://bnccompras.com/Process/1", "bnc"],
+      ["https://bnc.org.br/Process/1", "bnc_org"],
+      ["https://licitanet.com.br/sessao/1", "licitanet"],
+      ["https://portal.licitanet.com.br/sessao/1", "licitanet"],
+      ["https://licitacoes-e.bb.com.br/aop-inter-estatico/1", "bb_licitacoes"],
+      ["https://licitacoes-e2.bb.com.br/aop-inter-estatico/2", "bb_licitacoes"],
+      [
+        "  HTTPS://visitante@CNETMOBILE.ESTALEIRO.SERPRO.GOV.BR/x ",
+        "compras_gov",
+      ],
+      ["https://bllcompras.com.evil.com/Process/1", "outros"],
+      ["https://evil.com/?next=https://bllcompras.com/x", "outros"],
+      ["https://bllcompras.com:senha@evil.com/x", "outros"],
+      ["bllcompras.com/Process/1", "outros"],
+      ["CONFORME EDITAL", "outros"],
+    ];
+
+    for (const [link, esperado] of casos) {
+      const resultado = await database.query({
+        text: `SELECT ${plataformas.expressaoSqlDaPlataforma("$1::text")} AS plataforma;`,
+        values: [link],
+      });
+
+      expect([link, resultado.rows[0].plataforma]).toEqual([link, esperado]);
+
+      if (esperado !== "sem_link" && esperado !== "outros") {
+        expect(plataformas.identificar(link)?.id).toBe(esperado);
+      } else {
+        expect(plataformas.identificar(link)).toBeNull();
+      }
+    }
   });
 });
 

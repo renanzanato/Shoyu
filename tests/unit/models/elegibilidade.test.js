@@ -44,6 +44,18 @@ const LINK_PNCP = "https://pncp.gov.br/app/editais/01674973000179/2026/39";
 describe("escopo da primeira entrega: pregão eletrônico no Compras.gov.br", () => {
   test("pregão eletrônico com link do Compras.gov.br: entra", () => {
     expect(noEscopo(RETIFICADO.edital)).toBe(true);
+    expect(
+      noEscopo({
+        ...LIMPO.edital,
+        link_sistema_origem: "https://www.compras.gov.br/edital/1",
+      }),
+    ).toBe(true);
+    expect(
+      noEscopo({
+        ...LIMPO.edital,
+        link_sistema_origem: "https://comprasnet.gov.br/edital/1",
+      }),
+    ).toBe(true);
   });
 
   test("outro portal, outra modalidade ou sem link: fica como está (null)", () => {
@@ -51,10 +63,24 @@ describe("escopo da primeira entrega: pregão eletrônico no Compras.gov.br", ()
       ...LIMPO.edital,
       link_sistema_origem: "https://www.portaldecompraspublicas.com.br/x",
     };
+    const bllOrg = {
+      ...LIMPO.edital,
+      link_sistema_origem: "https://bll.org.br/x",
+    };
+    const parecido = {
+      ...LIMPO.edital,
+      link_sistema_origem: "https://compras.gov.br.exemplo.com/x",
+    };
     const credenciamento = { ...LIMPO.edital, modalidade_id: 12 };
     const semLink = { ...LIMPO.edital, link_sistema_origem: null };
 
-    for (const edital of [outroPortal, credenciamento, semLink]) {
+    for (const edital of [
+      outroPortal,
+      bllOrg,
+      parecido,
+      credenciamento,
+      semLink,
+    ]) {
       expect(noEscopo(edital)).toBe(false);
       expect(avaliarElegibilidade(edital, { agora: AGORA })).toBeNull();
     }

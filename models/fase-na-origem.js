@@ -16,6 +16,7 @@
 //   vai junto, e o texto lido também, para ampliar as listas.
 
 const textoUtil = require("./texto.js");
+const plataformas = require("./plataformas.js");
 
 const ENTIDADES = {
   amp: "&",
@@ -246,74 +247,15 @@ function lerBll(pagina, edital) {
 
 // ---------------------------------------------------------------------
 
-const PLATAFORMAS = [
-  {
-    id: "portal_de_compras_publicas",
-    nome: "Portal de Compras Públicas",
-    dominios: ["portaldecompraspublicas.com.br"],
-    ler: lerPortalDeComprasPublicas,
-  },
-  {
-    id: "bll",
-    nome: "BLL Compras",
-    dominios: ["bllcompras.com"],
-    ler: lerBll,
-  },
-  // A BNC usa o mesmo sistema da BLL.
-  {
-    id: "bnc",
-    nome: "BNC Compras",
-    dominios: ["bnccompras.com"],
-    ler: lerBll,
-  },
-];
-
-// Plataformas que aparecem no feed e que o Shoyu não lê, com o nome para
-// o motivo. O Compras.gov.br não tem fonte oficial com a fase da sessão (a
-// API de dados abertos espelha o PNCP) e a página pública exige hCaptcha.
-const SEM_INTEGRACAO = [
-  {
-    nome: "Compras.gov.br",
-    padrao:
-      /(^|\.)(estaleiro\.serpro\.gov\.br|compras\.gov\.br|comprasnet\.gov\.br)$/,
-  },
-  { nome: "Licitanet", padrao: /(^|\.)licitanet\.com\.br$/ },
-  { nome: "Licitar Digital", padrao: /(^|\.)licitardigital\.com\.br$/ },
-  { nome: "Licitações-e (BB)", padrao: /(^|\.)licitacoes-e2?\.bb\.com\.br$/ },
-  { nome: "Pregão Banrisul", padrao: /(^|\.)pregaobanrisul\.com\.br$/ },
-];
-
-function hostDoLink(link) {
-  if (typeof link !== "string" || link.trim() === "") return { vazio: true };
-
-  try {
-    const url = new URL(link.trim());
-
-    if (!["http:", "https:"].includes(url.protocol)) return { invalido: true };
-
-    return { host: url.hostname.toLowerCase() };
-  } catch {
-    return { invalido: true };
-  }
-}
-
-function encontrarPlataforma(link) {
-  const { host } = hostDoLink(link);
-
-  if (!host) return null;
-
-  return (
-    PLATAFORMAS.find(({ dominios }) =>
-      dominios.some(
-        (dominio) => host === dominio || host.endsWith(`.${dominio}`),
-      ),
-    ) ?? null
-  );
-}
+const LEITORES = {
+  portal_de_compras_publicas: lerPortalDeComprasPublicas,
+  bll: lerBll,
+  bnc: lerBll,
+};
 
 // { id, nome } da plataforma que o Shoyu lê, ou null.
 function plataforma(link) {
-  const encontrada = encontrarPlataforma(link);
+  const encontrada = plataformas.identificarIntegrada(link);
 
   return encontrada ? { id: encontrada.id, nome: encontrada.nome } : null;
 }
@@ -331,15 +273,16 @@ function naoConfirmado(motivo, extra = {}) {
 
 // O "nao_confirmado" de um edital cuja plataforma o Shoyu não lê:
 // { estado, fase, texto, encerramento, motivo, plataforma } (plataforma: o
-// nome, quando conhecido, ou o endereço). null se a plataforma é lida.
+// nome canônico, quando conhecido, ou o endereço). null se a plataforma é lida.
 function semIntegracao(link) {
-  const { host, vazio, invalido } = hostDoLink(link);
+  const { host, vazio, invalido } = plataformas.analisarLink(link);
 
   if (vazio) return naoConfirmado("sem_link", { plataforma: null });
   if (invalido) return naoConfirmado("link_invalido", { plataforma: null });
-  if (encontrarPlataforma(link)) return null;
 
-  const conhecida = SEM_INTEGRACAO.find(({ padrao }) => padrao.test(host));
+  const conhecida = plataformas.identificar(link);
+
+  if (conhecida?.integrada) return null;
 
   return naoConfirmado("sem_integracao", {
     plataforma: conhecida?.nome ?? host.replace(/^www\./, ""),
@@ -351,12 +294,13 @@ function semIntegracao(link) {
 // confere que a página é dele, nas plataformas que mostram o número.
 // `agora` decide se o prazo de propostas da plataforma já passou.
 function ler(link, pagina, { edital = null, agora = new Date() } = {}) {
-  const encontrada = encontrarPlataforma(link);
+  const encontrada = plataformas.identificarIntegrada(link);
+  const lerPagina = encontrada ? LEITORES[encontrada.id] : null;
 
-  if (!encontrada) return semIntegracao(link);
+  if (!lerPagina) return semIntegracao(link);
   if (typeof pagina !== "string") return naoConfirmado("formato_desconhecido");
 
-  const lida = encontrada.ler(pagina, edital);
+  const lida = lerPagina(pagina, edital);
 
   if (!lida.texto) return naoConfirmado("formato_desconhecido");
 
@@ -397,8 +341,9 @@ function explicar(motivo) {
   return MOTIVOS[motivo] ?? null;
 }
 
-exports.PLATAFORMAS = PLATAFORMAS.map(({ id, nome }) => ({ id, nome }));
-exports.DOMINIOS = PLATAFORMAS.flatMap(({ dominios }) => dominios);
+exports.PLATAFORMAS = plataformas.PLATAFORMAS.filter(
+  (entrada) => entrada.integrada,
+).map(({ id, nome }) => ({ id, nome }));
 exports.MOTIVOS = Object.keys(MOTIVOS);
 exports.plataforma = plataforma;
 exports.semIntegracao = semIntegracao;

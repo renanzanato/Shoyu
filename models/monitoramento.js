@@ -1,34 +1,16 @@
 const database = require("../infra/database.js");
 const edital = require("./edital.js");
 const filtro = require("./filtro.js");
-const faseNaOrigem = require("./fase-na-origem.js");
+const plataformas = require("./plataformas.js");
 
-// A plataforma de origem pelo domínio do link_sistema_origem. Os ids das
-// plataformas que o Shoyu lê são os de models/fase-na-origem.js.
-const PLATAFORMA_DO_LINK = `
-  CASE
-    WHEN link_sistema_origem IS NULL OR trim(link_sistema_origem) = ''
-      THEN 'sem_link'
-    WHEN link_sistema_origem ~* 'estaleiro\\.serpro|compras\\.gov|comprasnet'
-      THEN 'compras_gov'
-    WHEN link_sistema_origem ~* 'portaldecompraspublicas'
-      THEN 'portal_de_compras_publicas'
-    WHEN link_sistema_origem ~* 'bllcompras|bll\\.org'
-      THEN 'bll'
-    WHEN link_sistema_origem ~* 'bnccompras|bnc\\.org'
-      THEN 'bnc'
-    WHEN link_sistema_origem ~* 'licitardigital'
-      THEN 'licitar_digital'
-    WHEN link_sistema_origem ~* 'licitacoes-e2\\.bb'
-      THEN 'bb_licitacoes'
-    WHEN link_sistema_origem ~* 'pregaobanrisul'
-      THEN 'banrisul'
-    ELSE 'outros'
-  END
-`;
+// A plataforma de origem pelo domínio do link_sistema_origem, gerada a
+// partir do registro canônico (models/plataformas.js).
+const PLATAFORMA_DO_LINK = plataformas.expressaoSqlDaPlataforma(
+  "link_sistema_origem",
+);
 
-// Indicadores da qualidade do pipeline (issue #6). Tudo vem do banco; não
-// chama o PNCP.
+// Indicadores da qualidade da coleta e do feed (issue #6). Tudo vem do
+// banco; não chama o PNCP.
 async function indicadoresDoFeed() {
   const horas = filtro.HORAS_DE_GARANTIA;
 
@@ -134,7 +116,11 @@ async function origensNoFeed() {
     ORDER BY total DESC;
   `);
 
-  return resultado.rows;
+  return resultado.rows.map((linha) => ({
+    plataforma: linha.plataforma,
+    nome: plataformas.nome(linha.plataforma),
+    total: linha.total,
+  }));
 }
 
 // ---------------------------------------------------------------------
@@ -176,22 +162,6 @@ const LIMIARES = {
 };
 
 const PROCEDIMENTOS = "docs/monitoramento.md";
-
-const PLATAFORMAS_INTEGRADAS = new Set(
-  faseNaOrigem.PLATAFORMAS.map(({ id }) => id),
-);
-
-// Por que a plataforma não é verificada na origem: a lacuna de cobertura
-// fica explícita (docs/fase-na-origem.md).
-const LACUNAS = {
-  compras_gov:
-    "Compras.gov.br: sem fonte oficial com a fase da sessão e página com hCaptcha",
-  licitar_digital: "Licitar Digital: página atrás do desafio do Cloudflare",
-  bb_licitacoes: "Licitações-e (BB): sem integração",
-  banrisul: "Pregão Banrisul: sem integração",
-  sem_link: "O PNCP não informa o link da plataforma de origem",
-  outros: "Portais diversos sem integração",
-};
 
 // Uma execução da coleta é íntegra quando terminou, sem interrupção e sem
 // nenhuma página ou edital com erro. É a que garante o feed.
@@ -388,18 +358,17 @@ async function exclusoesECobertura() {
 
   const cobertura = [...porPlataforma.values()]
     .map((plataforma) => {
-      const integrada = PLATAFORMAS_INTEGRADAS.has(plataforma.plataforma);
+      const integrada = plataformas.ehIntegrada(plataforma.plataforma);
 
       return {
         ...plataforma,
+        nome: plataformas.nome(plataforma.plataforma),
         integrada,
         cobertura:
           plataforma.abertos > 0
             ? plataforma.verificadosNaOrigem / plataforma.abertos
             : null,
-        lacuna: integrada
-          ? null
-          : (LACUNAS[plataforma.plataforma] ?? LACUNAS.outros),
+        lacuna: plataformas.motivoSemIntegracao(plataforma.plataforma),
       };
     })
     .sort((a, b) => b.abertos - a.abertos);

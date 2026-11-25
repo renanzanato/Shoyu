@@ -3,6 +3,8 @@
 // de preços. Tudo sai dos dados do PNCP já guardados no banco, por regra fixa:
 // sem IA e sem baixar o edital, então nada aqui é inventado.
 
+const plataformas = require("./plataformas.js");
+
 // O que cada modalidade do PNCP quer dizer, pelo id dela.
 const MODALIDADES = {
   1: "Leilão: o órgão vende bens. Quem participa compra, dando lances.",
@@ -41,34 +43,6 @@ const DISPUTAS = {
   6: "Fechado-aberto: primeiro todas mandam proposta fechada; as melhores passam para a etapa de lances públicos.",
 };
 
-// Plataformas onde a proposta é enviada, pelo fim do endereço do link.
-const PLATAFORMAS = [
-  {
-    nome: "Compras.gov.br",
-    dominios: [
-      "comprasnet.gov.br",
-      "compras.gov.br",
-      "estaleiro.serpro.gov.br",
-    ],
-    como: "Entre no Compras.gov.br com a conta gov.br (nível prata ou ouro) e faça o credenciamento no SICAF antes do prazo. É gratuito.",
-  },
-  { nome: "BLL Compras", dominios: ["bllcompras.com", "bll.org.br"] },
-  {
-    nome: "BNC - Bolsa Nacional de Compras",
-    dominios: ["bnccompras.com", "bnc.org.br"],
-  },
-  { nome: "Licitanet", dominios: ["licitanet.com.br"] },
-  {
-    nome: "Portal de Compras Públicas",
-    dominios: ["portaldecompraspublicas.com.br"],
-  },
-  { nome: "Licitar Digital", dominios: ["licitardigital.com.br"] },
-  { nome: "AMM Licita", dominios: ["ammlicita.org.br"] },
-  { nome: "Licita Mais Brasil", dominios: ["licitamaisbrasil.com.br"] },
-  { nome: "ComprasBR", dominios: ["comprasbr.com.br"] },
-  { nome: "Pregão Banrisul", dominios: ["pregaobanrisul.com.br"] },
-];
-
 // O PNCP só publica: a proposta nunca é enviada por ele.
 const DOMINIOS_QUE_NAO_RECEBEM_PROPOSTA = ["pncp.gov.br"];
 
@@ -104,10 +78,6 @@ function linkValido(texto) {
   }
 }
 
-function terminaEm(host, dominio) {
-  return host === dominio || host.endsWith(`.${dominio}`);
-}
-
 function plataforma(edital) {
   const link = linkValido(edital.link_sistema_origem);
   const presencial = PRESENCIAIS.has(edital.modalidade_id);
@@ -115,7 +85,9 @@ function plataforma(edital) {
 
   if (
     host === null ||
-    DOMINIOS_QUE_NAO_RECEBEM_PROPOSTA.some((d) => terminaEm(host, d))
+    DOMINIOS_QUE_NAO_RECEBEM_PROPOSTA.some((d) =>
+      plataformas.terminaEm(host, d),
+    )
   ) {
     return {
       nome: null,
@@ -124,17 +96,13 @@ function plataforma(edital) {
     };
   }
 
-  const conhecida = PLATAFORMAS.find((p) =>
-    p.dominios.some((d) => terminaEm(host, d)),
-  );
+  const conhecida = plataformas.identificar(link);
 
   if (conhecida) {
     return {
       nome: conhecida.nome,
       link,
-      como:
-        conhecida.como ??
-        `Faça o cadastro de fornecedor na ${conhecida.nome} antes do prazo e envie a proposta por lá. Algumas plataformas cobram pelo uso: confira no site.`,
+      como: plataformas.instrucaoDeParticipacao(conhecida),
     };
   }
 

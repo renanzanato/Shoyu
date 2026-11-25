@@ -54,12 +54,19 @@ describe("plataforma", () => {
       "Compras.gov.br",
     ],
     ["https://bllcompras.com/Process/ProcessView?param1=x", "BLL Compras"],
-    [
-      "https://bnccompras.com/Process/ProcessView?param1=x",
-      "BNC - Bolsa Nacional de Compras",
-    ],
+    ["https://bll.org.br/Process/ProcessView?param1=x", "BLL Compras"],
+    ["https://bnccompras.com/Process/ProcessView?param1=x", "BNC Compras"],
+    ["https://bnc.org.br/Process/ProcessView?param1=x", "BNC Compras"],
     ["https://licitanet.com.br/sessao/1", "Licitanet"],
     ["https://portal.licitanet.com.br/x", "Licitanet"],
+    [
+      "https://licitacoes-e.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1",
+      "Licitações-e (BB)",
+    ],
+    [
+      "https://licitacoes-e2.bb.com.br/aop-inter-estatico/visualizar-processo-publico/2",
+      "Licitações-e (BB)",
+    ],
     [
       "https://www.portaldecompraspublicas.com.br/processos/x",
       "Portal de Compras Públicas",
@@ -70,6 +77,8 @@ describe("plataforma", () => {
       "https://licitamaisbrasil.com.br/detalhes-do-edital/x",
       "Licita Mais Brasil",
     ],
+    ["https://comprasbr.com.br/edital/1", "ComprasBR"],
+    ["https://pregaobanrisul.com.br/editais/1", "Pregão Banrisul"],
   ])("%p é %p", (link, nome) => {
     const { plataforma } = participacao.comoParticipar(
       umEdital({ link_sistema_origem: link }),
@@ -95,6 +104,40 @@ describe("plataforma", () => {
     const { plataforma } = participacao.comoParticipar(umEdital());
 
     expect(plataforma.como).toMatch(/cadastro de fornecedor na BLL Compras/);
+  });
+
+  test("bll.org.br e bnc.org.br preservam o nome amigável em como participar", () => {
+    const bllOrg = participacao.comoParticipar(
+      umEdital({ link_sistema_origem: "https://bll.org.br/editais/1" }),
+    ).plataforma;
+    const bncOrg = participacao.comoParticipar(
+      umEdital({ link_sistema_origem: "https://bnc.org.br/editais/1" }),
+    ).plataforma;
+
+    expect(bllOrg.nome).toBe("BLL Compras");
+    expect(bllOrg.como).toMatch(/cadastro de fornecedor na BLL Compras/);
+    expect(bncOrg.nome).toBe("BNC Compras");
+    expect(bncOrg.como).toMatch(/cadastro de fornecedor na BNC Compras/);
+  });
+
+  test("ambas as variantes do Licitações-e (BB) trazem o mesmo nome e instrução", () => {
+    const v1 = participacao.comoParticipar(
+      umEdital({
+        link_sistema_origem:
+          "https://licitacoes-e.bb.com.br/aop-inter-estatico/1",
+      }),
+    ).plataforma;
+    const v2 = participacao.comoParticipar(
+      umEdital({
+        link_sistema_origem:
+          "https://licitacoes-e2.bb.com.br/aop-inter-estatico/2",
+      }),
+    ).plataforma;
+
+    expect(v1.nome).toBe("Licitações-e (BB)");
+    expect(v2.nome).toBe("Licitações-e (BB)");
+    expect(v1.como).toBe(v2.como);
+    expect(v1.como).toMatch(/Licitações-e \(BB\)/);
   });
 
   test("site que não conhecemos: manda para o site, sem nome", () => {
