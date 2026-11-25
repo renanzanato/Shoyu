@@ -3,11 +3,10 @@ const { Client } = require("pg");
 const {
   BANCO_ADMINISTRATIVO,
   ErroAmbienteDeTeste,
+  IDENTIFICADOR_POSTGRES,
   resolverAmbienteDeTeste,
   validarNomeDoBancoDeTeste,
 } = require("./ambiente-de-teste.js");
-
-const IDENTIFICADOR_SEGURO = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
 function criarClientePadrao(config) {
   return new Client(config);
@@ -126,7 +125,7 @@ async function limparBancoDeTeste(opcoes = {}) {
 
     const tabelas = (resultado.rows || [])
       .map((linha) => linha.tablename)
-      .filter((nome) => IDENTIFICADOR_SEGURO.test(nome));
+      .filter((nome) => IDENTIFICADOR_POSTGRES.test(nome));
 
     if (tabelas.length > 0) {
       const lista = tabelas.map((tabela) => `"${tabela}"`).join(", ");

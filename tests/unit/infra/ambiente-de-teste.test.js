@@ -192,6 +192,25 @@ describe("resolverAmbienteDeTeste", () => {
     ).toThrow(ErroBancoDeDesenvolvimentoProtegido);
   });
 
+  test("ignora PORT=3000 herdado do shell e recusa conflito entre PORTA_DE_TESTE e URL", () => {
+    const semPortaDeDev = resolverAmbienteDeTeste({
+      env: { PORT: "3000" },
+      envDev: ENV_DEV_PADRAO,
+    });
+    expect(semPortaDeDev.portaDeTeste).toBe(3001);
+    expect(semPortaDeDev.urlDeTeste).toBe("http://localhost:3001");
+
+    expect(() =>
+      resolverAmbienteDeTeste({
+        env: {
+          PORTA_DE_TESTE: "3002",
+          URL_DE_TESTE: "http://localhost:3003",
+        },
+        envDev: ENV_DEV_PADRAO,
+      }),
+    ).toThrow(ErroAmbienteDeTeste);
+  });
+
   test("recusa porta ou URL inválida", () => {
     for (const portaInvalida of ["0", "65536", "abc", "-1"]) {
       expect(() =>

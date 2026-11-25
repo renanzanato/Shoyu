@@ -5,11 +5,8 @@ const {
 const { migrarBancoDeTeste } = require("../../infra/banco-de-teste.js");
 
 module.exports = async function globalSetup() {
-  const ambiente = aplicarAmbienteDeTeste();
+  aplicarAmbienteDeTeste();
 
-  await verificarServidorDeTeste({
-    url: ambiente.urlDeTeste,
-    bancoEsperado: ambiente.bancoDeTeste,
-  });
+  await verificarServidorDeTeste();
   await migrarBancoDeTeste();
 };

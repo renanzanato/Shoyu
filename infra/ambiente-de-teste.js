@@ -39,9 +39,7 @@ function lerEnvDesenvolvimento(opcoes = {}) {
     return { ...opcoes.envDev };
   }
 
-  const caminho =
-    opcoes.caminhoEnvDev || path.join(process.cwd(), ".env.development");
-
+  const caminho = path.join(process.cwd(), ".env.development");
   if (!fs.existsSync(caminho)) return {};
 
   return parseEnv(fs.readFileSync(caminho, "utf8"));
@@ -74,6 +72,14 @@ function parsearUrlDoBancoSeguro(valor) {
   } catch {
     return null;
   }
+}
+
+function lerCampoDaUrl(parsedUrl, campo) {
+  const bruto = parsedUrl?.url?.[campo];
+  if (!bruto) return null;
+  return campo === "username" || campo === "password"
+    ? decodeURIComponent(bruto)
+    : bruto;
 }
 
 function bancosProtegidos(envDev = {}) {
@@ -119,6 +125,35 @@ function validarNomeDoBancoDeTeste(nome, opcoes = {}) {
   return nome;
 }
 
+function validarBancoDaUrl(valor, origem, opcoes) {
+  const parsed = parsearUrlDoBanco(valor, origem);
+  if (!parsed) return null;
+
+  if (!parsed.banco) {
+    throw new ErroAmbienteDeTeste(
+      `${origem} de teste precisa informar o nome do banco.`,
+    );
+  }
+
+  validarNomeDoBancoDeTeste(parsed.banco, opcoes);
+  return parsed;
+}
+
+function validarNumeroDaPorta(portaBruta) {
+  if (!/^\d+$/.test(portaBruta)) {
+    throw new ErroAmbienteDeTeste(`Porta de teste inválida: "${portaBruta}".`);
+  }
+
+  const numero = Number(portaBruta);
+  if (!Number.isInteger(numero) || numero < 1 || numero > 65535) {
+    throw new ErroAmbienteDeTeste(
+      `Porta de teste fora do intervalo (1..65535): "${portaBruta}".`,
+    );
+  }
+
+  return numero;
+}
+
 function resolverPortaEUrl(env) {
   const urlInformada =
     valorNaoVazio(env.URL_DE_TESTE) || valorNaoVazio(env.PLAYWRIGHT_BASE_URL);
@@ -144,28 +179,29 @@ function resolverPortaEUrl(env) {
 
     const caminhoLimpo = urlObj.pathname.replace(/\/+$/, "");
     urlNormalizada = `${urlObj.origin}${caminhoLimpo}${urlObj.search}`;
-    portaDaUrl = urlObj.port || null;
+    portaDaUrl = urlObj.port ? validarNumeroDaPorta(urlObj.port) : null;
   }
 
-  const portaBruta =
-    valorNaoVazio(env.PORTA_DE_TESTE) || valorNaoVazio(env.PORT) || portaDaUrl;
+  const portaDoShell = valorNaoVazio(env.PORT);
+  const portaFallbackSegura =
+    portaDoShell && portaDoShell !== String(PORTA_DE_DESENVOLVIMENTO)
+      ? portaDoShell
+      : null;
 
-  let portaDeTeste = PORTA_PADRAO_DE_TESTE;
-  if (portaBruta !== null) {
-    if (!/^\d+$/.test(portaBruta)) {
-      throw new ErroAmbienteDeTeste(
-        `Porta de teste inválida: "${portaBruta}".`,
-      );
-    }
+  const portaBruta = valorNaoVazio(env.PORTA_DE_TESTE) || portaFallbackSegura;
+  const portaExplicitada = portaBruta ? validarNumeroDaPorta(portaBruta) : null;
 
-    const numero = Number(portaBruta);
-    if (!Number.isInteger(numero) || numero < 1 || numero > 65535) {
-      throw new ErroAmbienteDeTeste(
-        `Porta de teste fora do intervalo (1..65535): "${portaBruta}".`,
-      );
-    }
-    portaDeTeste = numero;
+  if (
+    portaExplicitada !== null &&
+    portaDaUrl !== null &&
+    portaExplicitada !== portaDaUrl
+  ) {
+    throw new ErroAmbienteDeTeste(
+      `Conflito entre a porta de teste (${portaExplicitada}) e a URL de teste (${urlNormalizada}).`,
+    );
   }
+
+  const portaDeTeste = portaExplicitada ?? portaDaUrl ?? PORTA_PADRAO_DE_TESTE;
 
   return {
     portaDeTeste,
@@ -186,25 +222,14 @@ function construirDatabaseUrl({ urlBase, host, port, user, password, banco }) {
   return url.toString();
 }
 
-function resolverAmbienteDeTeste(opcoes = {}) {
-  const env = opcoes.env ?? process.env;
-  const envDev = lerEnvDesenvolvimento(opcoes);
-  const protegidos = bancosProtegidos(envDev);
+function resolverBancoDeTeste(env, envDev, protegidos) {
   const parsedDevUrl = parsearUrlDoBancoSeguro(envDev.DATABASE_URL);
   const bancoDeDesenvolvimento =
     valorNaoVazio(envDev.POSTGRES_DB) || parsedDevUrl?.banco || "shoyu";
 
-  const parsedEnvUrl = parsearUrlDoBanco(env.DATABASE_URL, "DATABASE_URL");
-  if (parsedEnvUrl) {
-    if (!parsedEnvUrl.banco) {
-      throw new ErroAmbienteDeTeste(
-        "DATABASE_URL de teste precisa informar o nome do banco.",
-      );
-    }
-    validarNomeDoBancoDeTeste(parsedEnvUrl.banco, {
-      bancosProtegidos: protegidos,
-    });
-  }
+  const parsedEnvUrl = validarBancoDaUrl(env.DATABASE_URL, "DATABASE_URL", {
+    bancosProtegidos: protegidos,
+  });
 
   const dbTesteExplicito = valorNaoVazio(env.POSTGRES_DB_TESTE);
   const dbExplicito = valorNaoVazio(env.POSTGRES_DB);
@@ -229,42 +254,47 @@ function resolverAmbienteDeTeste(opcoes = {}) {
 
   validarNomeDoBancoDeTeste(bancoDeTeste, { bancosProtegidos: protegidos });
 
+  return {
+    bancoDeDesenvolvimento,
+    bancoDeTeste,
+    parsedEnvUrl,
+    parsedDevUrl,
+  };
+}
+
+function resolverCredenciaisDoBanco({
+  env,
+  envDev,
+  parsedEnvUrl,
+  parsedDevUrl,
+  bancoDeTeste,
+}) {
   const postgresHost =
     valorNaoVazio(env.POSTGRES_HOST) ||
-    parsedEnvUrl?.url.hostname ||
+    lerCampoDaUrl(parsedEnvUrl, "hostname") ||
     valorNaoVazio(envDev.POSTGRES_HOST) ||
-    parsedDevUrl?.url.hostname ||
+    lerCampoDaUrl(parsedDevUrl, "hostname") ||
     "localhost";
 
   const postgresPort =
     valorNaoVazio(env.POSTGRES_PORT) ||
-    parsedEnvUrl?.url.port ||
-    null ||
+    lerCampoDaUrl(parsedEnvUrl, "port") ||
     valorNaoVazio(envDev.POSTGRES_PORT) ||
-    parsedDevUrl?.url.port ||
-    null ||
+    lerCampoDaUrl(parsedDevUrl, "port") ||
     "5432";
 
   const postgresUser =
     valorNaoVazio(env.POSTGRES_USER) ||
-    (parsedEnvUrl?.url.username
-      ? decodeURIComponent(parsedEnvUrl.url.username)
-      : null) ||
+    lerCampoDaUrl(parsedEnvUrl, "username") ||
     valorNaoVazio(envDev.POSTGRES_USER) ||
-    (parsedDevUrl?.url.username
-      ? decodeURIComponent(parsedDevUrl.url.username)
-      : null) ||
+    lerCampoDaUrl(parsedDevUrl, "username") ||
     "shoyu";
 
   const postgresPassword =
     valorNaoVazio(env.POSTGRES_PASSWORD) ||
-    (parsedEnvUrl?.url.password
-      ? decodeURIComponent(parsedEnvUrl.url.password)
-      : null) ||
+    lerCampoDaUrl(parsedEnvUrl, "password") ||
     valorNaoVazio(envDev.POSTGRES_PASSWORD) ||
-    (parsedDevUrl?.url.password
-      ? decodeURIComponent(parsedDevUrl.url.password)
-      : null) ||
+    lerCampoDaUrl(parsedDevUrl, "password") ||
     "troque_esta_senha";
 
   const databaseUrl = construirDatabaseUrl({
@@ -276,29 +306,21 @@ function resolverAmbienteDeTeste(opcoes = {}) {
     banco: bancoDeTeste,
   });
 
-  const { portaDeTeste, urlDeTeste: urlResolvida } = resolverPortaEUrl(env);
-  const distDir =
-    valorNaoVazio(env.NEXT_DIST_DIR) || `.next-teste-${portaDeTeste}`;
-
-  const envTeste = {
-    POSTGRES_HOST: postgresHost,
-    POSTGRES_PORT: String(postgresPort),
-    POSTGRES_USER: postgresUser,
-    POSTGRES_PASSWORD: postgresPassword,
-    POSTGRES_DB: bancoDeTeste,
-    DATABASE_URL: databaseUrl,
-    PORTA_DE_TESTE: String(portaDeTeste),
-    URL_DE_TESTE: urlResolvida,
-    PLAYWRIGHT_BASE_URL: urlResolvida,
-    NEXT_DIST_DIR: distDir,
-    SHOYU_MODO_DE_TESTE: "1",
+  return {
+    postgresHost,
+    postgresPort: String(postgresPort),
+    postgresUser,
+    postgresPassword,
+    databaseUrl,
   };
+}
 
-  const envDoServidor = {
+function construirEnvDoServidor(env, envTeste, { portaDeTeste, urlDeTeste }) {
+  return {
     ...env,
     ...envTeste,
     PORT: String(portaDeTeste),
-    SHOYU_URL: urlResolvida,
+    SHOYU_URL: urlDeTeste,
     TRANSPARENCIA_API_KEY: "",
     INFOSIMPLES_TOKEN: "",
     GOOGLE_CLIENT_ID: "",
@@ -314,17 +336,50 @@ function resolverAmbienteDeTeste(opcoes = {}) {
       valorNaoVazio(env.ANTHROPIC_API_KEY) || "chave-falsa-de-teste",
     GEMINI_API_KEY: valorNaoVazio(env.GEMINI_API_KEY) || "",
   };
+}
+
+function resolverAmbienteDeTeste(opcoes = {}) {
+  const env = opcoes.env ?? process.env;
+  const envDev = lerEnvDesenvolvimento(opcoes);
+  const protegidos = bancosProtegidos(envDev);
+
+  const bancoInfo = resolverBancoDeTeste(env, envDev, protegidos);
+  const credenciais = resolverCredenciaisDoBanco({
+    env,
+    envDev,
+    ...bancoInfo,
+  });
+  const { portaDeTeste, urlDeTeste: urlResolvida } = resolverPortaEUrl(env);
+  const distDir =
+    valorNaoVazio(env.NEXT_DIST_DIR) || `.next-teste-${portaDeTeste}`;
+
+  const envTeste = {
+    POSTGRES_HOST: credenciais.postgresHost,
+    POSTGRES_PORT: credenciais.postgresPort,
+    POSTGRES_USER: credenciais.postgresUser,
+    POSTGRES_PASSWORD: credenciais.postgresPassword,
+    POSTGRES_DB: bancoInfo.bancoDeTeste,
+    DATABASE_URL: credenciais.databaseUrl,
+    PORTA_DE_TESTE: String(portaDeTeste),
+    URL_DE_TESTE: urlResolvida,
+    PLAYWRIGHT_BASE_URL: urlResolvida,
+    NEXT_DIST_DIR: distDir,
+    SHOYU_MODO_DE_TESTE: "1",
+  };
 
   return {
-    bancoDeDesenvolvimento,
-    bancoDeTeste,
+    bancoDeDesenvolvimento: bancoInfo.bancoDeDesenvolvimento,
+    bancoDeTeste: bancoInfo.bancoDeTeste,
     portaDeTeste,
     urlDeTeste: urlResolvida,
     distDir,
-    databaseUrl,
+    databaseUrl: credenciais.databaseUrl,
     bancosProtegidos: protegidos,
     env: envTeste,
-    envDoServidor,
+    envDoServidor: construirEnvDoServidor(env, envTeste, {
+      portaDeTeste,
+      urlDeTeste: urlResolvida,
+    }),
   };
 }
 
@@ -339,20 +394,12 @@ function aplicarAmbienteDeTeste(opcoes = {}) {
 function exigirBancoDeTeste(opcoes = {}) {
   const env = opcoes.env ?? process.env;
   const banco = validarNomeDoBancoDeTeste(env.POSTGRES_DB, opcoes);
+  const parsedUrl = validarBancoDaUrl(env.DATABASE_URL, "DATABASE_URL", opcoes);
 
-  const parsedUrl = parsearUrlDoBanco(env.DATABASE_URL, "DATABASE_URL");
-  if (parsedUrl) {
-    if (!parsedUrl.banco) {
-      throw new ErroAmbienteDeTeste(
-        "DATABASE_URL de teste precisa informar o nome do banco.",
-      );
-    }
-    validarNomeDoBancoDeTeste(parsedUrl.banco, opcoes);
-    if (parsedUrl.banco !== banco) {
-      throw new ErroAmbienteDeTeste(
-        `Divergência entre POSTGRES_DB ("${banco}") e DATABASE_URL ("${parsedUrl.banco}").`,
-      );
-    }
+  if (parsedUrl && parsedUrl.banco !== banco) {
+    throw new ErroAmbienteDeTeste(
+      `Divergência entre POSTGRES_DB ("${banco}") e DATABASE_URL ("${parsedUrl.banco}").`,
+    );
   }
 
   return banco;
@@ -368,14 +415,13 @@ async function verificarServidorDeTeste(opcoes = {}) {
     timeoutMs = 5000,
     env = process.env,
     envDev,
-    caminhoEnvDev,
   } = opcoes;
 
   let baseUrl = opcoes.url;
   let bancoEsperado = opcoes.bancoEsperado;
 
   if (!baseUrl || !bancoEsperado) {
-    const ambiente = resolverAmbienteDeTeste({ env, envDev, caminhoEnvDev });
+    const ambiente = resolverAmbienteDeTeste({ env, envDev });
     baseUrl = baseUrl || ambiente.urlDeTeste;
     bancoEsperado = bancoEsperado || ambiente.bancoDeTeste;
   }
@@ -421,6 +467,7 @@ module.exports = {
   CABECALHO_BANCO_DE_TESTE,
   ErroAmbienteDeTeste,
   ErroBancoDeDesenvolvimentoProtegido,
+  IDENTIFICADOR_POSTGRES,
   PORTA_DE_DESENVOLVIMENTO,
   PORTA_PADRAO_DE_TESTE,
   aplicarAmbienteDeTeste,

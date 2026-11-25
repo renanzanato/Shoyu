@@ -21,15 +21,18 @@ function listarPidsNaPorta(porta) {
   }
 }
 
-function pararServidorDeTeste() {
-  const ambiente = resolverAmbienteDeTeste();
-
-  if (ambiente.portaDeTeste === PORTA_DE_DESENVOLVIMENTO) {
+function recusarPortaDeDesenvolvimento(porta, acao) {
+  if (porta === PORTA_DE_DESENVOLVIMENTO) {
     console.error(
-      `Recusando parar a porta ${PORTA_DE_DESENVOLVIMENTO}: ela pertence ao servidor de desenvolvimento (use \`npm run dev:stop\`).`,
+      `Recusando ${acao} na porta ${PORTA_DE_DESENVOLVIMENTO}: ela pertence ao servidor de desenvolvimento (use uma porta separada, padrão 3001).`,
     );
     process.exit(1);
   }
+}
+
+function pararServidorDeTeste() {
+  const ambiente = resolverAmbienteDeTeste();
+  recusarPortaDeDesenvolvimento(ambiente.portaDeTeste, "parar servidor");
 
   for (const pid of listarPidsNaPorta(ambiente.portaDeTeste)) {
     try {
@@ -42,6 +45,10 @@ function pararServidorDeTeste() {
 
 async function iniciarServidorDeTeste() {
   const ambiente = resolverAmbienteDeTeste();
+  recusarPortaDeDesenvolvimento(
+    ambiente.portaDeTeste,
+    "subir servidor de teste",
+  );
   await migrarBancoDeTeste();
 
   console.log(

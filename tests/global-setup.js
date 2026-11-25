@@ -40,13 +40,10 @@ function gravarCapacidades(dados) {
 }
 
 module.exports = async function globalSetup(globalConfig) {
-  const ambiente = aplicarAmbienteDeTeste();
+  aplicarAmbienteDeTeste();
 
   if (precisaDoServidor(globalConfig)) {
-    await verificarServidorDeTeste({
-      url: ambiente.urlDeTeste,
-      bancoEsperado: ambiente.bancoDeTeste,
-    });
+    await verificarServidorDeTeste();
     await migrarBancoDeTeste();
   }
 

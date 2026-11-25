@@ -16,7 +16,6 @@ const os = require("node:os");
 const path = require("node:path");
 const {
   aplicarAmbienteDeTeste,
-  urlDeTeste,
   verificarServidorDeTeste,
 } = require("../../infra/ambiente-de-teste.js");
 
@@ -27,7 +26,7 @@ const dados = require("./dados.js");
 const conta = require("./conta.js");
 const { bloquearGastos } = require("./sem-gasto.js");
 
-const BASE_URL = urlDeTeste();
+const BASE_URL = ambiente.urlDeTeste;
 const TELEFONE = "+5500000000990";
 const LARGURAS = { desktop: 1280, celular: 390 };
 
@@ -46,10 +45,7 @@ async function responderGastos(page) {
 // de teste.
 async function exigirServidor() {
   try {
-    await verificarServidorDeTeste({
-      url: BASE_URL,
-      bancoEsperado: ambiente.bancoDeTeste,
-    });
+    await verificarServidorDeTeste();
   } catch (erro) {
     console.error(erro.message);
     process.exit(1);
