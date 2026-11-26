@@ -35,7 +35,15 @@ describe("plataforma", () => {
     [
       "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras",
     ],
+    ["https://bll.org.br/Process/ProcessView?param1=x"],
+    ["https://bnc.org.br/Process/ProcessView?param1=x"],
     ["https://licitanet.com.br/sessao/195943"],
+    [
+      "https://licitacoes-e.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1",
+    ],
+    [
+      "https://licitacoes-e2.bb.com.br/aop-inter-estatico/visualizar-processo-publico/2",
+    ],
     ["portaldecompraspublicas.com.br/processos/1"],
     ["https://portaldecompraspublicas.com.br.golpe.com/processos/1"],
     [""],
@@ -350,13 +358,20 @@ describe("plataforma sem integração", () => {
       "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras",
       "Compras.gov.br",
     ],
+    ["https://bll.org.br/Process/ProcessView?param1=x", "BLL Compras"],
+    ["https://bnc.org.br/Process/ProcessView?param1=x", "BNC Compras"],
     ["https://www.gov.br/compras/edital/1", "gov.br"],
     ["https://licitanet.com.br/sessao/195943", "Licitanet"],
     ["https://app2.licitardigital.com.br/pesquisa/1", "Licitar Digital"],
     [
+      "https://licitacoes-e.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1",
+      "Licitações-e (BB)",
+    ],
+    [
       "https://licitacoes-e2.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1",
       "Licitações-e (BB)",
     ],
+    ["https://app2.ammlicita.org.br/pesquisa/21284", "AMM Licita"],
     ["https://www.compras.mg.gov.br/x", "compras.mg.gov.br"],
   ])("%s: não confirmado, sem integração (%s)", (link, nome) => {
     expect(faseNaOrigem.ler(link, "<html></html>")).toEqual({
@@ -367,6 +382,27 @@ describe("plataforma sem integração", () => {
       motivo: "sem_integracao",
       plataforma: nome,
     });
+  });
+
+  test("bll.org.br e bnc.org.br nunca são lidos mesmo com HTML da BLL", () => {
+    for (const [link, nome] of [
+      ["https://bll.org.br/Process/ProcessView?param1=x", "BLL Compras"],
+      ["https://bnc.org.br/Process/ProcessView?param1=x", "BNC Compras"],
+    ]) {
+      expect(
+        faseNaOrigem.ler(link, pagina("bll-homologado"), {
+          edital: NA_BLL["bll-homologado"],
+          agora: ANTES,
+        }),
+      ).toEqual({
+        estado: "nao_confirmado",
+        fase: "desconhecida",
+        texto: null,
+        encerramento: null,
+        motivo: "sem_integracao",
+        plataforma: nome,
+      });
+    }
   });
 
   test("sem link: não confirmado", () => {

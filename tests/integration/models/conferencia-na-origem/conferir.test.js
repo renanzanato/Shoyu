@@ -195,14 +195,53 @@ test("página da BLL de outro processo: não confirmado, nada confirmado", async
 });
 
 test("plataforma que o Shoyu não lê: nem abre a página", async () => {
-  const numero = await criar("licitanet", { link: LICITANET });
+  const numeros = [
+    await criar("licitanet", { link: LICITANET }),
+    await criar("bll-org", {
+      link: "https://bll.org.br/Process/ProcessView?param1=x",
+    }),
+    await criar("bnc-org", {
+      link: "https://bnc.org.br/Process/ProcessView?param1=x",
+    }),
+    await criar("bb-v1", {
+      link: "https://licitacoes-e.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1",
+    }),
+    await criar("bb-v2", {
+      link: "https://licitacoes-e2.bb.com.br/aop-inter-estatico/visualizar-processo-publico/2",
+    }),
+    await criar("bll-parecido", {
+      link: "https://bllcompras.com.evil.com/Process/ProcessView?param1=x",
+    }),
+    await criar("bll-na-query", {
+      link: "https://evil.com/?next=https://bllcompras.com/Process/1",
+    }),
+  ];
   const baixar = simularPaginas({});
 
-  const resultado = await conferir([numero]);
+  const resultado = await conferir(numeros);
 
   expect(resultado.conferidos).toBe(0);
   expect(baixar).not.toHaveBeenCalled();
-  expect(await conferencia(numero)).toBeNull();
+
+  for (const numero of numeros) {
+    expect(await conferencia(numero)).toBeNull();
+  }
+});
+
+test("bnccompras.com entra na fila de conferência e grava plataforma bnc", async () => {
+  const BNC = "https://bnccompras.com/Process/ProcessView?param1=[gkz]bnc";
+  const numero = await criar("bnc", { link: BNC });
+  simularPaginas({ [BNC]: pagina("bll-homologado") });
+
+  const resultado = await conferir([numero]);
+
+  expect(resultado.conferidos).toBe(1);
+  expect(await conferencia(numero)).toMatchObject({
+    plataforma: "bnc",
+    estado: "nao_aceitando",
+    fase: "encerrada",
+    texto: "HOMOLOGADO",
+  });
 });
 
 test("a página não abriu: guarda a tentativa e o motivo, sem confirmar nada", async () => {

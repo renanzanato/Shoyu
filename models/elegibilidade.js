@@ -23,6 +23,8 @@
 // Cada decisão traz o motivo, a fonte e, quando há, o trecho ou o aviso que
 // a sustenta. Função pura: roda também no navegador.
 
+const plataformas = require("./plataformas.js");
+
 const TEXTOS = {
   aberto: "Aberto para nova proposta",
   pre_qualificacao_a_confirmar: "Pré-qualificação a confirmar",
@@ -34,11 +36,7 @@ const TEXTOS = {
 
 const PREGAO_ELETRONICO = 6;
 const CREDENCIAMENTO = 12;
-const DOMINIOS_DO_COMPRAS_GOV = [
-  "comprasnet.gov.br",
-  "compras.gov.br",
-  "estaleiro.serpro.gov.br",
-];
+const DOMINIOS_DO_COMPRAS_GOV = plataformas.porId("compras_gov").dominios;
 
 // situacaoCompraId do PNCP.
 const REVOGADA = 2;
@@ -104,24 +102,10 @@ function semAcentos(texto) {
     .replace(/[-_]+/g, " ");
 }
 
-function hostDoLink(link) {
-  try {
-    return new URL(link).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
 function noEscopo(edital) {
-  if (edital.modalidade_id !== PREGAO_ELETRONICO) return false;
-
-  const host = hostDoLink(edital.link_sistema_origem);
-
   return (
-    host !== null &&
-    DOMINIOS_DO_COMPRAS_GOV.some(
-      (dominio) => host === dominio || host.endsWith(`.${dominio}`),
-    )
+    edital.modalidade_id === PREGAO_ELETRONICO &&
+    plataformas.identificar(edital.link_sistema_origem)?.id === "compras_gov"
   );
 }
 

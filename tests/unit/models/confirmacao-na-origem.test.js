@@ -239,6 +239,32 @@ describe("estadoNaOrigem", () => {
     });
   });
 
+  test.each([
+    ["https://bll.org.br/Process/ProcessView?param1=x", "BLL Compras"],
+    ["https://bnc.org.br/Process/ProcessView?param1=x", "BNC Compras"],
+    ["https://licitanet.com.br/sessao/195943", "Licitanet"],
+    [
+      "https://licitacoes-e.bb.com.br/aop-inter-estatico/visualizar-processo-publico/1",
+      "Licitações-e (BB)",
+    ],
+    [
+      "https://licitacoes-e2.bb.com.br/aop-inter-estatico/visualizar-processo-publico/2",
+      "Licitações-e (BB)",
+    ],
+  ])(
+    "%s: sem integração, preservando o nome amigável (%s)",
+    (link, nomeEsperado) => {
+      expect(
+        confirmacao.estadoNaOrigem({ link_sistema_origem: link }, null, AGORA),
+      ).toMatchObject({
+        estado: "nao_confirmado",
+        motivo: "sem_integracao",
+        plataforma: nomeEsperado,
+        explicacao: "o Shoyu ainda não lê a fase nesta plataforma",
+      });
+    },
+  );
+
   test("sem link no PNCP: não confirmado", () => {
     expect(
       confirmacao.estadoNaOrigem({ link_sistema_origem: null }, null, AGORA),

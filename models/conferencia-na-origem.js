@@ -2,6 +2,7 @@ const database = require("../infra/database.js");
 const origem = require("../infra/origem.js");
 const faseNaOrigem = require("./fase-na-origem.js");
 const confirmacaoNaOrigem = require("./confirmacao-na-origem.js");
+const plataformas = require("./plataformas.js");
 
 // Abre a página dos editais nas plataformas de origem que o Shoyu lê
 // (models/fase-na-origem.js) e guarda o que encontrou (tabela
@@ -32,10 +33,9 @@ const LEU_E_NAO_CONFIRMOU = [
   "identidade_nao_conferida",
 ];
 
-const DOMINIOS_EM_REGEX = faseNaOrigem.DOMINIOS.map((dominio) =>
-  dominio.replaceAll(".", "\\."),
-).join("|");
-const NA_PLATAFORMA_LIDA = `coalesce(editais.link_sistema_origem, '') ~* '^\\s*https?://([^/?#:@]*\\.)?(${DOMINIOS_EM_REGEX})([/:?#]|$)'`;
+const NA_PLATAFORMA_LIDA = plataformas.condicaoSqlIntegrada(
+  "editais.link_sistema_origem",
+);
 const REPUBLICADO_DEPOIS_DA_CONFERENCIA = `(
   conferencias_na_origem.confirmado_em IS NOT NULL
   AND editais.data_atualizacao_global > conferencias_na_origem.confirmado_em
@@ -140,7 +140,7 @@ async function guardarConfirmacao(editalId, link, lida, { agora, urlFinal }) {
     `,
     values: [
       editalId,
-      faseNaOrigem.plataforma(link).id,
+      plataformas.identificarIntegrada(link).id,
       link,
       urlFinal,
       agora,
@@ -219,7 +219,7 @@ async function guardarTentativa(
     `,
     values: [
       editalId,
-      faseNaOrigem.plataforma(link).id,
+      plataformas.identificarIntegrada(link).id,
       link,
       urlFinal,
       agora,
@@ -255,7 +255,7 @@ async function conferir({
 
   for (const edital of lote) {
     const link = edital.link_sistema_origem.trim();
-    const { id: plataforma } = faseNaOrigem.plataforma(link);
+    const { id: plataforma } = plataformas.identificarIntegrada(link);
 
     if (pausadas.has(plataforma)) {
       adiados++;
