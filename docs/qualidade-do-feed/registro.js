@@ -20,15 +20,12 @@ const FASES = [
 ];
 const FASES_CONFIRMADAS = ["aberta", "suspensa", "encerrada"];
 
-// As mesmas regras de models/elegibilidade.js: nas modalidades com disputa
-// (modalidadeId do PNCP), prazo de proposta de 9 meses ou mais é data
-// errada; no credenciamento, item com resultado é o normal com o edital
-// aberto.
-const {
-  MODALIDADES_COM_DISPUTA,
-  MESES_DE_PRAZO_IMPOSSIVEL,
-  CREDENCIAMENTO,
-} = require("../../models/elegibilidade.js");
+// As mesmas referências de domínio da Elegibilidade: nas modalidades com
+// disputa (modalidadeId do PNCP), prazo de proposta de 9 meses ou mais é data
+// errada; no credenciamento (12), item com resultado é normal com edital aberto.
+const { MODALIDADES_COM_DISPUTA } = require("../../models/elegibilidade.js");
+const CREDENCIAMENTO = 12;
+const MESES_DE_PRAZO_IMPOSSIVEL = 9;
 const RESULTADOS_DA_ORIGEM = [
   "lida",
   "sem_link",

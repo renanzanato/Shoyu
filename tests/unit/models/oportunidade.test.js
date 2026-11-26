@@ -1,5 +1,4 @@
-const database = require("../../../infra/database.js");
-const filtro = require("../../../models/filtro.js");
+const catalogo = require("../../../models/catalogo.js");
 const oportunidade = require("../../../models/oportunidade.js");
 
 // Empresa de saúde em São Paulo que procura luva.
@@ -11,10 +10,9 @@ const EMPRESA = {
 };
 
 test("explica quando o catálogo inteiro está sem editais abertos conferidos", async () => {
-  jest.spyOn(filtro, "candidatosParaEmpresa").mockResolvedValue([]);
   jest
-    .spyOn(database, "query")
-    .mockResolvedValue({ rows: [{ existe: false }] });
+    .spyOn(catalogo, "candidatosParaEmpresa")
+    .mockResolvedValue({ candidatos: [], catalogoDisponivel: false });
 
   try {
     const resultado = await oportunidade.listar(EMPRESA);

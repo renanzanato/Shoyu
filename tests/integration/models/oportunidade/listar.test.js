@@ -1,5 +1,8 @@
 const database = require("../../../../infra/database.js");
+const arquivo = require("../../../../models/arquivo.js");
+const catalogo = require("../../../../models/catalogo.js");
 const edital = require("../../../../models/edital.js");
+const exigencias = require("../../../../models/exigencias.js");
 const item = require("../../../../models/item.js");
 const oportunidade = require("../../../../models/oportunidade.js");
 
@@ -371,5 +374,158 @@ describe("resumo da IA", () => {
 
     expect(editais["saude-sp-20d"].resumo).toEqual(guardado);
     expect(editais["saude-sp-2d"].resumo).toBeNull();
+  });
+});
+
+describe("hidratação coesa e avaliação única da página (issue #31)", () => {
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await database.query({
+      text: "DELETE FROM editais WHERE numero_controle_pncp = $1;",
+      values: [PREFIXO + "origem-aberta-pncp-vencido"],
+    });
+    await database.query({
+      text: "UPDATE editais SET exigencias = NULL WHERE numero_controle_pncp = $1;",
+      values: [PREFIXO + "saude-capital-30d"],
+    });
+    await database.query({
+      text: `
+        DELETE FROM arquivos
+        WHERE edital_id = (SELECT id FROM editais WHERE numero_controle_pncp = $1);
+      `,
+      values: [PREFIXO + "saude-capital-30d"],
+    });
+  });
+
+  test("hidrata a página em consulta coesa sem repetir idas ao banco nem reavaliar Elegibilidade", async () => {
+    await arquivo.substituirDoEdital(PREFIXO + "saude-capital-30d", [
+      {
+        sequencialDocumento: 1,
+        titulo: "Edital principal.pdf",
+        tipoDocumentoId: 2,
+        tipoDocumentoNome: "Edital",
+        url: "https://pncp.gov.br/arquivos/edital-principal",
+        dataPublicacaoPncp: "2026-11-01T10:00:00",
+      },
+    ]);
+    await database.query({
+      text: "UPDATE editais SET exigencias = $2 WHERE numero_controle_pncp = $1;",
+      values: [
+        PREFIXO + "saude-capital-30d",
+        JSON.stringify({
+          situacao: "lidas",
+          versao: exigencias.VERSAO,
+          exigencias: [
+            {
+              categoria: "fiscal",
+              documento: "certidao_fgts",
+              descricao: "Regularidade com o FGTS.",
+              trecho: "prova de regularidade relativa ao FGTS",
+              pagina: 1,
+            },
+          ],
+        }),
+      ],
+    });
+
+    const consultas = jest.spyOn(database, "query");
+    const avaliacoes = jest.spyOn(catalogo, "avaliarElegibilidade");
+
+    const resultado = await oportunidade.listar(
+      empresa({ ramos: [SAUDE], palavras: [LUVA] }),
+      { pagina: 1, porPagina: 3 },
+    );
+
+    // Apenas 1 consulta de candidatos + 1 consulta coesa de hidratação da página
+    // (eliminando count(*), re-hidratação de elegibilidade e SELECT exigencias).
+    expect(consultas).toHaveBeenCalledTimes(2);
+    // 6 editais de saúde + 2 de outro ramo que casam com a palavra-chave LUVA = 8 candidatos.
+    // Cada candidato é avaliado exatamente uma vez (zero reavaliação na hidratação).
+    expect(avaliacoes).toHaveBeenCalledTimes(8);
+    expect(resultado.editais).toHaveLength(3);
+
+    const capital = resultado.editais.find(
+      (e) => e.numero_controle_pncp === PREFIXO + "saude-capital-30d",
+    );
+
+    expect(capital).toMatchObject({
+      arquivo_principal: {
+        titulo: "Edital principal.pdf",
+        tipo_documento_nome: "Edital",
+        url: "https://pncp.gov.br/arquivos/edital-principal",
+      },
+      exigencias: [
+        {
+          categoria: "fiscal",
+          documento: "certidao_fgts",
+          descricao: "Regularidade com o FGTS.",
+        },
+      ],
+    });
+  });
+
+  test("página além da última não dispara consulta de hidratação da página", async () => {
+    const consultas = jest.spyOn(database, "query");
+
+    const resultado = await oportunidade.listar(empresa({ ramos: [SAUDE] }), {
+      pagina: 9,
+      porPagina: 3,
+    });
+
+    expect(consultas).toHaveBeenCalledTimes(1);
+    expect(resultado.total).toBe(6);
+    expect(resultado.editais).toEqual([]);
+  });
+
+  test("edital com prazo vencido no PNCP mas aceitando na origem entra com o prazo da plataforma", async () => {
+    const numero = PREFIXO + "origem-aberta-pncp-vencido";
+    const link = "https://bllcompras.com/Process/ProcessView?param1=oport";
+    const prazoDaOrigem = daquiADias(12);
+
+    await edital.salvar({
+      numeroControlePNCP: numero,
+      objetoCompra: "MEDICAMENTOS ORIGEM ABERTA",
+      modalidadeId: 6,
+      modalidadeNome: "Pregão - Eletrônico",
+      situacaoCompraId: 1,
+      dataAberturaProposta: daquiADias(-10),
+      dataEncerramentoProposta: daquiADias(-1),
+      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+      linkSistemaOrigem: link,
+      anoCompra: 2026,
+      sequencialCompra: 99,
+      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
+      unidadeOrgao: {
+        ufSigla: "SP",
+        municipioNome: "São Paulo",
+        codigoIbge: SAO_PAULO,
+      },
+    });
+    await database.query({
+      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
+      values: [numero, [SAUDE]],
+    });
+    await database.query({
+      text: `
+        INSERT INTO conferencias_na_origem (
+          edital_id, conferido_em, plataforma, url, fase, texto, encerramento,
+          estado, confirmado_em, valido_ate, tentativa_resultado
+        )
+        SELECT id, now(), 'bll', $2, 'aberta', 'RECEPÇÃO DE PROPOSTAS', $3,
+          'aceitando', now(), now() + interval '3 hours', 'confirmado'
+        FROM editais WHERE numero_controle_pncp = $1;
+      `,
+      values: [numero, link, prazoDaOrigem],
+    });
+
+    const resultado = await oportunidade.listar(empresa({ ramos: [SAUDE] }));
+    const encontrado = porNome(resultado)["origem-aberta-pncp-vencido"];
+
+    expect(encontrado).toBeDefined();
+    expect(encontrado.elegibilidade?.status).toBe("aberto");
+    expect(encontrado.confirmacao_na_origem?.estado).toBe("aceitando");
+    expect(new Date(encontrado.data_encerramento_proposta).getTime()).toBe(
+      new Date(prazoDaOrigem).getTime(),
+    );
   });
 });

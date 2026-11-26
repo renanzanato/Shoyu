@@ -1,9 +1,9 @@
-import edital from "models/edital.js";
+import catalogo from "models/catalogo.js";
 
 // GET /api/v1/editais/<id>
 //
-// Devolve um edital completo: os dados dele, os itens, os arquivos, os ramos
-// e os links para o original.
+// Devolve um edital completo: os dados dele, os itens, os arquivos, os ramos,
+// a Elegibilidade, a Confirmação na origem, a Garantia e os links.
 async function detalhes(request, response) {
   if (request.method !== "GET") {
     response.setHeader("Allow", "GET");
@@ -11,7 +11,7 @@ async function detalhes(request, response) {
     return response.status(405).json({ erro: "Método não permitido." });
   }
 
-  const encontrado = await edital.buscarPorId(request.query.id);
+  const encontrado = await catalogo.buscarPorId(request.query.id);
 
   if (encontrado === null) {
     return response.status(404).json({ erro: "Edital não encontrado." });

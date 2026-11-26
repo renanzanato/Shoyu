@@ -1,6 +1,5 @@
 const {
   avaliarElegibilidade,
-  noEscopo,
   TEXTOS,
 } = require("../../../models/elegibilidade.js");
 const reais = require("../../fixtures/elegibilidade/compras-gov.json");
@@ -43,19 +42,25 @@ const LINK_PNCP = "https://pncp.gov.br/app/editais/01674973000179/2026/39";
 
 describe("escopo da primeira entrega: pregão eletrônico no Compras.gov.br", () => {
   test("pregão eletrônico com link do Compras.gov.br: entra", () => {
-    expect(noEscopo(RETIFICADO.edital)).toBe(true);
+    expect(avaliar(RETIFICADO)?.status).toBe("aberto");
     expect(
-      noEscopo({
-        ...LIMPO.edital,
-        link_sistema_origem: "https://www.compras.gov.br/edital/1",
-      }),
-    ).toBe(true);
+      avaliarElegibilidade(
+        {
+          ...LIMPO.edital,
+          link_sistema_origem: "https://www.compras.gov.br/edital/1",
+        },
+        { agora: AGORA },
+      )?.status,
+    ).toBe("aberto");
     expect(
-      noEscopo({
-        ...LIMPO.edital,
-        link_sistema_origem: "https://comprasnet.gov.br/edital/1",
-      }),
-    ).toBe(true);
+      avaliarElegibilidade(
+        {
+          ...LIMPO.edital,
+          link_sistema_origem: "https://comprasnet.gov.br/edital/1",
+        },
+        { agora: AGORA },
+      )?.status,
+    ).toBe("aberto");
   });
 
   test("outro portal, outra modalidade ou sem link: fica como está (null)", () => {
@@ -81,7 +86,6 @@ describe("escopo da primeira entrega: pregão eletrônico no Compras.gov.br", ()
       credenciamento,
       semLink,
     ]) {
-      expect(noEscopo(edital)).toBe(false);
       expect(avaliarElegibilidade(edital, { agora: AGORA })).toBeNull();
     }
   });

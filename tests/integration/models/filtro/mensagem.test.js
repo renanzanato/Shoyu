@@ -1,7 +1,7 @@
 const database = require("../../../../infra/database.js");
 const arquivo = require("../../../../models/arquivo.js");
 const edital = require("../../../../models/edital.js");
-const filtro = require("../../../../models/filtro.js");
+const filtro = require("../../../../models/catalogo.js");
 const item = require("../../../../models/item.js");
 
 // O que a busca devolve além do resumo, para quem monta a mensagem do edital

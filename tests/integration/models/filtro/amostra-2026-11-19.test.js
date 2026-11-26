@@ -2,7 +2,7 @@ const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
 const item = require("../../../../models/item.js");
 const arquivo = require("../../../../models/arquivo.js");
-const filtro = require("../../../../models/filtro.js");
+const filtro = require("../../../../models/catalogo.js");
 const amostra = require("../../../fixtures/qualidade-do-feed/amostra-2026-11-19.json");
 
 // Os 30 editais da amostra de 19/11/2026 (docs/qualidade-do-feed/README.md),

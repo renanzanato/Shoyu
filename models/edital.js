@@ -1,4 +1,5 @@
 const database = require("../infra/database.js");
+const catalogo = require("./catalogo.js");
 const detalhe = require("./detalhe.js");
 const ramo = require("./ramo.js");
 const participacao = require("./participacao.js");
@@ -404,23 +405,6 @@ async function marcarDetalhesColetados(numeroControlePncp) {
   });
 }
 
-const FORMATO_DE_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// O pg devolve numeric como texto, para não perder precisão. Para os valores
-// em reais e as quantidades, o número do JavaScript basta.
-function comNumeros(linha, colunas) {
-  const convertida = { ...linha };
-
-  for (const coluna of colunas) {
-    if (convertida[coluna] !== null) {
-      convertida[coluna] = Number(convertida[coluna]);
-    }
-  }
-
-  return convertida;
-}
-
 // Ids de ramo -> [{ id, nome }]. Edital ainda não classificado: lista vazia.
 function ramosComNome(ids) {
   return (ids ?? []).map((id) => ({ id, nome: ramo.nome(id) }));
@@ -453,79 +437,10 @@ function links(dados) {
   };
 }
 
-// Devolve o edital completo para mostrar: os dados dele, os itens, os
-// arquivos, os ramos com nome e os links. Devolve null se não existir.
-// Vale também para edital já encerrado.
-async function buscarPorId(id) {
-  // Um id que não é uuid não existe: nem pergunta ao banco, que daria erro.
-  if (typeof id !== "string" || !FORMATO_DE_UUID.test(id)) return null;
-
-  const encontrados = await database.query({
-    text: "SELECT * FROM editais WHERE id = $1;",
-    values: [id],
-  });
-
-  if (encontrados.rowCount === 0) return null;
-
-  // dados_pncp (o JSON bruto) e busca são de uso interno. exigencias segue
-  // como está guardada ({ situacao, versao, exigencias }), não como a lista
-  // de oportunidades devolve: quem conta pendências passa por paraLista
-  // (models/exigencias-lidas.js).
-  const { dados_pncp, busca, ramos, ...dados } = encontrados.rows[0];
-
-  const itens = await database.query({
-    text: `
-      SELECT
-        id, numero_item, descricao, quantidade, valor_unitario_estimado,
-        valor_total, unidade_medida, material_ou_servico, orcamento_sigiloso,
-        tipo_beneficio, tipo_beneficio_nome, catalogo_codigo_item,
-        ncm_nbs_codigo
-      FROM itens
-      WHERE edital_id = $1
-      ORDER BY numero_item;
-    `,
-    values: [id],
-  });
-
-  const arquivos = await database.query({
-    text: `
-      SELECT
-        id, sequencial_documento, titulo, tipo_documento_id,
-        tipo_documento_nome, url, data_publicacao_pncp
-      FROM arquivos
-      WHERE edital_id = $1
-      ORDER BY sequencial_documento;
-    `,
-    values: [id],
-  });
-
-  // Depois do edital carregado: filtro puxa edital.links (evita require circular).
-  const elegibilidade = await require("./filtro.js").elegibilidadeDoEdital(id);
-
-  const completo = {
-    ...comNumeros(dados, ["valor_total_estimado", "valor_total_homologado"]),
-    ramos: ramosComNome(ramos),
-    ...links(dados),
-    itens: itens.rows.map((linha) =>
-      comNumeros(linha, [
-        "quantidade",
-        "valor_unitario_estimado",
-        "valor_total",
-      ]),
-    ),
-    arquivos: arquivos.rows,
-    elegibilidade: elegibilidade?.decisao ?? null,
-    // O estado na plataforma de origem (models/confirmacao-na-origem.js).
-    fase_na_origem: elegibilidade?.origem ?? null,
-    data_encerramento_proposta:
-      elegibilidade?.dataEncerramentoProposta ??
-      dados.data_encerramento_proposta,
-  };
-
-  return {
-    ...completo,
-    como_participar: participacao.comoParticipar(completo),
-  };
+// Devolve o edital completo para mostrar: delega para a consulta coesa do
+// catálogo (models/catalogo.js), sem dependência circular.
+function buscarPorId(id) {
+  return catalogo.buscarPorId(id);
 }
 
 // Editais que ainda parecem abertos no banco e precisam ser consultados de
