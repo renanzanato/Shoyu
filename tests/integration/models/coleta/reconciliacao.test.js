@@ -1,7 +1,7 @@
 const database = require("../../../../infra/database.js");
-const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
 const edital = require("../../../../models/edital.js");
+const { simularFetchDoPncp } = require("../../pncp-simulado.js");
 
 // Reconciliação da coleta com o PNCP (issue #4): o estado dos editais fica
 // certo entre coletas completas e incrementais, com lote repetido, página
@@ -82,26 +82,23 @@ async function conferirHa(nome, intervalo) {
 
 // Completa: `abertos` são as páginas da listagem de abertos. Incremental:
 // `atualizados` são as páginas da modalidade 6 (as outras vêm vazias).
-// `falhar` lança erro na página com esse número.
+// `falhar` responde 500 na página com esse número.
 function simularPncp({ abertos = [], atualizados = [], falhar } = {}) {
-  jest.spyOn(pncp, "buscarItens").mockResolvedValue([]);
-  jest.spyOn(pncp, "buscarArquivos").mockResolvedValue([]);
-  jest
-    .spyOn(pncp, "buscarPropostasAbertas")
-    .mockImplementation(async ({ pagina }) => {
-      if (pagina === falhar) throw new Error("PNCP fora do ar");
+  jest.restoreAllMocks();
+
+  return simularFetchDoPncp({
+    propostasAbertas: ({ pagina }) => {
+      if (pagina === falhar) return { status: 500 };
 
       return { data: abertos[pagina - 1] ?? [], totalPaginas: abertos.length };
-    });
-  jest
-    .spyOn(pncp, "buscarAtualizadas")
-    .mockImplementation(async ({ modalidade, pagina, tamanhoPagina }) => {
+    },
+    atualizadas: ({ modalidade, pagina, tamanhoPagina }) => {
       if (modalidade !== 6 || atualizados.length === 0) {
-        return { data: [], totalRegistros: 0, totalPaginas: 0 };
+        return { status: 204 };
       }
 
       if (tamanhoPagina === 50 && pagina === falhar) {
-        throw new Error("PNCP fora do ar");
+        return { status: 500 };
       }
 
       return {
@@ -109,7 +106,8 @@ function simularPncp({ abertos = [], atualizados = [], falhar } = {}) {
         totalRegistros: atualizados.flat().length,
         totalPaginas: atualizados.length,
       };
-    });
+    },
+  });
 }
 
 async function executar(opcoes) {

@@ -1,7 +1,7 @@
 const database = require("../../../../infra/database.js");
-const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
 const edital = require("../../../../models/edital.js");
+const { simularFetchDoPncp } = require("../../pncp-simulado.js");
 
 // Cada edital tem a hora em que o Shoyu conferiu no PNCP, pela última vez,
 // que ele continua como está (tabela conferencias). A busca só mostra o que
@@ -83,19 +83,21 @@ function haPouco(data) {
   return Date.now() - new Date(data).getTime() < 60 * 1000;
 }
 
-// Simula o PNCP. Incremental: `atualizados` são as páginas da modalidade 6
-// (as outras vêm vazias). Completa: `abertos` é a listagem de abertos.
-function simularPncp({ atualizados = [], abertos = [] }) {
-  jest.spyOn(pncp, "buscarItens").mockResolvedValue([]);
-  jest.spyOn(pncp, "buscarArquivos").mockResolvedValue([]);
-  jest
-    .spyOn(pncp, "buscarPropostasAbertas")
-    .mockResolvedValue({ data: abertos, totalPaginas: 1 });
-  jest
-    .spyOn(pncp, "buscarAtualizadas")
-    .mockImplementation(async ({ modalidade, pagina }) => {
+// Simula o PNCP na fronteira do fetch. Incremental: `atualizados` são as
+// páginas da modalidade 6 (as outras vêm vazias). Completa: `abertos` é a
+// listagem de abertos.
+function simularPncp({ atualizados = [], abertos = [], falharPagina } = {}) {
+  jest.restoreAllMocks();
+
+  return simularFetchDoPncp({
+    propostasAbertas: { data: abertos, totalPaginas: 1 },
+    atualizadas: ({ modalidade, pagina, tamanhoPagina }) => {
       if (modalidade !== 6 || atualizados.length === 0) {
-        return { data: [], totalRegistros: 0, totalPaginas: 0 };
+        return { status: 204 };
+      }
+
+      if (tamanhoPagina === 50 && pagina === falharPagina) {
+        return { status: 500 };
       }
 
       return {
@@ -103,7 +105,8 @@ function simularPncp({ atualizados = [], abertos = [] }) {
         totalRegistros: atualizados.flat().length,
         totalPaginas: atualizados.length,
       };
-    });
+    },
+  });
 }
 
 async function executar(opcoes) {
@@ -200,17 +203,8 @@ describe("incremental", () => {
     await coletaAnteriorAgora();
     simularPncp({
       atualizados: [[itemPncp("pagina-1")], [itemPncp("pagina-2")]],
+      falharPagina: 2,
     });
-    const simulada = pncp.buscarAtualizadas.getMockImplementation();
-    jest
-      .spyOn(pncp, "buscarAtualizadas")
-      .mockImplementation(async (consulta) => {
-        if (consulta.tamanhoPagina === 50 && consulta.pagina === 2) {
-          throw new Error("PNCP fora do ar");
-        }
-
-        return simulada(consulta);
-      });
 
     const resultado = await executar({ modo: "incremental" });
 

@@ -1,6 +1,6 @@
 const database = require("../../../../infra/database.js");
-const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
+const { simularFetchDoPncp } = require("../../pncp-simulado.js");
 
 const PREFIXO = "teste-coleta-incremental-";
 
@@ -25,22 +25,21 @@ function itemPncp(nome, campos = {}) {
   };
 }
 
-// Simula o PNCP. `modalidades` diz, para cada código de modalidade, a lista
-// de páginas (cada página é uma lista de editais) atualizadas na janela.
+// Simula o PNCP na fronteira do fetch. `modalidades` diz, para cada código de
+// modalidade, a lista de páginas (cada página é uma lista de editais)
+// atualizadas na janela.
 function simularPncp(modalidades) {
-  jest.spyOn(pncp, "buscarItens").mockResolvedValue([]);
-  jest.spyOn(pncp, "buscarArquivos").mockResolvedValue([]);
-  jest.spyOn(pncp, "buscarPropostasAbertas").mockImplementation(async () => {
-    throw new Error("a coleta incremental não usa a listagem de abertos");
-  });
+  jest.restoreAllMocks();
 
-  return jest
-    .spyOn(pncp, "buscarAtualizadas")
-    .mockImplementation(async ({ modalidade, pagina }) => {
+  return simularFetchDoPncp({
+    propostasAbertas: () => {
+      throw new Error("a coleta incremental não usa a listagem de abertos");
+    },
+    atualizadas: ({ modalidade, pagina }) => {
       const paginas = modalidades[modalidade] ?? [];
 
       if (paginas.length === 0) {
-        return { data: [], totalRegistros: 0, totalPaginas: 0 };
+        return { status: 204 };
       }
 
       return {
@@ -48,13 +47,13 @@ function simularPncp(modalidades) {
         totalRegistros: paginas.flat().length,
         totalPaginas: paginas.length,
       };
-    });
+    },
+  });
 }
 
 // As chamadas de coleta (não as de contagem, que pedem 10 por página).
 function paginasPedidas(busca) {
-  return busca.mock.calls
-    .map(([consulta]) => consulta)
+  return busca.porRota.atualizadas
     .filter((consulta) => consulta.tamanhoPagina === 50)
     .map(({ modalidade, pagina }) => `${modalidade}/${pagina}`);
 }
@@ -168,11 +167,13 @@ describe("janela", () => {
 
     const resultado = await executar();
 
-    expect(busca).toHaveBeenCalledWith(
-      expect.objectContaining({
-        dataInicial: "20300510",
-        dataFinal: "20300512",
-      }),
+    expect(busca.porRota.atualizadas).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dataInicial: "20300510",
+          dataFinal: "20300512",
+        }),
+      ]),
     );
     expect(await registro(resultado.coleta_id)).toMatchObject({
       modo: "incremental",
@@ -207,9 +208,9 @@ test("conta antes quantos registros cada modalidade tem: o tamanho do trabalho",
   const resultado = await executar();
 
   // A contagem pede 1 página de 10 de cada uma das 14 modalidades.
-  const contagens = busca.mock.calls
-    .map(([consulta]) => consulta)
-    .filter((consulta) => consulta.tamanhoPagina === 10);
+  const contagens = busca.porRota.atualizadas.filter(
+    (consulta) => consulta.tamanhoPagina === 10,
+  );
 
   expect(contagens.map(({ modalidade }) => modalidade)).toEqual([
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
@@ -317,11 +318,13 @@ test("em lotes: continua da modalidade e da página em que parou, na mesma janel
 
   expect(paginasPedidas(busca)).toEqual(["6/1", "6/2", "8/1"]);
   // A contagem é feita uma vez só, no primeiro lote.
-  expect(busca.mock.calls.filter(([c]) => c.tamanhoPagina === 10)).toHaveLength(
-    14,
-  );
   expect(
-    busca.mock.calls.every(([consulta]) => consulta.dataFinal === "20300512"),
+    busca.porRota.atualizadas.filter((c) => c.tamanhoPagina === 10),
+  ).toHaveLength(14);
+  expect(
+    busca.porRota.atualizadas.every(
+      (consulta) => consulta.dataFinal === "20300512",
+    ),
   ).toBe(true);
 
   expect(await registro(primeiro.coleta_id)).toMatchObject({

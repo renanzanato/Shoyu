@@ -1,8 +1,8 @@
 const database = require("../../../../infra/database.js");
-const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
 const edital = require("../../../../models/edital.js");
 const filtro = require("../../../../models/filtro.js");
+const { simularFetchDoPncp } = require("../../pncp-simulado.js");
 
 // A revalidação consulta no PNCP, um por um, os editais abertos no banco que
 // sumiram da listagem de abertos ou estão sem conferência recente.
@@ -61,16 +61,18 @@ async function deixarParaRevalidar(sequencial, { sumido = true } = {}) {
   });
 }
 
-// O PNCP responde pelos editais de teste (`respostas`, pelo sequencial) e
-// não acha os outros.
+// O PNCP na fronteira do fetch responde pelos editais de teste (`respostas`,
+// pelo sequencial) e devolve 404 para os outros.
 function simularPncp(respostas) {
-  jest
-    .spyOn(pncp, "buscarCompra")
-    .mockImplementation(async ({ cnpj, sequencial }) =>
-      cnpj === CNPJ ? (respostas[sequencial] ?? null) : null,
-    );
-  jest.spyOn(pncp, "buscarItens").mockResolvedValue([]);
-  jest.spyOn(pncp, "buscarArquivos").mockResolvedValue([]);
+  return simularFetchDoPncp({
+    compra: ({ cnpj, sequencial }) => {
+      if (cnpj !== CNPJ) return null;
+
+      const resposta = respostas[sequencial];
+
+      return typeof resposta === "function" ? resposta() : (resposta ?? null);
+    },
+  });
 }
 
 async function revalidar(opcoes = {}) {
@@ -246,5 +248,51 @@ test("a última revalidação aparece no status", async () => {
     candidatos: 1,
     inalterados: 1,
     mudaramDeSituacao: 0,
+  });
+});
+
+test("revalidação usa o cliente resiliente contra 429 e 5xx e registra as métricas", async () => {
+  await edital.salvar(compra(1));
+  await deixarParaRevalidar(1);
+
+  const fila = [
+    { status: 429 },
+    { status: 503 },
+    compra(1, {
+      dataAtualizacaoGlobal: "2030-06-01T10:00:00",
+      situacaoCompraId: 2,
+      situacaoCompraNome: "Revogada",
+    }),
+  ];
+  const esperas = [];
+
+  simularPncp({ 1: () => fila.shift() });
+
+  const resultado = await revalidar({
+    limite: 1,
+    esperar: async (ms) => esperas.push(ms),
+  });
+
+  expect(resultado).toMatchObject({
+    candidatos: 1,
+    atualizados: 1,
+    mudaram_de_situacao: 1,
+    erros: 0,
+    // 3 tentativas na compra (429, 503, 200) + 1 itens + 1 arquivos.
+    chamadas: 5,
+    recusas_429: 1,
+    tempos_esgotados: 0,
+  });
+  expect(esperas).toEqual([10_000, 2_000]);
+
+  const registrada = await database.query({
+    text: "SELECT chamadas, recusas_429, tempos_esgotados FROM revalidacoes WHERE id = $1;",
+    values: [resultado.revalidacao_id],
+  });
+
+  expect(registrada.rows[0]).toEqual({
+    chamadas: 5,
+    recusas_429: 1,
+    tempos_esgotados: 0,
   });
 });

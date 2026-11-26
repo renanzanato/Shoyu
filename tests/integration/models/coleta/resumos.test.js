@@ -1,7 +1,7 @@
 const database = require("../../../../infra/database.js");
-const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
 const resumo = require("../../../../models/resumo.js");
+const { simularFetchDoPncp } = require("../../pncp-simulado.js");
 
 const PREFIXO = "teste-coleta-resumos-";
 
@@ -21,21 +21,21 @@ async function limpar() {
 }
 
 beforeEach(() => {
-  jest.spyOn(pncp, "buscarPropostasAbertas").mockResolvedValue({
-    data: [
-      {
-        numeroControlePNCP: PREFIXO + "edital",
-        anoCompra: 2026,
-        sequencialCompra: 1,
-        objetoCompra: "Luvas",
-        dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-        orgaoEntidade: { cnpj: "11111111000111" },
-      },
-    ],
-    totalPaginas: 1,
+  simularFetchDoPncp({
+    propostasAbertas: {
+      data: [
+        {
+          numeroControlePNCP: PREFIXO + "edital",
+          anoCompra: 2026,
+          sequencialCompra: 1,
+          objetoCompra: "Luvas",
+          dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+          orgaoEntidade: { cnpj: "11111111000111" },
+        },
+      ],
+      totalPaginas: 1,
+    },
   });
-  jest.spyOn(pncp, "buscarItens").mockResolvedValue([]);
-  jest.spyOn(pncp, "buscarArquivos").mockResolvedValue([]);
 });
 
 afterEach(async () => {
