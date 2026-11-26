@@ -2,10 +2,10 @@ import {
   cartaoParaItem,
   colunasDoFunil,
   descricaoDaEmpresa,
-  diasAte,
   editalParaCartao,
   filtros,
   foraDasNovas,
+  formatarPreviaDaHome,
   indicadores,
   linhaDoDocumento,
   moverNoFunil,
@@ -20,8 +20,6 @@ import {
   comoEstava,
   cartaoDoDetalhe,
   cartaoDoItem,
-  tituloDoEdital,
-  valorCurto,
 } from "models/painel.js";
 
 import { VERSAO_DAS_EXIGENCIAS } from "models/prontidao.js";
@@ -54,33 +52,63 @@ const EDITAL = {
   exigencias: null,
 };
 
-describe("valorCurto", () => {
-  test.each([
-    [48000, "R$ 48 mil"],
-    [1_250_000, "R$ 1,3 mi"],
-    [950, "R$ 950"],
-    [null, "valor não informado"],
-  ])("%p vira %p", (valor, esperado) => {
-    expect(valorCurto(valor)).toBe(esperado);
-  });
-});
-
-test("diasAte conta os dias de calendário em Brasília", () => {
-  expect(diasAte("2026-11-25T10:00:00-03:00", AGORA)).toBe(4);
-  expect(diasAte("2026-11-21T23:00:00-03:00", AGORA)).toBe(0);
-  expect(diasAte(null, AGORA)).toBeNull();
-});
-
-test("o título usa o resumo da IA quando há, sem o ponto final", () => {
-  expect(tituloDoEdital(EDITAL)).toBe(
+test("o título do cartão usa o resumo da IA quando há, sem ponto final, e corta textos longos", () => {
+  expect(editalParaCartao(EDITAL, {}, AGORA).titulo).toBe(
     "Aquisição de papel A4 para as escolas municipais",
   );
   expect(
-    tituloDoEdital({ ...EDITAL, resumo: { o_que_compra: "papel A4." } }),
+    editalParaCartao(
+      { ...EDITAL, resumo: { o_que_compra: "papel A4." } },
+      {},
+      AGORA,
+    ).titulo,
   ).toBe("Papel A4");
-  expect(tituloDoEdital({ objeto_compra: "x".repeat(200) }, 10)).toBe(
-    "Xxxxxxxxxx…",
+  expect(
+    editalParaCartao({ ...EDITAL, objeto_compra: "x".repeat(200) }, {}, AGORA)
+      .titulo,
+  ).toBe(`X${"x".repeat(89)}…`);
+});
+
+test("formatarPreviaDaHome limita as Oportunidades ao tamanho pedido e preserva o total real", () => {
+  const previa = formatarPreviaDaHome(
+    {
+      empresa: {
+        cnpj: "12ABC34501DE35",
+        razao_social: "PAPELARIA EXEMPLO LTDA",
+        nome_fantasia: null,
+        cnae_principal_codigo: "4761003",
+        cnae_principal_descricao: "Comércio varejista de artigos de papelaria",
+        situacao_cadastral_nome: "ATIVA",
+        municipio_nome: "CAMPINAS",
+        uf_sigla: "SP",
+      },
+      aviso: null,
+    },
+    {
+      total: 5,
+      editais: [
+        EDITAL,
+        { ...EDITAL, id: "e2", nota: 55, elegibilidade: null, link_pncp: null },
+        { ...EDITAL, id: "e3", nota: 30 },
+        { ...EDITAL, id: "e4", nota: 20 },
+      ],
+    },
+    3,
   );
+
+  expect(previa.estado).toBe("encontrou");
+  expect(previa.total).toBe(5);
+  expect(previa.oportunidades).toHaveLength(3);
+  expect(previa.oportunidades[0]).toMatchObject({
+    id: "e1",
+    valor: "R$ 48 mil",
+    prazo: "até 25/11",
+    encaixe: { nota: 82, classe: "t-ok" },
+  });
+  expect(previa.oportunidades[1].elegibilidade).toMatchObject({
+    status: "nao_avaliado",
+    texto: "Prazo aberto no PNCP",
+  });
 });
 
 test("editalParaCartao monta o cartão com os dados reais", () => {

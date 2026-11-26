@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { cnpjSemPontuacao, formatarCnpj } from "models/campos.js";
-import { buscarEmpresa } from "models/api-do-painel.js";
+import { cnpjSemPontuacao, formatarCnpj } from "models/apresentacao.js";
+import { buscarEmpresa } from "models/cliente.js";
 import {
   descricaoDaEmpresa,
   nomeDaEmpresa,

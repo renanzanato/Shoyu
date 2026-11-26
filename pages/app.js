@@ -6,11 +6,9 @@ import Documentos from "components/painel/Documentos.js";
 import Editais, { DetalheDoEdital } from "components/painel/Editais.js";
 import Inicio from "components/painel/Inicio.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
-import marcacoes from "models/marcacoes.js";
-import minhaEmpresa from "models/minha-empresa.js";
 import { aplicarDocumentoEnviado, reverterMarcacao } from "models/prontidao.js";
 import sessao from "models/sessao.js";
-import * as api from "models/api-do-painel.js";
+import * as cliente from "models/cliente.js";
 import {
   cartaoDoDetalhe,
   cartaoDoItem,
@@ -84,7 +82,7 @@ const FUNIL_VAZIO = { etapas: [], itens: [], descartados: [] };
 
 // Os documentos da empresa, já como linhas da tabela (situação de hoje).
 async function buscarLinhasDosDocumentos() {
-  const corpo = await api.buscarDocumentos({ fetch });
+  const corpo = await cliente.buscarDocumentos({ fetch });
   return corpo.documentos.map(linhaDoDocumento);
 }
 
@@ -149,7 +147,7 @@ export default function Painel({
     const ids = brutos.filter((edital) => !edital.resumo).map(({ id }) => id);
     if (ids.length === 0) return;
 
-    const resumos = await api.buscarResumos(ids, { fetch });
+    const resumos = await cliente.buscarResumos(ids, { fetch });
 
     setEditais((atual) => ({
       ...atual,
@@ -172,7 +170,7 @@ export default function Painel({
     let ativo = true;
     setEditais({ ...EDITAIS_VAZIOS, estado: "carregando" });
 
-    api
+    cliente
       .buscarEditais(empresa.cnpj, 1, { fetch })
       .then((corpo) => {
         if (!ativo) return;
@@ -195,7 +193,7 @@ export default function Painel({
       })
       .catch(() => ativo && setEditais({ ...EDITAIS_VAZIOS, estado: "erro" }));
 
-    api
+    cliente
       .buscarFunil({ fetch })
       .then((corpo) => ativo && setFunil(corpo))
       .catch(() => {});
@@ -232,7 +230,7 @@ export default function Painel({
     let ativo = true;
     setCertidoes((atual) => ({ ...atual, consultando: true, erro: null }));
 
-    api
+    cliente
       .consultarCertidoes(cnpj, { fetch })
       .then((corpo) => {
         if (!ativo) return;
@@ -275,9 +273,11 @@ export default function Painel({
     setCarregandoMais(true);
 
     try {
-      const corpo = await api.buscarEditais(empresa.cnpj, editais.pagina + 1, {
-        fetch,
-      });
+      const corpo = await cliente.buscarEditais(
+        empresa.cnpj,
+        editais.pagina + 1,
+        { fetch },
+      );
       setEditais((atual) => ({
         ...atual,
         brutos: [...atual.brutos, ...corpo.editais],
@@ -293,10 +293,7 @@ export default function Painel({
   }
 
   async function confirmarEmpresa(cnpj) {
-    const estado = await minhaEmpresa.acompanhar(cnpj, {
-      fetch,
-      marcadosDoNavegador: marcacoes.ler(cnpj),
-    });
+    const estado = await cliente.acompanharEmpresa(cnpj, { fetch });
     setEmpresa(estado.empresa);
     setAviso(estado.aviso);
     setMarcados(estado.marcados);
@@ -305,7 +302,7 @@ export default function Painel({
 
   async function trocarEmpresa() {
     try {
-      await api.deixarDeAcompanhar({ fetch });
+      await cliente.deixarDeAcompanhar({ fetch });
       setEmpresa(null);
       setAviso(null);
       setMarcados({});
@@ -328,11 +325,11 @@ export default function Painel({
     let item;
 
     try {
-      item = await api.enviarDocumento(tipo, arquivo, validade, { fetch });
+      item = await cliente.enviarDocumento(tipo, arquivo, validade, { fetch });
     } catch (erro) {
       setMarcados((atual) => reverterMarcacao(atual, marcadosAntes, tipo));
       throw new Error(
-        erro instanceof api.ErroDaApi
+        erro instanceof cliente.ErroDaApi
           ? erro.message
           : "Sem conexão. Confira a internet e tente de novo.",
       );
@@ -353,7 +350,7 @@ export default function Painel({
   }
 
   async function sair() {
-    await api.sair({ fetch }).catch(() => {});
+    await cliente.sair({ fetch }).catch(() => {});
     window.location.assign("/entrar");
   }
 
@@ -387,7 +384,7 @@ export default function Painel({
       atual?.id === editalId ? cartao(atual) : atual;
 
     try {
-      const detalhe = await api.buscarEdital(editalId, { fetch });
+      const detalhe = await cliente.buscarEdital(editalId, { fetch });
       setEditalEmDetalhe(
         seAindaForEste(() => cartaoDoDetalhe(detalhe, daEmpresa)),
       );
@@ -429,7 +426,7 @@ export default function Painel({
       item.edital_id,
       (atual) =>
         moverNoFunil(atual, existente ? { ...existente, etapa } : item),
-      () => api.moverNoFunil(item.edital_id, etapa, { fetch }),
+      () => cliente.moverNoFunil(item.edital_id, etapa, { fetch }),
       textoDoAviso,
     );
   }
@@ -456,7 +453,7 @@ export default function Painel({
     return gravarNoFunil(
       editalId,
       (atual) => tirarDoFunil(atual, editalId),
-      () => api.tirarDoFunil(editalId, { fetch }),
+      () => cliente.tirarDoFunil(editalId, { fetch }),
       textoDoAviso,
     );
   }

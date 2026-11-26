@@ -35,7 +35,12 @@ test("a varredura segue import e require, até o fim", () => {
     expect.arrayContaining(["infra/database.js", "infra/infosimples.js"]),
   );
   expect(Object.keys(modulosAlcancados(componentes()))).toEqual(
-    expect.arrayContaining(["models/prontidao.js", "models/painel.js"]),
+    expect.arrayContaining([
+      "models/prontidao.js",
+      "models/cliente.js",
+      "models/apresentacao.js",
+      "models/painel.js",
+    ]),
   );
 });
 

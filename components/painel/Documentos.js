@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
-import { linkDoDocumento } from "models/api-do-painel.js";
+import { linkDoDocumento } from "models/cliente.js";
 import { problemaDoEnvio } from "models/painel.js";
 import { TEXTOS_DA_SITUACAO } from "models/prontidao.js";
 
