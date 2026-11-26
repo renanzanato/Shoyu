@@ -1,4 +1,5 @@
-import documentosDaEmpresa from "models/documentos-da-empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
+import sessao from "models/sessao.js";
 
 // GET /api/v1/minha-empresa/documentos
 //
@@ -15,18 +16,27 @@ async function documentos(request, response) {
     return response.status(405).json({ erro: "Método não permitido." });
   }
 
-  const acesso = await documentosDaEmpresa.acessoDaRequisicao(
-    request,
-    response,
-  );
+  const quem = await sessao.usuarioDaRequisicao(request);
 
-  if (!acesso) return;
+  if (!quem) {
+    return response
+      .status(401)
+      .json({ erro: "Entre no Shoyu para guardar os documentos." });
+  }
 
-  return response.status(200).json(
-    await documentosDaEmpresa.listar(acesso.usuarioId, acesso.empresaId, {
-      cnpj: acesso.cnpj,
-    }),
-  );
+  try {
+    return response
+      .status(200)
+      .json(await empresaDoUsuario.listarDocumentos(quem.id));
+  } catch (erro) {
+    if (erro instanceof empresaDoUsuario.ErroSemEmpresaAcompanhada) {
+      return response
+        .status(409)
+        .json({ erro: "Escolha a sua empresa antes de enviar os documentos." });
+    }
+
+    throw erro;
+  }
 }
 
 export default documentos;

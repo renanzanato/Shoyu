@@ -1,8 +1,8 @@
 // O que roda no navegador (components/ e os models que eles importam) não
 // pode alcançar infra/: banco, IA, Infosimples, cookies. Vale mesmo de
-// longe: models/exigencias.js parece só regra, mas importa o banco e a IA
-// (por isso o painel usa models/exigencias-lidas.js). Quando falhar, leve a
-// parte pura para um model sem infra/, como exigencias-lidas.js.
+// longe: models/exigencias.js e models/empresa-do-usuario.js importam o banco
+// (por isso o painel usa models/prontidao.js). Quando falhar, leve a parte
+// pura para um model sem infra/, como models/prontidao.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { modulosAlcancados } = require("tests/importados.js");
@@ -28,6 +28,14 @@ function caminho(alcancados, arquivo) {
 test("a varredura segue import e require, até o fim", () => {
   expect(Object.keys(modulosAlcancados(["models/exigencias.js"]))).toEqual(
     expect.arrayContaining(["infra/database.js", "infra/ia.js"]),
+  );
+  expect(
+    Object.keys(modulosAlcancados(["models/empresa-do-usuario.js"])),
+  ).toEqual(
+    expect.arrayContaining(["infra/database.js", "infra/infosimples.js"]),
+  );
+  expect(Object.keys(modulosAlcancados(componentes()))).toEqual(
+    expect.arrayContaining(["models/prontidao.js", "models/painel.js"]),
   );
 });
 

@@ -1,6 +1,6 @@
 import database from "infra/database.js";
-import documentosDaEmpresa from "models/documentos-da-empresa.js";
 import empresaModel from "models/empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import minhaEmpresa from "pages/api/v1/minha-empresa/index.js";
@@ -105,20 +105,57 @@ test("PUT com empresa já cadastrada: liga ao usuário, sem consultar a fonte", 
   expect(depois.corpo.empresa.cnpj).toBe(CNPJ_ATIVA);
 });
 
-test("GET: documento enviado conta como documento que a empresa tem", async () => {
+test("GET: devolve marcações manuais e PDFs enviados unificados (PDF prevalece)", async () => {
   const { conta, cookies } = await entrar();
-  const empresa = await cadastrar(ativa);
-  await usuario.escolherEmpresa(conta.id, CNPJ_ATIVA);
-  await documentosDaEmpresa.enviar(conta.id, empresa.id, {
+  await cadastrar(ativa);
+  await empresaDoUsuario.confirmar(conta.id, CNPJ_ATIVA);
+  await empresaDoUsuario.guardarMarcados(conta.id, {
+    alvaras: { tem: true, validade: "2027-05-01" },
+    certidao_estadual: { tem: true, validade: "2026-10-01" },
+  });
+  await empresaDoUsuario.enviarDocumento(conta.id, {
     tipo: "balanco",
     arquivo: Buffer.from("%PDF-1.4 balanco"),
     nome: "balanco.pdf",
+  });
+  await empresaDoUsuario.enviarDocumento(conta.id, {
+    tipo: "certidao_estadual",
+    arquivo: Buffer.from("%PDF-1.4 estadual"),
+    nome: "estadual.pdf",
+    validade: "2027-08-15",
   });
 
   const resposta = await chamar(minhaEmpresa, { cookies });
 
   expect(resposta.status).toBe(200);
-  expect(resposta.corpo.marcados).toMatchObject({
+  expect(resposta.corpo.marcados).toEqual({
+    alvaras: { tem: true, validade: "2027-05-01" },
+    certidao_estadual: { tem: true, validade: "2027-08-15" },
+    balanco: { tem: true, validade: null },
+  });
+});
+
+test("PUT: confirmar empresa já devolve marcações manuais e PDFs enviados unificados", async () => {
+  const { conta, cookies } = await entrar();
+  await cadastrar(ativa);
+  await cadastrar(baixada);
+  await empresaDoUsuario.confirmar(conta.id, CNPJ_ATIVA);
+  await empresaDoUsuario.enviarDocumento(conta.id, {
+    tipo: "balanco",
+    arquivo: Buffer.from("%PDF-1.4 balanco"),
+    nome: "balanco.pdf",
+  });
+  await empresaDoUsuario.confirmar(conta.id, CNPJ_BAIXADA);
+
+  // Ao voltar a acompanhar CNPJ_ATIVA, o PUT já devolve o PDF guardado antes.
+  const resposta = await chamar(minhaEmpresa, {
+    metodo: "PUT",
+    cookies,
+    body: { cnpj: CNPJ_ATIVA },
+  });
+
+  expect(resposta.status).toBe(200);
+  expect(resposta.corpo.marcados).toEqual({
     balanco: { tem: true, validade: null },
   });
 });
@@ -158,8 +195,8 @@ test("trocar de empresa zera os documentos marcados", async () => {
   const { conta, cookies } = await entrar();
   await cadastrar(ativa);
   await cadastrar(baixada);
-  await usuario.escolherEmpresa(conta.id, CNPJ_ATIVA);
-  await usuario.guardarMarcados(conta.id, {
+  await empresaDoUsuario.confirmar(conta.id, CNPJ_ATIVA);
+  await empresaDoUsuario.guardarMarcados(conta.id, {
     balanco: { tem: true, validade: null },
   });
 
@@ -187,8 +224,8 @@ test("trocar de empresa zera os documentos marcados", async () => {
 test("DELETE: desliga a empresa e apaga as marcações", async () => {
   const { conta, cookies } = await entrar();
   await cadastrar(ativa);
-  await usuario.escolherEmpresa(conta.id, CNPJ_ATIVA);
-  await usuario.guardarMarcados(conta.id, {
+  await empresaDoUsuario.confirmar(conta.id, CNPJ_ATIVA);
+  await empresaDoUsuario.guardarMarcados(conta.id, {
     balanco: { tem: true, validade: null },
   });
 
@@ -203,7 +240,7 @@ test("cada usuário vê só a própria empresa", async () => {
   const primeiro = await entrar(TELEFONES[0]);
   const segundo = await entrar(TELEFONES[1]);
   await cadastrar(ativa);
-  await usuario.escolherEmpresa(primeiro.conta.id, CNPJ_ATIVA);
+  await empresaDoUsuario.confirmar(primeiro.conta.id, CNPJ_ATIVA);
 
   const resposta = await chamar(minhaEmpresa, { cookies: segundo.cookies });
 

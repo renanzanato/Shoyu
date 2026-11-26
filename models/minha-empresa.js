@@ -6,6 +6,7 @@
 // O fetch vem de fora para os testes poderem simular a API.
 
 const marcacoes = require("./marcacoes.js");
+const { normalizarMarcados } = require("./prontidao.js");
 
 const URL_DA_EMPRESA = "/api/v1/minha-empresa";
 const URL_DOS_MARCADOS = "/api/v1/minha-empresa/marcados";
@@ -60,16 +61,18 @@ async function guardarMarcados(marcados, { fetch }) {
   return corpo.marcados;
 }
 
-// Passa a acompanhar a empresa do CNPJ. As marcações que a pessoa fez no
-// navegador antes de entrar vão junto, se o servidor ainda não tem nenhuma.
+// Passa a acompanhar a empresa do CNPJ. As marcações válidas que a pessoa
+// fez no navegador antes de entrar vão junto, se o servidor ainda não tem
+// nenhuma.
 async function acompanhar(cnpj, { fetch, marcadosDoNavegador = {} }) {
   const estado = comoEstado(await enviar(fetch, URL_DA_EMPRESA, { cnpj }));
+  const validos = normalizarMarcados(marcadosDoNavegador);
 
   const servidorVazio = Object.keys(estado.marcados).length === 0;
-  const temNoNavegador = Object.keys(marcadosDoNavegador).length > 0;
+  const temNoNavegador = Object.keys(validos).length > 0;
 
   if (servidorVazio && temNoNavegador) {
-    estado.marcados = await guardarMarcados(marcadosDoNavegador, { fetch });
+    estado.marcados = await guardarMarcados(validos, { fetch });
   }
 
   return estado;

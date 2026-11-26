@@ -24,7 +24,7 @@ import {
   valorCurto,
 } from "models/painel.js";
 
-import { VERSAO as VERSAO_DAS_EXIGENCIAS } from "models/exigencias-lidas.js";
+import { VERSAO_DAS_EXIGENCIAS } from "models/prontidao.js";
 
 const AGORA = new Date("2026-11-21T15:00:00-03:00");
 

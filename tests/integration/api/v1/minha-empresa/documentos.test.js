@@ -1,5 +1,6 @@
 import database from "infra/database.js";
 import empresaModel from "models/empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import listar from "pages/api/v1/minha-empresa/documentos/index.js";
@@ -38,7 +39,7 @@ async function entrar({
   if (comEmpresa) {
     const fixture = cnpj === CNPJ ? ativa : baixada;
     await empresaModel.salvar(empresaModel.converter(fixture));
-    await usuario.escolherEmpresa(conta.id, cnpj);
+    await empresaDoUsuario.confirmar(conta.id, cnpj);
   }
 
   return { conta, cookies: { shoyu_sessao: token } };
@@ -375,6 +376,14 @@ describe("GET /api/v1/minha-empresa/documentos/[tipo]", () => {
 
     expect(resposta.status).toBe(401);
   });
+
+  test("sem empresa escolhida: 409", async () => {
+    const { cookies } = await entrar({ comEmpresa: false });
+
+    const resposta = await baixar(cookies, "certidao_federal");
+
+    expect(resposta.status).toBe(409);
+  });
 });
 
 // Hoje qualquer um escolhe qualquer CNPJ (os dados da Receita são
@@ -398,14 +407,14 @@ describe("quem vê os arquivos", () => {
     await enviar(cookies, "balanco", pdf("da primeira"));
 
     await empresaModel.salvar(empresaModel.converter(baixada));
-    await usuario.escolherEmpresa(conta.id, OUTRO_CNPJ);
+    await empresaDoUsuario.confirmar(conta.id, OUTRO_CNPJ);
 
     const lista = await chamar(listar, { cookies });
     expect(itemDe(lista.corpo, "balanco").situacao).toBe("faltando");
     expect((await baixar(cookies, "balanco")).status).toBe(404);
 
     // Voltando para a primeira, estão lá.
-    await usuario.escolherEmpresa(conta.id, CNPJ);
+    await empresaDoUsuario.confirmar(conta.id, CNPJ);
     expect((await baixar(cookies, "balanco")).bruto.toString()).toContain(
       "da primeira",
     );

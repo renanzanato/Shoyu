@@ -132,6 +132,32 @@ describe("acompanhar", () => {
     expect(escolhida.marcados).toEqual(MARCADOS);
   });
 
+  test("descarta marcações inválidas do navegador antes de migrar para o servidor", async () => {
+    const { fetch, chamadas } = simularApi({
+      "PUT /api/v1/minha-empresa": [
+        200,
+        { empresa: EMPRESA, aviso: null, marcados: {} },
+      ],
+      "PUT /api/v1/minha-empresa/marcados": [200, { marcados: MARCADOS }],
+    });
+
+    const escolhida = await minhaEmpresa.acompanhar(EMPRESA.cnpj, {
+      fetch,
+      marcadosDoNavegador: {
+        balanco: { tem: true, validade: "amanhã" },
+        passaporte: { tem: true, validade: null },
+        alvaras: "invalido",
+      },
+    });
+
+    expect(chamadas[1]).toEqual({
+      metodo: "PUT",
+      url: "/api/v1/minha-empresa/marcados",
+      corpo: { marcados: MARCADOS },
+    });
+    expect(escolhida.marcados).toEqual(MARCADOS);
+  });
+
   test("erro da API: lança com a mensagem dela", async () => {
     const { fetch } = simularApi({
       "PUT /api/v1/minha-empresa": [401, { erro: "Entre no Shoyu." }],

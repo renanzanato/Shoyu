@@ -1,8 +1,6 @@
-import empresa from "models/empresa.js";
-import documentosDaEmpresa from "models/documentos-da-empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
 import responderErroDeCnpj from "models/erros-de-cnpj.js";
 import sessao from "models/sessao.js";
-import usuario from "models/usuario.js";
 
 // A empresa de quem entrou. Buscar editais por CNPJ é livre; guardar a
 // empresa e as marcações exige login.
@@ -12,38 +10,10 @@ import usuario from "models/usuario.js";
 // DELETE /api/v1/minha-empresa                 deixa de acompanhar
 //
 // `empresa` é null enquanto o usuário não escolheu. Trocar de empresa zera
-// as marcações; escolher a mesma de novo mantém.
+// as marcações manuais; escolher a mesma de novo mantém. Em todos os casos,
+// `marcados` traz o conjunto unificado de marcações manuais e PDFs enviados.
 
 const METODOS = ["GET", "PUT", "DELETE"];
-
-async function responderComAEmpresa(usuarioId, response) {
-  const { empresa: escolhida, marcados } =
-    await usuario.empresaDoUsuario(usuarioId);
-  const enviados = escolhida
-    ? await documentosDaEmpresa.marcacoes(usuarioId, escolhida.id)
-    : {};
-
-  return response.status(200).json({
-    empresa: escolhida && empresa.paraResposta(escolhida),
-    aviso: escolhida && empresa.avisoDaSituacao(escolhida),
-    marcados: { ...marcados, ...enviados },
-  });
-}
-
-// A empresa já cadastrada (a busca da página inicial cadastra) ou, se não
-// estiver, consultada na Receita agora. Lança os erros da consulta.
-async function cadastrada(cnpj) {
-  const limpo = empresa.validarCnpj(cnpj);
-  const existente = await empresa.buscarPorCnpj(limpo);
-
-  if (existente) return existente;
-
-  const { empresa: salva } = await empresa.salvar(
-    await empresa.consultar(limpo),
-  );
-
-  return salva;
-}
 
 async function minhaEmpresa(request, response) {
   response.setHeader("Cache-Control", "no-store");
@@ -64,9 +34,12 @@ async function minhaEmpresa(request, response) {
 
   if (request.method === "PUT") {
     try {
-      const escolhida = await cadastrada(request.body?.cnpj);
+      const resultado = await empresaDoUsuario.confirmar(
+        quem.id,
+        request.body?.cnpj,
+      );
 
-      await usuario.escolherEmpresa(quem.id, escolhida.cnpj);
+      return response.status(200).json(resultado);
     } catch (erro) {
       if (!responderErroDeCnpj(erro, response)) throw erro;
 
@@ -75,10 +48,10 @@ async function minhaEmpresa(request, response) {
   }
 
   if (request.method === "DELETE") {
-    await usuario.sairDaEmpresa(quem.id);
+    return response.status(200).json(await empresaDoUsuario.sair(quem.id));
   }
 
-  return responderComAEmpresa(quem.id, response);
+  return response.status(200).json(await empresaDoUsuario.consultar(quem.id));
 }
 
 export default minhaEmpresa;

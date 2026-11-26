@@ -35,14 +35,6 @@ export function buscarEmpresa(cnpj, { fetch }) {
   return chamar(fetch, "/api/v1/empresas", { metodo: "POST", corpo: { cnpj } });
 }
 
-// Passa a acompanhar a empresa: { empresa, aviso, marcados }.
-export function acompanharEmpresa(cnpj, { fetch }) {
-  return chamar(fetch, "/api/v1/minha-empresa", {
-    metodo: "PUT",
-    corpo: { cnpj },
-  });
-}
-
 export function deixarDeAcompanhar({ fetch }) {
   return chamar(fetch, "/api/v1/minha-empresa", { metodo: "DELETE" });
 }

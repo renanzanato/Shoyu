@@ -5,9 +5,11 @@ import BarraLateral, { abaDoHash } from "components/painel/BarraLateral.js";
 import Documentos from "components/painel/Documentos.js";
 import Editais, { DetalheDoEdital } from "components/painel/Editais.js";
 import Inicio from "components/painel/Inicio.js";
-import empresaModel from "models/empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
+import marcacoes from "models/marcacoes.js";
+import minhaEmpresa from "models/minha-empresa.js";
+import { aplicarDocumentoEnviado, reverterMarcacao } from "models/prontidao.js";
 import sessao from "models/sessao.js";
-import usuarioModel from "models/usuario.js";
 import * as api from "models/api-do-painel.js";
 import {
   cartaoDoDetalhe,
@@ -24,7 +26,8 @@ import {
 } from "models/painel.js";
 
 // /app: o painel de quem entrou. Sem sessão, volta para /entrar. A empresa
-// que a pessoa acompanha já vem do servidor, para a tela não piscar.
+// que a pessoa acompanha e as marcações unificadas (manuais + PDFs enviados)
+// já vêm do servidor, para a tela não piscar nem mostrar pendências erradas.
 export async function getServerSideProps({ req }) {
   const usuario = await sessao.usuarioDaRequisicao(req);
 
@@ -32,15 +35,17 @@ export async function getServerSideProps({ req }) {
     return { redirect: { destination: "/entrar", permanent: false } };
   }
 
-  const { empresa, marcados } = await usuarioModel.empresaDoUsuario(usuario.id);
+  const { empresa, aviso, marcados } = await empresaDoUsuario.consultar(
+    usuario.id,
+  );
 
   return {
     props: JSON.parse(
       JSON.stringify({
         usuario,
-        empresaInicial: empresa ? empresaModel.paraResposta(empresa) : null,
-        avisoInicial: empresa ? empresaModel.avisoDaSituacao(empresa) : null,
-        marcadosIniciais: marcados ?? {},
+        empresaInicial: empresa,
+        avisoInicial: aviso,
+        marcadosIniciais: marcados,
       }),
     ),
   };
@@ -288,11 +293,14 @@ export default function Painel({
   }
 
   async function confirmarEmpresa(cnpj) {
-    const corpo = await api.acompanharEmpresa(cnpj, { fetch });
-    setEmpresa(corpo.empresa);
-    setAviso(corpo.aviso);
-    setMarcados(corpo.marcados ?? {});
-    return corpo.empresa;
+    const estado = await minhaEmpresa.acompanhar(cnpj, {
+      fetch,
+      marcadosDoNavegador: marcacoes.ler(cnpj),
+    });
+    setEmpresa(estado.empresa);
+    setAviso(estado.aviso);
+    setMarcados(estado.marcados);
+    return estado.empresa;
   }
 
   async function trocarEmpresa() {
@@ -307,15 +315,22 @@ export default function Painel({
     }
   }
 
-  // Grava o PDF e troca a linha pelo item que a API devolve (o mesmo da
-  // lista, com a certidão consultada pelo Shoyu): a situação e a contagem
-  // de pendências na barra lateral saem recalculadas.
+  // Atualiza na hora as marcações de Prontidão (com setState funcional) para
+  // os cartões de Oportunidades e o detalhe lateral mudarem sem recarregar. Se
+  // a gravação falhar, reverte só esse tipo sobre o estado atual. A linha da
+  // tabela de documentos (com Trocar/Baixar) e a barra lateral atualizam com o
+  // item confirmado pela API.
   async function enviarDocumento(tipo, arquivo, validade) {
+    const marcadosAntes = marcados;
+
+    setMarcados((atual) => aplicarDocumentoEnviado(atual, tipo, validade));
+
     let item;
 
     try {
       item = await api.enviarDocumento(tipo, arquivo, validade, { fetch });
     } catch (erro) {
+      setMarcados((atual) => reverterMarcacao(atual, marcadosAntes, tipo));
       throw new Error(
         erro instanceof api.ErroDaApi
           ? erro.message
@@ -325,7 +340,14 @@ export default function Painel({
 
     const linha = linhaDoDocumento(item);
     setDocumentos((atual) =>
-      atual.map((documento) => (documento.tipo === tipo ? linha : documento)),
+      atual
+        ? atual.map((documento) =>
+            documento.tipo === tipo ? linha : documento,
+          )
+        : atual,
+    );
+    setMarcados((atual) =>
+      aplicarDocumentoEnviado(atual, tipo, item.enviado?.validade ?? null),
     );
     avisar(`${arquivo.name} salvo`);
   }

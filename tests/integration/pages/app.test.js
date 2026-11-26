@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import database from "infra/database.js";
 import empresaModel from "models/empresa.js";
+import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import Painel, { getServerSideProps } from "pages/app.js";
@@ -33,10 +34,10 @@ async function entrar({ empresa = null } = {}) {
   if (empresa) {
     const convertida = empresaModel.converter(empresa);
     await empresaModel.salvar(convertida);
-    await usuario.escolherEmpresa(conta.id, convertida.cnpj);
+    await empresaDoUsuario.confirmar(conta.id, convertida.cnpj);
   }
 
-  return { req: { cookies: { shoyu_sessao: token } } };
+  return { conta, req: { cookies: { shoyu_sessao: token } } };
 }
 
 function html(elemento) {
@@ -94,6 +95,33 @@ describe("/app no servidor", () => {
 
     expect(props.empresaInicial.cnpj).toBe(BAIXADA);
     expect(props.avisoInicial).toMatch(/não pode participar de licitações/);
+  });
+
+  test("marcações iniciais no SSR já incluem marcações manuais e PDFs enviados anteriormente", async () => {
+    const { conta, req } = await entrar({ empresa: ativa });
+    await empresaDoUsuario.guardarMarcados(conta.id, {
+      alvaras: { tem: true, validade: "2027-06-01" },
+      certidao_estadual: { tem: true, validade: "2026-10-01" },
+    });
+    await empresaDoUsuario.enviarDocumento(conta.id, {
+      tipo: "balanco",
+      arquivo: Buffer.from("%PDF-1.4 balanco"),
+      nome: "balanco.pdf",
+    });
+    await empresaDoUsuario.enviarDocumento(conta.id, {
+      tipo: "certidao_estadual",
+      arquivo: Buffer.from("%PDF-1.4 estadual"),
+      nome: "estadual.pdf",
+      validade: "2027-09-30",
+    });
+
+    const { props } = await getServerSideProps({ req });
+
+    expect(props.marcadosIniciais).toEqual({
+      alvaras: { tem: true, validade: "2027-06-01" },
+      certidao_estadual: { tem: true, validade: "2027-09-30" },
+      balanco: { tem: true, validade: null },
+    });
   });
 });
 

@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { CATEGORIAS } from "models/categorias-de-exigencia.js";
-import documentos from "models/documentos.js";
 import minhaEmpresa from "models/minha-empresa.js";
+import {
+  CATEGORIAS,
+  DOCUMENTOS,
+  montarChecklist,
+  verificar,
+} from "models/prontidao.js";
 
 // O checklist da empresa para o edital: o que o Shoyu confere sozinho pelo
 // CNPJ (sanções, ramo, porte), os documentos que as exigências pedem, cada
-// um com a situação para a empresa (models/documentos.js), e as certidões
+// um com a situação para a empresa (models/prontidao.js), e as certidões
 // consultadas automaticamente (models/certidoes.js), que valem mais que a
 // marcação.
 //
@@ -90,7 +94,7 @@ function PaginasDoArquivo({ nome, arquivo, paginas }) {
 }
 
 function ItemDoChecklist({ item, marcado, arquivo, onMarcar }) {
-  const catalogo = documentos.DOCUMENTOS[item.documento];
+  const catalogo = DOCUMENTOS[item.documento];
 
   return (
     <li className="item-do-checklist" data-situacao={item.situacao}>
@@ -208,7 +212,7 @@ function ConsultaDeCertidoes({ cnpj, onConsultadas, sozinho }) {
       )}
       {Object.entries(falhas).map(([documento, mensagem]) => (
         <p className="aviso" role="status" key={documento}>
-          {documentos.DOCUMENTOS[documento]?.nome ?? documento}: {mensagem}
+          {DOCUMENTOS[documento]?.nome ?? documento}: {mensagem}
         </p>
       ))}
     </div>
@@ -255,14 +259,14 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
       );
   }
 
-  const verificacoes = documentos.verificar({
+  const verificacoes = verificar({
     empresa,
     edital,
     sancoes: empresa.sancoes,
   });
   const checklist =
     lidas?.situacao === "lidas"
-      ? documentos.montarChecklist({
+      ? montarChecklist({
           exigencias: lidas.exigencias,
           empresa,
           marcados,

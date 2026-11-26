@@ -5,8 +5,7 @@
 // Só funções puras: este arquivo vai para o navegador.
 
 import apresentacao from "models/apresentacao.js";
-import documentos from "models/documentos.js";
-import exigenciasLidas from "models/exigencias-lidas.js";
+import prontidaoCatalogo from "models/prontidao.js";
 
 const DIA_EM_MS = 24 * 60 * 60 * 1000;
 
@@ -26,10 +25,6 @@ const DIA_E_MES = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",
-});
-
-const DIA_ISO = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Sao_Paulo",
 });
 
 const UM_DECIMAL = new Intl.NumberFormat("pt-BR", {
@@ -53,9 +48,10 @@ export function valorCurto(valor) {
 export function diasAte(prazo, agora = new Date()) {
   if (!prazo) return null;
 
-  const dia = (instante) => Date.parse(`${DIA_ISO.format(instante)}T00:00:00Z`);
+  const dia = (instante) =>
+    Date.parse(`${prontidaoCatalogo.dataEmBrasilia(instante)}T00:00:00Z`);
 
-  return Math.round((dia(new Date(prazo)) - dia(agora)) / DIA_EM_MS);
+  return Math.round((dia(prazo) - dia(agora)) / DIA_EM_MS);
 }
 
 export function prazoCurto(prazo) {
@@ -84,7 +80,7 @@ export function tituloDoEdital(edital, tamanho = 90) {
 export function pendencias(edital, { empresa, marcados = {}, certidoes = {} }) {
   if (!edital.exigencias || !empresa) return null;
 
-  const { resumo } = documentos.montarChecklist({
+  const { resumo } = prontidaoCatalogo.montarChecklist({
     exigencias: edital.exigencias,
     empresa,
     marcados,
@@ -200,7 +196,7 @@ export function cartaoDoDetalhe(detalhe, daEmpresa = {}, agora = new Date()) {
     confirmacao_na_origem: detalhe.fase_na_origem ?? null,
     // Ali elas vêm como estão guardadas; a lista usa só as lidas na versão
     // de hoje.
-    exigencias: exigenciasLidas.paraLista(detalhe.exigencias),
+    exigencias: prontidaoCatalogo.exigenciasParaLista(detalhe.exigencias),
   };
 
   return {
@@ -375,17 +371,10 @@ const CLASSE_DA_SITUACAO = {
   faltando: "t-n",
 };
 
-function dataBrasileira(data) {
-  if (!data) return "—";
-  const [ano, mes, dia] = data.split("-");
-
-  return `${dia}/${mes}/${ano}`;
-}
-
 // Um documento de GET /api/v1/minha-empresa/documentos na linha da tabela.
 export function linhaDoDocumento(documento) {
   const validade = documento.temValidade
-    ? dataBrasileira(
+    ? prontidaoCatalogo.dataBrasileira(
         documento.enviado?.validade ?? documento.consultada?.validade ?? null,
       )
     : "não vence";
@@ -406,14 +395,11 @@ export function linhaDoDocumento(documento) {
   };
 }
 
-// O mesmo limite da API (models/documentos-da-empresa.js).
-const TAMANHO_MAXIMO_DO_PDF = 5 * 1024 * 1024;
-
 // O que impede o envio do PDF de uma linha, já no navegador, ou null. As
 // mensagens são as da API, que confere tudo de novo (e se é mesmo PDF).
 export function problemaDoEnvio(linha, { arquivo, validade }) {
   if (!arquivo) return "Escolha o arquivo PDF.";
-  if (arquivo.size > TAMANHO_MAXIMO_DO_PDF) {
+  if (arquivo.size > prontidaoCatalogo.TAMANHO_MAXIMO_DO_PDF) {
     return "O arquivo pode ter até 5 MB.";
   }
   if (linha.temValidade && !validade) return "Informe a validade do documento.";
@@ -545,13 +531,6 @@ function contadorDeDocumentos(documentos) {
   };
 }
 
-// As certidões que o Shoyu consulta sozinho (infra/infosimples.js).
-export const CERTIDOES_AUTOMATICAS = [
-  "certidao_federal",
-  "certidao_fgts",
-  "certidao_trabalhista",
-];
-
 function situacaoDaCertidao(certidao, hoje) {
   if (certidao.situacao !== "regular") {
     return {
@@ -563,16 +542,16 @@ function situacaoDaCertidao(certidao, hoje) {
 
   if (!certidao.validade) return { estado: "regular", texto: "Regular" };
 
-  if (certidao.validade < DIA_ISO.format(hoje)) {
+  if (certidao.validade < prontidaoCatalogo.dataEmBrasilia(hoje)) {
     return {
       estado: "vencida",
-      texto: `Vencida em ${dataBrasileira(certidao.validade)}`,
+      texto: `Vencida em ${prontidaoCatalogo.dataBrasileira(certidao.validade)}`,
     };
   }
 
   return {
     estado: "regular",
-    texto: `Regular, vale até ${dataBrasileira(certidao.validade)}`,
+    texto: `Regular, vale até ${prontidaoCatalogo.dataBrasileira(certidao.validade)}`,
   };
 }
 
@@ -582,7 +561,7 @@ function resumoDasCertidoes(
   { certidoes = {}, consultando = false, falhas = {}, erro = null },
   hoje,
 ) {
-  const itens = CERTIDOES_AUTOMATICAS.map((documento) => {
+  const itens = prontidaoCatalogo.CERTIDOES_AUTOMATICAS.map((documento) => {
     const certidao = certidoes?.[documento];
     let situacao;
 
@@ -595,7 +574,7 @@ function resumoDasCertidoes(
 
     return {
       documento,
-      nome: documentos.DOCUMENTOS[documento].nome,
+      nome: prontidaoCatalogo.DOCUMENTOS[documento].nome,
       ...situacao,
       comprovante: certidao?.comprovante ?? null,
     };
