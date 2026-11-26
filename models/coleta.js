@@ -10,66 +10,11 @@ const ramo = require("./ramo.js");
 // 10 e 50, e pedir 51 devolve 400 "Tamanho de página inválido".
 const TAMANHO_MAXIMO_DE_PAGINA = 50;
 
-// Quantas vezes uma página que falhou é pedida de novo.
-const REPETICOES = 3;
-
-function esperarDeVerdade(ms) {
-  return new Promise((resolver) => setTimeout(resolver, ms));
-}
-
-// Pausa entre uma chamada ao PNCP e a próxima. Pode ser trocada pela variável
-// de ambiente COLETA_PAUSA_MS.
-function pausaPadrao() {
-  return Number(process.env.COLETA_PAUSA_MS ?? 500);
-}
-
-const ESPERA_INICIAL_PADRAO_MS = 1000;
-
-// Espera antes da primeira repetição quando o PNCP recusa por excesso de
-// chamadas (429). O bloqueio dura dezenas de segundos (cerca de 20 s medidos
-// em 17/11/2026) e a API não diz quanto esperar. Com as repetições fica 10 s,
-// 20 s e 40 s: 70 s no total, o que ainda cabe no tempo de um lote.
-const ESPERA_INICIAL_DE_429_MS = 10_000;
-
 // Tempo de um lote. Passado esse tempo, o lote termina a página em que está
 // e para, devolvendo proximaPagina. Uma requisição de mais de 5 minutos é
 // cortada pelo fetch do Node (e pela hospedagem), e uma página com muitos
 // editais novos leva mais de 1 minuto: 2 minutos deixam folga.
 const TEMPO_MAXIMO_DO_LOTE_MS = 2 * 60 * 1000;
-
-function novasMedidas() {
-  return { chamadas: 0, recusas429: 0, temposEsgotados: 0 };
-}
-
-// Faz uma chamada ao PNCP, repetindo quando falha. A espera dobra a cada
-// repetição (1s, 2s, 4s com o padrão; 10s, 20s, 40s quando o PNCP recusa com
-// 429). Se a última repetição falhar, lança o erro dela.
-//
-// Cada tentativa é contada em `medidas`: chamadas, recusas429 (o PNCP
-// recusou por excesso de chamadas) e temposEsgotados (passou do tempo
-// limite da chamada).
-async function comRepeticao(
-  chamada,
-  { esperaInicialMs, esperar, medidas = novasMedidas() },
-) {
-  for (let repeticao = 0; ; repeticao++) {
-    medidas.chamadas++;
-
-    try {
-      return await chamada();
-    } catch (erro) {
-      if (erro.status === 429) medidas.recusas429++;
-      if (erro.name === "TimeoutError") medidas.temposEsgotados++;
-
-      if (repeticao === REPETICOES) throw erro;
-
-      const espera =
-        erro.status === 429 ? ESPERA_INICIAL_DE_429_MS : esperaInicialMs;
-
-      await esperar(espera * 2 ** repeticao);
-    }
-  }
-}
 
 // Percorre todas as páginas de propostas abertas do PNCP e entrega os editais
 // de cada uma para aoReceberPagina(editais, pagina).
@@ -77,9 +22,8 @@ async function comRepeticao(
 // Opções:
 // - dataFinal: filtro do PNCP, no formato "AAAAMMDD".
 // - tamanhoPagina: editais por página (10 a 50).
-// - pausaMs: pausa entre uma página e a próxima, para não sobrecarregar o PNCP.
-// - esperaInicialMs: espera antes da primeira repetição de uma página que
-//   falhou.
+// - cliente: cliente do PNCP já criado (opcional); se omitido, cria um com
+//   pausaMs, esperaInicialMs, esperar e agora.
 // - paginaInicial: página por onde começar, para continuar uma coleta feita
 //   em lotes.
 // - limiteDePaginas: quantas páginas coletar, no máximo, nesta chamada.
@@ -87,7 +31,7 @@ async function comRepeticao(
 //   seguidas com erro, porque aí o problema não é de uma página só.
 // - tempoMaximoMs: depois deste tempo não começa outra página. Pelo menos
 //   uma página é sempre coletada.
-// - esperar: função de espera, trocada nos testes.
+// - esperar: função de espera do cliente do PNCP, trocada nos testes.
 // - agora: relógio em milissegundos, trocado nos testes.
 //
 // Uma página com erro é anotada em paginasComErro e a coleta segue para a
@@ -98,31 +42,29 @@ async function coletarPropostasAbertas({
   tamanhoPagina = TAMANHO_MAXIMO_DE_PAGINA,
   ...opcoes
 }) {
+  const clientePncp = opcoes.cliente ?? pncp.criarCliente(opcoes);
+
   return percorrerPaginas({
     buscarPagina: (pagina) =>
-      pncp.buscarPropostasAbertas({ dataFinal, pagina, tamanhoPagina }),
+      clientePncp.buscarPropostasAbertas({ dataFinal, pagina, tamanhoPagina }),
     ...opcoes,
   });
 }
 
-// Percorre as páginas que buscarPagina(pagina) traz do PNCP, com as pausas,
-// repetições e limites descritos em coletarPropostasAbertas. Também aceita:
+// Percorre as páginas que buscarPagina(pagina) traz do PNCP, com os limites
+// descritos em coletarPropostasAbertas. Repetição, tratamento de 429, ritmo e
+// métricas ficam encapsulados no cliente do PNCP. Também aceita:
 // - inicio: quando o lote começou (padrão: agora), para o tempo do lote
 //   valer para várias chamadas seguidas.
-// - medidas: onde contar as chamadas ao PNCP (ver comRepeticao).
 async function percorrerPaginas({
   buscarPagina,
-  pausaMs = pausaPadrao(),
-  esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
   paginaInicial = 1,
   limiteDePaginas = Infinity,
   maximoDeFalhasSeguidas = 5,
   tempoMaximoMs = TEMPO_MAXIMO_DO_LOTE_MS,
   aoReceberPagina = async () => {},
-  esperar = esperarDeVerdade,
   agora = Date.now,
   inicio = agora(),
-  medidas = novasMedidas(),
 }) {
   const resumo = {
     // Só sabemos o total depois que a primeira página responde.
@@ -143,18 +85,10 @@ async function percorrerPaginas({
   for (; pagina < paginaInicial + limiteDePaginas; pagina++) {
     if (passouDaUltima(pagina)) break;
 
-    if (pagina > paginaInicial) {
-      if (agora() - inicio >= tempoMaximoMs) break;
-
-      await esperar(pausaMs);
-    }
+    if (pagina > paginaInicial && agora() - inicio >= tempoMaximoMs) break;
 
     try {
-      const resposta = await comRepeticao(() => buscarPagina(pagina), {
-        esperaInicialMs,
-        esperar,
-        medidas,
-      });
+      const resposta = await buscarPagina(pagina);
 
       // A resposta vazia (204) não traz totalPaginas: não há o que percorrer.
       resumo.totalPaginas = resposta.totalPaginas ?? 0;
@@ -224,24 +158,23 @@ function atrasoEmSegundos(itemPncp, agora = Date.now()) {
 // lista de pendentes. Devolve quantos itens e arquivos salvou.
 async function salvarDetalhes(
   { numeroControlePNCP, contratacao },
-  { pausaMs, esperar, ...repeticao },
+  clientePncp,
 ) {
-  await esperar(pausaMs);
-  const itens = await comRepeticao(() => pncp.buscarItens(contratacao), {
-    esperar,
-    ...repeticao,
-  });
+  const [itensResultado, arquivosResultado] = await Promise.allSettled([
+    clientePncp.buscarItens(contratacao),
+    clientePncp.buscarArquivos(contratacao),
+  ]);
 
-  await esperar(pausaMs);
-  const arquivos = await comRepeticao(() => pncp.buscarArquivos(contratacao), {
-    esperar,
-    ...repeticao,
-  });
+  if (itensResultado.status === "rejected") throw itensResultado.reason;
+  if (arquivosResultado.status === "rejected") throw arquivosResultado.reason;
 
-  const itensSalvos = await item.substituirDoEdital(numeroControlePNCP, itens);
+  const itensSalvos = await item.substituirDoEdital(
+    numeroControlePNCP,
+    itensResultado.value,
+  );
   const arquivosSalvos = await arquivo.substituirDoEdital(
     numeroControlePNCP,
-    arquivos,
+    arquivosResultado.value,
   );
 
   // Os itens mudaram: as palavras deles entram na busca do edital.
@@ -335,23 +268,17 @@ async function buscarRegistro(coletaId) {
 
 // Pergunta ao PNCP quantos registros cada modalidade tem na janela e grava
 // no registro da coleta. Devolve { "6": 4694, ... }, só com as que têm algum.
-async function planejar(registro, { pausaMs, esperar, ...repeticao }) {
+async function planejar(registro, clientePncp) {
   const plano = {};
 
-  for (const [indice, modalidade] of MODALIDADES.entries()) {
-    if (indice > 0) await esperar(pausaMs);
-
-    const resposta = await comRepeticao(
-      () =>
-        pncp.buscarAtualizadas({
-          dataInicial: registro.data_inicial,
-          dataFinal: registro.data_final,
-          modalidade,
-          pagina: 1,
-          tamanhoPagina: TAMANHO_DA_PAGINA_DE_CONTAGEM,
-        }),
-      { esperar, ...repeticao },
-    );
+  for (const modalidade of MODALIDADES) {
+    const resposta = await clientePncp.buscarAtualizadas({
+      dataInicial: registro.data_inicial,
+      dataFinal: registro.data_final,
+      modalidade,
+      pagina: 1,
+      tamanhoPagina: TAMANHO_DA_PAGINA_DE_CONTAGEM,
+    });
 
     if (resposta.totalRegistros > 0) {
       plano[modalidade] = resposta.totalRegistros;
@@ -373,11 +300,15 @@ async function planejar(registro, { pausaMs, esperar, ...repeticao }) {
 // Devolve o resumo no formato do percorrerPaginas, com proximaModalidade.
 async function percorrerModalidades(
   registro,
-  { modalidade, paginaInicial = 1, limiteDePaginas = Infinity, ...opcoes },
+  {
+    modalidade,
+    paginaInicial = 1,
+    limiteDePaginas = Infinity,
+    cliente,
+    ...opcoes
+  },
 ) {
   const {
-    pausaMs,
-    esperar,
     agora = Date.now,
     inicio = agora(),
     tempoMaximoMs = TEMPO_MAXIMO_DO_LOTE_MS,
@@ -415,14 +346,12 @@ async function percorrerModalidades(
         resumo.proximaPagina = 1;
         break;
       }
-
-      await esperar(pausaMs);
     }
 
     const daModalidade = await percorrerPaginas({
       ...opcoes,
       buscarPagina: (pagina) =>
-        pncp.buscarAtualizadas({
+        cliente.buscarAtualizadas({
           dataInicial: registro.data_inicial,
           dataFinal: registro.data_final,
           modalidade: codigo,
@@ -492,13 +421,8 @@ async function executar({
   ...opcoes
 } = {}) {
   const inicio = Date.now();
-  const {
-    pausaMs = pausaPadrao(),
-    esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
-    esperar = esperarDeVerdade,
-    agora = Date.now,
-  } = opcoes;
-  const medidas = novasMedidas();
+  const { agora = Date.now } = opcoes;
+  const clientePncp = opcoes.cliente ?? pncp.criarCliente(opcoes);
   // O tempo do lote conta daqui: a contagem da incremental entra nele.
   const inicioDoLote = agora();
 
@@ -519,12 +443,7 @@ async function executar({
     registro = await criarRegistro({ modo, janela });
 
     if (modo === "incremental") {
-      registro = await planejar(registro, {
-        pausaMs,
-        esperar,
-        esperaInicialMs,
-        medidas,
-      });
+      registro = await planejar(registro, clientePncp);
     }
   }
 
@@ -545,12 +464,7 @@ async function executar({
   const editaisComErro = [];
 
   async function coletarDetalhes(pendente) {
-    const salvos = await salvarDetalhes(pendente, {
-      pausaMs,
-      esperaInicialMs,
-      esperar,
-      medidas,
-    });
+    const salvos = await salvarDetalhes(pendente, clientePncp);
 
     contagem.itens += salvos.itens;
     contagem.arquivos += salvos.arquivos;
@@ -637,20 +551,16 @@ async function executar({
   const resumo = incremental
     ? await percorrerModalidades(registro, {
         ...opcoes,
-        // Já com os padrões: a pausa entre modalidades usa os dois.
-        pausaMs,
-        esperar,
-        esperaInicialMs,
+        cliente: clientePncp,
         inicio: inicioDoLote,
         modalidade,
-        medidas,
         aoReceberPagina,
       })
     : await coletarPropostasAbertas({
         dataFinal: dataFinalPadrao(),
         ...opcoes,
+        cliente: clientePncp,
         inicio: inicioDoLote,
-        medidas,
         aoReceberPagina,
       });
 
@@ -658,6 +568,7 @@ async function executar({
   // (models/resumo.js, resumirEditais).
   const detalhesDosErros = [...resumo.paginasComErro, ...editaisComErro];
   const terminou = resumo.proximaPagina === null;
+  const medidas = clientePncp.medidas();
 
   const resultado = {
     modo: registro.modo,
@@ -674,9 +585,7 @@ async function executar({
     atraso_maximo_s: atraso.maximoS,
     // Só na completa terminada: ver marcarSumidos, mais abaixo.
     sumidos: null,
-    chamadas: medidas.chamadas,
-    recusas_429: medidas.recusas429,
-    tempos_esgotados: medidas.temposEsgotados,
+    ...medidas,
   };
 
   // Soma este lote ao que os lotes anteriores já registraram. A coleta só
@@ -874,15 +783,10 @@ function mudouDeSituacao(antes, depois) {
 //
 // Cada execução fica registrada na tabela revalidacoes, com quantos editais
 // mudaram de situação (ver mudouDeSituacao) e o que mudou em cada um.
-async function revalidarEstoque({
-  limite = 50,
-  horas,
-  pausaMs = pausaPadrao(),
-  esperaInicialMs = ESPERA_INICIAL_PADRAO_MS,
-  esperar = esperarDeVerdade,
-} = {}) {
+async function revalidarEstoque({ limite = 50, horas, ...opcoes } = {}) {
   const filtro = require("./filtro.js");
   const horasDeGarantia = horas ?? filtro.HORAS_DE_GARANTIA;
+  const clientePncp = opcoes.cliente ?? pncp.criarCliente(opcoes);
 
   const registro = await database.query(
     "INSERT INTO revalidacoes DEFAULT VALUES RETURNING id;",
@@ -907,8 +811,6 @@ async function revalidarEstoque({
   };
   const mudancas = [];
   const detalhesDosErros = [];
-  const medidas = novasMedidas();
-  const repeticao = { esperaInicialMs, esperar, medidas };
 
   for (const candidato of candidatos) {
     const { numeroControlePNCP, orgaoCnpj, anoCompra, sequencialCompra } =
@@ -920,12 +822,7 @@ async function revalidarEstoque({
     };
 
     try {
-      await esperar(pausaMs);
-
-      const compra = await comRepeticao(
-        () => pncp.buscarCompra(contratacao),
-        repeticao,
-      );
+      const compra = await clientePncp.buscarCompra(contratacao);
 
       if (!compra) {
         contagem.ausentes++;
@@ -946,7 +843,7 @@ async function revalidarEstoque({
       if (resultado === "atualizado") {
         const salvos = await salvarDetalhes(
           { numeroControlePNCP, contratacao },
-          { pausaMs, ...repeticao },
+          clientePncp,
         );
 
         contagem.itens += salvos.itens;
@@ -964,6 +861,7 @@ async function revalidarEstoque({
   }
 
   const restantes = await edital.contarAbertosSemGarantia(horasDeGarantia);
+  const medidas = clientePncp.medidas();
 
   await database.query({
     text: `
@@ -993,8 +891,8 @@ async function revalidarEstoque({
       contagem.mudaram_de_situacao,
       JSON.stringify({ mudancas, erros: detalhesDosErros }),
       medidas.chamadas,
-      medidas.recusas429,
-      medidas.temposEsgotados,
+      medidas.recusas_429,
+      medidas.tempos_esgotados,
     ],
   });
 
@@ -1003,9 +901,7 @@ async function revalidarEstoque({
     revalidacao_id: id,
     ...contagem,
     restantes,
-    chamadas: medidas.chamadas,
-    recusas_429: medidas.recusas429,
-    tempos_esgotados: medidas.temposEsgotados,
+    ...medidas,
     mudancas,
     detalhes_dos_erros: detalhesDosErros,
   };

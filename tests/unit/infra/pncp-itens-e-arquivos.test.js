@@ -14,11 +14,14 @@ const URL_DA_DISPENSA =
 
 // Simula o PNCP: cada item de `paginas` responde uma chamada. Uma lista vira
 // resposta 200 com ela; um número vira resposta sem corpo com aquele status.
+// Se a fila acabar, repete o último item (para falhas persistentes nas repetições).
 function simularPncp(paginas) {
   const fila = [...paginas];
+  let ultimo;
 
   return jest.spyOn(global, "fetch").mockImplementation(async () => {
-    const pagina = fila.shift();
+    const pagina = fila.length > 0 ? fila.shift() : ultimo;
+    ultimo = pagina;
 
     if (typeof pagina === "number") {
       return {
@@ -32,6 +35,10 @@ function simularPncp(paginas) {
 
     return { ok: true, status: 200, json: async () => pagina };
   });
+}
+
+function semEspera() {
+  return { esperar: async () => {}, pausaMs: 0 };
 }
 
 function urlsChamadas(fetchSimulado) {
@@ -89,7 +96,7 @@ describe.each([
   test("resposta de erro lança Error com o status", async () => {
     simularPncp([500]);
 
-    await expect(pncp[funcao](contratacao)).rejects.toThrow(
+    await expect(pncp[funcao](contratacao, semEspera())).rejects.toThrow(
       "PNCP respondeu com status 500",
     );
   });
@@ -97,7 +104,7 @@ describe.each([
   test("contratação que não existe (404) lança Error", async () => {
     simularPncp([404]);
 
-    await expect(pncp[funcao](contratacao)).rejects.toThrow(
+    await expect(pncp[funcao](contratacao, semEspera())).rejects.toThrow(
       "PNCP respondeu com status 404",
     );
   });
@@ -109,7 +116,7 @@ describe.each([
       paginaDeItens(3),
     ]);
 
-    const resultado = await pncp[funcao](contratacao);
+    const resultado = await pncp[funcao](contratacao, semEspera());
 
     expect(resultado).toHaveLength(1003);
     expect(urlsChamadas(fetchSimulado)).toEqual([
@@ -127,7 +134,7 @@ describe.each([
     async (_, paginaSeguinte) => {
       const fetchSimulado = simularPncp([paginaDeItens(500), paginaSeguinte]);
 
-      const resultado = await pncp[funcao](contratacao);
+      const resultado = await pncp[funcao](contratacao, semEspera());
 
       expect(resultado).toHaveLength(500);
       expect(fetchSimulado).toHaveBeenCalledTimes(2);
@@ -137,17 +144,19 @@ describe.each([
   test("erro em uma página seguinte lança Error em vez de devolver só o começo", async () => {
     simularPncp([paginaDeItens(500), 500]);
 
-    await expect(pncp[funcao](contratacao)).rejects.toThrow(
+    await expect(pncp[funcao](contratacao, semEspera())).rejects.toThrow(
       "PNCP respondeu com status 500",
     );
   });
 });
 
 test("o erro de itens e arquivos leva o status (429)", async () => {
-  simularPncp([429, 429]);
+  simularPncp([429]);
 
-  await expect(pncp.buscarItens(pregao)).rejects.toMatchObject({ status: 429 });
-  await expect(pncp.buscarArquivos(pregao)).rejects.toMatchObject({
+  await expect(pncp.buscarItens(pregao, semEspera())).rejects.toMatchObject({
+    status: 429,
+  });
+  await expect(pncp.buscarArquivos(pregao, semEspera())).rejects.toMatchObject({
     status: 429,
   });
 });

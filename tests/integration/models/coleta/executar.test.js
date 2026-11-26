@@ -1,7 +1,7 @@
 const database = require("../../../../infra/database.js");
-const pncp = require("../../../../infra/pncp.js");
 const coleta = require("../../../../models/coleta.js");
 const edital = require("../../../../models/edital.js");
+const { simularFetchDoPncp } = require("../../pncp-simulado.js");
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
 const itensDoPregao = require("../../../fixtures/pncp/itens-13937149000143-2024-2078.json");
@@ -22,24 +22,17 @@ function itemPncp(nome, campos = {}) {
   };
 }
 
-// Simula o PNCP: `editais` é a página única da listagem; `itens` e `arquivos`
-// respondem as consultas de detalhes (função ou lista fixa).
+// Simula o PNCP na fronteira do fetch: `editais` é a página única da listagem;
+// `itens` e `arquivos` respondem as consultas de detalhes (função ou lista fixa).
 function simularPncp({ editais, itens = [], arquivos = [] }) {
   // Cada simulação começa do zero, sem as chamadas da anterior.
   jest.restoreAllMocks();
 
-  const responder = (resposta) => async (contratacao) =>
-    typeof resposta === "function" ? resposta(contratacao) : resposta;
-
-  return {
-    listagem: jest
-      .spyOn(pncp, "buscarPropostasAbertas")
-      .mockResolvedValue({ data: editais, totalPaginas: 1 }),
-    itens: jest.spyOn(pncp, "buscarItens").mockImplementation(responder(itens)),
-    arquivos: jest
-      .spyOn(pncp, "buscarArquivos")
-      .mockImplementation(responder(arquivos)),
-  };
+  return simularFetchDoPncp({
+    propostasAbertas: { data: editais, totalPaginas: 1 },
+    itens,
+    arquivos,
+  });
 }
 
 // Executa a coleta sem esperar de verdade, anotando as esperas pedidas.
@@ -116,8 +109,12 @@ test("edital novo: busca e salva os itens e os arquivos dele", async () => {
   // cnpj, ano e sequencial saem do próprio edital.
   const contratacao = { cnpj: "11111111000111", ano: 2026, sequencial: 7 };
 
-  expect(simulado.itens).toHaveBeenCalledWith(contratacao);
-  expect(simulado.arquivos).toHaveBeenCalledWith(contratacao);
+  expect(simulado.porRota.itens).toEqual([
+    expect.objectContaining(contratacao),
+  ]);
+  expect(simulado.porRota.arquivos).toEqual([
+    expect.objectContaining(contratacao),
+  ]);
 
   expect(resultado).toMatchObject({
     novos: 1,
@@ -186,8 +183,8 @@ test("edital inalterado: não busca itens nem arquivos de novo", async () => {
   const { resultado } = await executar();
 
   expect(resultado).toMatchObject({ inalterados: 1, itens: 0, arquivos: 0 });
-  expect(simulado.itens).not.toHaveBeenCalled();
-  expect(simulado.arquivos).not.toHaveBeenCalled();
+  expect(simulado.porRota.itens).toHaveLength(0);
+  expect(simulado.porRota.arquivos).toHaveLength(0);
   expect(await linhas("itens", "a")).toHaveLength(14);
 });
 
@@ -230,13 +227,24 @@ test("edital atualizado: busca de novo e deixa só o que o PNCP mandou agora", a
   expect(await linhas("arquivos", "a")).toHaveLength(1);
 });
 
-test("faz a pausa da coleta antes de cada consulta de itens e de arquivos", async () => {
-  simularPncp({ editais: [itemPncp("a"), itemPncp("b")] });
+test("faz pausa entre as consultas de detalhes e acelera após respostas rápidas", async () => {
+  simularPncp({ editais: [itemPncp("a"), itemPncp("b"), itemPncp("c")] });
 
-  const { esperas } = await executar({ pausaMs: 250 });
+  let instante = 10_000;
+  const esperas = [];
 
-  // 2 editais x (itens + arquivos).
-  expect(esperas).toEqual([250, 250, 250, 250]);
+  await executar({
+    pausaMs: 250,
+    agora: () => instante,
+    esperar: async (ms) => {
+      esperas.push(ms);
+      instante += ms;
+    },
+  });
+
+  // 6 chamadas na base de contratações (3 editais x itens/arquivos): a 1ª não
+  // espera; a partir do 3º edital o ritmo adaptativo já acelerou (250 -> 187).
+  expect(esperas).toEqual([250, 250, 250, 187, 187]);
 });
 
 test("repete a consulta de itens que falhou, com espera crescente", async () => {
@@ -245,8 +253,7 @@ test("repete a consulta de itens que falhou, com espera crescente", async () => 
   const simulado = simularPncp({
     editais: [itemPncp("a")],
     itens: () => {
-      if (falhasRestantes-- > 0)
-        throw new Error("PNCP respondeu com status 500");
+      if (falhasRestantes-- > 0) return { status: 500 };
 
       return itensDoPregao;
     },
@@ -254,17 +261,15 @@ test("repete a consulta de itens que falhou, com espera crescente", async () => 
 
   const { resultado, esperas } = await executar();
 
-  expect(simulado.itens).toHaveBeenCalledTimes(4);
-  expect(esperas).toEqual([250, 1000, 2000, 4000, 250]);
+  expect(simulado.porRota.itens).toHaveLength(4);
+  expect(esperas).toEqual(expect.arrayContaining([1000, 2000, 4000]));
   expect(resultado).toMatchObject({ itens: 14, erros: 0 });
 });
 
 test("itens que não vêm nem repetindo: conta erro e tenta de novo na coleta seguinte", async () => {
   simularPncp({
     editais: [itemPncp("com-erro"), itemPncp("ok")],
-    itens: ({ sequencial }) => {
-      throw new Error(`PNCP respondeu com status 500 (${sequencial})`);
-    },
+    itens: () => ({ status: 500 }),
   });
 
   const primeira = await executar();
@@ -283,7 +288,9 @@ test("itens que não vêm nem repetindo: conta erro e tenta de novo na coleta se
   expect(coletaRegistrada.rows[0].detalhes_dos_erros[0]).toEqual({
     pagina: 1,
     numeroControlePNCP: PREFIXO + "com-erro",
-    erro: "Itens e arquivos: PNCP respondeu com status 500 (7)",
+    erro: expect.stringContaining(
+      "Itens e arquivos: PNCP respondeu com status 500",
+    ),
   });
 
   // No dia seguinte o edital vem igual (inalterado), mas os itens ainda
@@ -295,7 +302,7 @@ test("itens que não vêm nem repetindo: conta erro e tenta de novo na coleta se
 
   const segunda = await executar();
 
-  expect(simulado.itens).toHaveBeenCalledTimes(2);
+  expect(simulado.porRota.itens).toHaveLength(2);
   expect(segunda.resultado).toMatchObject({
     inalterados: 2,
     itens: 2,
@@ -326,14 +333,21 @@ test("o registro da coleta conta os itens e os arquivos", async () => {
 });
 
 test("o registro da coleta completa traz o modo e as medições das chamadas", async () => {
-  simularPncp({ editais: [itemPncp("a")] });
+  let estourouUmaVez = false;
 
-  // A consulta de itens falha uma vez por tempo esgotado.
-  pncp.buscarItens
-    .mockRejectedValueOnce(
-      Object.assign(new Error("tempo esgotado"), { name: "TimeoutError" }),
-    )
-    .mockResolvedValue([]);
+  simularPncp({
+    editais: [itemPncp("a")],
+    itens: () => {
+      if (!estourouUmaVez) {
+        estourouUmaVez = true;
+        throw Object.assign(new Error("tempo esgotado"), {
+          name: "TimeoutError",
+        });
+      }
+
+      return [];
+    },
+  });
 
   const { resultado } = await executar();
 
@@ -413,9 +427,7 @@ describe("ramos", () => {
 
     simularPncp({
       editais,
-      itens: () => {
-        throw new Error("PNCP respondeu com status 500");
-      },
+      itens: () => ({ status: 500 }),
     });
     await executar();
 

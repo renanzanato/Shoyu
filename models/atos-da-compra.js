@@ -27,10 +27,6 @@ const DIA_EM_BRASILIA = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-function esperarDeVerdade(ms) {
-  return new Promise((resolver) => setTimeout(resolver, ms));
-}
-
 // "2026-11-20" do dia em Brasília.
 function diaEmBrasilia(momento) {
   return DIA_EM_BRASILIA.format(momento);
@@ -151,14 +147,14 @@ function diaDoBanco(data) {
 }
 
 // Uma rodada dos atualizados, em lotes de até `limiteDePaginas` páginas.
-// Devolve { coleta_id, salvos, proxima }: proxima é { tipo, pagina } de
-// onde a chamada seguinte (com o coletaId) continua, ou null se terminou.
+// Devolve { coleta_id, salvos, proxima, chamadas, recusas_429,
+// tempos_esgotados }: proxima é { tipo, pagina } de onde a chamada seguinte
+// (com o coletaId) continua, ou null se terminou.
 async function coletarAtualizados({
   coletaId,
   limiteDePaginas = 10,
-  pausaMs = 1000,
-  esperar = esperarDeVerdade,
   agora = () => new Date(),
+  ...opcoes
 } = {}) {
   const coleta = coletaId
     ? await coletaEmAndamento(coletaId)
@@ -166,6 +162,7 @@ async function coletarAtualizados({
 
   if (!coleta) return null;
 
+  const clientePncp = opcoes.cliente ?? pncp.criarCliente({ ...opcoes, agora });
   const janela = {
     dataInicial: noFormatoDoPncp(diaDoBanco(coleta.data_inicial)),
     dataFinal: noFormatoDoPncp(diaDoBanco(coleta.data_final)),
@@ -175,15 +172,13 @@ async function coletarAtualizados({
   let salvos = 0;
 
   for (let lidas = 0; lidas < limiteDePaginas && tipo !== null; lidas++) {
-    if (lidas > 0) await esperar(pausaMs);
-
     let resposta;
 
     try {
       const buscar =
         tipo === "contratos"
-          ? pncp.buscarContratosAtualizados
-          : pncp.buscarAtasAtualizadas;
+          ? clientePncp.buscarContratosAtualizados
+          : clientePncp.buscarAtasAtualizadas;
 
       resposta = await buscar({
         ...janela,
@@ -228,6 +223,7 @@ async function coletarAtualizados({
     coleta_id: coleta.id,
     salvos,
     proxima: tipo === null ? null : { tipo, pagina },
+    ...clientePncp.medidas(),
   };
 }
 
@@ -310,34 +306,19 @@ async function orgaosPendentes({ cnpjs, limite }) {
 // aberto no feed: os contratos do órgão desde a compra aberta mais antiga e
 // as atas de cada compra aberta. `cnpjs` (opcional) restringe a esses
 // órgãos. Devolve { orgaos, salvos, erros, falhas: [{ cnpj, erro }],
-// restantes }.
+// restantes, chamadas, recusas_429, tempos_esgotados }.
 async function carregarOrgaos({
   limite = 20,
-  pausaMs = 1000,
-  esperar = esperarDeVerdade,
   agora = () => new Date(),
   cnpjs,
+  ...opcoes
 } = {}) {
   const { porOrgao, total } = await orgaosPendentes({ cnpjs, limite });
+  const clientePncp = opcoes.cliente ?? pncp.criarCliente({ ...opcoes, agora });
   const hoje = diaEmBrasilia(agora());
-  let chamadas = 0;
   let salvos = 0;
   const falhas = [];
   let carregados = 0;
-
-  // Cada chamada ao PNCP, com a pausa antes e uma repetição: a consulta
-  // por órgão leva de 30 a 70 s e às vezes devolve 504.
-  async function chamar(funcao) {
-    for (let tentativa = 1; ; tentativa++) {
-      if (chamadas++ > 0) await esperar(pausaMs);
-
-      try {
-        return await funcao();
-      } catch (erro) {
-        if (tentativa === 2) throw erro;
-      }
-    }
-  }
 
   for (const [cnpj, editais] of porOrgao) {
     try {
@@ -352,14 +333,12 @@ async function carregarOrgaos({
 
       for (const janela of janelas(inicio, hoje)) {
         for (let pagina = 1; ; pagina++) {
-          const resposta = await chamar(() =>
-            pncp.buscarContratosDoOrgao({
-              cnpj,
-              ...janela,
-              pagina,
-              tamanhoPagina: TAMANHO_DA_PAGINA,
-            }),
-          );
+          const resposta = await clientePncp.buscarContratosDoOrgao({
+            cnpj,
+            ...janela,
+            pagina,
+            tamanhoPagina: TAMANHO_DA_PAGINA,
+          });
 
           doOrgao += await salvar(
             (resposta.data ?? []).map((contrato) =>
@@ -374,13 +353,11 @@ async function carregarOrgaos({
       for (const linha of editais) {
         if (!linha.ano_compra || !linha.sequencial_compra) continue;
 
-        const atas = await chamar(() =>
-          pncp.buscarAtasDaCompra({
-            cnpj,
-            ano: linha.ano_compra,
-            sequencial: linha.sequencial_compra,
-          }),
-        );
+        const atas = await clientePncp.buscarAtasDaCompra({
+          cnpj,
+          ano: linha.ano_compra,
+          sequencial: linha.sequencial_compra,
+        });
 
         doOrgao += await salvar(
           atas.map((ata) => converterAta(ata, linha.numero_controle_pncp)),
@@ -411,6 +388,7 @@ async function carregarOrgaos({
     erros: falhas.length,
     falhas,
     restantes: Math.max(total - carregados, 0),
+    ...clientePncp.medidas(),
   };
 }
 

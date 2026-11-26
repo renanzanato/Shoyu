@@ -1,40 +1,49 @@
 import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
-import pncp from "infra/pncp.js";
 import coleta from "models/coleta.js";
 import conferenciaNaOrigem from "models/conferencia-na-origem.js";
-import atosDaCompra from "models/atos-da-compra.js";
 import edital from "models/edital.js";
 import cron from "pages/api/v1/cron/index.js";
+import {
+  injetarRelogioDoPncp,
+  simularFetchDoPncp,
+} from "tests/integration/pncp-simulado.js";
 
 const SEGREDO = "segredo-de-teste";
 const PREFIXO = "teste-cron-";
+const CNPJ = "00000000000192";
 
 function itemPncp(nome, campos = {}) {
   return {
     numeroControlePNCP: PREFIXO + nome,
+    anoCompra: 2026,
+    sequencialCompra: 1,
     objetoCompra: `Objeto do edital ${nome}`,
     dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+    orgaoEntidade: { cnpj: CNPJ },
     ...campos,
   };
 }
 
-// Simula o PNCP: cada item de `paginas` é a lista de editais de uma página.
-function simularPncp(paginas) {
-  jest.spyOn(pncp, "buscarItens").mockResolvedValue([]);
-  jest.spyOn(pncp, "buscarArquivos").mockResolvedValue([]);
-
-  return jest
-    .spyOn(pncp, "buscarPropostasAbertas")
-    .mockImplementation(async ({ pagina }) => ({
-      data: paginas[pagina - 1],
+// Simula o PNCP na fronteira do `fetch`: cada item de `paginas` é a lista de
+// editais de uma página. O cliente real (infra/pncp.js) executa inteiro, com
+// relógio e espera determinísticos.
+function simularPncp(paginas, extras = {}) {
+  const relogio = injetarRelogioDoPncp();
+  const simulado = simularFetchDoPncp({
+    propostasAbertas: ({ pagina }) => ({
+      data: paginas[pagina - 1] ?? [],
       totalPaginas: paginas.length,
       numeroPagina: pagina,
-    }));
+    }),
+    ...extras,
+  });
+
+  return { ...simulado, relogio };
 }
 
-// Chama o endpoint direto, sem passar pelo servidor: assim o PNCP simulado
-// acima vale para ele.
+// Chama o endpoint direto, sem passar pelo servidor: assim o `fetch` simulado
+// acima vale para ele sem pular o cliente do PNCP.
 async function chamarCron({
   cabecalhos = {},
   metodo = "GET",
@@ -90,26 +99,61 @@ async function coletas() {
   return resultado.rows;
 }
 
-// As coletas não têm nada que as identifique como de teste: guardamos as que
-// já existiam para apagar só as que o teste criou.
+async function revalidacoes() {
+  const resultado = await database.query(
+    "SELECT * FROM revalidacoes ORDER BY iniciada_em;",
+  );
+
+  return resultado.rows;
+}
+
+// As coletas e revalidações não têm prefixo próprio: guardamos as que já
+// existiam para apagar só as criadas pelo teste.
 let coletasDeAntes;
+let revalidacoesDeAntes;
 
 async function coletasNovas() {
-  const idsDeAntes = coletasDeAntes.map((coleta) => coleta.id);
+  const idsDeAntes = coletasDeAntes.map((registro) => registro.id);
 
-  return (await coletas()).filter((coleta) => !idsDeAntes.includes(coleta.id));
+  return (await coletas()).filter(
+    (registro) => !idsDeAntes.includes(registro.id),
+  );
+}
+
+async function revalidacoesNovas() {
+  const idsDeAntes = revalidacoesDeAntes.map((registro) => registro.id);
+
+  return (await revalidacoes()).filter(
+    (registro) => !idsDeAntes.includes(registro.id),
+  );
 }
 
 async function limpar() {
+  await database.query({
+    text: "DELETE FROM atos_da_compra WHERE numero_controle_pncp_compra LIKE $1;",
+    values: [PREFIXO + "%"],
+  });
+  await database.query({
+    text: "DELETE FROM cargas_de_atos WHERE orgao_cnpj = $1;",
+    values: [CNPJ],
+  });
+  await database.query("DELETE FROM coletas_de_atos;");
   await database.query({
     text: "DELETE FROM editais WHERE numero_controle_pncp LIKE $1;",
     values: [PREFIXO + "%"],
   });
 
-  for (const coleta of await coletasNovas()) {
+  for (const registro of await coletasNovas()) {
     await database.query({
       text: "DELETE FROM coletas WHERE id = $1;",
-      values: [coleta.id],
+      values: [registro.id],
+    });
+  }
+
+  for (const registro of await revalidacoesNovas()) {
+    await database.query({
+      text: "DELETE FROM revalidacoes WHERE id = $1;",
+      values: [registro.id],
     });
   }
 }
@@ -122,6 +166,7 @@ process.env.COLETA_PAUSA_MS = "0";
 beforeEach(async () => {
   process.env.CRON_SECRET = SEGREDO;
   coletasDeAntes = await coletas();
+  revalidacoesDeAntes = await revalidacoes();
 });
 
 afterEach(async () => {
@@ -145,7 +190,7 @@ describe("sem o segredo certo", () => {
 
     expect(resposta.status).toBe(401);
     expect(resposta.corpo).toEqual({ erro: "Não autorizado." });
-    expect(busca).not.toHaveBeenCalled();
+    expect(busca.chamadas).toHaveLength(0);
     expect(await editaisDeTeste()).toEqual([]);
     expect(await coletasNovas()).toEqual([]);
   }
@@ -224,11 +269,10 @@ describe("com o segredo certo", () => {
       // Completa íntegra: marca os abertos do banco que não vieram (inclusive
       // os de fora do teste), então só o tipo importa aqui.
       sumidos: expect.any(Number),
-      // Sem a IA configurada nos testes, nenhum resumo.
     });
     expect(resposta.corpo.duracao_ms).toBeGreaterThanOrEqual(0);
 
-    expect(busca).toHaveBeenCalledTimes(2);
+    expect(busca.porRota.propostasAbertas).toHaveLength(2);
     expect(await editaisDeTeste()).toEqual([
       {
         numero_controle_pncp: PREFIXO + "atualizado",
@@ -243,6 +287,76 @@ describe("com o segredo certo", () => {
         objeto_compra: "Objeto do edital novo",
       },
     ]);
+  });
+
+  test("completa resiste a 429 na listagem, 503 em itens e timeout em arquivos, contando tudo de ponta a ponta", async () => {
+    const filaListagem = [
+      { status: 429 },
+      { data: [itemPncp("resiliente")], totalPaginas: 1, numeroPagina: 1 },
+    ];
+    const filaItens = [
+      { status: 503 },
+      [
+        {
+          numeroItem: 1,
+          descricao: "Notebook corporativo",
+          quantidade: 2,
+          valorUnitarioEstimado: 4500,
+          valorTotal: 9000,
+          unidadeMedida: "UN",
+          materialOuServico: "M",
+        },
+      ],
+    ];
+    let timeoutArquivos = true;
+
+    const relogio = injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      propostasAbertas: () => filaListagem.shift(),
+      itens: () => filaItens.shift(),
+      arquivos: () => {
+        if (timeoutArquivos) {
+          timeoutArquivos = false;
+          throw Object.assign(new Error("tempo esgotado"), {
+            name: "TimeoutError",
+          });
+        }
+        return [
+          {
+            sequencialDocumento: 1,
+            titulo: "edital.pdf",
+            tipoDocumentoId: 2,
+            tipoDocumentoNome: "Edital",
+            url: "https://pncp.gov.br/pncp-api/v1/orgaos/00000000000192/compras/2026/1/arquivos/1",
+          },
+        ];
+      },
+    });
+
+    const resposta = await chamarCron(comSegredo());
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo).toMatchObject({
+      modo: "completa",
+      novos: 1,
+      itens: 1,
+      arquivos: 1,
+      erros: 0,
+      // 2 listagem (429 + 200) + 2 itens (503 + 200) + 2 arquivos (timeout + 200).
+      chamadas: 6,
+      recusas_429: 1,
+      tempos_esgotados: 1,
+    });
+    expect(relogio.esperas).toEqual(expect.arrayContaining([10_000, 1_000]));
+
+    const [registrada] = await coletasNovas();
+
+    expect(registrada).toMatchObject({
+      chamadas: 6,
+      recusas_429: 1,
+      tempos_esgotados: 1,
+      erros: 0,
+    });
   });
 
   test("registra a coleta na tabela coletas", async () => {
@@ -303,11 +417,13 @@ describe("com o segredo certo", () => {
     jest.useRealTimers();
 
     // Às 22h de Brasília já é dia 17 em UTC: vale o dia de Brasília.
-    expect(busca).toHaveBeenCalledWith({
-      dataFinal: "20271116",
-      pagina: 1,
-      tamanhoPagina: 50,
-    });
+    expect(busca.porRota.propostasAbertas).toEqual([
+      expect.objectContaining({
+        dataFinal: "20271116",
+        pagina: 1,
+        tamanhoPagina: 50,
+      }),
+    ]);
   });
 
   test("?limiteDePaginas=1 coleta só a primeira página", async () => {
@@ -318,7 +434,7 @@ describe("com o segredo certo", () => {
       consulta: { limiteDePaginas: "1" },
     });
 
-    expect(busca).toHaveBeenCalledTimes(1);
+    expect(busca.porRota.propostasAbertas).toHaveLength(1);
     expect(resposta.corpo).toMatchObject({ novos: 1, proxima_pagina: 2 });
   });
 
@@ -357,9 +473,9 @@ describe("com o segredo certo", () => {
       coleta_id: primeira.corpo.coleta_id,
       proxima_pagina: null,
     });
-    expect(busca.mock.calls.map(([filtro]) => filtro.pagina)).toEqual([
-      1, 2, 3,
-    ]);
+    expect(
+      busca.porRota.propostasAbertas.map((filtro) => filtro.pagina),
+    ).toEqual([1, 2, 3]);
 
     const registradas = await coletasNovas();
 
@@ -382,7 +498,7 @@ describe("com o segredo certo", () => {
     });
 
     expect(resposta.status).toBe(404);
-    expect(busca).not.toHaveBeenCalled();
+    expect(busca.chamadas).toHaveLength(0);
   });
 
   test("paginaInicial ou coletaId inválidos: 400", async () => {
@@ -394,7 +510,7 @@ describe("com o segredo certo", () => {
       expect(resposta.status).toBe(400);
     }
 
-    expect(busca).not.toHaveBeenCalled();
+    expect(busca.chamadas).toHaveLength(0);
   });
 
   test("limiteDePaginas inválido: 400", async () => {
@@ -406,10 +522,65 @@ describe("com o segredo certo", () => {
     });
 
     expect(resposta.status).toBe(400);
-    expect(busca).not.toHaveBeenCalled();
+    expect(busca.chamadas).toHaveLength(0);
   });
 
-  test("?modo=incremental e modalidade vão para a coleta", async () => {
+  test("?modo=incremental coleta pelo cliente do PNCP com resiliência a 429 e contagem completa", async () => {
+    await database.query(`
+      INSERT INTO coletas (iniciada_em, finalizada_em, modo)
+      VALUES (now() - interval '1 hour', now(), 'completa');
+    `);
+
+    let recusaNaModalidade6 = true;
+    const relogio = injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      atualizadas: ({ modalidade, tamanhoPagina }) => {
+        if (modalidade !== 6) return { status: 204 };
+
+        if (tamanhoPagina === 50 && recusaNaModalidade6) {
+          recusaNaModalidade6 = false;
+          return { status: 429 };
+        }
+
+        return {
+          data: [
+            itemPncp("inc", {
+              dataEncerramentoProposta: "2030-06-01T10:00:00",
+            }),
+          ],
+          totalRegistros: 1,
+          totalPaginas: 1,
+        };
+      },
+    });
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "incremental" },
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo).toMatchObject({
+      modo: "incremental",
+      novos: 1,
+      erros: 0,
+      proxima_modalidade: null,
+      proxima_pagina: null,
+      // 14 contagens + 2 tentativas da pág. 1 da mod. 6 (429 + 200) + itens + arquivos.
+      chamadas: 18,
+      recusas_429: 1,
+      tempos_esgotados: 0,
+    });
+    expect(relogio.esperas).toEqual(expect.arrayContaining([10_000]));
+    expect(await editaisDeTeste()).toEqual([
+      {
+        numero_controle_pncp: PREFIXO + "inc",
+        objeto_compra: "Objeto do edital inc",
+      },
+    ]);
+  });
+
+  test("?modo=incremental repassa modalidade, paginaInicial e coletaId", async () => {
     const executar = jest.spyOn(coleta, "executar").mockResolvedValue({
       modo: "incremental",
       proxima_modalidade: 8,
@@ -507,42 +678,75 @@ describe("com o segredo certo", () => {
     expect(conferir).not.toHaveBeenCalled();
   });
 
-  test("?modo=atos coleta os contratos e atas atualizados no PNCP, em lotes", async () => {
-    const executar = jest.spyOn(coleta, "executar");
-    const coletarAtualizados = jest
-      .spyOn(atosDaCompra, "coletarAtualizados")
-      .mockResolvedValue({
-        coleta_id: "00000000-0000-4000-8000-000000000001",
-        salvos: 12,
-        proxima: { tipo: "contratos", pagina: 6 },
-      });
+  test("?modo=atos coleta contratos e atas atualizados pelo fetch, resistindo a 429 e 503", async () => {
+    const numeroCompra = PREFIXO + "compra-atos";
+    await edital.salvar(
+      itemPncp("compra-atos", {
+        numeroControlePNCP: numeroCompra,
+        dataEncerramentoProposta: "2030-06-01T10:00:00",
+      }),
+    );
+
+    const filaContratos = [
+      { status: 429 },
+      {
+        data: [
+          {
+            numeroControlePNCP: `${CNPJ}-2-000001/2026`,
+            numeroControlePncpCompra: numeroCompra,
+            dataAssinatura: "2026-06-08",
+            nomeRazaoSocialFornecedor: "FORNECEDOR CRON LTDA",
+          },
+        ],
+        totalPaginas: 1,
+      },
+    ];
+    const filaAtas = [
+      { status: 503 },
+      {
+        data: [
+          {
+            numeroControlePNCPAta: `${numeroCompra}-000001`,
+            numeroControlePNCPCompra: numeroCompra,
+            dataAssinatura: "2026-06-09",
+            cancelado: false,
+          },
+        ],
+        totalPaginas: 1,
+      },
+    ];
+
+    const relogio = injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      contratosAtualizados: () => filaContratos.shift(),
+      atasAtualizadas: () => filaAtas.shift(),
+    });
 
     const resposta = await chamarCron({
       ...comSegredo(),
-      consulta: {
-        modo: "atos",
-        limiteDePaginas: "5",
-        coletaId: "00000000-0000-4000-8000-000000000001",
-      },
+      consulta: { modo: "atos", limiteDePaginas: "5" },
     });
 
     expect(resposta.status).toBe(200);
-    expect(executar).not.toHaveBeenCalled();
-    expect(coletarAtualizados).toHaveBeenCalledWith({
-      limiteDePaginas: 5,
-      coletaId: "00000000-0000-4000-8000-000000000001",
-    });
-    expect(resposta.corpo).toEqual({
+    expect(resposta.corpo).toMatchObject({
       modo: "atos",
-      coleta_id: "00000000-0000-4000-8000-000000000001",
-      salvos: 12,
-      proxima: { tipo: "contratos", pagina: 6 },
+      coleta_id: expect.any(String),
+      salvos: 2,
+      proxima: null,
+      chamadas: 4,
+      recusas_429: 1,
+      tempos_esgotados: 0,
     });
+    expect(relogio.esperas).toEqual(expect.arrayContaining([10_000, 1_000]));
+
+    const guardados = await database.query({
+      text: "SELECT tipo FROM atos_da_compra WHERE numero_controle_pncp_compra = $1 ORDER BY tipo;",
+      values: [numeroCompra],
+    });
+    expect(guardados.rows.map((r) => r.tipo)).toEqual(["ata", "contrato"]);
   });
 
   test("?modo=atos com coletaId que não existe ou já terminou: 404", async () => {
-    jest.spyOn(atosDaCompra, "coletarAtualizados").mockResolvedValue(null);
-
     const resposta = await chamarCron({
       ...comSegredo(),
       consulta: {
@@ -554,10 +758,51 @@ describe("com o segredo certo", () => {
     expect(resposta.status).toBe(404);
   });
 
-  test("?modo=atos-antigos carrega os contratos e atas antigos dos órgãos do feed", async () => {
-    const carregarOrgaos = jest
-      .spyOn(atosDaCompra, "carregarOrgaos")
-      .mockResolvedValue({ orgaos: 20, salvos: 41, erros: 0, restantes: 500 });
+  test("?modo=atos-antigos carrega contratos e atas antigos pelo fetch, resistindo a 504 e 429", async () => {
+    const numeroCompra = PREFIXO + "compra-antiga";
+    await edital.salvar(
+      itemPncp("compra-antiga", {
+        numeroControlePNCP: numeroCompra,
+        modalidadeId: 6,
+        anoCompra: 2026,
+        sequencialCompra: 42,
+        dataPublicacaoPncp: "2026-03-10T10:00:00",
+        dataEncerramentoProposta: "2030-06-01T10:00:00",
+      }),
+    );
+
+    const filaContratos = [
+      { status: 504 },
+      { status: 504 },
+      {
+        data: [
+          {
+            numeroControlePNCP: `${CNPJ}-2-000010/2026`,
+            numeroControlePncpCompra: numeroCompra,
+            dataAssinatura: "2026-06-01",
+            nomeRazaoSocialFornecedor: "ANTIGO LTDA",
+          },
+        ],
+        totalPaginas: 1,
+      },
+    ];
+    const filaAtas = [
+      { status: 429 },
+      [
+        {
+          numeroControlePNCP: `${numeroCompra}-000002`,
+          dataAssinatura: "2026-06-02",
+          cancelado: false,
+        },
+      ],
+    ];
+
+    const relogio = injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      contratosDoOrgao: ({ cnpj }) =>
+        cnpj === CNPJ ? filaContratos.shift() : { status: 204 },
+      atasDaCompra: ({ cnpj }) => (cnpj === CNPJ ? filaAtas.shift() : []),
+    });
 
     const resposta = await chamarCron({
       ...comSegredo(),
@@ -565,36 +810,87 @@ describe("com o segredo certo", () => {
     });
 
     expect(resposta.status).toBe(200);
-    expect(carregarOrgaos).toHaveBeenCalledWith({ limite: 20 });
-    expect(resposta.corpo).toEqual({
+    expect(resposta.corpo).toMatchObject({
       modo: "atos-antigos",
-      orgaos: 20,
-      salvos: 41,
       erros: 0,
-      restantes: 500,
+      recusas_429: 1,
+      tempos_esgotados: 0,
     });
+    expect(resposta.corpo.orgaos).toBeGreaterThanOrEqual(1);
+    expect(resposta.corpo.salvos).toBeGreaterThanOrEqual(2);
+    expect(resposta.corpo.chamadas).toBeGreaterThanOrEqual(5);
+    expect(relogio.esperas).toEqual(
+      expect.arrayContaining([1_000, 2_000, 10_000]),
+    );
   });
 
-  test("?modo=revalidacao chama revalidarEstoque", async () => {
-    const revalidarEstoque = jest
-      .spyOn(coleta, "revalidarEstoque")
-      .mockResolvedValue({
-        modo: "revalidacao",
-        candidatos: 2,
-        atualizados: 1,
-        inalterados: 1,
-        restantes: 0,
-        erros: 0,
-      });
+  test("?modo=revalidacao revalida pelo fetch com resiliência a 429 e grava métricas", async () => {
+    const numeroCompra = PREFIXO + "revalidar";
+    await edital.salvar(
+      itemPncp("revalidar", {
+        numeroControlePNCP: numeroCompra,
+        anoCompra: 2030,
+        sequencialCompra: 77,
+        dataAtualizacaoGlobal: "2030-05-01T10:00:00",
+        dataEncerramentoProposta: "2030-07-01T10:00:00",
+        situacaoCompraId: 1,
+        situacaoCompraNome: "Divulgada no PNCP",
+      }),
+    );
+    await database.query({
+      text: `
+        UPDATE conferencias
+        SET conferido_em = now() - interval '20 years',
+            sumiu_da_listagem_em = now()
+        WHERE edital_id = (SELECT id FROM editais WHERE numero_controle_pncp = $1);
+      `,
+      values: [numeroCompra],
+    });
+
+    const filaCompra = [
+      { status: 429 },
+      itemPncp("revalidar", {
+        numeroControlePNCP: numeroCompra,
+        anoCompra: 2030,
+        sequencialCompra: 77,
+        dataAtualizacaoGlobal: "2030-06-01T10:00:00",
+        dataEncerramentoProposta: "2030-07-01T10:00:00",
+        situacaoCompraId: 2,
+        situacaoCompraNome: "Revogada",
+      }),
+    ];
+
+    const relogio = injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      compra: ({ cnpj, sequencial }) =>
+        cnpj === CNPJ && sequencial === 77 ? filaCompra.shift() : null,
+    });
 
     const resposta = await chamarCron({
       ...comSegredo(),
-      consulta: { modo: "revalidacao", limite: "10" },
+      consulta: { modo: "revalidacao", limite: "1" },
     });
 
     expect(resposta.status).toBe(200);
-    expect(revalidarEstoque).toHaveBeenCalledWith({ limite: 10 });
-    expect(resposta.corpo.modo).toBe("revalidacao");
+    expect(resposta.corpo).toMatchObject({
+      modo: "revalidacao",
+      candidatos: 1,
+      atualizados: 1,
+      mudaram_de_situacao: 1,
+      erros: 0,
+      // 2 tentativas da compra (429 + 200) + itens + arquivos.
+      chamadas: 4,
+      recusas_429: 1,
+      tempos_esgotados: 0,
+    });
+    expect(relogio.esperas).toEqual(expect.arrayContaining([10_000]));
+
+    const [registrada] = await revalidacoesNovas();
+    expect(registrada).toMatchObject({
+      chamadas: 4,
+      recusas_429: 1,
+      tempos_esgotados: 0,
+    });
   });
 
   test("incremental sem coleta anterior terminada: 409, com a explicação", async () => {
@@ -617,6 +913,6 @@ describe("com o segredo certo", () => {
     const resposta = await chamarCron({ ...comSegredo(), metodo: "DELETE" });
 
     expect(resposta.status).toBe(405);
-    expect(busca).not.toHaveBeenCalled();
+    expect(busca.chamadas).toHaveLength(0);
   });
 });

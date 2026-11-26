@@ -1,29 +1,36 @@
 const pncp = require("../../../infra/pncp.js");
 const coleta = require("../../../models/coleta.js");
 
-// Simula o PNCP com `totalPaginas` páginas de 1 edital cada. As páginas em
-// `falhas` dão erro o número de vezes indicado antes de responder.
+// Simula o PNCP na fronteira do fetch com `totalPaginas` páginas de 1 edital
+// cada. As páginas em `falhas` dão erro 500 o número de vezes indicado antes
+// de responder.
 function simularPncp({ totalPaginas, falhas = {} }) {
   const falhasRestantes = { ...falhas };
 
-  return jest
-    .spyOn(pncp, "buscarPropostasAbertas")
-    .mockImplementation(async ({ pagina }) => {
-      if (falhasRestantes[pagina] > 0) {
-        falhasRestantes[pagina]--;
-        throw new Error(`PNCP respondeu com status 500: página ${pagina}`);
-      }
+  return jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+    const pagina = Number(new URL(url).searchParams.get("pagina"));
 
-      return {
+    if (falhasRestantes[pagina] > 0) {
+      falhasRestantes[pagina]--;
+      return { ok: false, status: 500 };
+    }
+
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
         data: [{ numeroControlePNCP: `edital-da-pagina-${pagina}` }],
         totalPaginas,
         numeroPagina: pagina,
-      };
-    });
+      }),
+    };
+  });
 }
 
-function paginasPedidas(buscaSimulada) {
-  return buscaSimulada.mock.calls.map(([filtro]) => filtro.pagina);
+function paginasPedidas(fetchSimulado) {
+  return fetchSimulado.mock.calls.map(([url]) =>
+    Number(new URL(url).searchParams.get("pagina")),
+  );
 }
 
 // Coleta sem esperar de verdade, anotando as esperas e os editais recebidos.
@@ -73,17 +80,16 @@ test("pede 50 editais por página por padrão e repassa o filtro", async () => {
 
   await coletar();
 
-  expect(busca).toHaveBeenCalledWith({
-    dataFinal: "20261130",
-    pagina: 1,
-    tamanhoPagina: 50,
-  });
+  expect(busca).toHaveBeenCalledWith(
+    "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal=20261130&pagina=1&tamanhoPagina=50",
+    expect.anything(),
+  );
 });
 
 test("sem editais (204 do PNCP): faz uma chamada só", async () => {
   const busca = jest
-    .spyOn(pncp, "buscarPropostasAbertas")
-    .mockResolvedValue({ data: [] });
+    .spyOn(global, "fetch")
+    .mockResolvedValue({ ok: true, status: 204 });
 
   const { resumo, editais } = await coletar();
 
@@ -100,7 +106,7 @@ test("faz a pausa configurada entre as páginas, mas não depois da última", as
   expect(esperas).toEqual([250, 250]);
 });
 
-test("repete a página que falhou, com espera crescente", async () => {
+test("repete a página que falhou, com espera crescente e desaceleração adaptativa", async () => {
   const busca = simularPncp({ totalPaginas: 2, falhas: { 1: 3 } });
 
   const { resumo, esperas, editais } = await coletar({
@@ -108,66 +114,75 @@ test("repete a página que falhou, com espera crescente", async () => {
     esperaInicialMs: 1000,
   });
 
-  // 1 chamada + 3 repetições da página 1, depois a página 2.
+  // 1 chamada + 3 repetições da página 1, depois a página 2 com pausa adaptada.
   expect(paginasPedidas(busca)).toEqual([1, 1, 1, 1, 2]);
-  expect(esperas).toEqual([1000, 2000, 4000, 250]);
+  expect(esperas.slice(0, 3)).toEqual([1000, 2000, 4000]);
+  expect(esperas).toHaveLength(4);
+  expect(esperas[3]).toBeGreaterThan(250);
   expect(editais).toEqual(["edital-da-pagina-1", "edital-da-pagina-2"]);
   expect(resumo.paginasComErro).toEqual([]);
 });
 
-test("PNCP limitando as chamadas (429): espera bem mais antes de repetir", async () => {
-  // O bloqueio do PNCP dura dezenas de segundos: repetir depois de 1s, 2s e
-  // 4s só gasta as repetições e perde a página.
+test("PNCP limitando as chamadas (429): aplica resfriamento dedicado antes de repetir", async () => {
   let recusas = 2;
-  const busca = jest
-    .spyOn(pncp, "buscarPropostasAbertas")
-    .mockImplementation(async ({ pagina }) => {
-      if (pagina === 1 && recusas-- > 0) {
-        const erro = new Error("PNCP respondeu com status 429");
+  const busca = jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+    const pagina = Number(new URL(url).searchParams.get("pagina"));
 
-        erro.status = 429;
-        throw erro;
-      }
+    if (pagina === 1 && recusas-- > 0) {
+      return { ok: false, status: 429 };
+    }
 
-      return { data: [], totalPaginas: 2 };
-    });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [], totalPaginas: 2 }),
+    };
+  });
 
   const { resumo, esperas } = await coletar({ pausaMs: 250 });
 
   expect(paginasPedidas(busca)).toEqual([1, 1, 1, 2]);
-  expect(esperas).toEqual([10_000, 20_000, 250]);
+  expect(esperas.slice(0, 2)).toEqual([10_000, 20_000]);
+  expect(esperas).toHaveLength(3);
+  expect(esperas[2]).toBeGreaterThan(250);
   expect(resumo.paginasComErro).toEqual([]);
 });
 
-test("conta as chamadas ao PNCP, as recusas (429) e os tempos esgotados", async () => {
+test("conta as chamadas ao PNCP, as recusas (429) e os tempos esgotados no cliente", async () => {
   const falhas = {
-    1: Object.assign(new Error("PNCP respondeu com status 429"), {
-      status: 429,
-    }),
+    1: { ok: false, status: 429 },
     2: Object.assign(new Error("The operation was aborted due to timeout"), {
       name: "TimeoutError",
     }),
   };
 
-  jest
-    .spyOn(pncp, "buscarPropostasAbertas")
-    .mockImplementation(async ({ pagina }) => {
-      const erro = falhas[pagina];
+  jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+    const pagina = Number(new URL(url).searchParams.get("pagina"));
+    const falha = falhas[pagina];
 
-      if (erro) {
-        delete falhas[pagina];
-        throw erro;
-      }
+    if (falha) {
+      delete falhas[pagina];
+      if (falha instanceof Error) throw falha;
+      return falha;
+    }
 
-      return { data: [], totalPaginas: 3 };
-    });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [], totalPaginas: 3 }),
+    };
+  });
 
-  const medidas = { chamadas: 0, recusas429: 0, temposEsgotados: 0 };
+  const cliente = pncp.criarCliente({ esperar: async () => {}, pausaMs: 0 });
 
-  await coletar({ medidas });
+  await coletar({ cliente });
 
   // 3 páginas, 2 delas repetidas uma vez.
-  expect(medidas).toEqual({ chamadas: 5, recusas429: 1, temposEsgotados: 1 });
+  expect(cliente.medidas()).toEqual({
+    chamadas: 5,
+    recusas_429: 1,
+    tempos_esgotados: 1,
+  });
 });
 
 test("página que falha nas 3 repetições é pulada e a coleta continua", async () => {
@@ -184,7 +199,7 @@ test("página que falha nas 3 repetições é pulada e a coleta continua", async
     paginasComErro: [
       {
         pagina: 2,
-        erro: "PNCP respondeu com status 500: página 2",
+        erro: expect.stringContaining("PNCP respondeu com status 500"),
       },
     ],
     interrompida: false,
@@ -220,7 +235,7 @@ test("erro ao tratar a página (aoReceberPagina) conta como erro só daquela pá
 
 test("para depois de várias páginas seguidas com erro (PNCP fora do ar)", async () => {
   const busca = jest
-    .spyOn(pncp, "buscarPropostasAbertas")
+    .spyOn(global, "fetch")
     .mockRejectedValue(new Error("fetch failed"));
 
   const { resumo } = await coletar({ maximoDeFalhasSeguidas: 2 });
