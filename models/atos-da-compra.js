@@ -146,18 +146,18 @@ function diaDoBanco(data) {
     : String(data).slice(0, 10);
 }
 
-// Uma rodada dos atualizados, em lotes de até `limiteDePaginas` páginas.
-// Devolve { coleta_id, salvos, proxima, chamadas, recusas_429,
-// tempos_esgotados }: proxima é { tipo, pagina } de onde a chamada seguinte
-// (com o coletaId) continua, ou null se terminou.
+// Uma rodada dos atualizados, em lotes de até `limite` páginas.
+// Devolve { coleta_id, salvos, proximo, restantes, chamadas, recusas_429,
+// tempos_esgotados }: proximo traz { coletaId, tipo, pagina } para continuar
+// a mesma coleta no lote seguinte, ou null se terminou.
 async function coletarAtualizados({
-  coletaId,
-  limiteDePaginas = 10,
+  limite = 10,
+  proximo,
   agora = () => new Date(),
   ...opcoes
 } = {}) {
-  const coleta = coletaId
-    ? await coletaEmAndamento(coletaId)
+  const coleta = proximo?.coletaId
+    ? await coletaEmAndamento(proximo.coletaId)
     : await novaColeta(agora());
 
   if (!coleta) return null;
@@ -170,8 +170,9 @@ async function coletarAtualizados({
   let tipo = coleta.tipo_atual;
   let pagina = coleta.pagina_atual;
   let salvos = 0;
+  let totalPaginasDoTipo = null;
 
-  for (let lidas = 0; lidas < limiteDePaginas && tipo !== null; lidas++) {
+  for (let lidas = 0; lidas < limite && tipo !== null; lidas++) {
     let resposta;
 
     try {
@@ -198,11 +199,15 @@ async function coletarAtualizados({
 
     salvos += await salvar((resposta.data ?? []).map((ato) => converter(ato)));
 
-    if (pagina < (resposta.totalPaginas ?? 0)) {
+    const totalPaginas = resposta.totalPaginas ?? 0;
+
+    if (pagina < totalPaginas) {
       pagina++;
+      totalPaginasDoTipo = totalPaginas;
     } else {
       tipo = TIPOS[TIPOS.indexOf(tipo) + 1] ?? null;
       pagina = 1;
+      totalPaginasDoTipo = null;
     }
   }
 
@@ -219,10 +224,18 @@ async function coletarAtualizados({
     values: [coleta.id, tipo, pagina, salvos],
   });
 
+  const restantes =
+    tipo === null
+      ? 0
+      : tipo === TIPOS.at(-1) && totalPaginasDoTipo !== null
+        ? Math.max(totalPaginasDoTipo - pagina + 1, 0)
+        : null;
+
   return {
     coleta_id: coleta.id,
     salvos,
-    proxima: tipo === null ? null : { tipo, pagina },
+    proximo: tipo === null ? null : { coletaId: coleta.id, tipo, pagina },
+    restantes,
     ...clientePncp.medidas(),
   };
 }
@@ -306,7 +319,7 @@ async function orgaosPendentes({ cnpjs, limite }) {
 // aberto no feed: os contratos do órgão desde a compra aberta mais antiga e
 // as atas de cada compra aberta. `cnpjs` (opcional) restringe a esses
 // órgãos. Devolve { orgaos, salvos, erros, falhas: [{ cnpj, erro }],
-// restantes, chamadas, recusas_429, tempos_esgotados }.
+// proximo, restantes, chamadas, recusas_429, tempos_esgotados }.
 async function carregarOrgaos({
   limite = 20,
   agora = () => new Date(),
@@ -382,12 +395,15 @@ async function carregarOrgaos({
     }
   }
 
+  const restantes = Math.max(total - carregados, 0);
+
   return {
     orgaos: carregados,
     salvos,
     erros: falhas.length,
     falhas,
-    restantes: Math.max(total - carregados, 0),
+    proximo: restantes > 0 && carregados > 0 ? { continuar: true } : null,
+    restantes,
     ...clientePncp.medidas(),
   };
 }

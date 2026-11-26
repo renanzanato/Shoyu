@@ -236,8 +236,8 @@ test("percorre só as modalidades que têm registros, página por página", asyn
   expect(resultado).toMatchObject({
     modo: "incremental",
     novos: 4,
-    proxima_modalidade: null,
-    proxima_pagina: null,
+    proximo: null,
+    restantes: 0,
   });
   expect((await registro(resultado.coleta_id)).finalizada_em).not.toBeNull();
 });
@@ -283,37 +283,42 @@ test("em lotes: continua da modalidade e da página em que parou, na mesma janel
     8: [[itemPncp("c")]],
   });
 
-  const primeiro = await executar({ limiteDePaginas: 1 });
+  const primeiro = await executar({ limite: 1 });
 
   expect(primeiro).toMatchObject({
-    proxima_modalidade: 6,
-    proxima_pagina: 2,
+    proximo: {
+      coletaId: primeiro.coleta_id,
+      modalidade: 6,
+      pagina: 2,
+    },
+    restantes: 2,
   });
 
   const segundo = await executar({
-    coletaId: primeiro.coleta_id,
-    modalidade: 6,
-    paginaInicial: 2,
-    limiteDePaginas: 1,
+    proximo: primeiro.proximo,
+    limite: 1,
     // Outro dia: a janela continua a gravada no começo da coleta.
     hoje: new Date("2030-05-20T15:00:00Z"),
   });
 
   expect(segundo).toMatchObject({
     coleta_id: primeiro.coleta_id,
-    proxima_modalidade: 8,
-    proxima_pagina: 1,
+    proximo: {
+      coletaId: primeiro.coleta_id,
+      modalidade: 8,
+      pagina: 1,
+    },
+    restantes: 1,
   });
 
   const terceiro = await executar({
-    coletaId: primeiro.coleta_id,
-    modalidade: 8,
-    paginaInicial: 1,
+    proximo: segundo.proximo,
   });
 
   expect(terceiro).toMatchObject({
-    proxima_modalidade: null,
-    proxima_pagina: null,
+    coleta_id: primeiro.coleta_id,
+    proximo: null,
+    restantes: 0,
   });
 
   expect(paginasPedidas(busca)).toEqual(["6/1", "6/2", "8/1"]);
@@ -353,8 +358,12 @@ test("o tempo do lote vale para todas as modalidades", async () => {
   });
 
   expect(resultado).toMatchObject({
-    proxima_modalidade: 8,
-    proxima_pagina: 1,
+    proximo: {
+      coletaId: resultado.coleta_id,
+      modalidade: 8,
+      pagina: 1,
+    },
+    restantes: 1,
   });
 });
 
@@ -392,7 +401,7 @@ test("funciona sem passar a função de espera, do jeito que o cron chama", asyn
 
   idsDasColetasDeTeste.push(resultado.coleta_id);
 
-  expect(resultado).toMatchObject({ novos: 2, proxima_pagina: null });
+  expect(resultado).toMatchObject({ novos: 2, proximo: null, restantes: 0 });
 });
 
 test("o tempo da contagem entra no tempo do lote", async () => {
@@ -417,7 +426,11 @@ test("o tempo da contagem entra no tempo do lote", async () => {
   // Coleta a primeira página (todo lote coleta pelo menos uma) e para.
   expect(resultado).toMatchObject({
     novos: 1,
-    proxima_modalidade: 8,
-    proxima_pagina: 1,
+    proximo: {
+      coletaId: resultado.coleta_id,
+      modalidade: 8,
+      pagina: 1,
+    },
+    restantes: 1,
   });
 });

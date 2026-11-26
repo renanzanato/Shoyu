@@ -141,6 +141,7 @@ test("lê a página e guarda o estado, a fase, o texto, o prazo, a hora e a vali
     estados: { aceitando: 1 },
     motivos: {},
     adiados: 0,
+    proximo: null,
     restantes: 0,
   });
   const guardada = await conferencia(numero);
@@ -364,6 +365,7 @@ test("limite de consulta: a plataforma fica fora do resto da rodada; as outras s
     estados: { nao_confirmado: 1, aceitando: 1 },
     motivos: { limite_de_consulta: 1 },
     adiados: 1,
+    proximo: { continuar: true },
     restantes: 1,
   });
   expect(baixar).not.toHaveBeenCalledWith(BLL_2);
@@ -431,7 +433,7 @@ test("o PNCP republicou depois da confirmação: confere de novo antes da hora, 
   expect(haPouco((await conferencia(antiga)).conferido_em)).toBe(false);
 });
 
-test("limite por rodada: confere os primeiros e conta os que faltam", async () => {
+test("limite por rodada: confere os primeiros e devolve proximo até zerar restantes", async () => {
   const numeros = [
     await criar("um", { link: PCP }),
     await criar("dois", { link: PCP }),
@@ -439,13 +441,37 @@ test("limite por rodada: confere os primeiros e conta os que faltam", async () =
   ];
   simularPaginas({ [PCP]: pagina("pcp-recebendo-propostas") });
 
-  expect(await conferir(numeros, { limite: 2 })).toMatchObject({
+  const primeiro = await conferir(numeros, { limite: 2 });
+  expect(primeiro).toMatchObject({
     conferidos: 2,
+    proximo: { continuar: true },
     restantes: 1,
   });
-  expect(await conferir(numeros, { limite: 2 })).toMatchObject({
+
+  const segundo = await conferir(numeros, {
+    limite: 2,
+    proximo: primeiro.proximo,
+  });
+  expect(segundo).toMatchObject({
     conferidos: 1,
+    proximo: null,
     restantes: 0,
+  });
+});
+
+test("quando nenhum edital é conferido no lote, proximo é null mesmo com restantes", async () => {
+  const numeros = [
+    await criar("pausado-1", { link: PCP }),
+    await criar("pausado-2", { link: PCP }),
+  ];
+  simularPaginas({ [PCP]: pagina("pcp-recebendo-propostas") });
+
+  const resultado = await conferir(numeros, { limite: 0 });
+
+  expect(resultado).toMatchObject({
+    conferidos: 0,
+    proximo: null,
+    restantes: 2,
   });
 });
 

@@ -238,7 +238,8 @@ function contar(contagem, chave) {
 // Confere até `limite` editais, um de cada vez, com `pausaMs` entre uma
 // página e outra. A plataforma que pedir para esperar (limite de consulta)
 // fica fora do resto da rodada. Devolve { conferidos, estados: {
-// aceitando: n, ... }, motivos: { timeout: n, ... }, adiados, restantes }.
+// aceitando: n, ... }, motivos: { timeout: n, ... }, adiados, proximo,
+// restantes }.
 async function conferir({
   limite = 100,
   pausaMs = 1000,
@@ -310,12 +311,15 @@ async function conferir({
     contar(estados, lida.estado);
   }
 
+  const restantes = Math.max(total - conferidos, 0);
+
   return {
     conferidos,
     estados,
     motivos,
     adiados,
-    restantes: Math.max(total - conferidos, 0),
+    proximo: restantes > 0 && conferidos > 0 ? { continuar: true } : null,
+    restantes,
   };
 }
 

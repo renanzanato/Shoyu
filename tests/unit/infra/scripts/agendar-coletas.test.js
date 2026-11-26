@@ -43,6 +43,16 @@ describe("quando roda", () => {
     // 22/11 02:00 em UTC é sábado, 21/11, 23:00 em Brasília.
     expect(modoDaRodada(new Date("2026-11-22T02:00:00Z"))).toBe("incremental");
   });
+
+  test("limites exatos da hora da completa no fuso de Brasília (UTC-3)", () => {
+    // Domingo 05:59:59 em Brasília (08:59:59 UTC): ainda incremental.
+    expect(modoDaRodada(new Date("2026-11-22T08:59:59Z"))).toBe("incremental");
+    // Domingo 06:00:00 até 06:59:59 em Brasília (09:00:00–09:59:59 UTC): completa.
+    expect(modoDaRodada(new Date("2026-11-22T09:00:00Z"))).toBe("completa");
+    expect(modoDaRodada(new Date("2026-11-22T09:59:59Z"))).toBe("completa");
+    // Domingo 07:00:00 em Brasília (10:00:00 UTC): volta para incremental.
+    expect(modoDaRodada(new Date("2026-11-22T10:00:00Z"))).toBe("incremental");
+  });
 });
 
 describe("uma rodada", () => {

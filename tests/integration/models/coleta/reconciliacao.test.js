@@ -144,30 +144,54 @@ function haMs(ms) {
 
 describe("lotes", () => {
   test("repetir um lote não duplica editais: a segunda vez conta inalterados", async () => {
-    simularPncp({ abertos: [[itemPncp("a")], [itemPncp("b")]] });
-
-    const primeiro = await executar({ limiteDePaginas: 1 });
-    expect(primeiro).toMatchObject({ novos: 1, proxima_pagina: 2 });
-
-    // O cron caiu antes de gravar a próxima página: repete a mesma.
-    const repetido = await executar({
-      coletaId: primeiro.coleta_id,
-      paginaInicial: 1,
-      limiteDePaginas: 1,
+    simularPncp({
+      abertos: [[itemPncp("a")], [itemPncp("b")], [itemPncp("c")]],
     });
-    expect(repetido).toMatchObject({ novos: 0, inalterados: 1 });
+
+    const primeiro = await executar({ limite: 1 });
+    expect(primeiro).toMatchObject({
+      novos: 1,
+      proximo: { coletaId: primeiro.coleta_id, pagina: 2 },
+      restantes: 2,
+    });
+
+    const segundo = await executar({
+      proximo: primeiro.proximo,
+      limite: 1,
+    });
+    expect(segundo).toMatchObject({
+      novos: 1,
+      proximo: { coletaId: primeiro.coleta_id, pagina: 3 },
+      restantes: 1,
+    });
+
+    // O cron caiu antes de avançar o cursor: repete o mesmo lote.
+    const repetido = await executar({
+      proximo: primeiro.proximo,
+      limite: 1,
+    });
+    expect(repetido).toMatchObject({
+      novos: 0,
+      inalterados: 1,
+      proximo: { coletaId: primeiro.coleta_id, pagina: 3 },
+      restantes: 1,
+    });
 
     const ultimo = await executar({
-      coletaId: primeiro.coleta_id,
-      paginaInicial: 2,
+      proximo: segundo.proximo,
     });
-    expect(ultimo).toMatchObject({ novos: 1, proxima_pagina: null });
+    expect(ultimo).toMatchObject({
+      novos: 1,
+      proximo: null,
+      restantes: 0,
+    });
 
     expect(await doBanco("a")).toHaveLength(1);
     expect(await doBanco("b")).toHaveLength(1);
+    expect(await doBanco("c")).toHaveLength(1);
 
     const registro = await registroDaColeta(primeiro.coleta_id);
-    expect(registro).toMatchObject({ novos: 2, inalterados: 1 });
+    expect(registro).toMatchObject({ novos: 3, inalterados: 1 });
     expect(registro.finalizada_em).not.toBeNull();
   });
 
@@ -315,15 +339,19 @@ describe("sumiço da listagem de abertos", () => {
     await conferirHa("sumiu", "1 hour");
     simularPncp({ abertos: [[aberto("veio")], [aberto("veio-2")]] });
 
-    const primeiro = await executar({ limiteDePaginas: 1 });
-    expect(primeiro.sumidos).toBeNull();
+    const primeiro = await executar({ limite: 1 });
+    expect(primeiro).toMatchObject({
+      sumidos: null,
+      proximo: { coletaId: primeiro.coleta_id, pagina: 2 },
+      restantes: 1,
+    });
     expect((await doBanco("sumiu"))[0].sumiu_da_listagem_em).toBeNull();
 
     const ultimo = await executar({
-      coletaId: primeiro.coleta_id,
-      paginaInicial: 2,
+      proximo: primeiro.proximo,
     });
     expect(ultimo.sumidos).toBeGreaterThanOrEqual(1);
+    expect(ultimo).toMatchObject({ proximo: null, restantes: 0 });
     expect((await doBanco("sumiu"))[0].sumiu_da_listagem_em).not.toBeNull();
   });
 

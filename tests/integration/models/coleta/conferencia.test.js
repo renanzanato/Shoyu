@@ -161,7 +161,8 @@ describe("incremental", () => {
 
     const resultado = await executar({ modo: "incremental" });
 
-    expect(resultado.proxima_pagina).toBeNull();
+    expect(resultado.proximo).toBeNull();
+    expect(resultado.restantes).toBe(0);
     expect(await conferidoEm("parado")).toEqual(
       await inicioDaColeta(resultado.coleta_id),
     );
@@ -189,10 +190,11 @@ describe("incremental", () => {
 
     const resultado = await executar({
       modo: "incremental",
-      limiteDePaginas: 1,
+      limite: 1,
     });
 
-    expect(resultado.proxima_pagina).not.toBeNull();
+    expect(resultado.proximo).not.toBeNull();
+    expect(resultado.restantes).toBe(1);
     expect(await conferidoEm("parado")).toEqual(antes);
   });
 
@@ -208,7 +210,8 @@ describe("incremental", () => {
 
     const resultado = await executar({ modo: "incremental" });
 
-    expect(resultado.proxima_pagina).toBeNull();
+    expect(resultado.proximo).toBeNull();
+    expect(resultado.restantes).toBe(0);
     expect(resultado.erros).toBeGreaterThan(0);
     expect(await conferidoEm("parado")).toEqual(antes);
   });
@@ -225,7 +228,8 @@ test("completa só confere os editais que vieram na listagem de abertos", async 
 
   const resultado = await executar({ modo: "completa" });
 
-  expect(resultado.proxima_pagina).toBeNull();
+  expect(resultado.proximo).toBeNull();
+  expect(resultado.restantes).toBe(0);
   expect(await conferidoEm("fora-da-listagem")).toEqual(antes);
   expect(haPouco(await conferidoEm("na-listagem"))).toBe(true);
 });
