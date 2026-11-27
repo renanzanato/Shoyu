@@ -372,14 +372,14 @@ test("registra as medições das chamadas ao PNCP", async () => {
 
   const resultado = await executar();
 
-  // 14 contagens, 1 página, 1 consulta de itens e 1 de arquivos.
+  // Onda 1: 14 contagens + 1 página (sem buscar itens nem arquivos inline).
   expect(resultado).toMatchObject({
-    chamadas: 17,
+    chamadas: 15,
     recusas_429: 0,
     tempos_esgotados: 0,
   });
   expect(await registro(resultado.coleta_id)).toMatchObject({
-    chamadas: 17,
+    chamadas: 15,
     recusas_429: 0,
     tempos_esgotados: 0,
   });

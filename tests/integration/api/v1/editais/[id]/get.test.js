@@ -2,6 +2,10 @@ import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import edital from "models/edital.js";
 import detalhes from "pages/api/v1/editais/[id]/index.js";
+import {
+  injetarRelogioDoPncp,
+  simularFetchDoPncp,
+} from "tests/integration/pncp-simulado.js";
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
 import editalDaDispensa from "tests/fixtures/pncp/edital-46634044000174-2024-166.json";
@@ -13,7 +17,11 @@ beforeAll(async () => {
   await limpar();
 }, 30000);
 
-afterEach(limpar);
+afterEach(async () => {
+  delete process.env.SHOYU_PNCP_SOB_DEMANDA;
+  jest.restoreAllMocks();
+  await limpar();
+});
 
 const PREFIXO = "teste-api-edital-";
 const NUMERO = PREFIXO + "dispensa";
@@ -322,5 +330,149 @@ test("devolve como participar, com os itens exclusivos para ME/EPP", async () =>
     ],
     registro_de_precos: null,
     presencial: "CONFORME JUSTIFICATIVA INTERNA!",
+  });
+});
+
+describe("hidratação sob demanda ao abrir o detalhe", () => {
+  test("edital ainda sem itens nem arquivos: hidrata do PNCP antes de responder e não repete no acesso seguinte", async () => {
+    const id = await salvarEdital({
+      objetoCompra: "Aquisição de bens comuns",
+      dataEncerramentoProposta: daquiADias(10),
+    });
+
+    process.env.SHOYU_PNCP_SOB_DEMANDA = "1";
+    injetarRelogioDoPncp();
+    const simulado = simularFetchDoPncp({
+      itens: itensDaDispensa,
+      arquivos: arquivosDaDispensa,
+    });
+
+    const primeira = await chamar(id);
+
+    expect(primeira.status).toBe(200);
+    expect(simulado.porRota.itens).toHaveLength(1);
+    expect(simulado.porRota.arquivos).toHaveLength(1);
+    expect(primeira.corpo.itens).toHaveLength(2);
+    expect(primeira.corpo.arquivos).toHaveLength(4);
+    expect(primeira.corpo.arquivo_principal).toEqual({
+      titulo: "aviso.compras.cpl.312-atualizado.pdf",
+      tipo_documento_nome: "Aviso de Contratação Direta",
+      url: "https://pncp.gov.br/pncp-api/v1/orgaos/46634044000174/compras/2024/166/arquivos/3",
+    });
+    expect(primeira.corpo.detalhes_coletados_em).toEqual(expect.any(String));
+    expect(primeira.corpo.arquivos_coletados_em).toEqual(expect.any(String));
+
+    // Já hidratado: segundo acesso não chama mais o PNCP.
+    const segunda = await chamar(id);
+
+    expect(segunda.status).toBe(200);
+    expect(simulado.porRota.itens).toHaveLength(1);
+    expect(simulado.porRota.arquivos).toHaveLength(1);
+    expect(segunda.corpo.itens).toHaveLength(2);
+    expect(segunda.corpo.arquivos).toHaveLength(4);
+  });
+
+  test("edital com itens da Onda 2 e arquivos adiados: busca apenas arquivos sob demanda", async () => {
+    const id = await salvarEdital(
+      { dataEncerramentoProposta: daquiADias(10) },
+      { itens: itensDaDispensa, arquivosColetados: false },
+    );
+
+    process.env.SHOYU_PNCP_SOB_DEMANDA = "1";
+    injetarRelogioDoPncp();
+    const simulado = simularFetchDoPncp({
+      itens: () => {
+        throw new Error("não deveria buscar itens novamente");
+      },
+      arquivos: arquivosDaDispensa,
+    });
+
+    const resposta = await chamar(id);
+
+    expect(resposta.status).toBe(200);
+    expect(simulado.porRota.itens).toHaveLength(0);
+    expect(simulado.porRota.arquivos).toHaveLength(1);
+    expect(resposta.corpo.itens).toHaveLength(2);
+    expect(resposta.corpo.arquivos).toHaveLength(4);
+    expect(resposta.corpo.arquivo_principal).toMatchObject({
+      titulo: "aviso.compras.cpl.312-atualizado.pdf",
+    });
+    expect(resposta.corpo.arquivos_coletados_em).toEqual(expect.any(String));
+
+    // Acesso seguinte já encontra arquivos_coletados_em preenchido.
+    await chamar(id);
+    expect(simulado.porRota.arquivos).toHaveLength(1);
+  });
+
+  test("degrada com segurança (sem 500 e sem gravação parcial) quando o PNCP falha", async () => {
+    const idPendente = await salvarEdital({
+      dataEncerramentoProposta: daquiADias(10),
+    });
+
+    process.env.SHOYU_PNCP_SOB_DEMANDA = "1";
+    injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      itens: itensDaDispensa,
+      arquivos: () => ({ status: 500 }),
+    });
+
+    const falhaParcial = await chamar(idPendente);
+
+    expect(falhaParcial.status).toBe(200);
+    expect(falhaParcial.corpo).toMatchObject({
+      id: idPendente,
+      itens: [],
+      arquivos: [],
+      detalhes_coletados_em: null,
+      arquivos_coletados_em: null,
+    });
+
+    // Também degrada com segurança quando apenas os arquivos adiados falham.
+    const idAdiado = await salvarEdital(
+      {
+        numeroControlePNCP: PREFIXO + "adiado-falha",
+        dataEncerramentoProposta: daquiADias(10),
+      },
+      { itens: itensDaDispensa, arquivosColetados: false },
+    );
+
+    jest.restoreAllMocks();
+    injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      arquivos: () => {
+        throw new Error("falha de rede no PNCP");
+      },
+    });
+
+    const falhaArquivos = await chamar(idAdiado);
+
+    expect(falhaArquivos.status).toBe(200);
+    expect(falhaArquivos.corpo.itens).toHaveLength(2);
+    expect(falhaArquivos.corpo.arquivos).toEqual([]);
+    expect(falhaArquivos.corpo.arquivos_coletados_em).toBeNull();
+  });
+
+  test("em modo offline de testes não consulta o PNCP e devolve os dados existentes", async () => {
+    const id = await salvarEdital({
+      dataEncerramentoProposta: daquiADias(10),
+    });
+
+    // SHOYU_MODO_DE_TESTE=1 e SHOYU_PNCP_SOB_DEMANDA ausente -> offline por padrão.
+    const simulado = simularFetchDoPncp({
+      itens: itensDaDispensa,
+      arquivos: arquivosDaDispensa,
+    });
+
+    const resposta = await chamar(id);
+
+    expect(resposta.status).toBe(200);
+    expect(simulado.chamadas).toHaveLength(0);
+    expect(resposta.corpo).toMatchObject({
+      id,
+      itens: [],
+      arquivos: [],
+      detalhes_coletados_em: null,
+      arquivos_coletados_em: null,
+    });
   });
 });

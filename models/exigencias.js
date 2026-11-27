@@ -400,11 +400,15 @@ async function ler(editalId) {
   }
 
   const encontrado = await database.query({
-    text: "SELECT exigencias FROM editais WHERE id = $1;",
+    text: "SELECT exigencias, arquivos_coletados_em FROM editais WHERE id = $1;",
     values: [editalId],
   });
 
   if (encontrado.rowCount === 0) return null;
+
+  if (encontrado.rows[0].arquivos_coletados_em === null) {
+    await edital.hidratarSobDemanda(editalId);
+  }
 
   const guardado = encontrado.rows[0].exigencias;
   const candidatos = await edital.arquivosCandidatos(

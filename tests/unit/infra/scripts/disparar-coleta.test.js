@@ -438,13 +438,14 @@ describe("todos os modos usam o mesmo laço genérico de drenagem", () => {
     });
   });
 
-  test("modo futuro (ex.: detalhes) funciona sem código específico no disparador", async () => {
+  test("modo detalhes usa limite padrão de 25 e drena até zerar restantes", async () => {
     const fetchSimulado = criarFetchSimulado([
       {
         modo: "detalhes",
         hidratados: 25,
         itens: 120,
         arquivos: 15,
+        arquivos_adiados: 10,
         proximo: "det-2",
         restantes: 10,
       },
@@ -453,6 +454,7 @@ describe("todos os modos usam o mesmo laço genérico de drenagem", () => {
         hidratados: 10,
         itens: 40,
         arquivos: 5,
+        arquivos_adiados: 5,
         proximo: null,
         restantes: 0,
       },
@@ -460,7 +462,6 @@ describe("todos os modos usam o mesmo laço genérico de drenagem", () => {
 
     const total = await disparar({
       modo: "detalhes",
-      limite: 25,
       fetch: fetchSimulado,
     });
 
@@ -474,7 +475,161 @@ describe("todos os modos usam o mesmo laço genérico de drenagem", () => {
       hidratados: 35,
       itens: 160,
       arquivos: 20,
+      arquivos_adiados: 15,
     });
+  });
+});
+
+describe("intercalação incremental em rodadas longas", () => {
+  const MINUTO = 60 * 1000;
+
+  test("intercala incremental entre lotes de detalhes quando o relógio passa do intervalo, retomando o cursor proximo", async () => {
+    let instante = 0;
+    const respostas = [
+      // Lote 1 de detalhes (+40 min -> ainda abaixo de 60 min)
+      {
+        avancoMs: 40 * MINUTO,
+        corpo: {
+          modo: "detalhes",
+          hidratados: 2,
+          proximo: "det-2",
+          restantes: 4,
+        },
+      },
+      // Lote 2 de detalhes (+30 min -> 70 min >= 60 min -> intercala incremental!)
+      {
+        avancoMs: 30 * MINUTO,
+        corpo: {
+          modo: "detalhes",
+          hidratados: 2,
+          proximo: "det-3",
+          restantes: 2,
+        },
+      },
+      // Incremental intercalada (2 lotes)
+      {
+        avancoMs: 2 * MINUTO,
+        corpo: lote({
+          modo: "incremental",
+          atualizados: 1,
+          proximo: "inc-2",
+          restantes: 1,
+        }),
+      },
+      {
+        avancoMs: 2 * MINUTO,
+        corpo: lote({
+          modo: "incremental",
+          inalterados: 3,
+          proximo: null,
+          restantes: 0,
+        }),
+      },
+      // Retoma detalhes no cursor det-3
+      {
+        avancoMs: 20 * MINUTO,
+        corpo: {
+          modo: "detalhes",
+          hidratados: 2,
+          proximo: null,
+          restantes: 0,
+        },
+      },
+    ];
+
+    const fetchSimulado = jest.fn(async () => {
+      const proxima = respostas.shift();
+      instante += proxima.avancoMs;
+
+      return { ok: true, status: 200, json: async () => proxima.corpo };
+    });
+
+    const total = await disparar({
+      modo: "detalhes",
+      limite: 2,
+      agora: () => instante,
+      intercalarCadaMs: 60 * MINUTO,
+      fetch: fetchSimulado,
+    });
+
+    expect(urlsChamadas(fetchSimulado)).toEqual([
+      `${URL_DO_CRON}?modo=detalhes&limite=2`,
+      `${URL_DO_CRON}?modo=detalhes&limite=2&proximo=det-2`,
+      `${URL_DO_CRON}?modo=incremental&limite=5`,
+      `${URL_DO_CRON}?modo=incremental&limite=5&proximo=inc-2`,
+      `${URL_DO_CRON}?modo=detalhes&limite=2&proximo=det-3`,
+    ]);
+    expect(total).toMatchObject({
+      chamadas: 3,
+      hidratados: 6,
+      intercalacoes: 1,
+      restantes: 0,
+    });
+  });
+
+  test("409 na intercalação incremental (primeira completa sem coleta anterior) não interrompe o modo principal", async () => {
+    let instante = 0;
+    const fila = [
+      () => {
+        instante += 70 * MINUTO;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => lote({ novos: 5, proximo: "comp-2", restantes: 1 }),
+        };
+      },
+      // Incremental intercalada responde 409 (ainda não existe coleta terminada)
+      () => ({ ok: false, status: 409, text: async () => "sem coleta" }),
+      // Retoma completa normalmente
+      () => {
+        instante += 10 * MINUTO;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => lote({ novos: 3, proximo: null, restantes: 0 }),
+        };
+      },
+    ];
+    const fetchSimulado = jest.fn(async () => fila.shift()());
+
+    const total = await disparar({
+      modo: "completa",
+      agora: () => instante,
+      intercalarCadaMs: 60 * MINUTO,
+      fetch: fetchSimulado,
+    });
+
+    expect(urlsChamadas(fetchSimulado)).toEqual([
+      `${URL_DO_CRON}?modo=completa&limite=5`,
+      `${URL_DO_CRON}?modo=incremental&limite=5`,
+      `${URL_DO_CRON}?modo=completa&limite=5&proximo=comp-2`,
+    ]);
+    expect(total).toMatchObject({ chamadas: 2, novos: 8, restantes: 0 });
+  });
+
+  test("modo incremental nunca intercala a si mesmo mesmo em rodada longa", async () => {
+    let instante = 0;
+    const fila = [
+      lote({ modo: "incremental", novos: 1, proximo: "inc-2", restantes: 1 }),
+      lote({ modo: "incremental", novos: 1, proximo: null, restantes: 0 }),
+    ];
+    const fetchSimulado = jest.fn(async () => {
+      instante += 90 * MINUTO;
+      return { ok: true, status: 200, json: async () => fila.shift() };
+    });
+
+    const total = await disparar({
+      modo: "incremental",
+      agora: () => instante,
+      intercalarCadaMs: 60 * MINUTO,
+      fetch: fetchSimulado,
+    });
+
+    expect(urlsChamadas(fetchSimulado)).toEqual([
+      `${URL_DO_CRON}?modo=incremental&limite=5`,
+      `${URL_DO_CRON}?modo=incremental&limite=5&proximo=inc-2`,
+    ]);
+    expect(total).toMatchObject({ chamadas: 2, novos: 2, restantes: 0 });
   });
 });
 

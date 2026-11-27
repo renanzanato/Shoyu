@@ -1,4 +1,5 @@
 const database = require("../infra/database.js");
+const pncp = require("../infra/pncp.js");
 const arquivoPrincipal = require("./arquivo-principal.js");
 const catalogo = require("./catalogo.js");
 const ramo = require("./ramo.js");
@@ -345,7 +346,8 @@ async function gravarCabecalhoNaTransacao(tx, itemPncp) {
       SET ${atualizacoes.join(", ")},
           atualizado_em = now(),
           -- O edital mudou: os itens e arquivos precisam ser buscados de novo.
-          detalhes_coletados_em = NULL
+          detalhes_coletados_em = NULL,
+          arquivos_coletados_em = NULL
       WHERE (editais.data_atualizacao_global IS NULL
           AND EXCLUDED.data_atualizacao_global IS NOT NULL)
         OR EXCLUDED.data_atualizacao_global > editais.data_atualizacao_global
@@ -502,10 +504,18 @@ async function descricoesDosItensNoBancoNaTransacao(tx, editalId) {
 }
 
 // Atualiza ramos (classificados em memória ou explícitos), índice textual
-// (uma única chamada a to_tsvector) e, opcionalmente, detalhes_coletados_em.
+// (uma única chamada a to_tsvector) e, opcionalmente, os carimbos de detalhes
+// e arquivos coletados.
 async function atualizarRamosEBuscaNaTransacao(
   tx,
-  { editalId, objetoCompra, descricoes = [], ramos, detalhesColetados },
+  {
+    editalId,
+    objetoCompra,
+    descricoes = [],
+    ramos,
+    detalhesColetados,
+    arquivosColetados,
+  },
 ) {
   const ramosFinais =
     ramos !== undefined
@@ -519,6 +529,13 @@ async function atualizarRamosEBuscaNaTransacao(
         ? ", detalhes_coletados_em = NULL"
         : "";
 
+  const clausulaArquivos =
+    arquivosColetados === true
+      ? ", arquivos_coletados_em = now()"
+      : arquivosColetados === false
+        ? ", arquivos_coletados_em = NULL"
+        : "";
+
   await tx.query({
     text: `
       UPDATE editais
@@ -526,7 +543,7 @@ async function atualizarRamosEBuscaNaTransacao(
           busca = to_tsvector(
             'portuguese',
             texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
-          )${clausulaDetalhes}
+          )${clausulaDetalhes}${clausulaArquivos}
       WHERE id = $1;
     `,
     values: [
@@ -570,17 +587,23 @@ async function salvar(itemPncp) {
   });
 }
 
-// Hidrata os detalhes do agregado em uma única transação: substitui itens e
-// arquivos, classifica ramos em memória (sem reler itens do banco), atualiza
-// a busca textual uma única vez e marca detalhes_coletados_em.
-async function hidratarDetalhes(
-  numeroControlePncp,
-  { itens = [], arquivos = [] } = {},
-) {
+// Hidrata os detalhes do agregado em uma única transação:
+// - com `itens` e `arquivos`: substitui ambos, classifica ramos em memória,
+//   atualiza busca textual uma única vez e marca detalhes_coletados_em e
+//   arquivos_coletados_em;
+// - só `itens` (arquivos adiados na Onda 2): substitui itens, classifica ramos
+//   em memória, atualiza busca textual e marca detalhes_coletados_em sem
+//   marcar arquivos_coletados_em;
+// - só `arquivos` (hidratação sob demanda de arquivos adiados): substitui
+//   arquivos e marca arquivos_coletados_em preservando itens, ramos e busca.
+async function hidratarDetalhes(numeroControlePncp, { itens, arquivos } = {}) {
+  const hidratarItens = itens !== undefined || arquivos === undefined;
+  const hidratarArquivos = arquivos !== undefined || itens === undefined;
+
   return database.transacao(async (tx) => {
     const encontrado = await tx.query({
       text: `
-        SELECT id, objeto_compra
+        SELECT id, objeto_compra, ramos
         FROM editais
         WHERE numero_controle_pncp = $1
         FOR UPDATE;
@@ -592,19 +615,54 @@ async function hidratarDetalhes(
       throw new Error(`Edital não encontrado: ${numeroControlePncp}`);
     }
 
-    const { id: editalId, objeto_compra: objetoCompra } = encontrado.rows[0];
-    const { gravados: itensSalvos, descricoes } =
-      await substituirItensNaTransacao(tx, editalId, itens);
-    const arquivosSalvos = await substituirArquivosNaTransacao(
-      tx,
-      editalId,
-      arquivos,
-    );
+    const {
+      id: editalId,
+      objeto_compra: objetoCompra,
+      ramos: ramosAtuais,
+    } = encontrado.rows[0];
+
+    let itensSalvos = 0;
+    let descricoes = [];
+
+    if (hidratarItens) {
+      const resultadoItens = await substituirItensNaTransacao(
+        tx,
+        editalId,
+        itens ?? [],
+      );
+      itensSalvos = resultadoItens.gravados;
+      descricoes = resultadoItens.descricoes;
+    }
+
+    let arquivosSalvos = 0;
+
+    if (hidratarArquivos) {
+      arquivosSalvos = await substituirArquivosNaTransacao(
+        tx,
+        editalId,
+        arquivos ?? [],
+      );
+    }
+
+    if (!hidratarItens) {
+      await tx.query({
+        text: "UPDATE editais SET arquivos_coletados_em = now() WHERE id = $1;",
+        values: [editalId],
+      });
+
+      return {
+        itens: 0,
+        arquivos: arquivosSalvos,
+        ramos: ramosAtuais ?? [],
+      };
+    }
+
     const ramos = await atualizarRamosEBuscaNaTransacao(tx, {
       editalId,
       objetoCompra,
       descricoes,
       detalhesColetados: true,
+      arquivosColetados: hidratarArquivos ? true : undefined,
     });
 
     return { itens: itensSalvos, arquivos: arquivosSalvos, ramos };
@@ -613,10 +671,10 @@ async function hidratarDetalhes(
 
 // Semente coesa do agregado para preparar cenários completos em transação
 // única (cabeçalho, conferência, itens, arquivos, ramos em memória ou
-// explícitos, busca textual única e carimbo de detalhes coletados).
+// explícitos, busca textual única e carimbos de detalhes/arquivos coletados).
 async function semear(
   itemPncp,
-  { itens, arquivos, ramos, detalhesColetados } = {},
+  { itens, arquivos, ramos, detalhesColetados, arquivosColetados } = {},
 ) {
   return database.transacao(async (tx) => {
     const { id, objetoCompra, resultado } = await gravarCabecalhoNaTransacao(
@@ -650,6 +708,11 @@ async function semear(
       descricoes,
       ramos,
       detalhesColetados: detalhesColetados ?? (temDetalhes ? true : undefined),
+      arquivosColetados:
+        arquivosColetados ??
+        (arquivos !== undefined || detalhesColetados === true
+          ? true
+          : undefined),
     });
 
     return {
@@ -755,10 +818,105 @@ async function existentes(numerosDeControle) {
   return new Set(resultado.rows.map((linha) => linha.numero_controle_pncp));
 }
 
+function hidratacaoSobDemandaAtiva() {
+  const explicita = process.env.SHOYU_PNCP_SOB_DEMANDA;
+
+  if (explicita === "1" || explicita === "true") return true;
+  if (explicita === "0" || explicita === "false") return false;
+
+  // Em modo de teste (dev:teste e Jest), mantém o detalhe offline por padrão
+  // para nunca fazer chamadas reais ao PNCP fora de testes que simulam fetch.
+  return process.env.SHOYU_MODO_DE_TESTE !== "1";
+}
+
+// Hidrata sob demanda itens e/ou arquivos que ainda não foram coletados.
+// Degrada com segurança (devolve false sem lançar) se o modo estiver offline
+// ou se o PNCP falhar.
+async function hidratarRegistroSobDemanda(registro, { cliente } = {}) {
+  const faltaItens = registro.detalhes_coletados_em === null;
+  const faltaArquivos = registro.arquivos_coletados_em === null;
+
+  if (!faltaItens && !faltaArquivos) return false;
+  if (!hidratacaoSobDemandaAtiva()) return false;
+
+  if (
+    !registro.numero_controle_pncp ||
+    !registro.orgao_cnpj ||
+    registro.ano_compra == null ||
+    registro.sequencial_compra == null
+  ) {
+    return false;
+  }
+
+  const contratacao = {
+    cnpj: registro.orgao_cnpj,
+    ano: registro.ano_compra,
+    sequencial: registro.sequencial_compra,
+  };
+  const clientePncp =
+    cliente ?? pncp.criarCliente({ repeticoes: 0, pausaMs: 0 });
+
+  try {
+    if (faltaItens) {
+      const [itensResultado, arquivosResultado] = await Promise.allSettled([
+        clientePncp.buscarItens(contratacao),
+        clientePncp.buscarArquivos(contratacao),
+      ]);
+
+      if (
+        itensResultado.status === "rejected" ||
+        arquivosResultado.status === "rejected"
+      ) {
+        return false;
+      }
+
+      await hidratarDetalhes(registro.numero_controle_pncp, {
+        itens: itensResultado.value,
+        arquivos: arquivosResultado.value,
+      });
+
+      return true;
+    }
+
+    const arquivos = await clientePncp.buscarArquivos(contratacao);
+
+    await hidratarDetalhes(registro.numero_controle_pncp, { arquivos });
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function hidratarSobDemanda(editalId, opcoes) {
+  if (!hidratacaoSobDemandaAtiva()) return false;
+
+  const encontrado = await database.query({
+    text: `
+      SELECT numero_controle_pncp, orgao_cnpj, ano_compra, sequencial_compra,
+        detalhes_coletados_em, arquivos_coletados_em
+      FROM editais
+      WHERE id = $1;
+    `,
+    values: [editalId],
+  });
+
+  if (encontrado.rowCount === 0) return false;
+
+  return hidratarRegistroSobDemanda(encontrado.rows[0], opcoes);
+}
+
 // Devolve o edital completo para mostrar: delega para a consulta coesa do
-// catálogo (models/catalogo.js), sem dependência circular.
-function buscarPorId(id) {
-  return catalogo.buscarPorId(id);
+// catálogo (models/catalogo.js), sem dependência circular, e hidrata sob
+// demanda itens ou arquivos adiados antes de devolver o detalhe completo.
+async function buscarPorId(id, opcoes) {
+  const encontrado = await catalogo.buscarPorId(id);
+
+  if (encontrado === null) return null;
+
+  const hidratou = await hidratarRegistroSobDemanda(encontrado, opcoes);
+
+  return hidratou ? catalogo.buscarPorId(id) : encontrado;
 }
 
 // Editais que ainda parecem abertos no banco e precisam ser consultados de
@@ -898,6 +1056,7 @@ exports.contarAbertos = contarAbertos;
 exports.contarComGarantia = contarComGarantia;
 exports.salvar = salvar;
 exports.hidratarDetalhes = hidratarDetalhes;
+exports.hidratarSobDemanda = hidratarSobDemanda;
 exports.semear = semear;
 exports.situacaoDoPrazo = situacaoDoPrazo;
 exports.estaAberto = estaAberto;

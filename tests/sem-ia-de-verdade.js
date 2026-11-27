@@ -23,3 +23,6 @@ delete process.env.WHATSAPP_APP_SECRET;
 delete process.env.WHATSAPP_VERIFY_TOKEN;
 delete process.env.WHATSAPP_TOKEN;
 delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+// Hidratação sob demanda no PNCP: fica offline por padrão nos testes até o
+// teste simular o fetch e habilitar explicitamente.
+delete process.env.SHOYU_PNCP_SOB_DEMANDA;

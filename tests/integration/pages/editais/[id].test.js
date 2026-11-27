@@ -6,6 +6,10 @@ import exigencias from "models/exigencias.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import { getServerSideProps } from "pages/editais/[id].js";
+import {
+  injetarRelogioDoPncp,
+  simularFetchDoPncp,
+} from "tests/integration/pncp-simulado.js";
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
 import editalDaDispensa from "tests/fixtures/pncp/edital-46634044000174-2024-166.json";
@@ -17,7 +21,11 @@ beforeAll(async () => {
   await limpar();
 }, 30000);
 
-afterEach(limpar);
+afterEach(async () => {
+  delete process.env.SHOYU_PNCP_SOB_DEMANDA;
+  jest.restoreAllMocks();
+  await limpar();
+});
 
 const PREFIXO = "teste-pagina-edital-";
 
@@ -174,6 +182,48 @@ test("getServerSideProps traz a elegibilidade do model", async () => {
     status: "suspensa",
     texto: "Licitação suspensa",
   });
+});
+
+test("getServerSideProps hidrata edital pendente sob demanda e degrada sem erro quando o PNCP falha", async () => {
+  const { id } = await edital.semear({
+    ...editalDaDispensa,
+    numeroControlePNCP: PREFIXO + "ssr-sob-demanda",
+    dataEncerramentoProposta: daquiADias(10),
+  });
+
+  process.env.SHOYU_PNCP_SOB_DEMANDA = "1";
+  injetarRelogioDoPncp();
+  simularFetchDoPncp({
+    itens: itensDaDispensa,
+    arquivos: arquivosDaDispensa,
+  });
+
+  const hidratado = await getServerSideProps({ params: { id }, query: {} });
+
+  expect(hidratado.props.edital.itens).toHaveLength(2);
+  expect(hidratado.props.edital.arquivos).toHaveLength(4);
+
+  const { id: idComFalha } = await edital.semear({
+    ...editalDaDispensa,
+    numeroControlePNCP: PREFIXO + "ssr-falha",
+    dataEncerramentoProposta: daquiADias(10),
+  });
+
+  jest.restoreAllMocks();
+  injetarRelogioDoPncp();
+  simularFetchDoPncp({
+    itens: () => ({ status: 503 }),
+    arquivos: () => ({ status: 503 }),
+  });
+
+  const degradado = await getServerSideProps({
+    params: { id: idComFalha },
+    query: {},
+  });
+
+  expect(degradado.props.edital.id).toBe(idComFalha);
+  expect(degradado.props.edital.itens).toEqual([]);
+  expect(degradado.props.edital.arquivos).toEqual([]);
 });
 
 describe("lerSozinho nas exigências", () => {

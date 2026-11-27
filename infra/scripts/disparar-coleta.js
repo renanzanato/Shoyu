@@ -8,20 +8,28 @@
 // Uso: CRON_URL=https://.../api/v1/cron CRON_SECRET=... node infra/scripts/disparar-coleta.js
 //
 // Variáveis opcionais:
-// - MODO_DA_COLETA: "completa" (padrão do servidor), "incremental", "atos",
-//   "atos-antigos", "revalidacao", "origem" (ou outro modo futuro suportado
-//   pelo endpoint no mesmo contrato).
+// - MODO_DA_COLETA: "completa" (padrão do servidor), "incremental", "detalhes",
+//   "atos", "atos-antigos", "revalidacao", "origem" (ou outro modo futuro
+//   suportado pelo endpoint no mesmo contrato).
 // - PAGINAS_POR_CHAMADA: páginas do PNCP por chamada na coleta completa e na
 //   incremental (padrão 5).
 // - LIMITE_DE_CHAMADAS: para depois deste tanto de chamadas (padrão 1000).
+// - INTERCALAR_A_CADA_MINUTOS: em rodadas longas fora da incremental, intercala
+//   uma incremental a cada N minutos (padrão 60; 0 desativa) para manter a
+//   Garantia de 3 horas.
 
 // Quantas vezes a mesma chamada é tentada antes de desistir.
 const TENTATIVAS = 3;
+
+// Em rodadas longas (ex.: Onda 2 de detalhes ou completa), intercala uma
+// coleta incremental a cada 1 hora — bem abaixo da janela de Garantia de 3h.
+const INTERVALO_DE_INTERCALACAO_MS = 60 * 60 * 1000;
 
 // Tamanho padrão do lote por modo quando `limite` não é informado.
 const LIMITE_PADRAO_POR_MODO = {
   completa: 5,
   incremental: 5,
+  detalhes: 25,
   atos: 10,
   "atos-antigos": 20,
   origem: 100,
@@ -54,6 +62,12 @@ const MEDIDAS_DO_PNCP = [
 
 function esperarDeVerdade(ms) {
   return new Promise((resolver) => setTimeout(resolver, ms));
+}
+
+function lerRelogioMs(agora) {
+  const valor = agora();
+
+  return valor instanceof Date ? valor.getTime() : Number(valor);
 }
 
 function limiteDoModo(modo, { limite, paginasPorChamada }) {
@@ -182,6 +196,8 @@ async function dispararColeta({
   limite,
   paginasPorChamada = 5,
   limiteDeChamadas = 1000,
+  agora = Date.now,
+  intercalarCadaMs = INTERVALO_DE_INTERCALACAO_MS,
   fetch: fetchCustomizado,
   esperar = esperarDeVerdade,
   avisar = console.log,
@@ -193,7 +209,12 @@ async function dispararColeta({
     (fetchCustomizado ?? globalThis.fetch)(...args);
   const modoEfetivo = modo ?? "completa";
   const limiteEfetivo = limiteDoModo(modo, { limite, paginasPorChamada });
+  const podeIntercalar =
+    modoEfetivo !== "incremental" &&
+    typeof intercalarCadaMs === "number" &&
+    intercalarCadaMs > 0;
   const total = { chamadas: 0, restantes: null };
+  let ultimaPresencaEm = lerRelogioMs(agora);
   let proximo = null;
 
   for (;;) {
@@ -221,6 +242,44 @@ async function dispararColeta({
     proximo = lote.proximo || null;
 
     if (proximo === null || lote.restantes === 0) return total;
+
+    if (
+      podeIntercalar &&
+      lerRelogioMs(agora) - ultimaPresencaEm >= intercalarCadaMs
+    ) {
+      avisar(
+        `[${modoEfetivo}] intercalando coleta incremental para manter a Garantia de 3 horas.`,
+      );
+
+      try {
+        await dispararColeta({
+          url,
+          segredo,
+          modo: "incremental",
+          paginasPorChamada,
+          limiteDeChamadas,
+          agora,
+          intercalarCadaMs: 0,
+          fetch: fetchCustomizado,
+          esperar,
+          avisar,
+        });
+        total.intercalacoes = (total.intercalacoes ?? 0) + 1;
+      } catch (erro) {
+        if (erro.status === 409) {
+          avisar(
+            `[${modoEfetivo}] sem coleta anterior para intercalar incremental; seguindo.`,
+          );
+        } else {
+          avisar(
+            `[${modoEfetivo}] intercalação incremental falhou (${erro.message}); seguindo.`,
+          );
+          total.intercalacoesComErro = (total.intercalacoesComErro ?? 0) + 1;
+        }
+      }
+
+      ultimaPresencaEm = lerRelogioMs(agora);
+    }
   }
 }
 
@@ -229,12 +288,21 @@ exports.dispararColeta = dispararColeta;
 // Só roda quando o arquivo é chamado direto pelo node, não quando é importado
 // pelos testes.
 if (require.main === module) {
+  const minutosDeIntercalacao =
+    process.env.INTERCALAR_A_CADA_MINUTOS !== undefined
+      ? Number(process.env.INTERCALAR_A_CADA_MINUTOS)
+      : 60;
+
   dispararColeta({
     url: process.env.CRON_URL,
     segredo: process.env.CRON_SECRET,
     modo: process.env.MODO_DA_COLETA || undefined,
     paginasPorChamada: Number(process.env.PAGINAS_POR_CHAMADA || 5),
     limiteDeChamadas: Number(process.env.LIMITE_DE_CHAMADAS || 1000),
+    intercalarCadaMs:
+      Number.isFinite(minutosDeIntercalacao) && minutosDeIntercalacao >= 0
+        ? minutosDeIntercalacao * 60 * 1000
+        : INTERVALO_DE_INTERCALACAO_MS,
   })
     .then((total) => {
       console.log("Coleta finalizada:", total);

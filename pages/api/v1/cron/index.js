@@ -137,6 +137,12 @@ const MODOS = {
     validarProximo: validarProximoDaIncremental,
     executar: (opcoes) => coleta.executar({ modo: "incremental", ...opcoes }),
   },
+  // Onda 2: hidrata itens (e arquivos prioritários ou do Compras.gov.br) em lotes.
+  detalhes: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => coleta.hidratarDetalhesPendentes(opcoes),
+  },
   // Contratos e atas atualizados no PNCP desde a última coleta terminada.
   atos: {
     parametros: ["modo", "limite", "proximo"],

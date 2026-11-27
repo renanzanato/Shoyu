@@ -33,6 +33,12 @@ function esperarDeVerdade(ms) {
   return new Promise((resolver) => setTimeout(resolver, ms));
 }
 
+function lerRelogioMs(agora) {
+  const valor = agora();
+
+  return valor instanceof Date ? valor.getTime() : Number(valor);
+}
+
 // A próxima hora cheia depois de `agora` (o fuso de Brasília não tem meia
 // hora: a hora cheia é a mesma em UTC).
 function proximaRodada(agora) {
@@ -58,13 +64,25 @@ function modoDaRodada(momento) {
 }
 
 // Uma coleta. A incremental sem coleta anterior de onde partir (409) vira a
-// completa. Depois, com a coleta certa ou não, os contratos e atas das
-// compras (models/atos-da-compra.js), a revalidação do estoque e a conferência
-// da fase nas plataformas de origem (models/conferencia-na-origem.js). Erro não
-// derruba o agendador: avisa e a próxima hora tenta de novo. Devolve se todas
-// as etapas deram certo.
-async function rodar(modo, { disparar, avisar }) {
+// completa. Depois, com a coleta certa ou não: contratos e atas das compras
+// (models/atos-da-compra.js), revalidação do estoque, Onda 2 de hidratação de
+// detalhes (filtrando editais já excluídos pelo cabeçalho ou ato) e a
+// conferência da fase nas plataformas de origem. Em rodadas longas, intercala
+// uma incremental sempre que o intervalo desde a última presença atingir
+// `intercalarCadaMs`, sem deixar o catálogo perder a Garantia de 3 horas.
+// Erro não derruba o agendador: avisa e a próxima hora tenta de novo. Devolve
+// se todas as etapas deram certo.
+async function rodar(
+  modo,
+  {
+    disparar,
+    avisar,
+    agora = () => new Date(),
+    intercalarCadaMs = UMA_HORA_MS,
+  },
+) {
   let ok = true;
+  let presencaOk = false;
 
   try {
     try {
@@ -72,6 +90,7 @@ async function rodar(modo, { disparar, avisar }) {
       avisar(
         `Coleta ${modo} terminou: ${JSON.stringify(await disparar(modo))}`,
       );
+      presencaOk = true;
     } catch (erro) {
       if (modo !== "incremental" || erro.status !== 409) throw erro;
 
@@ -79,29 +98,75 @@ async function rodar(modo, { disparar, avisar }) {
       avisar(
         `Coleta completa terminou: ${JSON.stringify(await disparar("completa"))}`,
       );
+      presencaOk = true;
     }
   } catch (erro) {
     avisar(`A coleta ${modo} falhou: ${erro.message}`);
     ok = false;
   }
 
-  // Depois da coleta: os contratos e atas das compras (o que o PNCP
-  // atualizou e, uma vez por órgão, os antigos) e a fase na origem.
+  let ultimaPresencaMs = lerRelogioMs(agora);
+
+  async function intercalarSeNecessario() {
+    if (
+      !presencaOk ||
+      typeof intercalarCadaMs !== "number" ||
+      intercalarCadaMs <= 0 ||
+      lerRelogioMs(agora) - ultimaPresencaMs < intercalarCadaMs
+    ) {
+      return;
+    }
+
+    try {
+      avisar(
+        "Intercalação incremental começou para manter a Garantia de 3 horas.",
+      );
+      avisar(
+        `Intercalação incremental terminou: ${JSON.stringify(await disparar("incremental"))}`,
+      );
+    } catch (erro) {
+      if (erro.status === 409) {
+        avisar("Sem coleta anterior para intercalar incremental; seguindo.");
+      } else {
+        avisar(`Intercalação incremental falhou: ${erro.message}`);
+        ok = false;
+      }
+    }
+
+    ultimaPresencaMs = lerRelogioMs(agora);
+  }
+
+  // Depois da coleta de presença: contratos e atas, revalidação, Onda 2 de
+  // hidratação de detalhes e conferência na origem.
   const etapas = [
     ["atos", "Contratos e atas"],
     ["atos-antigos", "Contratos e atas antigos"],
     ["revalidacao", "Revalidação do estoque"],
+    ["detalhes", "Hidratação de detalhes"],
   ];
 
   for (const [etapa, nome] of etapas) {
+    await intercalarSeNecessario();
+
     try {
-      avisar(`${nome} começaram.`);
-      avisar(`${nome} terminaram: ${JSON.stringify(await disparar(etapa))}`);
+      const singular = etapa === "detalhes" || etapa === "revalidacao";
+      avisar(`${nome} ${singular ? "começou" : "começaram"}.`);
+      const resultado = await disparar(etapa);
+      avisar(
+        `${nome} ${singular ? "terminou" : "terminaram"}: ${JSON.stringify(resultado)}`,
+      );
+
+      if (resultado?.intercalacoes > 0) {
+        ultimaPresencaMs = lerRelogioMs(agora);
+      }
     } catch (erro) {
-      avisar(`${nome} falharam: ${erro.message}`);
+      const singular = etapa === "detalhes" || etapa === "revalidacao";
+      avisar(`${nome} ${singular ? "falhou" : "falharam"}: ${erro.message}`);
       ok = false;
     }
   }
+
+  await intercalarSeNecessario();
 
   try {
     avisar("Conferência na origem começou.");
@@ -118,8 +183,18 @@ async function rodar(modo, { disparar, avisar }) {
 
 // A rodada de agora, no modo desta hora: o que o workflow do GitHub roda a
 // cada hora (.github/workflows/coleta.yaml). Devolve se deu certo.
-function rodadaDaHora({ agora = () => new Date(), disparar, avisar }) {
-  return rodar(modoDaRodada(agora()), { disparar, avisar });
+function rodadaDaHora({
+  agora = () => new Date(),
+  disparar,
+  avisar,
+  intercalarCadaMs,
+}) {
+  return rodar(modoDaRodada(agora()), {
+    disparar,
+    avisar,
+    agora,
+    intercalarCadaMs,
+  });
 }
 
 // Roda já e depois a cada hora cheia. A rodada que passou enquanto a coleta
@@ -130,11 +205,17 @@ async function agendar({
   disparar,
   avisar = console.log,
   limiteDeRodadas = Infinity,
+  intercalarCadaMs,
 }) {
   let momento = agora();
 
   for (let rodada = 1; ; rodada++) {
-    await rodar(modoDaRodada(momento), { disparar, avisar });
+    await rodar(modoDaRodada(momento), {
+      disparar,
+      avisar,
+      agora,
+      intercalarCadaMs,
+    });
 
     if (rodada >= limiteDeRodadas) return;
 

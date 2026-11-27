@@ -1,5 +1,6 @@
 const database = require("../infra/database.js");
 const pncp = require("../infra/pncp.js");
+const catalogo = require("./catalogo.js");
 const edital = require("./edital.js");
 
 // Máximo aceito pelo PNCP em /contratacoes/proposta: a especificação da API
@@ -151,12 +152,19 @@ function atrasoEmSegundos(itemPncp, agora = Date.now()) {
   return Math.max(0, Math.round((agora - atualizadoEm) / 1000));
 }
 
-// Busca no PNCP e hidrata atomicamente itens, arquivos, ramos em memória,
-// busca textual e carimbo de detalhes coletados. Devolve quantos salvou.
+// Busca no PNCP e hidrata atomicamente itens (e arquivos, quando solicitados),
+// ramos em memória, busca textual e carimbos de coleta. Quando `buscarArquivos`
+// é false, adia a busca de arquivos (arquivos_coletados_em permanece nulo).
 async function salvarDetalhes(
-  { numeroControlePNCP, contratacao },
+  { numeroControlePNCP, contratacao, buscarArquivos = true },
   clientePncp,
 ) {
+  if (!buscarArquivos) {
+    const itens = await clientePncp.buscarItens(contratacao);
+
+    return edital.hidratarDetalhes(numeroControlePNCP, { itens });
+  }
+
   const [itensResultado, arquivosResultado] = await Promise.allSettled([
     clientePncp.buscarItens(contratacao),
     clientePncp.buscarArquivos(contratacao),
@@ -414,13 +422,20 @@ function restantesDaCompleta(resumo) {
   return Math.max(resumo.totalPaginas - resumo.proximaPagina + 1, 0);
 }
 
-// Faz a coleta e registra a execução na tabela coletas. Dois modos:
-// - "completa": percorre todas as páginas de propostas abertas do PNCP.
+// Faz a Onda 1 de presença e registra a execução na tabela coletas. Dois modos:
+// - "completa": percorre rapidamente todas as páginas de propostas abertas do
+//   PNCP sem buscar itens e arquivos por edital, grava cabeçalhos, renova a
+//   conferência (Garantia de 3 horas), classifica ramos preliminares pelo
+//   objeto em memória e marca editais sumidos quando íntegra.
 // - "incremental": só o que o PNCP atualizou desde a última coleta
-//   terminada (ver janelaIncremental), modalidade por modalidade. Antes de
-//   começar, conta quantos registros cada modalidade tem (o plano). Guarda
-//   só o que ainda está aberto para proposta, ou o que já estava no banco
-//   (prazo mudado, edital corrigido); o resto conta como ignorado.
+//   terminada (ver janelaIncremental), modalidade por modalidade, também sem
+//   buscar itens e arquivos inline. Antes de começar, conta quantos registros
+//   cada modalidade tem (o plano). Guarda só o que ainda está aberto para
+//   proposta, ou o que já estava no banco (prazo mudado, edital corrigido); o
+//   resto conta como ignorado.
+//
+// A hidratação de itens e arquivos ocorre separadamente na Onda 2
+// (hidratarDetalhesPendentes, modo "detalhes").
 //
 // Aceita as mesmas opções de coletarPropostasAbertas, mais `hoje` (o dia da
 // janela incremental).
@@ -430,14 +445,10 @@ function restantesDaCompleta(resumo) {
 // A chamada seguinte passa `proximo` (e o limite desejado) e é somada ao
 // mesmo registro (com o mesmo modo e a mesma janela).
 //
-// Dos editais novos ou atualizados, busca também os itens e os arquivos, com
-// a mesma pausa e a mesma repetição das páginas. Os inalterados não são
-// buscados de novo.
-//
-// Um edital que não salva, ou cujos itens não vêm, conta como erro e a coleta
-// segue. Devolve os números deste lote, ou null quando o registro apontado
-// por `proximo` não existe (ou é de outro modo).
-// A incremental sem coleta anterior lança ErroSemColetaAnterior.
+// Um edital que não salva conta como erro e a coleta segue. Devolve os números
+// deste lote, ou null quando o registro apontado por `proximo` não existe (ou
+// é de outro modo). A incremental sem coleta anterior lança
+// ErroSemColetaAnterior.
 async function executar({
   modo = "completa",
   limite,
@@ -493,13 +504,6 @@ async function executar({
   const atraso = { totalS: 0, maximoS: null };
   const editaisComErro = [];
 
-  async function coletarDetalhes(pendente) {
-    const salvos = await salvarDetalhes(pendente, clientePncp);
-
-    contagem.itens += salvos.itens;
-    contagem.arquivos += salvos.arquivos;
-  }
-
   // Na incremental, fica só o que está aberto para proposta ou já está no
   // banco. Edital sem prazo de proposta (dispensa, inexigibilidade) não
   // entra: a listagem de propostas abertas também não o traz.
@@ -545,22 +549,6 @@ async function executar({
           pagina,
           numeroControlePNCP: itemPncp.numeroControlePNCP ?? null,
           erro: erro.message,
-        });
-      }
-    }
-
-    const pendentes = await edital.pendentesDeDetalhes(
-      itensPncp.map((itemPncp) => itemPncp.numeroControlePNCP ?? null),
-    );
-
-    for (const pendente of pendentes) {
-      try {
-        await coletarDetalhes(pendente);
-      } catch (erro) {
-        editaisComErro.push({
-          pagina,
-          numeroControlePNCP: pendente.numeroControlePNCP,
-          erro: `Itens e arquivos: ${erro.message}`,
         });
       }
     }
@@ -979,8 +967,75 @@ async function ultimaRevalidacao() {
   };
 }
 
+// Onda 2 da Leitura: drena em lotes a fila priorizada de editais elegíveis
+// ainda sem itens coletados (catalogo.filaDeDetalhes), ignorando editais
+// condenados pelo cabeçalho ou com ato da compra ativo. Busca arquivos
+// imediatamente nos pregões do Compras.gov.br e na fila prioritária; nos
+// demais, adia a busca de arquivos até a hidratação sob demanda no detalhe.
+async function hidratarDetalhesPendentes({
+  limite = 25,
+  tempoMaximoMs = TEMPO_MAXIMO_DO_LOTE_MS,
+  ...opcoes
+} = {}) {
+  const inicio = Date.now();
+  const { agora = Date.now } = opcoes;
+  const inicioDoLote = agora();
+  const clientePncp = opcoes.cliente ?? pncp.criarCliente(opcoes);
+  const candidatos = await catalogo.filaDeDetalhes({ limite });
+
+  const contagem = {
+    candidatos: 0,
+    hidratados: 0,
+    prioritarios: 0,
+    itens: 0,
+    arquivos: 0,
+    arquivos_adiados: 0,
+  };
+  const detalhesDosErros = [];
+
+  for (const [indice, candidato] of candidatos.entries()) {
+    if (indice > 0 && agora() - inicioDoLote >= tempoMaximoMs) break;
+
+    contagem.candidatos++;
+
+    try {
+      const salvos = await salvarDetalhes(candidato, clientePncp);
+
+      contagem.hidratados++;
+      contagem.itens += salvos.itens;
+      contagem.arquivos += salvos.arquivos;
+
+      if (candidato.prioritario) contagem.prioritarios++;
+      if (!candidato.buscarArquivos) contagem.arquivos_adiados++;
+    } catch (erro) {
+      detalhesDosErros.push({
+        numeroControlePNCP: candidato.numeroControlePNCP,
+        erro: `Itens e arquivos: ${erro.message}`,
+      });
+    }
+  }
+
+  const restantes =
+    candidatos.length === 0 ? 0 : await catalogo.contarFilaDeDetalhes();
+  const proximoLote =
+    restantes > 0 && contagem.hidratados > 0 ? { continuar: true } : null;
+  const medidas = clientePncp.medidas();
+
+  return {
+    modo: "detalhes",
+    ...contagem,
+    erros: detalhesDosErros.length,
+    duracao_ms: Date.now() - inicio,
+    proximo: proximoLote,
+    restantes,
+    ...medidas,
+    detalhes_dos_erros: detalhesDosErros,
+  };
+}
+
 exports.coletarPropostasAbertas = coletarPropostasAbertas;
 exports.executar = executar;
+exports.hidratarDetalhesPendentes = hidratarDetalhesPendentes;
 exports.revalidarEstoque = revalidarEstoque;
 exports.ultimaRevalidacao = ultimaRevalidacao;
 exports.janelaIncremental = janelaIncremental;

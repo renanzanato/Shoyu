@@ -61,6 +61,7 @@ test("tem uma coluna para cada campo do converter, mais as de controle", async (
     "criado_em",
     "atualizado_em",
     "detalhes_coletados_em",
+    "arquivos_coletados_em",
     "busca",
     "ramos",
     "resumo",
@@ -102,6 +103,8 @@ test("as colunas têm os tipos certos", async () => {
     dados_pncp: "jsonb",
     criado_em: "timestamp with time zone",
     atualizado_em: "timestamp with time zone",
+    detalhes_coletados_em: "timestamp with time zone",
+    arquivos_coletados_em: "timestamp with time zone",
   });
 });
 

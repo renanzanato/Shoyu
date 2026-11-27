@@ -18,6 +18,12 @@ const SEGREDO = "segredo-de-teste";
 const PREFIXO = "teste-cron-";
 const CNPJ = "00000000000192";
 const OUTRO_CNPJ = "00000000000273";
+const EMPRESA_ACOMPANHADA_CNPJ = "ZZCRONACOMP080";
+const EMPRESA_RECENTE_CNPJ = "ZZCRONRECEN019";
+const EMPRESA_ANTIGA_CNPJ = "ZZCRONANTIG052";
+const USUARIO_TELEFONE = "+5500000000938";
+const LINK_COMPRAS_GOV =
+  "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=1";
 
 function itemPncp(nome, campos = {}) {
   return {
@@ -135,6 +141,16 @@ async function revalidacoesNovas() {
 }
 
 async function limpar() {
+  await database.query({
+    text: "DELETE FROM usuarios WHERE telefone = $1;",
+    values: [USUARIO_TELEFONE],
+  });
+  await database.query({
+    text: "DELETE FROM empresas WHERE cnpj = ANY($1);",
+    values: [
+      [EMPRESA_ACOMPANHADA_CNPJ, EMPRESA_RECENTE_CNPJ, EMPRESA_ANTIGA_CNPJ],
+    ],
+  });
   await database.query({
     text: "DELETE FROM atos_da_compra WHERE numero_controle_pncp_compra LIKE $1;",
     values: [PREFIXO + "%"],
@@ -264,9 +280,9 @@ describe("com o segredo certo", () => {
       interrompida: false,
       // A completa não conta os registros antes de começar.
       total_registros: null,
-      // 2 páginas e 1 consulta de itens e 1 de arquivos para cada um dos
-      // 3 editais: o inalterado também ainda não tinha os detalhes.
-      chamadas: 8,
+      // Onda 1 de presença: só percorre as 2 páginas da listagem, sem buscar
+      // itens e arquivos por edital.
+      chamadas: 2,
       recusas_429: 0,
       tempos_esgotados: 0,
       obsoletos: 0,
@@ -279,6 +295,8 @@ describe("com o segredo certo", () => {
     expect(resposta.corpo.duracao_ms).toBeGreaterThanOrEqual(0);
 
     expect(busca.porRota.propostasAbertas).toHaveLength(2);
+    expect(busca.porRota.itens).toHaveLength(0);
+    expect(busca.porRota.arquivos).toHaveLength(0);
     expect(await editaisDeTeste()).toEqual([
       {
         numero_controle_pncp: PREFIXO + "atualizado",
@@ -295,10 +313,20 @@ describe("com o segredo certo", () => {
     ]);
   });
 
-  test("completa resiste a 429 na listagem, 503 em itens e timeout em arquivos, contando tudo de ponta a ponta", async () => {
+  test("duas ondas resistem a 429 na listagem (Onda 1) e a 503 em itens e timeout em arquivos (Onda 2), contando tudo de ponta a ponta", async () => {
     const filaListagem = [
       { status: 429 },
-      { data: [itemPncp("resiliente")], totalPaginas: 1, numeroPagina: 1 },
+      {
+        data: [
+          itemPncp("resiliente", {
+            modalidadeId: 6,
+            dataEncerramentoProposta: "2030-06-01T10:00:00",
+            linkSistemaOrigem: LINK_COMPRAS_GOV,
+          }),
+        ],
+        totalPaginas: 1,
+        numeroPagina: 1,
+      },
     ];
     const filaItens = [
       { status: 503 },
@@ -317,7 +345,7 @@ describe("com o segredo certo", () => {
     let timeoutArquivos = true;
 
     const relogio = injetarRelogioDoPncp();
-    simularFetchDoPncp({
+    const simulado = simularFetchDoPncp({
       propostasAbertas: () => filaListagem.shift(),
       itens: () => filaItens.shift(),
       arquivos: () => {
@@ -339,30 +367,55 @@ describe("com o segredo certo", () => {
       },
     });
 
-    const resposta = await chamarCron(comSegredo());
+    const onda1 = await chamarCron(comSegredo());
 
-    expect(resposta.status).toBe(200);
-    expect(resposta.corpo).toMatchObject({
+    expect(onda1.status).toBe(200);
+    expect(onda1.corpo).toMatchObject({
       modo: "completa",
       novos: 1,
-      itens: 1,
-      arquivos: 1,
+      itens: 0,
+      arquivos: 0,
       erros: 0,
-      // 2 listagem (429 + 200) + 2 itens (503 + 200) + 2 arquivos (timeout + 200).
-      chamadas: 6,
+      // 2 tentativas na listagem (429 + 200), sem itens nem arquivos.
+      chamadas: 2,
       recusas_429: 1,
-      tempos_esgotados: 1,
+      tempos_esgotados: 0,
     });
-    expect(relogio.esperas).toEqual(expect.arrayContaining([10_000, 1_000]));
+    expect(simulado.porRota.itens).toHaveLength(0);
+    expect(simulado.porRota.arquivos).toHaveLength(0);
+    expect(relogio.esperas).toEqual(expect.arrayContaining([10_000]));
 
     const [registrada] = await coletasNovas();
 
     expect(registrada).toMatchObject({
-      chamadas: 6,
+      chamadas: 2,
       recusas_429: 1,
-      tempos_esgotados: 1,
+      tempos_esgotados: 0,
       erros: 0,
     });
+
+    // Onda 2: hidrata itens (503 + 200) e arquivos (timeout + 200) no Pregão do Compras.gov.br.
+    const onda2 = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: "10" },
+    });
+
+    expect(onda2.status).toBe(200);
+    expect(onda2.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 1,
+      itens: 1,
+      arquivos: 1,
+      arquivos_adiados: 0,
+      erros: 0,
+      // 2 itens (503 + 200) + 2 arquivos (timeout + 200).
+      chamadas: 4,
+      recusas_429: 0,
+      tempos_esgotados: 1,
+      proximo: null,
+      restantes: 0,
+    });
+    expect(relogio.esperas).toEqual(expect.arrayContaining([10_000, 1_000]));
   });
 
   test("registra a coleta na tabela coletas", async () => {
@@ -549,6 +602,7 @@ describe("com o segredo certo", () => {
       { limite: "abc" },
       { limite: "1001" },
       { modo: "origem", limite: "1001" },
+      { modo: "detalhes", limite: "1001" },
       { modo: "atos", limite: "0" },
       { limite: ["1", "2"] },
       { proximo: "" },
@@ -556,11 +610,13 @@ describe("com o segredo certo", () => {
       { proximo: "!!!" },
       { proximo: ["a", "b"] },
       { modo: "origem", proximo: loteCompleta.corpo.proximo },
+      { modo: "detalhes", proximo: loteCompleta.corpo.proximo },
       { modo: "incremental", proximo: loteCompleta.corpo.proximo },
       { modo: "revalidacao", horas: "0" },
       { modo: "revalidacao", horas: "169" },
       { modo: "revalidacao", horas: "dez" },
       { modo: "completa", horas: "3" },
+      { modo: "detalhes", horas: "3" },
       { modo: "origem", horas: "3" },
       { limiteDePaginas: "1" },
       { paginaInicial: "2" },
@@ -621,8 +677,8 @@ describe("com o segredo certo", () => {
       erros: 0,
       proximo: null,
       restantes: 0,
-      // 14 contagens + 2 tentativas da pág. 1 da mod. 6 (429 + 200) + itens + arquivos.
-      chamadas: 18,
+      // 14 contagens + 2 tentativas da pág. 1 da mod. 6 (429 + 200), sem itens nem arquivos.
+      chamadas: 16,
       recusas_429: 1,
       tempos_esgotados: 0,
     });
@@ -1321,7 +1377,16 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       restantes: 0,
     });
 
-    // 6. origem (2 editais PCP com limite 1 -> 2 lotes)
+    // 6. detalhes (orq-3 e os 2 da incremental ainda elegíveis — orq-1 e orq-2 ganharam ato da compra e são pulados!)
+    const detalhes = await chamar("detalhes", 2);
+    expect(detalhes).toMatchObject({
+      chamadas: 2,
+      hidratados: 3,
+      erros: 0,
+      restantes: 0,
+    });
+
+    // 7. origem (2 editais PCP com limite 1 -> 2 lotes)
     const conferidoNaOrigem = await chamar("origem", 1);
     expect(conferidoNaOrigem).toMatchObject({
       chamadas: 2,
@@ -1331,7 +1396,7 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
     });
   });
 
-  test("rodadaDaHora do agendador executa a sequência completa da hora integrada ao endpoint (incluindo fallback 409 -> completa)", async () => {
+  test("rodadaDaHora do agendador executa a sequência completa da hora integrada ao endpoint (incluindo fallback 409 -> completa e Onda 2 detalhes)", async () => {
     const htmlPcp = fs.readFileSync(
       path.join(
         __dirname,
@@ -1418,6 +1483,7 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       ["atos", 200],
       ["atos-antigos", 200],
       ["revalidacao", 200],
+      ["detalhes", 200],
       ["origem", 200],
     ]);
 
@@ -1439,9 +1505,124 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       ["atos", 200],
       ["atos-antigos", 200],
       ["revalidacao", 200],
+      ["detalhes", 200],
       ["origem", 200],
     ]);
     expect(await editaisDeTeste()).toHaveLength(3);
+  });
+
+  test("intercalação incremental em rodada longa de detalhes renova a Garantia de 3 horas sem interromper a drenagem", async () => {
+    const MINUTO = 60 * 1000;
+    const editais = [1, 2, 3, 4].map((seq) =>
+      itemPncp(`interc-${seq}`, {
+        sequencialCompra: 500 + seq,
+        modalidadeId: 6,
+        dataEncerramentoProposta: "2030-06-01T10:00:00",
+      }),
+    );
+
+    injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      propostasAbertas: { data: editais, totalPaginas: 1, numeroPagina: 1 },
+      atualizadas: () => ({ status: 204 }),
+      itens: ({ sequencial }) => [
+        { numeroItem: 1, descricao: `Item ${sequencial}` },
+      ],
+    });
+
+    const ponte = criarFetchDoCronEmProcesso();
+
+    // Onda 1: completa íntegra grava os 4 editais e cria ponto de partida da incremental.
+    const completa = await dispararColeta({
+      url: URL_EM_PROCESSO,
+      segredo: SEGREDO,
+      modo: "completa",
+      fetch: ponte.fetch,
+      esperar: async () => {},
+      avisar: () => {},
+    });
+    expect(completa).toMatchObject({ novos: 4, erros: 0 });
+
+    // Envelhece a conferência (ainda dentro do dia da janela) para provar que a
+    // intercalação incremental renova conferido_em para manter a Garantia de 3h.
+    await database.query({
+      text: `
+        UPDATE conferencias
+        SET conferido_em = GREATEST(
+          date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo',
+          now() - interval '15 seconds'
+        )
+        WHERE edital_id IN (
+          SELECT id FROM editais WHERE numero_controle_pncp LIKE $1
+        );
+      `,
+      values: [PREFIXO + "interc-%"],
+    });
+    const antes = await database.query({
+      text: `
+        SELECT e.numero_controle_pncp, c.conferido_em
+        FROM editais e
+        JOIN conferencias c ON c.edital_id = e.id
+        WHERE e.numero_controle_pncp LIKE $1
+        ORDER BY e.numero_controle_pncp;
+      `,
+      values: [PREFIXO + "interc-%"],
+    });
+
+    let relogioMs = 0;
+    const chamadasDaDrenagem = [];
+    const fetchComRelogio = async (url, opcoes) => {
+      const resposta = await ponte.fetch(url, opcoes);
+      const modo = new URL(url).searchParams.get("modo");
+      chamadasDaDrenagem.push(modo);
+      if (modo === "detalhes") relogioMs += 40 * MINUTO;
+      return resposta;
+    };
+
+    const detalhes = await dispararColeta({
+      url: URL_EM_PROCESSO,
+      segredo: SEGREDO,
+      modo: "detalhes",
+      limite: 1,
+      agora: () => relogioMs,
+      intercalarCadaMs: 60 * MINUTO,
+      fetch: fetchComRelogio,
+      esperar: async () => {},
+      avisar: () => {},
+    });
+
+    expect(detalhes).toMatchObject({
+      chamadas: 4,
+      hidratados: 4,
+      intercalacoes: 1,
+      restantes: 0,
+    });
+    // Lote 1 (+40m), Lote 2 (+80m >= 60m -> intercala incremental!), Lote 3 (+120m), Lote 4 (+160m, termina).
+    expect(chamadasDaDrenagem).toEqual([
+      "detalhes",
+      "detalhes",
+      "incremental",
+      "detalhes",
+      "detalhes",
+    ]);
+
+    const depois = await database.query({
+      text: `
+        SELECT e.numero_controle_pncp, e.detalhes_coletados_em, c.conferido_em
+        FROM editais e
+        JOIN conferencias c ON c.edital_id = e.id
+        WHERE e.numero_controle_pncp LIKE $1
+        ORDER BY e.numero_controle_pncp;
+      `,
+      values: [PREFIXO + "interc-%"],
+    });
+
+    for (let i = 0; i < 4; i++) {
+      expect(depois.rows[i].detalhes_coletados_em).toBeInstanceOf(Date);
+      expect(depois.rows[i].conferido_em.getTime()).toBeGreaterThan(
+        antes.rows[i].conferido_em.getTime(),
+      );
+    }
   });
 });
 
@@ -1455,7 +1636,7 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
   async function lerDetalhes(numero) {
     const editalRes = await database.query({
       text: `
-        SELECT e.id, e.ramos, e.detalhes_coletados_em, c.conferido_em
+        SELECT e.id, e.ramos, e.detalhes_coletados_em, e.arquivos_coletados_em, c.conferido_em
         FROM editais e
         LEFT JOIN conferencias c ON c.edital_id = e.id
         WHERE e.numero_controle_pncp = $1;
@@ -1478,9 +1659,11 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     return { edital: linha, itens: itens.rows, arquivos: arquivos.rows };
   }
 
-  test("falha do PNCP em arquivos após itens responderem 200 preserva o cabeçalho e mantém o edital pendente sem detalhes parciais", async () => {
+  test("falha do PNCP em arquivos após itens responderem 200 na Onda 2 preserva o cabeçalho e mantém o edital pendente sem detalhes parciais", async () => {
     const numero = PREFIXO + "parcial-arquivos";
     const editalPncp = itemPncp("parcial-arquivos", {
+      modalidadeId: 6,
+      linkSistemaOrigem: LINK_COMPRAS_GOV,
       objetoCompra: `AQUISIÇÃO DE NOTEBOOKS ${MARCA}`,
       dataEncerramentoProposta: futuro(),
     });
@@ -1506,21 +1689,40 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
       },
     ];
 
-    // 1ª chamada: listagem 200, itens 200, arquivos 500 (esgota repetições reais).
-    simularPncp([[editalPncp]], {
+    // Onda 1: grava cabeçalho, conferência e ramo preliminar sem buscar itens/arquivos.
+    const buscaOnda1 = simularPncp([[editalPncp]], {
       itens: () => itensPncp,
       arquivos: () => ({ status: 500 }),
     });
 
-    const primeira = await chamarCron(comSegredo());
+    const onda1 = await chamarCron(comSegredo());
 
-    expect(primeira.status).toBe(200);
-    expect(primeira.corpo).toMatchObject({
+    expect(onda1.status).toBe(200);
+    expect(onda1.corpo).toMatchObject({
       modo: "completa",
       novos: 1,
       itens: 0,
       arquivos: 0,
+      erros: 0,
+    });
+    expect(buscaOnda1.porRota.itens).toHaveLength(0);
+    expect(buscaOnda1.porRota.arquivos).toHaveLength(0);
+
+    // Onda 2 (1ª tentativa): itens 200, arquivos 500 -> rollback/sem gravação parcial.
+    const primeiraOnda2 = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: "10" },
+    });
+
+    expect(primeiraOnda2.status).toBe(200);
+    expect(primeiraOnda2.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 0,
+      itens: 0,
+      arquivos: 0,
       erros: 1,
+      proximo: null,
+      restantes: 1,
     });
 
     const aposFalha = await lerDetalhes(numero);
@@ -1528,6 +1730,7 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     expect(aposFalha.edital.conferido_em).toBeInstanceOf(Date);
     expect(aposFalha.edital.ramos).toEqual(["ti"]);
     expect(aposFalha.edital.detalhes_coletados_em).toBeNull();
+    expect(aposFalha.edital.arquivos_coletados_em).toBeNull();
     expect(aposFalha.itens).toEqual([]);
     expect(aposFalha.arquivos).toEqual([]);
     expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
@@ -1541,27 +1744,33 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     ]);
     expect(buscaBatata.editais).toEqual([]);
 
-    // 2ª chamada: PNCP volta a responder 200 nos dois endpoints -> hidratação completa.
+    // Onda 2 (2ª tentativa): PNCP volta a responder 200 nos dois endpoints -> hidratação completa.
     jest.restoreAllMocks();
     simularPncp([[editalPncp]], {
       itens: () => itensPncp,
       arquivos: () => arquivosPncp,
     });
 
-    const segunda = await chamarCron(comSegredo());
+    const segundaOnda2 = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: "10" },
+    });
 
-    expect(segunda.status).toBe(200);
-    expect(segunda.corpo).toMatchObject({
-      modo: "completa",
-      inalterados: 1,
+    expect(segundaOnda2.status).toBe(200);
+    expect(segundaOnda2.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 1,
       itens: 1,
       arquivos: 1,
       erros: 0,
+      proximo: null,
+      restantes: 0,
     });
 
     const hidratado = await lerDetalhes(numero);
     expect(hidratado.edital.ramos).toEqual(["ti", "alimentacao"]);
     expect(hidratado.edital.detalhes_coletados_em).toBeInstanceOf(Date);
+    expect(hidratado.edital.arquivos_coletados_em).toBeInstanceOf(Date);
     expect(hidratado.itens).toHaveLength(1);
     expect(hidratado.arquivos).toHaveLength(1);
     expect(hidratado.arquivos[0].titulo).toBe("edital-completo.pdf");
@@ -1575,9 +1784,11 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     ).toEqual([numero]);
   });
 
-  test("falha do PNCP em itens após arquivos responderem 200 não grava arquivos parciais", async () => {
+  test("falha do PNCP em itens após arquivos responderem 200 na Onda 2 não grava arquivos parciais", async () => {
     const numero = PREFIXO + "parcial-itens";
     const editalPncp = itemPncp("parcial-itens", {
+      modalidadeId: 6,
+      linkSistemaOrigem: LINK_COMPRAS_GOV,
       objetoCompra: `AQUISIÇÃO DE NOTEBOOKS ${MARCA}`,
       dataEncerramentoProposta: futuro(),
     });
@@ -1595,23 +1806,453 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
       ],
     });
 
-    const resposta = await chamarCron(comSegredo());
+    const onda1 = await chamarCron(comSegredo());
+    expect(onda1.status).toBe(200);
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: "10" },
+    });
 
     expect(resposta.status).toBe(200);
     expect(resposta.corpo).toMatchObject({
-      modo: "completa",
-      novos: 1,
+      modo: "detalhes",
+      hidratados: 0,
       itens: 0,
       arquivos: 0,
       erros: 1,
+      proximo: null,
+      restantes: 1,
     });
 
     const aposFalha = await lerDetalhes(numero);
     expect(aposFalha.edital).not.toBeNull();
     expect(aposFalha.edital.ramos).toEqual(["ti"]);
     expect(aposFalha.edital.detalhes_coletados_em).toBeNull();
+    expect(aposFalha.edital.arquivos_coletados_em).toBeNull();
     expect(aposFalha.itens).toEqual([]);
     expect(aposFalha.arquivos).toEqual([]);
     expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
+  });
+});
+
+describe("duas ondas e fila priorizada de detalhes (?modo=detalhes)", () => {
+  function daquiADias(dias) {
+    return new Date(Date.now() + dias * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 19);
+  }
+
+  async function inserirEmpresa({ cnpj, ramos, diasAtras = 0 }) {
+    const resultado = await database.query({
+      text: `
+        INSERT INTO empresas (cnpj, razao_social, pode_licitar, ramos,
+          dados_publicos_em, criado_em, atualizado_em)
+        VALUES (
+          $1, 'EMPRESA CRON LTDA', true, $2,
+          now() - make_interval(days => $3),
+          now() - make_interval(days => $3),
+          now() - make_interval(days => $3)
+        )
+        RETURNING id;
+      `,
+      values: [cnpj, ramos, diasAtras],
+    });
+
+    return resultado.rows[0].id;
+  }
+
+  async function lerEstado(numero) {
+    const { rows } = await database.query({
+      text: `
+        SELECT e.id, e.ramos, e.detalhes_coletados_em, e.arquivos_coletados_em,
+          c.conferido_em,
+          (SELECT count(*)::int FROM itens WHERE edital_id = e.id) AS total_itens,
+          (SELECT count(*)::int FROM arquivos WHERE edital_id = e.id) AS total_arquivos
+        FROM editais e
+        LEFT JOIN conferencias c ON c.edital_id = e.id
+        WHERE e.numero_controle_pncp = $1;
+      `,
+      values: [numero],
+    });
+
+    return rows[0] ?? null;
+  }
+
+  test("Onda 2 ignora editais já excluídos pelos dados do cabeçalho ou com ato da compra ativo", async () => {
+    const condenados = [
+      itemPncp("cond-revogada", {
+        sequencialCompra: 101,
+        modalidadeId: 6,
+        situacaoCompraId: 2,
+        situacaoCompraNome: "Revogada",
+        dataEncerramentoProposta: daquiADias(10),
+      }),
+      itemPncp("cond-anulada", {
+        sequencialCompra: 102,
+        modalidadeId: 6,
+        situacaoCompraId: 3,
+        situacaoCompraNome: "Anulada",
+        dataEncerramentoProposta: daquiADias(10),
+      }),
+      itemPncp("cond-suspensa", {
+        sequencialCompra: 103,
+        modalidadeId: 6,
+        situacaoCompraId: 4,
+        situacaoCompraNome: "Suspensa",
+        dataEncerramentoProposta: daquiADias(10),
+      }),
+      itemPncp("cond-vencido", {
+        sequencialCompra: 104,
+        modalidadeId: 6,
+        situacaoCompraId: 1,
+        dataEncerramentoProposta: daquiADias(-1),
+      }),
+      itemPncp("cond-sem-prazo-disputa", {
+        sequencialCompra: 105,
+        modalidadeId: 6,
+        situacaoCompraId: 1,
+        dataEncerramentoProposta: null,
+      }),
+      itemPncp("cond-prazo-implausivel", {
+        sequencialCompra: 106,
+        modalidadeId: 6,
+        situacaoCompraId: 1,
+        dataAberturaProposta: daquiADias(-1),
+        dataEncerramentoProposta: daquiADias(320),
+      }),
+      itemPncp("cond-com-contrato", {
+        sequencialCompra: 107,
+        modalidadeId: 6,
+        situacaoCompraId: 1,
+        dataEncerramentoProposta: daquiADias(10),
+      }),
+    ];
+
+    const elegiveis = [
+      itemPncp("eleg-pregao", {
+        sequencialCompra: 201,
+        modalidadeId: 6,
+        situacaoCompraId: 1,
+        dataEncerramentoProposta: daquiADias(10),
+      }),
+      itemPncp("eleg-ata-cancelada", {
+        sequencialCompra: 202,
+        modalidadeId: 6,
+        situacaoCompraId: 1,
+        dataEncerramentoProposta: daquiADias(12),
+      }),
+      itemPncp("eleg-credenciamento", {
+        sequencialCompra: 203,
+        modalidadeId: 12,
+        situacaoCompraId: 1,
+        dataEncerramentoProposta: null,
+      }),
+    ];
+
+    const simulado = simularPncp([[...condenados, ...elegiveis]], {
+      itens: ({ sequencial }) => [
+        { numeroItem: 1, descricao: `Item do ${sequencial}` },
+      ],
+    });
+
+    // Onda 1 grava todos os cabeçalhos sem chamar itens/arquivos.
+    const onda1 = await chamarCron(comSegredo());
+    expect(onda1.status).toBe(200);
+    expect(onda1.corpo.novos).toBe(10);
+    expect(simulado.porRota.itens).toHaveLength(0);
+
+    // Atos da compra: contrato ativo no condenado, ata cancelada no elegível,
+    // contrato ativo no credenciamento (fora de disputa -> continua elegível).
+    await database.query({
+      text: `
+        INSERT INTO atos_da_compra
+          (numero_controle_pncp, numero_controle_pncp_compra, tipo, cancelado, dados_pncp)
+        VALUES
+          ($1, $2, 'contrato', false, '{}'),
+          ($3, $4, 'ata', true, '{}'),
+          ($5, $6, 'contrato', false, '{}');
+      `,
+      values: [
+        `${CNPJ}-2-000107/2026`,
+        PREFIXO + "cond-com-contrato",
+        `${PREFIXO}eleg-ata-cancelada-1`,
+        PREFIXO + "eleg-ata-cancelada",
+        `${CNPJ}-2-000203/2026`,
+        PREFIXO + "eleg-credenciamento",
+      ],
+    });
+
+    const onda2 = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: "20" },
+    });
+
+    expect(onda2.status).toBe(200);
+    expect(onda2.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 3,
+      erros: 0,
+      proximo: null,
+      restantes: 0,
+    });
+    expect(simulado.porRota.itens.map((p) => p.sequencial).sort()).toEqual([
+      201, 202, 203,
+    ]);
+    for (const condenado of condenados) {
+      expect(
+        (await lerEstado(condenado.numeroControlePNCP)).detalhes_coletados_em,
+      ).toBeNull();
+    }
+  });
+
+  test("Onda 2 ordena por ramos de empresas acompanhadas ou pesquisadas recentemente e depois por encerramento ASC NULLS LAST em múltiplos lotes", async () => {
+    // Empresa acompanhada por usuário (mesmo antiga -> continua prioritária).
+    const empresaAcompanhadaId = await inserirEmpresa({
+      cnpj: EMPRESA_ACOMPANHADA_CNPJ,
+      ramos: ["ti"],
+      diasAtras: 90,
+    });
+    await database.query({
+      text: "INSERT INTO usuarios (telefone, empresa_id) VALUES ($1, $2);",
+      values: [USUARIO_TELEFONE, empresaAcompanhadaId],
+    });
+    // Empresa sem usuário, pesquisada há 2 dias (recente -> prioritária).
+    await inserirEmpresa({
+      cnpj: EMPRESA_RECENTE_CNPJ,
+      ramos: ["saude"],
+      diasAtras: 2,
+    });
+    // Empresa sem usuário, pesquisada há 30 dias (antiga -> NÃO prioritária).
+    await inserirEmpresa({
+      cnpj: EMPRESA_ANTIGA_CNPJ,
+      ramos: ["obras"],
+      diasAtras: 30,
+    });
+
+    const pagina = [
+      itemPncp("ord-obras-curto", {
+        sequencialCompra: 301,
+        modalidadeId: 6,
+        objetoCompra: "CONTRATAÇÃO DE OBRAS DE PAVIMENTAÇÃO ASFÁLTICA",
+        dataEncerramentoProposta: daquiADias(2),
+      }),
+      itemPncp("ord-limpeza-medio", {
+        sequencialCompra: 302,
+        modalidadeId: 6,
+        objetoCompra: "SERVIÇOS DE LIMPEZA PREDIAL E CONSERVAÇÃO",
+        dataEncerramentoProposta: daquiADias(5),
+      }),
+      itemPncp("ord-cred-sem-prazo", {
+        sequencialCompra: 303,
+        modalidadeId: 12,
+        objetoCompra: "CREDENCIAMENTO DE SERVIÇOS GERAIS",
+        dataEncerramentoProposta: null,
+      }),
+      itemPncp("ord-ti-longo", {
+        sequencialCompra: 304,
+        modalidadeId: 6,
+        objetoCompra: "AQUISIÇÃO DE NOTEBOOKS E SERVIDORES",
+        dataEncerramentoProposta: daquiADias(20),
+      }),
+      itemPncp("ord-saude-medio", {
+        sequencialCompra: 305,
+        modalidadeId: 6,
+        objetoCompra: "AQUISIÇÃO DE MEDICAMENTOS HOSPITALARES",
+        dataEncerramentoProposta: daquiADias(10),
+      }),
+    ];
+
+    const simulado = simularPncp([pagina], {
+      itens: ({ sequencial }) => [
+        { numeroItem: 1, descricao: `Item ${sequencial}` },
+      ],
+      arquivos: ({ sequencial }) => [
+        {
+          sequencialDocumento: 1,
+          titulo: `edital-${sequencial}.pdf`,
+          tipoDocumentoId: 2,
+          tipoDocumentoNome: "Edital",
+          url: `https://pncp.gov.br/arq/${sequencial}`,
+        },
+      ],
+    });
+
+    await chamarCron(comSegredo());
+
+    const lote1 = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: "2" },
+    });
+    expect(lote1.status).toBe(200);
+    expect(lote1.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 2,
+      prioritarios: 2,
+      arquivos: 2,
+      arquivos_adiados: 0,
+      proximo: expect.any(String),
+      restantes: 3,
+    });
+
+    const lote2 = await chamarCron({
+      ...comSegredo(),
+      consulta: {
+        modo: "detalhes",
+        limite: "2",
+        proximo: lote1.corpo.proximo,
+      },
+    });
+    expect(lote2.status).toBe(200);
+    expect(lote2.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 2,
+      prioritarios: 0,
+      arquivos: 0,
+      arquivos_adiados: 2,
+      proximo: expect.any(String),
+      restantes: 1,
+    });
+
+    const lote3 = await chamarCron({
+      ...comSegredo(),
+      consulta: {
+        modo: "detalhes",
+        limite: "2",
+        proximo: lote2.corpo.proximo,
+      },
+    });
+    expect(lote3.status).toBe(200);
+    expect(lote3.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 1,
+      prioritarios: 0,
+      arquivos: 0,
+      arquivos_adiados: 1,
+      proximo: null,
+      restantes: 0,
+    });
+
+    // Ordem exata: saúde (prioritário, 10d) -> ti (prioritário, 20d) ->
+    // obras (não prioritário, 2d) -> limpeza (5d) -> credenciamento (sem prazo).
+    expect(simulado.porRota.itens.map((p) => p.sequencial)).toEqual([
+      305, 304, 301, 302, 303,
+    ]);
+    // Só os 2 prioritários tiveram busca imediata de arquivos (nenhum era Compras.gov.br).
+    expect(simulado.porRota.arquivos.map((p) => p.sequencial)).toEqual([
+      305, 304,
+    ]);
+  });
+
+  test("Onda 2 adia arquivos fora do Compras.gov.br e da fila prioritária, mas busca imediatamente em pregões no Compras.gov.br e na fila prioritária", async () => {
+    const empresaId = await inserirEmpresa({
+      cnpj: EMPRESA_ACOMPANHADA_CNPJ,
+      ramos: ["ti"],
+    });
+    await database.query({
+      text: "INSERT INTO usuarios (telefone, empresa_id) VALUES ($1, $2);",
+      values: [USUARIO_TELEFONE, empresaId],
+    });
+
+    const pagina = [
+      itemPncp("arq-compras-gov", {
+        sequencialCompra: 401,
+        modalidadeId: 6,
+        objetoCompra: "SERVIÇOS DE LIMPEZA PREDIAL",
+        linkSistemaOrigem: LINK_COMPRAS_GOV,
+        dataEncerramentoProposta: daquiADias(10),
+      }),
+      itemPncp("arq-prioritario-bll", {
+        sequencialCompra: 402,
+        modalidadeId: 8,
+        objetoCompra: "AQUISIÇÃO DE NOTEBOOKS CORPORATIVOS",
+        linkSistemaOrigem:
+          "https://bllcompras.com/Process/ProcessView?param1=1",
+        dataEncerramentoProposta: daquiADias(15),
+      }),
+      itemPncp("arq-comum-bll", {
+        sequencialCompra: 403,
+        modalidadeId: 8,
+        objetoCompra: "SERVIÇOS DE LIMPEZA PREDIAL",
+        linkSistemaOrigem:
+          "https://bllcompras.com/Process/ProcessView?param1=2",
+        dataEncerramentoProposta: daquiADias(12),
+      }),
+      itemPncp("arq-dispensa-compras-gov", {
+        sequencialCompra: 404,
+        modalidadeId: 8,
+        objetoCompra: "SERVIÇOS DE LIMPEZA PREDIAL",
+        linkSistemaOrigem: LINK_COMPRAS_GOV,
+        dataEncerramentoProposta: daquiADias(14),
+      }),
+    ];
+
+    const simulado = simularPncp([pagina], {
+      itens: ({ sequencial }) => [
+        { numeroItem: 1, descricao: `Item ${sequencial}` },
+      ],
+      arquivos: ({ sequencial }) => [
+        {
+          sequencialDocumento: 1,
+          titulo: `edital-${sequencial}.pdf`,
+          tipoDocumentoId: 2,
+          tipoDocumentoNome: "Edital",
+          url: `https://pncp.gov.br/arq/${sequencial}`,
+        },
+      ],
+    });
+
+    await chamarCron(comSegredo());
+
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: "10" },
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo).toMatchObject({
+      modo: "detalhes",
+      hidratados: 4,
+      prioritarios: 1,
+      itens: 4,
+      arquivos: 2,
+      arquivos_adiados: 2,
+      erros: 0,
+      proximo: null,
+      restantes: 0,
+    });
+
+    // Todos tiveram itens buscados; só 402 (prioritário) e 401 (Pregão Compras.gov.br)
+    // tiveram arquivos buscados imediatamente.
+    expect(simulado.porRota.itens.map((p) => p.sequencial)).toEqual([
+      402, 401, 403, 404,
+    ]);
+    expect(simulado.porRota.arquivos.map((p) => p.sequencial)).toEqual([
+      402, 401,
+    ]);
+
+    const estadoComprasGov = await lerEstado(PREFIXO + "arq-compras-gov");
+    const estadoPrioritario = await lerEstado(PREFIXO + "arq-prioritario-bll");
+    const estadoComumBll = await lerEstado(PREFIXO + "arq-comum-bll");
+    const estadoDispensaCompras = await lerEstado(
+      PREFIXO + "arq-dispensa-compras-gov",
+    );
+
+    expect(estadoComprasGov.detalhes_coletados_em).toBeInstanceOf(Date);
+    expect(estadoComprasGov.arquivos_coletados_em).toBeInstanceOf(Date);
+    expect(estadoComprasGov.total_arquivos).toBe(1);
+
+    expect(estadoPrioritario.detalhes_coletados_em).toBeInstanceOf(Date);
+    expect(estadoPrioritario.arquivos_coletados_em).toBeInstanceOf(Date);
+    expect(estadoPrioritario.total_arquivos).toBe(1);
+
+    expect(estadoComumBll.detalhes_coletados_em).toBeInstanceOf(Date);
+    expect(estadoComumBll.arquivos_coletados_em).toBeNull();
+    expect(estadoComumBll.total_itens).toBe(1);
+    expect(estadoComumBll.total_arquivos).toBe(0);
+
+    expect(estadoDispensaCompras.detalhes_coletados_em).toBeInstanceOf(Date);
+    expect(estadoDispensaCompras.arquivos_coletados_em).toBeNull();
+    expect(estadoDispensaCompras.total_arquivos).toBe(0);
   });
 });
