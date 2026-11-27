@@ -2,8 +2,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
-const item = require("../../../../models/item.js");
-const arquivo = require("../../../../models/arquivo.js");
 const filtro = require("../../../../models/catalogo.js");
 const casos = require("../../../fixtures/qualidade-do-feed/casos-2026-11-20.json");
 
@@ -73,24 +71,25 @@ async function criarEditais() {
     const pncp = compra.corpo;
     const nosso = PREFIXO + numero;
 
-    await edital.salvar({
-      ...pncp,
-      numeroControlePNCP: nosso,
-      objetoCompra: `${pncp.objetoCompra} ${MARCA}`,
-      dataAberturaProposta: deslocar(pncp.dataAberturaProposta),
-      dataEncerramentoProposta: deslocar(pncp.dataEncerramentoProposta),
-      dataAtualizacaoGlobal: deslocar(pncp.dataAtualizacaoGlobal),
-      dataAtualizacao: deslocar(pncp.dataAtualizacao),
-      dataPublicacaoPncp: deslocar(pncp.dataPublicacaoPncp),
-      dataInclusao: deslocar(pncp.dataInclusao),
-    });
-    await item.substituirDoEdital(nosso, itens.corpo);
-    await arquivo.substituirDoEdital(
-      nosso,
-      arquivos.corpo.map((dados) => ({
-        ...dados,
-        dataPublicacaoPncp: deslocar(dados.dataPublicacaoPncp),
-      })),
+    await edital.semear(
+      {
+        ...pncp,
+        numeroControlePNCP: nosso,
+        objetoCompra: `${pncp.objetoCompra} ${MARCA}`,
+        dataAberturaProposta: deslocar(pncp.dataAberturaProposta),
+        dataEncerramentoProposta: deslocar(pncp.dataEncerramentoProposta),
+        dataAtualizacaoGlobal: deslocar(pncp.dataAtualizacaoGlobal),
+        dataAtualizacao: deslocar(pncp.dataAtualizacao),
+        dataPublicacaoPncp: deslocar(pncp.dataPublicacaoPncp),
+        dataInclusao: deslocar(pncp.dataInclusao),
+      },
+      {
+        itens: itens.corpo,
+        arquivos: arquivos.corpo.map((dados) => ({
+          ...dados,
+          dataPublicacaoPncp: deslocar(dados.dataPublicacaoPncp),
+        })),
+      },
     );
   }
 }

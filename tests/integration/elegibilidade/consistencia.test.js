@@ -52,30 +52,27 @@ test("busca, Oportunidades, detalhe e /api/v1/status concordam pela fronteira HT
     values: [CNPJ, [RAMO]],
   });
 
-  await edital.salvar({
-    numeroControlePNCP: PREFIXO + "suspenso",
-    objetoCompra: `MATERIAL ${MARCA}`,
-    modalidadeId: 6,
-    modalidadeNome: "Pregão - Eletrônico",
-    situacaoCompraId: 4,
-    dataEncerramentoProposta: daquiADias(10),
-    dataAtualizacaoGlobal: "2026-11-01T10:00:00",
-    linkSistemaOrigem: COMPRAS_GOV,
-    anoCompra: 2026,
-    sequencialCompra: 1,
-    orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-    unidadeOrgao: {
-      ufSigla: "SP",
-      municipioNome: "São Paulo",
-      codigoIbge: "3550308",
+  const { id } = await edital.semear(
+    {
+      numeroControlePNCP: PREFIXO + "suspenso",
+      objetoCompra: `MATERIAL ${MARCA}`,
+      modalidadeId: 6,
+      modalidadeNome: "Pregão - Eletrônico",
+      situacaoCompraId: 4,
+      dataEncerramentoProposta: daquiADias(10),
+      dataAtualizacaoGlobal: "2026-11-01T10:00:00",
+      linkSistemaOrigem: COMPRAS_GOV,
+      anoCompra: 2026,
+      sequencialCompra: 1,
+      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
+      unidadeOrgao: {
+        ufSigla: "SP",
+        municipioNome: "São Paulo",
+        codigoIbge: "3550308",
+      },
     },
-  });
-
-  const { rows } = await database.query({
-    text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1 RETURNING id;",
-    values: [PREFIXO + "suspenso", [RAMO]],
-  });
-  const id = rows[0].id;
+    { ramos: [RAMO] },
+  );
 
   const [busca, lista, completo, statusDepois] = await Promise.all([
     buscarJson(`/api/v1/editais?palavra=${encodeURIComponent(MARCA)}`),

@@ -1,6 +1,7 @@
 const database = require("../infra/database.js");
+const { prioridadeDoNome } = require("../infra/documento.js");
 const catalogo = require("./catalogo.js");
-const detalhe = require("./detalhe.js");
+const ramo = require("./ramo.js");
 
 // Campos simples: saem do item do PNCP com o mesmo nome.
 const CAMPOS_DIRETOS = [
@@ -75,6 +76,72 @@ const CAMPOS_ANINHADOS = {
 
 const CAMPOS_DE_VALOR = ["valorTotalEstimado", "valorTotalHomologado"];
 
+// Campos do item do PNCP que usamos (ver docs/pncp-itens-e-arquivos.md).
+const CAMPOS_DO_ITEM = [
+  "numeroItem",
+  "descricao",
+  "quantidade",
+  "valorUnitarioEstimado",
+  "valorTotal",
+  "unidadeMedida",
+  "materialOuServico",
+  "orcamentoSigiloso",
+  "tipoBeneficio",
+  "tipoBeneficioNome",
+  "catalogoCodigoItem",
+  "ncmNbsCodigo",
+];
+
+const CAMPOS_DE_VALOR_DO_ITEM = ["valorUnitarioEstimado", "valorTotal"];
+
+const TIPOS_DAS_COLUNAS_DOS_ITENS = {
+  numero_item: "integer",
+  descricao: "text",
+  quantidade: "numeric",
+  valor_unitario_estimado: "numeric",
+  valor_total: "numeric",
+  unidade_medida: "text",
+  material_ou_servico: "text",
+  orcamento_sigiloso: "boolean",
+  tipo_beneficio: "integer",
+  tipo_beneficio_nome: "text",
+  catalogo_codigo_item: "text",
+  ncm_nbs_codigo: "text",
+};
+
+// Campos do arquivo do PNCP que usamos (ver docs/pncp-itens-e-arquivos.md).
+const CAMPOS_DO_ARQUIVO = [
+  "sequencialDocumento",
+  "titulo",
+  "tipoDocumentoId",
+  "tipoDocumentoNome",
+  "url",
+  "dataPublicacaoPncp",
+];
+
+// Tipos de documento do PNCP, na ordem em que servem de arquivo principal:
+// Edital, Aviso de Contratação Direta (dispensa) e Termo de Referência.
+// Os outros tipos vêm depois.
+const TIPOS_DO_ARQUIVO_PRINCIPAL = [2, 1, 4];
+
+const TIPOS_DAS_COLUNAS_DOS_ARQUIVOS = {
+  sequencial_documento: "integer",
+  titulo: "text",
+  tipo_documento_id: "integer",
+  tipo_documento_nome: "text",
+  url: "text",
+  data_publicacao_pncp: "timestamptz",
+};
+
+// O Postgres recusa textos de busca grandes demais: um edital com centenas de
+// itens fica com o começo da lista.
+const LIMITE_DE_CARACTERES_DA_BUSCA = 500_000;
+
+// numeroControlePNCP -> numero_controle_pncp
+function nomeDaColuna(campo) {
+  return campo.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
+
 // O PNCP manda 0 quando o valor é sigiloso ou não foi informado.
 function limparValor(valor) {
   return valor === 0 ? null : valor;
@@ -86,6 +153,13 @@ function limparLink(link) {
   if (typeof link !== "string") return link;
 
   return link.trim() === "" ? null : link.trim();
+}
+
+// O PNCP às vezes manda o título com aspas dentro do texto: "\"edital.pdf\"".
+function tirarAspas(titulo) {
+  if (typeof titulo !== "string") return titulo;
+
+  return titulo.replace(/^"(.*)"$/, "$1");
 }
 
 const CAMPOS_DE_DATA = [
@@ -145,6 +219,35 @@ function converter(itemPncp) {
   return edital;
 }
 
+function converterItem(itemPncp) {
+  const item = {};
+
+  for (const campo of CAMPOS_DO_ITEM) {
+    item[campo] = itemPncp[campo] ?? null;
+  }
+
+  for (const campo of CAMPOS_DE_VALOR_DO_ITEM) {
+    item[campo] = limparValor(item[campo]);
+  }
+
+  return item;
+}
+
+function converterArquivo(arquivoPncp) {
+  const arquivo = {};
+
+  for (const campo of CAMPOS_DO_ARQUIVO) {
+    arquivo[campo] = arquivoPncp[campo] ?? null;
+  }
+
+  arquivo.titulo = tirarAspas(arquivo.titulo);
+  arquivo.dataPublicacaoPncp = colocarFusoDeBrasilia(
+    arquivo.dataPublicacaoPncp,
+  );
+
+  return arquivo;
+}
+
 const FORMATO_DO_DIA_EM_BRASILIA = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
 });
@@ -186,58 +289,42 @@ function valorDaColuna(coluna, valor) {
   return JSON.stringify(valor);
 }
 
+function montarTextoDeBusca(objetoCompra, descricoes = []) {
+  let texto = objetoCompra ?? "";
+
+  for (const descricao of descricoes) {
+    if (typeof descricao !== "string" || descricao === "") continue;
+    if (texto.length >= LIMITE_DE_CARACTERES_DA_BUSCA) break;
+
+    texto = texto === "" ? descricao : `${texto} ${descricao}`;
+  }
+
+  return texto.slice(0, LIMITE_DE_CARACTERES_DA_BUSCA);
+}
+
 // O PNCP acabou de mandar o edital: ele está conferido agora e, se tinha
 // sumido da listagem de abertos, voltou.
-async function conferirAgora(numeroControlePncp) {
-  await database.query({
+async function conferirPorIdNaTransacao(tx, editalId) {
+  await tx.query({
     text: `
       INSERT INTO conferencias (edital_id, conferido_em)
-      SELECT id, now() FROM editais WHERE numero_controle_pncp = $1
+      VALUES ($1, now())
       ON CONFLICT (edital_id) DO UPDATE
       SET conferido_em = EXCLUDED.conferido_em,
           sumiu_da_listagem_em = NULL;
     `,
-    values: [numeroControlePncp],
+    values: [editalId],
   });
 }
 
-// O banco tem uma versão mais nova do que a que chegou? A que chegou sem
-// data de atualização também é mais velha, se o banco tem uma.
-async function bancoEstaMaisNovo(edital) {
-  const resultado = await database.query({
-    text: `
-      SELECT data_atualizacao_global IS NOT NULL
-        AND ($2::timestamptz IS NULL OR data_atualizacao_global > $2::timestamptz)
-        AS mais_novo
-      FROM editais
-      WHERE numero_controle_pncp = $1;
-    `,
-    values: [edital.numeroControlePNCP, edital.dataAtualizacaoGlobal],
-  });
-
-  return resultado.rows[0]?.mais_novo === true;
-}
-
-// Salva um item cru do PNCP na tabela editais, sem duplicar: o edital é
-// identificado pelo numeroControlePNCP. Devolve o que aconteceu:
-// - "novo": o edital não existia e foi criado.
-// - "atualizado": já existia e o PNCP mandou uma dataAtualizacaoGlobal mais
-//   nova.
-// - "inalterado": já existia com a mesma dataAtualizacaoGlobal; só a
-//   conferência é renovada.
-// - "obsoleto": chegou uma versão mais velha do que a do banco (página
-//   repetida, listagem atrasada, lote fora de ordem). Não sobrescreve a
-//   mais nova.
-// Nos quatro casos o edital fica conferido agora: o PNCP acabou de mandá-lo,
-// e o banco tem a versão mais nova que ele já mandou.
-async function salvar(itemPncp) {
+async function gravarCabecalhoNaTransacao(tx, itemPncp) {
   const edital = converter(itemPncp);
 
   const colunas = [];
   const valores = [];
 
   for (const [campo, valor] of Object.entries(edital)) {
-    const coluna = detalhe.nomeDaColuna(campo);
+    const coluna = nomeDaColuna(campo);
 
     colunas.push(coluna);
     valores.push(valorDaColuna(coluna, valor));
@@ -255,7 +342,7 @@ async function salvar(itemPncp) {
   // não criarem duas linhas. O xmax é 0 apenas em linha recém-inserida, e o
   // comando não devolve linha quando o WHERE barra a atualização: só a
   // versão mais nova do PNCP sobrescreve a do banco.
-  const resultado = await database.query({
+  const resultado = await tx.query({
     text: `
       INSERT INTO editais (${colunas.join(", ")})
       VALUES (${posicoes.join(", ")})
@@ -267,55 +354,384 @@ async function salvar(itemPncp) {
       WHERE (editais.data_atualizacao_global IS NULL
           AND EXCLUDED.data_atualizacao_global IS NOT NULL)
         OR EXCLUDED.data_atualizacao_global > editais.data_atualizacao_global
-      RETURNING (xmax = 0) AS novo;
+      RETURNING id, objeto_compra, (xmax = 0) AS novo;
     `,
     values: valores,
   });
 
-  // O PNCP acabou de mandar o edital: ele está conferido agora (tabela
-  // conferencias, ver models/filtro.js).
-  await conferirAgora(edital.numeroControlePNCP);
+  if (resultado.rowCount > 0) {
+    const linha = resultado.rows[0];
 
-  if (resultado.rowCount === 0) {
-    return (await bancoEstaMaisNovo(edital)) ? "obsoleto" : "inalterado";
+    await conferirPorIdNaTransacao(tx, linha.id);
+
+    return {
+      id: linha.id,
+      objetoCompra: linha.objeto_compra,
+      resultado: linha.novo ? "novo" : "atualizado",
+    };
   }
 
-  await atualizarBusca(edital.numeroControlePNCP);
-
-  return resultado.rows[0].novo ? "novo" : "atualizado";
-}
-
-// Refaz a coluna busca do edital: as palavras do objeto e das descrições dos
-// itens, na forma que a busca textual do Postgres usa. Precisa ser chamada
-// sempre que o objeto ou os itens mudarem.
-async function atualizarBusca(numeroControlePncp) {
-  await database.query({
+  const existente = await tx.query({
     text: `
-      UPDATE editais
-      SET busca = to_tsvector(
-        'portuguese',
-        -- texto_para_busca tira acentos e acerta plurais (ver a migration da
-        -- busca textual).
-        texto_para_busca(
-          -- O Postgres recusa textos de busca grandes demais: um edital com
-          -- centenas de itens fica com o começo da lista.
-          left(
-            coalesce(objeto_compra, '') || ' ' || coalesce(
-              (
-                SELECT string_agg(itens.descricao, ' ')
-                FROM itens
-                WHERE itens.edital_id = editais.id
-              ),
-              ''
-            ),
-            500000
-          )
-        )
-      )
+      SELECT
+        id,
+        objeto_compra,
+        data_atualizacao_global IS NOT NULL
+          AND ($2::timestamptz IS NULL OR data_atualizacao_global > $2::timestamptz)
+          AS mais_novo
+      FROM editais
       WHERE numero_controle_pncp = $1;
     `,
-    values: [numeroControlePncp],
+    values: [edital.numeroControlePNCP, edital.dataAtualizacaoGlobal],
   });
+
+  const linha = existente.rows[0];
+
+  await conferirPorIdNaTransacao(tx, linha.id);
+
+  return {
+    id: linha.id,
+    objetoCompra: linha.objeto_compra,
+    resultado: linha.mais_novo ? "obsoleto" : "inalterado",
+  };
+}
+
+// Deixa uma tabela de detalhes do edital ("itens" ou "arquivos") igual à
+// lista que o PNCP mandou, dentro da transação do agregado: cria novos,
+// atualiza os que já existiam e apaga os que não vieram mais.
+async function substituirRegistrosNaTransacao(
+  tx,
+  { tabela, chave, tipos, editalId, registros },
+) {
+  // Se o PNCP repetir um registro, vale o último: o Postgres não aceita
+  // gravar a mesma linha duas vezes no mesmo comando.
+  const porChave = new Map();
+
+  for (const { convertido, bruto } of registros) {
+    const linha = { dados_pncp: bruto };
+
+    for (const [campo, valor] of Object.entries(convertido)) {
+      linha[nomeDaColuna(campo)] = valor;
+    }
+
+    porChave.set(linha[chave], linha);
+  }
+
+  const linhas = [...porChave.values()];
+  const colunas = [...Object.keys(tipos), "dados_pncp"];
+  const definicoes = [
+    ...Object.entries(tipos).map(([coluna, tipo]) => `${coluna} ${tipo}`),
+    "dados_pncp jsonb",
+  ];
+  const atualizacoes = colunas
+    .filter((coluna) => coluna !== chave)
+    .map((coluna) => `${coluna} = EXCLUDED.${coluna}`);
+
+  const resultado = await tx.query({
+    text: `
+      WITH recebidos AS (
+        SELECT *
+        FROM jsonb_to_recordset($2::jsonb) AS recebido(${definicoes.join(", ")})
+      ),
+      gravados AS (
+        INSERT INTO ${tabela} (edital_id, ${colunas.join(", ")})
+        SELECT $1::uuid, ${colunas.map((coluna) => `recebidos.${coluna}`).join(", ")}
+        FROM recebidos
+        ON CONFLICT (edital_id, ${chave}) DO UPDATE
+        SET ${atualizacoes.join(", ")}, atualizado_em = now()
+        RETURNING 1
+      ),
+      apagados AS (
+        DELETE FROM ${tabela}
+        WHERE ${tabela}.edital_id = $1::uuid
+          AND ${tabela}.${chave} NOT IN (SELECT ${chave} FROM recebidos)
+        RETURNING 1
+      )
+      SELECT
+        (SELECT count(*)::int FROM gravados) AS gravados,
+        (SELECT count(*)::int FROM apagados) AS apagados;
+    `,
+    values: [editalId, JSON.stringify(linhas)],
+  });
+
+  return { gravados: resultado.rows[0].gravados, linhas };
+}
+
+async function substituirItensNaTransacao(tx, editalId, itensPncp) {
+  const { gravados, linhas } = await substituirRegistrosNaTransacao(tx, {
+    tabela: "itens",
+    chave: "numero_item",
+    tipos: TIPOS_DAS_COLUNAS_DOS_ITENS,
+    editalId,
+    registros: itensPncp.map((bruto) => ({
+      convertido: converterItem(bruto),
+      bruto,
+    })),
+  });
+
+  return {
+    gravados,
+    descricoes: linhas
+      .map((linha) => linha.descricao)
+      .filter((descricao) => typeof descricao === "string"),
+  };
+}
+
+async function substituirArquivosNaTransacao(tx, editalId, arquivosPncp) {
+  const { gravados } = await substituirRegistrosNaTransacao(tx, {
+    tabela: "arquivos",
+    chave: "sequencial_documento",
+    tipos: TIPOS_DAS_COLUNAS_DOS_ARQUIVOS,
+    editalId,
+    registros: arquivosPncp.map((bruto) => ({
+      convertido: converterArquivo(bruto),
+      bruto,
+    })),
+  });
+
+  return gravados;
+}
+
+// Salva o cabeçalho de um item cru do PNCP em transação: grava/atualiza
+// editais, renova conferência, classifica ramos em memória (pelo objeto) e
+// calcula a busca textual uma única vez quando houve criação ou atualização.
+// Devolve: "novo" | "atualizado" | "inalterado" | "obsoleto".
+async function salvar(itemPncp) {
+  return database.transacao(async (tx) => {
+    const { id, objetoCompra, resultado } = await gravarCabecalhoNaTransacao(
+      tx,
+      itemPncp,
+    );
+
+    if (resultado === "inalterado" || resultado === "obsoleto") {
+      return resultado;
+    }
+
+    const ramos = ramo.classificar({ objeto: objetoCompra, itens: [] });
+
+    if (resultado === "novo") {
+      await tx.query({
+        text: `
+          UPDATE editais
+          SET ramos = $2,
+              busca = to_tsvector(
+                'portuguese',
+                texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
+              )
+          WHERE id = $1;
+        `,
+        values: [id, ramos, montarTextoDeBusca(objetoCompra)],
+      });
+    } else {
+      await tx.query({
+        text: `
+          UPDATE editais
+          SET ramos = $2,
+              busca = to_tsvector(
+                'portuguese',
+                texto_para_busca(
+                  left(
+                    coalesce(objeto_compra, '') || ' ' || coalesce(
+                      (
+                        SELECT string_agg(itens.descricao, ' ')
+                        FROM itens
+                        WHERE itens.edital_id = editais.id
+                      ),
+                      ''
+                    ),
+                    ${LIMITE_DE_CARACTERES_DA_BUSCA}
+                  )
+                )
+              )
+          WHERE id = $1;
+        `,
+        values: [id, ramos],
+      });
+    }
+
+    return resultado;
+  });
+}
+
+// Hidrata os detalhes do agregado em uma única transação: substitui itens e
+// arquivos, classifica ramos em memória (sem reler itens do banco), atualiza
+// a busca textual uma única vez e marca detalhes_coletados_em.
+async function hidratarDetalhes(
+  numeroControlePncp,
+  { itens = [], arquivos = [] } = {},
+) {
+  return database.transacao(async (tx) => {
+    const encontrado = await tx.query({
+      text: `
+        SELECT id, objeto_compra
+        FROM editais
+        WHERE numero_controle_pncp = $1
+        FOR UPDATE;
+      `,
+      values: [numeroControlePncp],
+    });
+
+    if (encontrado.rowCount === 0) {
+      throw new Error(`Edital não encontrado: ${numeroControlePncp}`);
+    }
+
+    const { id: editalId, objeto_compra: objetoCompra } = encontrado.rows[0];
+    const { gravados: itensSalvos, descricoes } =
+      await substituirItensNaTransacao(tx, editalId, itens);
+    const arquivosSalvos = await substituirArquivosNaTransacao(
+      tx,
+      editalId,
+      arquivos,
+    );
+    const ramos = ramo.classificar({
+      objeto: objetoCompra,
+      itens: descricoes,
+    });
+
+    await tx.query({
+      text: `
+        UPDATE editais
+        SET ramos = $2,
+            busca = to_tsvector(
+              'portuguese',
+              texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
+            ),
+            detalhes_coletados_em = now()
+        WHERE id = $1;
+      `,
+      values: [editalId, ramos, montarTextoDeBusca(objetoCompra, descricoes)],
+    });
+
+    return { itens: itensSalvos, arquivos: arquivosSalvos, ramos };
+  });
+}
+
+// Semente coesa do agregado para preparar cenários completos em transação
+// única (cabeçalho, conferência, itens, arquivos, ramos em memória ou
+// explícitos, busca textual única e carimbo de detalhes coletados).
+async function semear(
+  itemPncp,
+  { itens, arquivos, ramos, detalhesColetados } = {},
+) {
+  return database.transacao(async (tx) => {
+    const { id, objetoCompra, resultado } = await gravarCabecalhoNaTransacao(
+      tx,
+      itemPncp,
+    );
+
+    let itensSalvos = 0;
+    let descricoes = [];
+
+    if (itens !== undefined) {
+      const resultadoItens = await substituirItensNaTransacao(tx, id, itens);
+      itensSalvos = resultadoItens.gravados;
+      descricoes = resultadoItens.descricoes;
+    }
+
+    let arquivosSalvos = 0;
+
+    if (arquivos !== undefined) {
+      arquivosSalvos = await substituirArquivosNaTransacao(tx, id, arquivos);
+    }
+
+    const temDetalhes = itens !== undefined || arquivos !== undefined;
+    const marcarColetados = detalhesColetados ?? temDetalhes;
+    const usaItensEmMemoria = itens !== undefined || resultado === "novo";
+    const ramosFinais =
+      ramos !== undefined
+        ? ramos
+        : ramo.classificar({ objeto: objetoCompra, itens: descricoes });
+
+    const clausulaDetalhes =
+      marcarColetados === true
+        ? ", detalhes_coletados_em = now()"
+        : detalhesColetados === false
+          ? ", detalhes_coletados_em = NULL"
+          : "";
+
+    if (usaItensEmMemoria) {
+      await tx.query({
+        text: `
+          UPDATE editais
+          SET ramos = $2,
+              busca = to_tsvector(
+                'portuguese',
+                texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
+              )${clausulaDetalhes}
+          WHERE id = $1;
+        `,
+        values: [id, ramosFinais, montarTextoDeBusca(objetoCompra, descricoes)],
+      });
+    } else {
+      await tx.query({
+        text: `
+          UPDATE editais
+          SET ramos = $2,
+              busca = to_tsvector(
+                'portuguese',
+                texto_para_busca(
+                  left(
+                    coalesce(objeto_compra, '') || ' ' || coalesce(
+                      (
+                        SELECT string_agg(itens.descricao, ' ')
+                        FROM itens
+                        WHERE itens.edital_id = editais.id
+                      ),
+                      ''
+                    ),
+                    ${LIMITE_DE_CARACTERES_DA_BUSCA}
+                  )
+                )
+              )${clausulaDetalhes}
+          WHERE id = $1;
+        `,
+        values: [id, ramosFinais],
+      });
+    }
+
+    return {
+      id,
+      numeroControlePNCP: itemPncp.numeroControlePNCP ?? null,
+      resultado,
+      itens: itensSalvos,
+      arquivos: arquivosSalvos,
+      ramos: ramosFinais,
+    };
+  });
+}
+
+// Os arquivos do edital ({ titulo, url }), na ordem de
+// TIPOS_DO_ARQUIVO_PRINCIPAL; no mesmo tipo, pelo nome (o edital antes do
+// TR, e minuta, projeto e planilha por último: infra/documento.js) e, no
+// mesmo nome, o mais recente; até `limite`.
+async function arquivosCandidatos(editalId, limite) {
+  const resultado = await database.query({
+    text: `
+      SELECT
+        titulo,
+        url,
+        array_position($2::int[], tipo_documento_id) AS posicao_do_tipo
+      FROM arquivos
+      WHERE edital_id = $1
+      ORDER BY
+        array_position($2::int[], tipo_documento_id) NULLS LAST,
+        data_publicacao_pncp DESC NULLS LAST,
+        sequencial_documento DESC;
+    `,
+    values: [editalId, TIPOS_DO_ARQUIVO_PRINCIPAL],
+  });
+
+  // sort é estável: no mesmo tipo e nome, fica a ordem do banco.
+  return resultado.rows
+    .map((linha, ordem) => ({ ...linha, ordem }))
+    .sort(
+      (a, b) =>
+        (a.posicao_do_tipo ?? Infinity) - (b.posicao_do_tipo ?? Infinity) ||
+        prioridadeDoNome(a.titulo ?? "") - prioridadeDoNome(b.titulo ?? "") ||
+        a.ordem - b.ordem,
+    )
+    .slice(0, limite)
+    .map(({ titulo, url }) => ({ titulo, url }));
 }
 
 // Quantos editais abertos (como contarAbertos) foram conferidos no PNCP nas
@@ -390,17 +806,6 @@ async function existentes(numerosDeControle) {
   });
 
   return new Set(resultado.rows.map((linha) => linha.numero_controle_pncp));
-}
-
-async function marcarDetalhesColetados(numeroControlePncp) {
-  await database.query({
-    text: `
-      UPDATE editais
-      SET detalhes_coletados_em = now()
-      WHERE numero_controle_pncp = $1;
-    `,
-    values: [numeroControlePncp],
-  });
 }
 
 // Devolve o edital completo para mostrar: delega para a consulta coesa do
@@ -533,18 +938,18 @@ async function contarAbertosSemGarantia(horas) {
 
 exports.converter = converter;
 exports.buscarPorId = buscarPorId;
+exports.arquivosCandidatos = arquivosCandidatos;
 exports.candidatosARevalidacao = candidatosARevalidacao;
 exports.marcarSumidos = marcarSumidos;
 exports.situacaoAtual = situacaoAtual;
 exports.contarSemDetalhesColetados = contarSemDetalhesColetados;
 exports.contarAbertosSemGarantia = contarAbertosSemGarantia;
-exports.atualizarBusca = atualizarBusca;
-exports.colocarFusoDeBrasilia = colocarFusoDeBrasilia;
 exports.pendentesDeDetalhes = pendentesDeDetalhes;
 exports.existentes = existentes;
-exports.marcarDetalhesColetados = marcarDetalhesColetados;
 exports.contarAbertos = contarAbertos;
 exports.contarComGarantia = contarComGarantia;
 exports.salvar = salvar;
+exports.hidratarDetalhes = hidratarDetalhes;
+exports.semear = semear;
 exports.situacaoDoPrazo = situacaoDoPrazo;
 exports.estaAberto = estaAberto;

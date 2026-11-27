@@ -1,7 +1,5 @@
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
-const item = require("../../../../models/item.js");
-const arquivo = require("../../../../models/arquivo.js");
 const filtro = require("../../../../models/catalogo.js");
 const amostra = require("../../../fixtures/qualidade-do-feed/amostra-2026-11-19.json");
 
@@ -49,22 +47,23 @@ async function criarEditais() {
     const { pncp } = caso;
     const nosso = PREFIXO + numero;
 
-    await edital.salvar({
-      ...pncp,
-      numeroControlePNCP: nosso,
-      objetoCompra: `${pncp.objetoCompra} ${MARCA}`,
-      dataAberturaProposta: deslocar(pncp.dataAberturaProposta),
-      dataEncerramentoProposta: deslocar(pncp.dataEncerramentoProposta),
-      dataAtualizacaoGlobal: deslocar(pncp.dataAtualizacaoGlobal),
-      dataAtualizacao: deslocar(pncp.dataAtualizacao),
-    });
-    await item.substituirDoEdital(nosso, caso.itens);
-    await arquivo.substituirDoEdital(
-      nosso,
-      caso.arquivos.map((dados) => ({
-        ...dados,
-        dataPublicacaoPncp: deslocar(dados.dataPublicacaoPncp),
-      })),
+    await edital.semear(
+      {
+        ...pncp,
+        numeroControlePNCP: nosso,
+        objetoCompra: `${pncp.objetoCompra} ${MARCA}`,
+        dataAberturaProposta: deslocar(pncp.dataAberturaProposta),
+        dataEncerramentoProposta: deslocar(pncp.dataEncerramentoProposta),
+        dataAtualizacaoGlobal: deslocar(pncp.dataAtualizacaoGlobal),
+        dataAtualizacao: deslocar(pncp.dataAtualizacao),
+      },
+      {
+        itens: caso.itens,
+        arquivos: caso.arquivos.map((dados) => ({
+          ...dados,
+          dataPublicacaoPncp: deslocar(dados.dataPublicacaoPncp),
+        })),
+      },
     );
   }
 }

@@ -83,27 +83,28 @@ const EDITAIS = [
 
 async function criarEditais() {
   for (const dados of EDITAIS) {
-    await edital.salvar({
-      numeroControlePNCP: PREFIXO + dados.nome,
-      objetoCompra: `${dados.objeto} ${MARCA}`,
-      dataEncerramentoProposta:
-        dados.prazoEmDias === null ? null : daquiADias(dados.prazoEmDias),
-      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-      valorTotalEstimado: dados.valor,
-      modalidadeId: dados.modalidade,
-      modalidadeNome: `Modalidade ${dados.modalidade}`,
-      orgaoEntidade: { esferaId: dados.esfera, razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: {
-        ufSigla: dados.uf,
-        codigoIbge: dados.ibge,
-        municipioNome: "Município de teste",
+    await edital.semear(
+      {
+        numeroControlePNCP: PREFIXO + dados.nome,
+        objetoCompra: `${dados.objeto} ${MARCA}`,
+        dataEncerramentoProposta:
+          dados.prazoEmDias === null ? null : daquiADias(dados.prazoEmDias),
+        dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+        valorTotalEstimado: dados.valor,
+        modalidadeId: dados.modalidade,
+        modalidadeNome: `Modalidade ${dados.modalidade}`,
+        orgaoEntidade: {
+          esferaId: dados.esfera,
+          razaoSocial: "ÓRGÃO DE TESTE",
+        },
+        unidadeOrgao: {
+          ufSigla: dados.uf,
+          codigoIbge: dados.ibge,
+          municipioNome: "Município de teste",
+        },
       },
-    });
-
-    await database.query({
-      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-      values: [PREFIXO + dados.nome, dados.ramos],
-    });
+      { ramos: dados.ramos },
+    );
   }
 }
 

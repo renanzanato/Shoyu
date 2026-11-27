@@ -1,7 +1,6 @@
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
 const filtro = require("../../../../models/catalogo.js");
-const item = require("../../../../models/item.js");
 
 const PREFIXO = "teste-filtro-palavra-";
 
@@ -25,14 +24,12 @@ async function salvarEdital(nome, objeto, campos = {}) {
 }
 
 async function salvarItens(nome, descricoes) {
-  await item.substituirDoEdital(
-    PREFIXO + nome,
-    descricoes.map((descricao, indice) => ({
+  await edital.hidratarDetalhes(PREFIXO + nome, {
+    itens: descricoes.map((descricao, indice) => ({
       numeroItem: indice + 1,
       descricao,
     })),
-  );
-  await edital.atualizarBusca(PREFIXO + nome);
+  });
 }
 
 // Nomes (sem o prefixo) dos editais encontrados pela palavra.

@@ -1,7 +1,6 @@
 const database = require("../../../../infra/database.js");
 const ia = require("../../../../infra/ia.js");
 const edital = require("../../../../models/edital.js");
-const item = require("../../../../models/item.js");
 const resumo = require("../../../../models/resumo.js");
 
 // Precisa do banco no ar (npm run services:up).
@@ -24,27 +23,30 @@ function daquiADias(dias) {
 async function criarEdital(nome, campos = {}) {
   const numero = PREFIXO + nome;
 
-  await edital.salvar({
-    numeroControlePNCP: numero,
-    objetoCompra: "Aquisição de luvas de procedimento",
-    dataEncerramentoProposta: daquiADias(10),
-    dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-    anoCompra: 2026,
-    sequencialCompra: 1,
-    valorTotalEstimado: 15000.5,
-    orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-    unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
-    ...campos,
-  });
-  await item.substituirDoEdital(numero, [
+  await edital.semear(
     {
-      numeroItem: 1,
-      descricao: "Luva de procedimento M",
-      quantidade: 1000,
-      unidadeMedida: "Caixa",
+      numeroControlePNCP: numero,
+      objetoCompra: "Aquisição de luvas de procedimento",
+      dataEncerramentoProposta: daquiADias(10),
+      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+      anoCompra: 2026,
+      sequencialCompra: 1,
+      valorTotalEstimado: 15000.5,
+      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
+      unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
+      ...campos,
     },
-  ]);
-  await edital.marcarDetalhesColetados(numero);
+    {
+      itens: [
+        {
+          numeroItem: 1,
+          descricao: "Luva de procedimento M",
+          quantidade: 1000,
+          unidadeMedida: "Caixa",
+        },
+      ],
+    },
+  );
 
   return numero;
 }
@@ -144,15 +146,16 @@ test("mesmo edital sem mudança: não chama a IA de novo", async () => {
   await gerar([numero]);
 
   // A coleta buscou os itens de novo, mas vieram iguais: o hash é o mesmo.
-  await item.substituirDoEdital(numero, [
-    {
-      numeroItem: 1,
-      descricao: "Luva de procedimento M",
-      quantidade: 1000,
-      unidadeMedida: "Caixa",
-    },
-  ]);
-  await edital.marcarDetalhesColetados(numero);
+  await edital.hidratarDetalhes(numero, {
+    itens: [
+      {
+        numeroItem: 1,
+        descricao: "Luva de procedimento M",
+        quantidade: 1000,
+        unidadeMedida: "Caixa",
+      },
+    ],
+  });
 
   jest.restoreAllMocks();
   const chamada = simularIa(RESPOSTA_VALIDA);
@@ -193,10 +196,11 @@ test("item alterado também muda o hash", async () => {
   simularIa(RESPOSTA_VALIDA);
   await gerar([numero]);
 
-  await item.substituirDoEdital(numero, [
-    { numeroItem: 1, descricao: "Luva de procedimento G", quantidade: 1000 },
-  ]);
-  await edital.marcarDetalhesColetados(numero);
+  await edital.hidratarDetalhes(numero, {
+    itens: [
+      { numeroItem: 1, descricao: "Luva de procedimento G", quantidade: 1000 },
+    ],
+  });
 
   jest.restoreAllMocks();
   const chamada = simularIa(RESPOSTA_VALIDA);

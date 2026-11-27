@@ -1,8 +1,6 @@
 import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
-import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
-import item from "models/item.js";
 import editais from "pages/api/v1/editais/index.js";
 
 // Precisa do banco (npm run services:up) e do servidor (npm run dev) no ar.
@@ -26,34 +24,44 @@ function daquiADias(dias) {
 
 async function criarEditais() {
   const dados = [
-    { nome: "luvas", objeto: "LUVAS DE PROCEDIMENTO", dias: 2, uf: "SP" },
-    { nome: "notebooks", objeto: "AQUISIÇÃO DE NOTEBOOKS", dias: 5, uf: "SP" },
+    {
+      nome: "luvas",
+      objeto: "LUVAS DE PROCEDIMENTO",
+      dias: 2,
+      uf: "SP",
+      ramos: ["saude"],
+    },
+    {
+      nome: "notebooks",
+      objeto: "AQUISIÇÃO DE NOTEBOOKS",
+      dias: 5,
+      uf: "SP",
+      ramos: null,
+    },
     { nome: "merenda", objeto: "GÊNEROS PARA MERENDA", dias: 20, uf: "RJ" },
     { nome: "encerrado", objeto: "LUVAS CIRÚRGICAS", dias: -1, uf: "SP" },
   ];
 
-  for (const { nome, objeto, dias, uf } of dados) {
-    await edital.salvar({
-      numeroControlePNCP: PREFIXO + nome,
-      objetoCompra: `${objeto} ${MARCA}`,
-      dataEncerramentoProposta: daquiADias(dias),
-      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-      valorTotalEstimado: 1500.5,
-      modalidadeId: 6,
-      modalidadeNome: "Pregão - Eletrônico",
-      orgaoEntidade: { esferaId: "M", razaoSocial: "MUNICIPIO DE TESTE" },
-      unidadeOrgao: {
-        ufSigla: uf,
-        codigoIbge: "3550308",
-        municipioNome: "São Paulo",
+  for (const { nome, objeto, dias, uf, ramos } of dados) {
+    await edital.semear(
+      {
+        numeroControlePNCP: PREFIXO + nome,
+        objetoCompra: `${objeto} ${MARCA}`,
+        dataEncerramentoProposta: daquiADias(dias),
+        dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+        valorTotalEstimado: 1500.5,
+        modalidadeId: 6,
+        modalidadeNome: "Pregão - Eletrônico",
+        orgaoEntidade: { esferaId: "M", razaoSocial: "MUNICIPIO DE TESTE" },
+        unidadeOrgao: {
+          ufSigla: uf,
+          codigoIbge: "3550308",
+          municipioNome: "São Paulo",
+        },
       },
-    });
+      ramos !== undefined ? { ramos } : {},
+    );
   }
-
-  await database.query({
-    text: "UPDATE editais SET ramos = '{saude}' WHERE numero_controle_pncp = $1;",
-    values: [PREFIXO + "luvas"],
-  });
 }
 
 async function limpar() {
@@ -338,30 +346,33 @@ describe("pelo servidor de verdade", () => {
   test("?palavra=luva&uf=SP&prazo_dias=15 traz o que a mensagem precisa", async () => {
     const nome = PREFIXO + "hospital";
 
-    await edital.salvar({
-      numeroControlePNCP: nome,
-      objetoCompra: `MATERIAL HOSPITALAR ${MARCA}`,
-      dataEncerramentoProposta: daquiADias(10),
-      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-      anoCompra: 2026,
-      sequencialCompra: 9448,
-      orgaoEntidade: { cnpj: "46374500000194" },
-      unidadeOrgao: { ufSigla: "SP" },
-    });
-    await item.substituirDoEdital(nome, [
-      { numeroItem: 1, descricao: "SERINGA 10ML" },
-      { numeroItem: 2, descricao: "LUVAS DE PROCEDIMENTO M" },
-    ]);
-    await edital.atualizarBusca(nome);
-    await arquivo.substituirDoEdital(nome, [
+    await edital.semear(
       {
-        sequencialDocumento: 1,
-        titulo: "Edital e anexos.pdf",
-        tipoDocumentoId: 2,
-        tipoDocumentoNome: "Edital",
-        url: "https://pncp.gov.br/pncp-api/v1/orgaos/46374500000194/compras/2026/9448/arquivos/1",
+        numeroControlePNCP: nome,
+        objetoCompra: `MATERIAL HOSPITALAR ${MARCA}`,
+        dataEncerramentoProposta: daquiADias(10),
+        dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+        anoCompra: 2026,
+        sequencialCompra: 9448,
+        orgaoEntidade: { cnpj: "46374500000194" },
+        unidadeOrgao: { ufSigla: "SP" },
       },
-    ]);
+      {
+        itens: [
+          { numeroItem: 1, descricao: "SERINGA 10ML" },
+          { numeroItem: 2, descricao: "LUVAS DE PROCEDIMENTO M" },
+        ],
+        arquivos: [
+          {
+            sequencialDocumento: 1,
+            titulo: "Edital e anexos.pdf",
+            tipoDocumentoId: 2,
+            tipoDocumentoNome: "Edital",
+            url: "https://pncp.gov.br/pncp-api/v1/orgaos/46374500000194/compras/2026/9448/arquivos/1",
+          },
+        ],
+      },
+    );
 
     try {
       const consulta = new URLSearchParams({

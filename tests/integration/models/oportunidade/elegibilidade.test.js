@@ -1,7 +1,5 @@
 const database = require("../../../../infra/database.js");
-const arquivo = require("../../../../models/arquivo.js");
 const edital = require("../../../../models/edital.js");
-const item = require("../../../../models/item.js");
 const oportunidade = require("../../../../models/oportunidade.js");
 
 // Precisa do banco no ar (npm run services:up).
@@ -77,38 +75,40 @@ async function criarEditais() {
   for (const dados of EDITAIS) {
     const numero = PREFIXO + dados.nome;
 
-    await edital.salvar({
-      numeroControlePNCP: numero,
-      objetoCompra: "MEDICAMENTOS",
-      informacaoComplementar: dados.informacao ?? null,
-      modalidadeId: 6,
-      modalidadeNome: "Pregão - Eletrônico",
-      situacaoCompraId: dados.situacao ?? 1,
-      dataAberturaProposta:
-        dados.aberturaEmDias !== undefined
-          ? daquiADias(dados.aberturaEmDias)
-          : (dados.abertura ?? daquiADias(-5)),
-      dataEncerramentoProposta: daquiADias(30),
-      dataAtualizacao: "2026-11-01T10:00:00",
-      dataAtualizacaoGlobal: "2026-11-01T10:00:00",
-      linkSistemaOrigem: dados.link ?? COMPRAS_GOV,
-      anoCompra: 2026,
-      sequencialCompra: 1,
-      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: {
-        ufSigla: "SP",
-        municipioNome: "São Paulo",
-        codigoIbge: SAO_PAULO,
+    await edital.semear(
+      {
+        numeroControlePNCP: numero,
+        objetoCompra: "MEDICAMENTOS",
+        informacaoComplementar: dados.informacao ?? null,
+        modalidadeId: 6,
+        modalidadeNome: "Pregão - Eletrônico",
+        situacaoCompraId: dados.situacao ?? 1,
+        dataAberturaProposta:
+          dados.aberturaEmDias !== undefined
+            ? daquiADias(dados.aberturaEmDias)
+            : (dados.abertura ?? daquiADias(-5)),
+        dataEncerramentoProposta: daquiADias(30),
+        dataAtualizacao: "2026-11-01T10:00:00",
+        dataAtualizacaoGlobal: "2026-11-01T10:00:00",
+        linkSistemaOrigem: dados.link ?? COMPRAS_GOV,
+        anoCompra: 2026,
+        sequencialCompra: 1,
+        orgaoEntidade: {
+          cnpj: "46374500000194",
+          razaoSocial: "ÓRGÃO DE TESTE",
+        },
+        unidadeOrgao: {
+          ufSigla: "SP",
+          municipioNome: "São Paulo",
+          codigoIbge: SAO_PAULO,
+        },
       },
-    });
-
-    await database.query({
-      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-      values: [numero, [RAMO]],
-    });
-
-    if (dados.avisos) await arquivo.substituirDoEdital(numero, dados.avisos);
-    if (dados.itens) await item.substituirDoEdital(numero, dados.itens);
+      {
+        ramos: [RAMO],
+        arquivos: dados.avisos,
+        itens: dados.itens,
+      },
+    );
   }
 }
 

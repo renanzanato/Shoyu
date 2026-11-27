@@ -112,3 +112,120 @@ test("em modo de teste, permite conectar no banco de teste e fecha a conexão", 
   );
   expect(cliente.end).toHaveBeenCalledTimes(1);
 });
+
+describe("transacao", () => {
+  test("executa BEGIN, o callback no cliente dedicado, COMMIT e fecha a conexão", async () => {
+    const consultas = [];
+    cliente.query.mockImplementation(async (consulta) => {
+      consultas.push(consulta);
+      return { rows: [{ id: "edital-1" }] };
+    });
+
+    const resultado = await database.transacao(async (tx) => {
+      const linha = await tx.query("INSERT INTO editais RETURNING id;");
+      await tx.query({
+        text: "INSERT INTO conferencias VALUES ($1);",
+        values: [linha.rows[0].id],
+      });
+
+      return linha.rows[0].id;
+    });
+
+    expect(resultado).toBe("edital-1");
+    expect(Client).toHaveBeenCalledTimes(1);
+    expect(cliente.connect).toHaveBeenCalledTimes(1);
+    expect(consultas).toEqual([
+      "BEGIN;",
+      "INSERT INTO editais RETURNING id;",
+      {
+        text: "INSERT INTO conferencias VALUES ($1);",
+        values: ["edital-1"],
+      },
+      "COMMIT;",
+    ]);
+    expect(cliente.end).toHaveBeenCalledTimes(1);
+  });
+
+  test("faz ROLLBACK, propaga o erro original e fecha a conexão quando o callback falha", async () => {
+    const consultas = [];
+    cliente.query.mockImplementation(async (consulta) => {
+      consultas.push(consulta);
+
+      if (consulta === "UPDATE quebrado;") {
+        throw new Error("falha no meio da transação");
+      }
+
+      return { rows: [] };
+    });
+
+    await expect(
+      database.transacao(async (tx) => {
+        await tx.query("INSERT INTO itens VALUES (1);");
+        await tx.query("UPDATE quebrado;");
+      }),
+    ).rejects.toThrow("falha no meio da transação");
+
+    expect(consultas).toEqual([
+      "BEGIN;",
+      "INSERT INTO itens VALUES (1);",
+      "UPDATE quebrado;",
+      "ROLLBACK;",
+    ]);
+    expect(cliente.end).toHaveBeenCalledTimes(1);
+  });
+
+  test("preserva o erro original e fecha a conexão mesmo se o ROLLBACK também falhar", async () => {
+    cliente.query.mockImplementation(async (consulta) => {
+      if (consulta === "UPDATE quebrado;") {
+        throw new Error("erro original");
+      }
+
+      if (consulta === "ROLLBACK;") {
+        throw new Error("conexão caiu no rollback");
+      }
+
+      return { rows: [] };
+    });
+
+    await expect(
+      database.transacao(async (tx) => {
+        await tx.query("UPDATE quebrado;");
+      }),
+    ).rejects.toThrow("erro original");
+
+    expect(cliente.end).toHaveBeenCalledTimes(1);
+  });
+
+  test("não chama ROLLBACK e fecha a conexão quando connect ou BEGIN falha", async () => {
+    cliente.connect.mockRejectedValueOnce(new Error("banco indisponível"));
+
+    await expect(database.transacao(async () => "ok")).rejects.toThrow(
+      "banco indisponível",
+    );
+    expect(cliente.query).not.toHaveBeenCalled();
+    expect(cliente.end).toHaveBeenCalledTimes(1);
+
+    cliente.connect.mockResolvedValue();
+    cliente.query.mockRejectedValueOnce(new Error("falha no BEGIN"));
+
+    await expect(database.transacao(async () => "ok")).rejects.toThrow(
+      "falha no BEGIN",
+    );
+    expect(cliente.query).toHaveBeenCalledTimes(1);
+    expect(cliente.query).toHaveBeenCalledWith("BEGIN;");
+    expect(cliente.end).toHaveBeenCalledTimes(2);
+  });
+
+  test.each(["shoyu", "banco", "postgres"])(
+    "em modo de teste, recusa abrir transação em banco protegido ou sem sufixo de teste (%p)",
+    async (banco) => {
+      process.env.SHOYU_MODO_DE_TESTE = "1";
+      process.env.POSTGRES_DB = banco;
+
+      await expect(database.transacao(async () => "ok")).rejects.toThrow(
+        ErroBancoDeDesenvolvimentoProtegido,
+      );
+      expect(Client).not.toHaveBeenCalled();
+    },
+  );
+});

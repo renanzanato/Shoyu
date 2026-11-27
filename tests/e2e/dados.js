@@ -61,30 +61,22 @@ function daquiADias(dias) {
 }
 
 async function salvarEdital(nome, objeto, prazoEmDias) {
-  const numero = PREFIXO + nome;
+  const { id } = await edital.semear(
+    {
+      numeroControlePNCP: PREFIXO + nome,
+      objetoCompra: objeto,
+      dataEncerramentoProposta: daquiADias(prazoEmDias),
+      dataAtualizacaoGlobal: "2026-11-18T10:00:00",
+      anoCompra: 2026,
+      sequencialCompra: 1,
+      valorTotalEstimado: 1000,
+      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO E2E" },
+      unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
+    },
+    { ramos: [RAMO], detalhesColetados: true },
+  );
 
-  await edital.salvar({
-    numeroControlePNCP: numero,
-    objetoCompra: objeto,
-    dataEncerramentoProposta: daquiADias(prazoEmDias),
-    dataAtualizacaoGlobal: "2026-11-18T10:00:00",
-    anoCompra: 2026,
-    sequencialCompra: 1,
-    valorTotalEstimado: 1000,
-    orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO E2E" },
-    unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
-  });
-
-  const resultado = await database.query({
-    text: `
-      UPDATE editais SET ramos = $2, detalhes_coletados_em = now()
-      WHERE numero_controle_pncp = $1
-      RETURNING id;
-    `,
-    values: [numero, [RAMO]],
-  });
-
-  return resultado.rows[0].id;
+  return id;
 }
 
 async function limpar() {

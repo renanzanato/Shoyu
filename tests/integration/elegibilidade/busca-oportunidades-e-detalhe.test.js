@@ -1,8 +1,6 @@
 import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
-import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
-import item from "models/item.js";
 
 // Consistência na fronteira HTTP (issue #31):
 // - GET /api/v1/editais (busca pública)
@@ -304,54 +302,50 @@ async function criarCenario() {
   for (const caso of CASOS) {
     const numero = PREFIXO + caso.nome;
 
-    await edital.salvar({
-      numeroControlePNCP: numero,
-      objetoCompra: `MATERIAL ${MARCA}`,
-      informacaoComplementar: caso.informacaoComplementar ?? null,
-      modalidadeId: caso.modalidade ?? 6,
-      modalidadeNome: "Modalidade de teste",
-      situacaoCompraId: caso.situacao ?? 1,
-      dataAberturaProposta:
-        caso.abertura !== undefined
-          ? caso.abertura
-          : caso.aberturaEmDias === null
+    await edital.semear(
+      {
+        numeroControlePNCP: numero,
+        objetoCompra: `MATERIAL ${MARCA}`,
+        informacaoComplementar: caso.informacaoComplementar ?? null,
+        modalidadeId: caso.modalidade ?? 6,
+        modalidadeNome: "Modalidade de teste",
+        situacaoCompraId: caso.situacao ?? 1,
+        dataAberturaProposta:
+          caso.abertura !== undefined
+            ? caso.abertura
+            : caso.aberturaEmDias === null
+              ? null
+              : daquiADias(caso.aberturaEmDias ?? -5),
+        dataEncerramentoProposta:
+          caso.encerramentoEmDias === null
             ? null
-            : daquiADias(caso.aberturaEmDias ?? -5),
-      dataEncerramentoProposta:
-        caso.encerramentoEmDias === null
-          ? null
-          : daquiADias(caso.encerramentoEmDias ?? 30),
-      dataAtualizacao: "2026-11-01T10:00:00",
-      dataAtualizacaoGlobal: "2026-11-01T10:00:00",
-      linkSistemaOrigem: caso.link ?? OUTRO_PORTAL,
-      anoCompra: 2026,
-      sequencialCompra: 1,
-      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: {
-        ufSigla: "SP",
-        municipioNome: "São Paulo",
-        codigoIbge: "3550308",
+            : daquiADias(caso.encerramentoEmDias ?? 30),
+        dataAtualizacao: "2026-11-01T10:00:00",
+        dataAtualizacaoGlobal: "2026-11-01T10:00:00",
+        linkSistemaOrigem: caso.link ?? OUTRO_PORTAL,
+        anoCompra: 2026,
+        sequencialCompra: 1,
+        orgaoEntidade: {
+          cnpj: "46374500000194",
+          razaoSocial: "ÓRGÃO DE TESTE",
+        },
+        unidadeOrgao: {
+          ufSigla: "SP",
+          municipioNome: "São Paulo",
+          codigoIbge: "3550308",
+        },
       },
-    });
-
-    await database.query({
-      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-      values: [numero, [RAMO]],
-    });
-
-    if (caso.itens) await item.substituirDoEdital(numero, caso.itens);
-
-    if (caso.arquivos) {
-      await arquivo.substituirDoEdital(
-        numero,
-        caso.arquivos.map((dados, indice) => ({
+      {
+        ramos: [RAMO],
+        itens: caso.itens,
+        arquivos: caso.arquivos?.map((dados, indice) => ({
           sequencialDocumento: indice + 1,
           url: `https://pncp.gov.br/arquivo/${indice + 1}`,
           dataPublicacaoPncp: "2026-11-02T10:00:00",
           ...dados,
         })),
-      );
-    }
+      },
+    );
 
     if (caso.ato) {
       await database.query({

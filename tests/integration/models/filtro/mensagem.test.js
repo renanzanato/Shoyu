@@ -1,8 +1,6 @@
 const database = require("../../../../infra/database.js");
-const arquivo = require("../../../../models/arquivo.js");
 const edital = require("../../../../models/edital.js");
 const filtro = require("../../../../models/catalogo.js");
-const item = require("../../../../models/item.js");
 
 // O que a busca devolve além do resumo, para quem monta a mensagem do edital
 // (WhatsApp) não precisar abrir edital por edital: os links, o arquivo
@@ -19,31 +17,36 @@ const DAQUI_A_10_DIAS = new Date(
   Date.now() + 10 * 24 * 60 * 60 * 1000,
 ).toISOString();
 
-async function salvarEdital(nome, objeto, campos = {}) {
-  await edital.salvar({
-    numeroControlePNCP: PREFIXO + nome,
-    objetoCompra: `${objeto} ${MARCA}`,
-    dataEncerramentoProposta: DAQUI_A_10_DIAS,
-    dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-    anoCompra: 2026,
-    sequencialCompra: 9448,
-    orgaoEntidade: { cnpj: "46374500000194" },
-    ...campos,
-  });
+async function salvarEdital(nome, objeto, campos = {}, opcoes = {}) {
+  await edital.semear(
+    {
+      numeroControlePNCP: PREFIXO + nome,
+      objetoCompra: `${objeto} ${MARCA}`,
+      dataEncerramentoProposta: DAQUI_A_10_DIAS,
+      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+      anoCompra: 2026,
+      sequencialCompra: 9448,
+      orgaoEntidade: { cnpj: "46374500000194" },
+      ...campos,
+    },
+    opcoes,
+  );
+}
+
+function itensDeTeste(descricoes) {
+  return descricoes.map((descricao, indice) => ({
+    numeroItem: indice + 1,
+    descricao,
+    quantidade: 10 * (indice + 1),
+    unidadeMedida: "Caixa",
+    valorUnitarioEstimado: 25.5,
+  }));
 }
 
 async function salvarItens(nome, descricoes) {
-  await item.substituirDoEdital(
-    PREFIXO + nome,
-    descricoes.map((descricao, indice) => ({
-      numeroItem: indice + 1,
-      descricao,
-      quantidade: 10 * (indice + 1),
-      unidadeMedida: "Caixa",
-      valorUnitarioEstimado: 25.5,
-    })),
-  );
-  await edital.atualizarBusca(PREFIXO + nome);
+  await edital.hidratarDetalhes(PREFIXO + nome, {
+    itens: itensDeTeste(descricoes),
+  });
 }
 
 function arquivoDoPncp(sequencial, tipoId, tipoNome, titulo, publicacao) {
@@ -101,30 +104,36 @@ describe("links", () => {
 
 describe("arquivo principal", () => {
   test("o Edital vem antes do Aviso e do Termo de Referência", async () => {
-    await salvarEdital("com-edital", "LUVAS");
-    await arquivo.substituirDoEdital(PREFIXO + "com-edital", [
-      arquivoDoPncp(
-        1,
-        4,
-        "Termo de Referência",
-        "tr.pdf",
-        "2026-11-11T10:00:00",
-      ),
-      arquivoDoPncp(
-        2,
-        2,
-        "Edital",
-        "Edital e anexos.pdf",
-        "2026-11-11T10:42:40",
-      ),
-      arquivoDoPncp(
-        3,
-        1,
-        "Aviso de Contratação Direta",
-        "aviso.pdf",
-        "2026-11-12T09:00:00",
-      ),
-    ]);
+    await salvarEdital(
+      "com-edital",
+      "LUVAS",
+      {},
+      {
+        arquivos: [
+          arquivoDoPncp(
+            1,
+            4,
+            "Termo de Referência",
+            "tr.pdf",
+            "2026-11-11T10:00:00",
+          ),
+          arquivoDoPncp(
+            2,
+            2,
+            "Edital",
+            "Edital e anexos.pdf",
+            "2026-11-11T10:42:40",
+          ),
+          arquivoDoPncp(
+            3,
+            1,
+            "Aviso de Contratação Direta",
+            "aviso.pdf",
+            "2026-11-12T09:00:00",
+          ),
+        ],
+      },
+    );
 
     expect((await buscarUm()).arquivo_principal).toEqual({
       titulo: "Edital e anexos.pdf",
@@ -136,37 +145,43 @@ describe("arquivo principal", () => {
   test("sem Edital, vale o Aviso de Contratação Direta mais recente (caso da dispensa)", async () => {
     // Como o fixture 46634044000174-2024-166: avisos e termos de referência
     // republicados, com o título entre aspas.
-    await salvarEdital("dispensa", "LOCAÇÃO DE BANHEIROS QUÍMICOS");
-    await arquivo.substituirDoEdital(PREFIXO + "dispensa", [
-      arquivoDoPncp(
-        1,
-        1,
-        "Aviso de Contratação Direta",
-        '"aviso.compras.312.pdf"',
-        "2024-08-19T15:48:17",
-      ),
-      arquivoDoPncp(
-        2,
-        4,
-        "Termo de Referência",
-        '"12.tr.pdf"',
-        "2024-08-19T15:49:11",
-      ),
-      arquivoDoPncp(
-        3,
-        1,
-        "Aviso de Contratação Direta",
-        '"aviso.compras.cpl.312-atualizado.pdf"',
-        "2024-08-21T15:26:38",
-      ),
-      arquivoDoPncp(
-        4,
-        4,
-        "Termo de Referência",
-        '"termo.de.referencia.atualizado.cpl.312.pdf"',
-        "2024-08-21T15:27:08",
-      ),
-    ]);
+    await salvarEdital(
+      "dispensa",
+      "LOCAÇÃO DE BANHEIROS QUÍMICOS",
+      {},
+      {
+        arquivos: [
+          arquivoDoPncp(
+            1,
+            1,
+            "Aviso de Contratação Direta",
+            '"aviso.compras.312.pdf"',
+            "2024-08-19T15:48:17",
+          ),
+          arquivoDoPncp(
+            2,
+            4,
+            "Termo de Referência",
+            '"12.tr.pdf"',
+            "2024-08-19T15:49:11",
+          ),
+          arquivoDoPncp(
+            3,
+            1,
+            "Aviso de Contratação Direta",
+            '"aviso.compras.cpl.312-atualizado.pdf"',
+            "2024-08-21T15:26:38",
+          ),
+          arquivoDoPncp(
+            4,
+            4,
+            "Termo de Referência",
+            '"termo.de.referencia.atualizado.cpl.312.pdf"',
+            "2024-08-21T15:27:08",
+          ),
+        ],
+      },
+    );
 
     expect((await buscarUm()).arquivo_principal).toEqual({
       titulo: "aviso.compras.cpl.312-atualizado.pdf",
@@ -176,27 +191,45 @@ describe("arquivo principal", () => {
   });
 
   test("sem Edital nem Aviso, vale o Termo de Referência", async () => {
-    await salvarEdital("so-tr", "LUVAS");
-    await arquivo.substituirDoEdital(PREFIXO + "so-tr", [
-      arquivoDoPncp(1, 99, "Outros", "planilha.xlsx", "2026-11-12T10:00:00"),
-      arquivoDoPncp(
-        2,
-        4,
-        "Termo de Referência",
-        "tr.pdf",
-        "2026-11-11T10:00:00",
-      ),
-    ]);
+    await salvarEdital(
+      "so-tr",
+      "LUVAS",
+      {},
+      {
+        arquivos: [
+          arquivoDoPncp(
+            1,
+            99,
+            "Outros",
+            "planilha.xlsx",
+            "2026-11-12T10:00:00",
+          ),
+          arquivoDoPncp(
+            2,
+            4,
+            "Termo de Referência",
+            "tr.pdf",
+            "2026-11-11T10:00:00",
+          ),
+        ],
+      },
+    );
 
     expect((await buscarUm()).arquivo_principal.titulo).toBe("tr.pdf");
   });
 
   test("sem nenhum desses tipos, vale o arquivo mais recente de qualquer tipo", async () => {
-    await salvarEdital("outros", "LUVAS");
-    await arquivo.substituirDoEdital(PREFIXO + "outros", [
-      arquivoDoPncp(1, 99, "Outros", "antigo.pdf", "2026-11-10T10:00:00"),
-      arquivoDoPncp(2, 99, "Outros", "novo.pdf", "2026-11-12T10:00:00"),
-    ]);
+    await salvarEdital(
+      "outros",
+      "LUVAS",
+      {},
+      {
+        arquivos: [
+          arquivoDoPncp(1, 99, "Outros", "antigo.pdf", "2026-11-10T10:00:00"),
+          arquivoDoPncp(2, 99, "Outros", "novo.pdf", "2026-11-12T10:00:00"),
+        ],
+      },
+    );
 
     expect((await buscarUm()).arquivo_principal.titulo).toBe("novo.pdf");
   });
@@ -285,18 +318,21 @@ describe("itens encontrados", () => {
     // Credenciamento que mistura material de construção com EPI: o edital é
     // EPI de verdade, mas a luva de PVC não é a luva que se procura.
     async function salvarMisturado() {
-      await salvarEdital("misturado", "CREDENCIAMENTO DE MATERIAIS");
-      await salvarItens("misturado", [
-        "luva 100 mm de pvc ,esgoto",
-        "LUVA DE CORRER PARA TUBO ROSCAVEL, PVC, 1 1/2",
-        "LUVA NITRÍLICA PARA PROCEDIMENTO, TAMANHO M",
-        "luva 40 mm de pvc ,esgoto",
-        "LUVA DE RASPA DE COURO",
-      ]);
-      await database.query({
-        text: "UPDATE editais SET ramos = '{epi,obras}' WHERE numero_controle_pncp = $1;",
-        values: [PREFIXO + "misturado"],
-      });
+      await salvarEdital(
+        "misturado",
+        "CREDENCIAMENTO DE MATERIAIS",
+        {},
+        {
+          itens: itensDeTeste([
+            "luva 100 mm de pvc ,esgoto",
+            "LUVA DE CORRER PARA TUBO ROSCAVEL, PVC, 1 1/2",
+            "LUVA NITRÍLICA PARA PROCEDIMENTO, TAMANHO M",
+            "luva 40 mm de pvc ,esgoto",
+            "LUVA DE RASPA DE COURO",
+          ]),
+          ramos: ["epi", "obras"],
+        },
+      );
     }
 
     test("ramo=epi: só as luvas de mão, e o total conta só elas", async () => {
@@ -343,7 +379,10 @@ test("diz se os itens e arquivos já foram coletados", async () => {
 
   expect((await buscarUm()).detalhes_coletados_em).toBeNull();
 
-  await edital.marcarDetalhesColetados(PREFIXO + "pendente");
+  await edital.hidratarDetalhes(PREFIXO + "pendente", {
+    itens: [],
+    arquivos: [],
+  });
 
   expect((await buscarUm()).detalhes_coletados_em).toEqual(expect.any(Date));
 });

@@ -1,8 +1,6 @@
 import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
-import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
-import item from "models/item.js";
 import detalhes from "pages/api/v1/editais/[id]/index.js";
 
 // Respostas reais do PNCP (ver docs/pncp-itens-e-arquivos.md).
@@ -26,19 +24,17 @@ function daquiADias(dias) {
 
 // Salva o edital real da dispensa (com outro número de controle, para não
 // se misturar com o de verdade) e devolve o id dele.
-async function salvarEdital(campos = {}) {
-  await edital.salvar({
-    ...editalDaDispensa,
-    numeroControlePNCP: NUMERO,
-    ...campos,
-  });
+async function salvarEdital(campos = {}, opcoes = {}) {
+  const { id } = await edital.semear(
+    {
+      ...editalDaDispensa,
+      numeroControlePNCP: NUMERO,
+      ...campos,
+    },
+    opcoes,
+  );
 
-  const resultado = await database.query({
-    text: "SELECT id FROM editais WHERE numero_controle_pncp = $1;",
-    values: [NUMERO],
-  });
-
-  return resultado.rows[0].id;
+  return id;
 }
 
 async function limpar() {
@@ -72,14 +68,10 @@ async function chamar(id, { metodo = "GET" } = {}) {
 }
 
 test("devolve o edital com itens, arquivos, ramos e link do original", async () => {
-  const id = await salvarEdital();
-
-  await item.substituirDoEdital(NUMERO, itensDaDispensa);
-  await arquivo.substituirDoEdital(NUMERO, arquivosDaDispensa);
-  await database.query({
-    text: "UPDATE editais SET ramos = '{servicos_gerais}' WHERE id = $1;",
-    values: [id],
-  });
+  const id = await salvarEdital(
+    {},
+    { itens: itensDaDispensa, arquivos: arquivosDaDispensa },
+  );
 
   const resposta = await chamar(id);
 
@@ -150,20 +142,20 @@ test("devolve a elegibilidade calculada pelo model", async () => {
 });
 
 test("devolve a Garantia coerente e hidrata o detalhe em consulta coesa única", async () => {
-  const id = await salvarEdital({
-    dataAberturaProposta: daquiADias(-1),
-    dataEncerramentoProposta: daquiADias(10),
-  });
-
-  await item.substituirDoEdital(
-    NUMERO,
-    itensDaDispensa.map((umItem) => ({
-      ...umItem,
-      temResultado: false,
-      situacaoCompraItem: 1,
-    })),
+  const id = await salvarEdital(
+    {
+      dataAberturaProposta: daquiADias(-1),
+      dataEncerramentoProposta: daquiADias(10),
+    },
+    {
+      itens: itensDaDispensa.map((umItem) => ({
+        ...umItem,
+        temResultado: false,
+        situacaoCompraItem: 1,
+      })),
+      arquivos: arquivosDaDispensa,
+    },
   );
-  await arquivo.substituirDoEdital(NUMERO, arquivosDaDispensa);
 
   const consultas = jest.spyOn(database, "query");
 
@@ -191,9 +183,7 @@ test("devolve a Garantia coerente e hidrata o detalhe em consulta coesa única",
 });
 
 test("não devolve o JSON bruto do PNCP nem as colunas internas", async () => {
-  const id = await salvarEdital();
-
-  await item.substituirDoEdital(NUMERO, itensDaDispensa);
+  const id = await salvarEdital({}, { itens: itensDaDispensa });
 
   const { corpo } = await chamar(id);
 
@@ -243,7 +233,7 @@ describe("link do original", () => {
 });
 
 test("edital sem itens, sem arquivos e ainda não classificado vem com listas vazias", async () => {
-  const id = await salvarEdital();
+  const id = await salvarEdital({}, { ramos: null });
 
   expect((await chamar(id)).corpo).toMatchObject({
     itens: [],
@@ -300,13 +290,13 @@ test("método que não é GET: 405", async () => {
 });
 
 test("devolve como participar, com os itens exclusivos para ME/EPP", async () => {
-  const id = await salvarEdital({
-    linkSistemaOrigem: "https://bllcompras.com/Process/ProcessView?param1=x",
-  });
-
-  await item.substituirDoEdital(
-    NUMERO,
-    itensDaDispensa.map((umItem) => ({ ...umItem, tipoBeneficio: 1 })),
+  const id = await salvarEdital(
+    {
+      linkSistemaOrigem: "https://bllcompras.com/Process/ProcessView?param1=x",
+    },
+    {
+      itens: itensDaDispensa.map((umItem) => ({ ...umItem, tipoBeneficio: 1 })),
+    },
   );
 
   expect((await chamar(id)).corpo.como_participar).toEqual({
