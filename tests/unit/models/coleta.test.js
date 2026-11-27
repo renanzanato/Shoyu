@@ -37,10 +37,15 @@ function paginasPedidas(fetchSimulado) {
 async function coletar(opcoes = {}) {
   const esperas = [];
   const editais = [];
+  let tempo = 0;
 
   const resumo = await coleta.coletarPropostasAbertas({
     dataFinal: "20261130",
-    esperar: async (ms) => esperas.push(ms),
+    agora: () => tempo,
+    esperar: async (ms) => {
+      esperas.push(ms);
+      tempo += ms;
+    },
     aoReceberPagina: async (itens) => {
       editais.push(...itens.map((item) => item.numeroControlePNCP));
     },

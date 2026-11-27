@@ -329,12 +329,23 @@ test("itens que não vêm nem repetindo na Onda 2: conta erro e tenta de novo na
   expect(await editalSalvo("com-erro")).toMatchObject({
     detalhes_coletados_em: null,
   });
-  expect(primeira.resultado.detalhes_dos_erros[0]).toEqual({
-    numeroControlePNCP: PREFIXO + "com-erro",
-    erro: expect.stringContaining(
-      "Itens e arquivos: PNCP respondeu com status 500",
-    ),
-  });
+  expect(primeira.resultado.detalhes_dos_erros).toHaveLength(2);
+  expect(primeira.resultado.detalhes_dos_erros).toEqual(
+    expect.arrayContaining([
+      {
+        numeroControlePNCP: PREFIXO + "com-erro",
+        erro: expect.stringContaining(
+          "Itens e arquivos: PNCP respondeu com status 500",
+        ),
+      },
+      {
+        numeroControlePNCP: PREFIXO + "ok",
+        erro: expect.stringContaining(
+          "Itens e arquivos: PNCP respondeu com status 500",
+        ),
+      },
+    ]),
+  );
 
   // Na rodada seguinte os itens voltam a responder: a Onda 2 hidrata os dois.
   const simulado = simularPncp({
