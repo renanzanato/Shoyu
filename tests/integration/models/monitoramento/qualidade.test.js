@@ -395,29 +395,77 @@ describe("indicadores da coleta", () => {
     expect(codigos).toContain("falha_parcial:aviso");
   });
 
-  test("ao fim da execução, os indicadores ficam gravados na linha da coleta", async () => {
+  test("registrarNaColeta grava os indicadores na coleta informada e devolve o lote uniforme", async () => {
     const id = await inserirColeta({ haMinutos: 3, modo: "incremental" });
 
-    const gravados = await monitoramento.registrarNaColeta(id);
+    const resultado = await monitoramento.registrarNaColeta({ coletaId: id });
     const linha = await database.query({
       text: "SELECT qualidade FROM coletas WHERE id = $1;",
       values: [id],
     });
 
-    expect(linha.rows[0].qualidade).toEqual(gravados);
-    expect(gravados.coleta.ultimaIntegra.id).toBe(id);
-    expect((await monitoramento.historico({ limite: 1 }))[0]).toEqual(gravados);
+    expect(resultado).toMatchObject({
+      modo: "qualidade",
+      coleta_id: id,
+      no_feed: resultado.indicadores.exclusoes.noFeed,
+      confirmados: resultado.indicadores.origem.confirmados,
+      divergencias: resultado.indicadores.origem.divergencias,
+      duracao_ms: expect.any(Number),
+      proximo: null,
+      restantes: 0,
+    });
+    expect(linha.rows[0].qualidade).toEqual(resultado.indicadores);
+    expect(resultado.indicadores.coleta.ultimaIntegra.id).toBe(id);
+    expect((await monitoramento.historico({ limite: 1 }))[0]).toEqual(
+      resultado.indicadores,
+    );
   });
 
-  test("a medição que falha não derruba a coleta", async () => {
-    const espiao = jest.spyOn(console, "error").mockImplementation(() => {});
+  test("sem coletaId, registrarNaColeta grava na última coleta concluída e ignora execução em andamento", async () => {
+    const concluida = await inserirColeta({
+      haMinutos: 10,
+      duracaoMinutos: 2,
+      modo: "incremental",
+    });
+    const emAndamento = await inserirColeta({
+      haMinutos: 1,
+      duracaoMinutos: null,
+      modo: "completa",
+    });
+
+    const resultado = await monitoramento.registrarNaColeta();
+
+    expect(resultado.coleta_id).toBe(concluida);
+
+    const linhas = await database.query({
+      text: "SELECT id, qualidade FROM coletas WHERE id = ANY($1);",
+      values: [[concluida, emAndamento]],
+    });
+    const porId = Object.fromEntries(
+      linhas.rows.map((linha) => [linha.id, linha.qualidade]),
+    );
+
+    expect(porId[concluida]).toEqual(resultado.indicadores);
+    expect(porId[emAndamento]).toBeNull();
+  });
+
+  test("registrarNaColeta devolve null para coletaId inexistente e propaga erro de banco", async () => {
+    expect(
+      await monitoramento.registrarNaColeta({
+        coletaId: "00000000-0000-4000-8000-000000000000",
+      }),
+    ).toBeNull();
+
     const consulta = jest
       .spyOn(database, "query")
       .mockRejectedValueOnce(new Error("banco caiu"));
 
-    expect(await monitoramento.registrarNaColeta("qualquer")).toBeNull();
+    await expect(
+      monitoramento.registrarNaColeta({
+        coletaId: "00000000-0000-4000-8000-000000000000",
+      }),
+    ).rejects.toThrow("banco caiu");
 
     consulta.mockRestore();
-    espiao.mockRestore();
   });
 });

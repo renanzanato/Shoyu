@@ -6,10 +6,12 @@ começar a piorar, avisar antes de os problemas se acumularem.
 
 ## Onde estão os números
 
-- **A cada execução da coleta**: ao terminar, `models/coleta.js` chama
-  `monitoramento.registrarNaColeta` e os indicadores ficam em
-  `coletas.qualidade` (jsonb). Uma medição que falha não derruba a coleta
-  (`qualidade` fica `null` e o erro vai para o log).
+- **A cada rodada horária**: ao encerrar a rodada completa (depois de
+  `atos`, `atos-antigos`, `revalidacao`, `detalhes` e Confirmação na origem),
+  `infra/scripts/agendar-coletas.js` dispara `/api/v1/cron?modo=qualidade`
+  (que chama `monitoramento.registrarNaColeta`) e grava os indicadores em
+  `coletas.qualidade` (jsonb), refletindo as confirmações obtidas na própria
+  rodada. Uma falha no registro avisa no log sem derrubar o agendador.
 - **Na hora**: `GET /api/v1/status` → `qualidade`, com `indicadores`,
   `alertas` e os `limiares` usados.
 - **No workflow**: o passo "Qualidade do feed" de

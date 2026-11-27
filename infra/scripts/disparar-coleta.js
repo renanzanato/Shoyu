@@ -9,8 +9,10 @@
 //
 // Variáveis opcionais:
 // - MODO_DA_COLETA: "completa" (padrão do servidor), "incremental", "detalhes",
-//   "atos", "atos-antigos", "revalidacao", "origem" (ou outro modo futuro
-//   suportado pelo endpoint no mesmo contrato).
+//   "atos", "atos-antigos", "revalidacao", "origem", "qualidade" (ou outro
+//   modo futuro suportado pelo endpoint no mesmo contrato).
+// - COLETA_ID: UUID da coleta alvo no modo "qualidade" (opcional; sem ele,
+//   registra na última coleta concluída).
 // - PAGINAS_POR_CHAMADA: páginas do PNCP por chamada na coleta completa e na
 //   incremental (padrão 5).
 // - LIMITE_DE_CHAMADAS: para depois deste tanto de chamadas (padrão 1000).
@@ -52,6 +54,7 @@ const CAMPOS_NAO_SOMADOS = new Set([
   "chamadas",
   "recusas_429",
   "tempos_esgotados",
+  "indicadores",
 ]);
 
 const MEDIDAS_DO_PNCP = [
@@ -79,12 +82,15 @@ function limiteDoModo(modo, { limite, paginasPorChamada }) {
   return LIMITE_PADRAO_POR_MODO[modo];
 }
 
-function urlDoLote(url, { modo, limite, proximo }) {
+function urlDoLote(url, { modo, limite, coletaId, proximo }) {
   const destino = new URL(url);
 
   if (modo) destino.searchParams.set("modo", modo);
   if (limite !== undefined && limite !== null) {
     destino.searchParams.set("limite", limite);
+  }
+  if (coletaId !== undefined && coletaId !== null) {
+    destino.searchParams.set("coletaId", coletaId);
   }
   if (proximo !== null && proximo !== undefined) {
     destino.searchParams.set("proximo", proximo);
@@ -194,6 +200,7 @@ async function dispararColeta({
   segredo,
   modo,
   limite,
+  coletaId,
   paginasPorChamada = 5,
   limiteDeChamadas = 1000,
   agora = Date.now,
@@ -211,6 +218,7 @@ async function dispararColeta({
   const limiteEfetivo = limiteDoModo(modo, { limite, paginasPorChamada });
   const podeIntercalar =
     modoEfetivo !== "incremental" &&
+    modoEfetivo !== "qualidade" &&
     typeof intercalarCadaMs === "number" &&
     intercalarCadaMs > 0;
   const total = { chamadas: 0, restantes: null };
@@ -224,19 +232,29 @@ async function dispararColeta({
       );
     }
 
-    const lote = await chamarCronComRepeticao(
-      urlDoLote(url, { modo, limite: limiteEfetivo, proximo }),
-      segredo,
-      { fetchImpl, esperar, avisar },
-    );
+    let lote;
+
+    try {
+      lote = await chamarCronComRepeticao(
+        urlDoLote(url, { modo, limite: limiteEfetivo, coletaId, proximo }),
+        segredo,
+        { fetchImpl, esperar, avisar },
+      );
+    } catch (erro) {
+      if (total.coleta_id && !erro.coletaId) erro.coletaId = total.coleta_id;
+      throw erro;
+    }
 
     acumularLote(total, lote);
     avisar(resumoDoLote(modoEfetivo, total.chamadas, lote));
 
     if (lote.interrompida) {
-      throw new Error(
+      const erro = new Error(
         "A coleta foi interrompida: muitas páginas seguidas com erro.",
       );
+
+      if (total.coleta_id) erro.coletaId = total.coleta_id;
+      throw erro;
     }
 
     proximo = lote.proximo || null;
@@ -297,6 +315,7 @@ if (require.main === module) {
     url: process.env.CRON_URL,
     segredo: process.env.CRON_SECRET,
     modo: process.env.MODO_DA_COLETA || undefined,
+    coletaId: process.env.COLETA_ID || undefined,
     paginasPorChamada: Number(process.env.PAGINAS_POR_CHAMADA || 5),
     limiteDeChamadas: Number(process.env.LIMITE_DE_CHAMADAS || 1000),
     intercalarCadaMs:

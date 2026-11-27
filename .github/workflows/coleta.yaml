@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "da hora (padrão), incremental, completa ou detalhes"
+        description: "da hora (padrão), incremental, completa, detalhes ou qualidade"
         type: choice
-        options: [da-hora, incremental, completa, detalhes]
+        options: [da-hora, incremental, completa, detalhes, qualidade]
         default: da-hora
 
 # Não deixa duas coletas rodarem ao mesmo tempo: a rodada que chegar com a
@@ -53,7 +53,7 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
 
       - name: Coleta no modo escolhido
-        if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' || inputs.modo == 'detalhes' }}
+        if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' || inputs.modo == 'detalhes' || inputs.modo == 'qualidade' }}
         run: node infra/scripts/disparar-coleta.js
         env:
           CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}

@@ -4,10 +4,15 @@ import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import origem from "infra/origem.js";
 import { rodadaDaHora } from "infra/scripts/agendar-coletas.js";
+import {
+  buscarStatusDe,
+  conferirAlertas,
+} from "infra/scripts/conferir-qualidade.js";
 import { dispararColeta } from "infra/scripts/disparar-coleta.js";
 import coleta from "models/coleta.js";
 import catalogo from "models/catalogo.js";
 import edital from "models/edital.js";
+import monitoramento from "models/monitoramento.js";
 import cron from "pages/api/v1/cron/index.js";
 import {
   injetarRelogioDoPncp,
@@ -435,6 +440,8 @@ describe("com o segredo certo", () => {
       detalhes_dos_erros: [],
       interrompida: false,
       duracao_ms: resposta.corpo.duracao_ms,
+      // A qualidade não é mais gravada prematuramente ao fim de coleta.executar.
+      qualidade: null,
     });
     expect(registradas[0].iniciada_em).toBeInstanceOf(Date);
     expect(registradas[0].finalizada_em >= registradas[0].iniciada_em).toBe(
@@ -618,6 +625,24 @@ describe("com o segredo certo", () => {
       { modo: "completa", horas: "3" },
       { modo: "detalhes", horas: "3" },
       { modo: "origem", horas: "3" },
+      { modo: "qualidade", horas: "3" },
+      { modo: "qualidade", limite: "0" },
+      { modo: "qualidade", limite: "1001" },
+      { modo: "qualidade", proximo: loteCompleta.corpo.proximo },
+      { modo: "qualidade", coletaId: "" },
+      { modo: "qualidade", coletaId: "nao-e-uuid" },
+      {
+        modo: "qualidade",
+        coletaId: [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002",
+        ],
+      },
+      {
+        modo: "incremental",
+        coletaId: "00000000-0000-4000-8000-000000000000",
+      },
+      { modo: "origem", coletaId: "00000000-0000-4000-8000-000000000000" },
       { limiteDePaginas: "1" },
       { paginaInicial: "2" },
       { coletaId: "00000000-0000-4000-8000-000000000000" },
@@ -1144,6 +1169,146 @@ describe("com o segredo certo", () => {
     expect(resposta.status).toBe(405);
     expect(busca.chamadas).toHaveLength(0);
   });
+
+  test("?modo=qualidade registra o retrato na coleta informada (ou última concluída), é idempotente e retorna 404 se inexistente", async () => {
+    simularPncp([
+      [itemPncp("qual-1", { dataEncerramentoProposta: "2030-06-01T10:00:00" })],
+    ]);
+
+    const coletaResp = await chamarCron(comSegredo());
+    expect(coletaResp.status).toBe(200);
+
+    const coletaId = coletaResp.corpo.coleta_id;
+    const antes = await database.query({
+      text: "SELECT qualidade FROM coletas WHERE id = $1;",
+      values: [coletaId],
+    });
+    expect(antes.rows[0].qualidade).toBeNull();
+
+    // Registro explícito por coletaId sob o contrato uniforme de lote.
+    const primeira = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "qualidade", coletaId },
+    });
+    expect(primeira.status).toBe(200);
+    expect(primeira.corpo).toMatchObject({
+      modo: "qualidade",
+      coleta_id: coletaId,
+      no_feed: expect.any(Number),
+      confirmados: expect.any(Number),
+      divergencias: expect.any(Number),
+      duracao_ms: expect.any(Number),
+      indicadores: expect.objectContaining({
+        medidoEm: expect.any(String),
+        coleta: expect.any(Object),
+        exclusoes: expect.any(Object),
+        origem: expect.any(Object),
+        cobertura: expect.any(Array),
+      }),
+      proximo: null,
+      restantes: 0,
+    });
+
+    const gravada = await database.query({
+      text: "SELECT qualidade FROM coletas WHERE id = $1;",
+      values: [coletaId],
+    });
+    expect(gravada.rows[0].qualidade).toEqual(primeira.corpo.indicadores);
+
+    // Idempotente: chamar novamente (inclusive sem coletaId) atualiza a última concluída com 200.
+    const segunda = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "qualidade" },
+    });
+    expect(segunda.status).toBe(200);
+    expect(segunda.corpo).toMatchObject({
+      modo: "qualidade",
+      coleta_id: coletaId,
+      proximo: null,
+      restantes: 0,
+    });
+
+    // coletaId inexistente (UUID válido): 404.
+    const ausente = await chamarCron({
+      ...comSegredo(),
+      consulta: {
+        modo: "qualidade",
+        coletaId: "00000000-0000-4000-8000-000000000000",
+      },
+    });
+    expect(ausente.status).toBe(404);
+    expect(ausente.corpo).toEqual({ erro: "Coleta não encontrada." });
+  });
+
+  test("?modo=qualidade sem coletaId retorna 404 quando não há coleta concluída", async () => {
+    const backup = await database.query("SELECT * FROM coletas;");
+
+    // Garante banco sem coletas concluídas apenas neste teste (restaurado no finally).
+    await database.query("DELETE FROM coletas;");
+
+    try {
+      await database.query("INSERT INTO coletas (modo) VALUES ('completa');");
+
+      const resposta = await chamarCron({
+        ...comSegredo(),
+        consulta: { modo: "qualidade" },
+      });
+
+      expect(resposta.status).toBe(404);
+      expect(resposta.corpo).toEqual({ erro: "Coleta não encontrada." });
+    } finally {
+      await database.query("DELETE FROM coletas;");
+
+      for (const linha of backup.rows) {
+        await database.query({
+          text: `
+            INSERT INTO coletas (
+              id, iniciada_em, finalizada_em, duracao_ms, total_paginas,
+              paginas_coletadas, novos, atualizados, inalterados, erros,
+              detalhes_dos_erros, interrompida, itens, arquivos, modo,
+              data_inicial, data_final, plano, total_registros, ignorados,
+              chamadas, recusas_429, tempos_esgotados, obsoletos, sumidos,
+              atraso_total_s, atraso_maximo_s, qualidade
+            ) VALUES (
+              $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+              $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
+              $21, $22, $23, $24, $25, $26, $27, $28
+            );
+          `,
+          values: [
+            linha.id,
+            linha.iniciada_em,
+            linha.finalizada_em,
+            linha.duracao_ms,
+            linha.total_paginas,
+            linha.paginas_coletadas,
+            linha.novos,
+            linha.atualizados,
+            linha.inalterados,
+            linha.erros,
+            JSON.stringify(linha.detalhes_dos_erros ?? []),
+            linha.interrompida,
+            linha.itens,
+            linha.arquivos,
+            linha.modo,
+            linha.data_inicial,
+            linha.data_final,
+            linha.plano ? JSON.stringify(linha.plano) : null,
+            linha.total_registros,
+            linha.ignorados,
+            linha.chamadas,
+            linha.recusas_429,
+            linha.tempos_esgotados,
+            linha.obsoletos,
+            linha.sumidos,
+            linha.atraso_total_s,
+            linha.atraso_maximo_s,
+            linha.qualidade ? JSON.stringify(linha.qualidade) : null,
+          ],
+        });
+      }
+    }
+  });
 });
 
 // Adapta o handler Next.js de /api/v1/cron à interface de `fetch`, permitindo
@@ -1312,12 +1477,13 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
     }));
 
     const ponte = criarFetchDoCronEmProcesso();
-    const chamar = (modo, limite) =>
+    const chamar = (modo, limite, extras = {}) =>
       dispararColeta({
         url: URL_EM_PROCESSO,
         segredo: SEGREDO,
         modo,
         limite,
+        ...extras,
         fetch: ponte.fetch,
         esperar: async () => {},
         avisar: () => {},
@@ -1394,9 +1560,21 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       estados: { aceitando: 2 },
       restantes: 0,
     });
+
+    // 8. qualidade (1 chamada encerrando a rodada na coleta incremental)
+    const qualidade = await chamar("qualidade", undefined, {
+      coletaId: incremental.coleta_id,
+    });
+    expect(qualidade).toMatchObject({
+      chamadas: 1,
+      coleta_id: incremental.coleta_id,
+      confirmados: 2,
+      divergencias: 0,
+      restantes: 0,
+    });
   });
 
-  test("rodadaDaHora do agendador executa a sequência completa da hora integrada ao endpoint (incluindo fallback 409 -> completa e Onda 2 detalhes)", async () => {
+  test("rodadaDaHora do agendador executa a sequência completa da hora integrada ao endpoint (incluindo fallback 409 -> completa, Onda 2 detalhes e qualidade após origem)", async () => {
     const htmlPcp = fs.readFileSync(
       path.join(
         __dirname,
@@ -1457,12 +1635,13 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
     }));
 
     const ponte = criarFetchDoCronEmProcesso();
-    const disparar = (modo) =>
+    const disparar = (modo, opcoes = {}) =>
       dispararColeta({
         url: URL_EM_PROCESSO,
         segredo: SEGREDO,
         modo,
         paginasPorChamada: 1,
+        ...opcoes,
         fetch: ponte.fetch,
         esperar: async () => {},
         avisar: () => {},
@@ -1485,7 +1664,13 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       ["revalidacao", 200],
       ["detalhes", 200],
       ["origem", 200],
+      ["qualidade", 200],
     ]);
+
+    const coletaPrimeiraId = ponte.chamadas[1].corpo.coleta_id;
+    expect(
+      new URL(ponte.chamadas.at(-1).url).searchParams.get("coletaId"),
+    ).toBe(coletaPrimeiraId);
 
     // 2ª rodada na hora seguinte: agora existe coleta íntegra, então incremental roda com 200.
     const chamadasAntes = ponte.chamadas.length;
@@ -1507,8 +1692,268 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       ["revalidacao", 200],
       ["detalhes", 200],
       ["origem", 200],
+      ["qualidade", 200],
     ]);
+
+    const coletaSegundaId = ponte.chamadas[chamadasAntes].corpo.coleta_id;
+    expect(
+      new URL(ponte.chamadas.at(-1).url).searchParams.get("coletaId"),
+    ).toBe(coletaSegundaId);
+
+    const registradas = await coletasNovas();
+    expect(registradas).toHaveLength(2);
+    expect(registradas[0].qualidade).not.toBeNull();
+    expect(registradas[1].qualidade).not.toBeNull();
     expect(await editaisDeTeste()).toHaveLength(3);
+  });
+
+  test("qualidade da rodada é gravada somente após Confirmação na origem e reflete a própria rodada no histórico, em /api/v1/status e em conferir-qualidade.js", async () => {
+    const htmlAceitando = fs.readFileSync(
+      path.join(
+        __dirname,
+        "../../../../fixtures/origem/pcp-recebendo-propostas.html",
+      ),
+      "utf8",
+    );
+    const htmlFinalizado = fs.readFileSync(
+      path.join(
+        __dirname,
+        "../../../../fixtures/origem/pcp-processo-finalizado.html",
+      ),
+      "utf8",
+    );
+    const links = [1, 2, 3, 4].map(
+      (n) =>
+        `https://www.portaldecompraspublicas.com.br/processos/MG/qual-rodada-${n}`,
+    );
+
+    const editaisDaHora = links.map((link, indice) =>
+      itemPncp(`qual-rodada-${indice + 1}`, {
+        sequencialCompra: 601 + indice,
+        modalidadeId: 6,
+        dataEncerramentoProposta: `2030-06-0${indice + 1}T10:00:00`,
+        linkSistemaOrigem: link,
+      }),
+    );
+
+    injetarRelogioDoPncp();
+    simularFetchDoPncp({
+      propostasAbertas: {
+        data: editaisDaHora,
+        totalPaginas: 1,
+        numeroPagina: 1,
+      },
+      atualizadas: ({ modalidade }) =>
+        modalidade === 6
+          ? { data: editaisDaHora, totalRegistros: 4, totalPaginas: 1 }
+          : { status: 204 },
+      contratosAtualizados: () => ({ status: 204 }),
+      atasAtualizadas: () => ({ status: 204 }),
+      contratosDoOrgao: () => ({ status: 204 }),
+      atasDaCompra: () => [],
+      compra: () => null,
+    });
+
+    // Hora 1: todos os 4 editais aceitando na origem.
+    const linksEncerrados = new Set();
+    jest.spyOn(origem, "baixar").mockImplementation(async (url) => ({
+      html: linksEncerrados.has(url) ? htmlFinalizado : htmlAceitando,
+      urlFinal: url,
+    }));
+
+    const ponte = criarFetchDoCronEmProcesso();
+    const qualidadeAntesDoFechamento = [];
+
+    const fetchObservado = async (url, opcoes) => {
+      const modo = new URL(url).searchParams.get("modo");
+      const coletaAlvo = new URL(url).searchParams.get("coletaId");
+
+      // Logo antes de ?modo=qualidade rodar (já depois de origem), a linha ainda não tem qualidade.
+      if (modo === "qualidade" && coletaAlvo) {
+        const antes = await database.query({
+          text: "SELECT qualidade FROM coletas WHERE id = $1;",
+          values: [coletaAlvo],
+        });
+        qualidadeAntesDoFechamento.push({
+          momento: "antes-de-qualidade",
+          coletaId: coletaAlvo,
+          qualidade: antes.rows[0]?.qualidade ?? null,
+        });
+      }
+
+      const resposta = await ponte.fetch(url, opcoes);
+
+      // Logo após completa/incremental concluir, qualidade ainda deve estar nula.
+      if (modo === "completa" || modo === "incremental") {
+        const corpo = await resposta.json();
+
+        if (resposta.ok && corpo.proximo === null && corpo.coleta_id) {
+          const aposColeta = await database.query({
+            text: "SELECT qualidade FROM coletas WHERE id = $1;",
+            values: [corpo.coleta_id],
+          });
+          qualidadeAntesDoFechamento.push({
+            momento: `apos-${modo}`,
+            coletaId: corpo.coleta_id,
+            qualidade: aposColeta.rows[0]?.qualidade ?? null,
+          });
+        }
+      }
+
+      return resposta;
+    };
+
+    const disparar = (modo, opcoes = {}) =>
+      dispararColeta({
+        url: URL_EM_PROCESSO,
+        segredo: SEGREDO,
+        modo,
+        limite: modo === "origem" ? 1 : undefined,
+        ...opcoes,
+        fetch: fetchObservado,
+        esperar: async () => {},
+        avisar: () => {},
+      });
+
+    const okHora1 = await rodadaDaHora({
+      agora: () => new Date("2026-11-22T09:05:00Z"),
+      disparar,
+      avisar: () => {},
+    });
+    expect(okHora1).toBe(true);
+
+    const [coleta1] = await coletasNovas();
+    const pcpHora1 = coleta1.qualidade.cobertura.find(
+      (linha) => linha.plataforma === "portal_de_compras_publicas",
+    );
+
+    // Qualidade ficou null após completa e antes do passo qualidade; após fechar a rodada,
+    // já reflete as 4 confirmações obtidas na etapa origem desta própria hora.
+    expect(qualidadeAntesDoFechamento).toEqual([
+      { momento: "apos-completa", coletaId: coleta1.id, qualidade: null },
+      { momento: "antes-de-qualidade", coletaId: coleta1.id, qualidade: null },
+    ]);
+    expect(coleta1.qualidade.origem).toMatchObject({
+      confirmados: 4,
+      divergencias: 0,
+      taxaDeDivergencia: 0,
+    });
+    expect(pcpHora1).toMatchObject({
+      plataforma: "portal_de_compras_publicas",
+      abertos: 4,
+      verificadosNaOrigem: 4,
+      cobertura: 1,
+    });
+
+    // /api/v1/status e conferir-qualidade.js permanecem coerentes com o retrato gravado.
+    const statusHora1 = await buscarStatusDe(`${urlDeTeste()}/api/v1/status`);
+    expect(statusHora1.qualidade.indicadores.origem).toMatchObject({
+      confirmados: 4,
+      divergencias: 0,
+      taxaDeDivergencia: 0,
+    });
+    const avisosHora1 = [];
+    expect(
+      await conferirAlertas({
+        buscarStatus: () => buscarStatusDe(`${urlDeTeste()}/api/v1/status`),
+        avisar: (texto) => avisosHora1.push(texto),
+      }),
+    ).toBe(true);
+    expect(avisosHora1).toEqual(["Qualidade do feed: nenhum alerta."]);
+
+    // Hora 2: envelhece conferido_em na origem (> 1h) para a etapa origem reavaliar
+    // os 4 editais; 3 deles agora fecharam na plataforma (3/4 = 75% de Divergência PNCP × origem).
+    await database.query({
+      text: `
+        UPDATE conferencias_na_origem
+        SET conferido_em = now() - interval '2 hours'
+        WHERE edital_id IN (
+          SELECT id FROM editais WHERE numero_controle_pncp = ANY($1)
+        );
+      `,
+      values: [editaisDaHora.map((item) => item.numeroControlePNCP)],
+    });
+    linksEncerrados.add(links[1]);
+    linksEncerrados.add(links[2]);
+    linksEncerrados.add(links[3]);
+
+    const okHora2 = await rodadaDaHora({
+      agora: () => new Date("2026-11-22T10:05:00Z"),
+      disparar,
+      avisar: () => {},
+    });
+    expect(okHora2).toBe(true);
+
+    const coletasDaRodada = await coletasNovas();
+    expect(coletasDaRodada).toHaveLength(2);
+    const [coleta1Depois, coleta2] = coletasDaRodada;
+
+    // Hora 1 permanece preservada (0 divergências); Hora 2 ficou null após incremental
+    // e, após a origem da Hora 2, gravou as 3 divergências obtidas na PRÓPRIA rodada horária.
+    expect(qualidadeAntesDoFechamento.slice(2)).toEqual([
+      { momento: "apos-incremental", coletaId: coleta2.id, qualidade: null },
+      { momento: "antes-de-qualidade", coletaId: coleta2.id, qualidade: null },
+    ]);
+    expect(coleta1Depois.qualidade.origem).toMatchObject({
+      confirmados: 4,
+      divergencias: 0,
+      taxaDeDivergencia: 0,
+    });
+    expect(coleta2.qualidade.origem).toMatchObject({
+      confirmados: 4,
+      divergencias: 3,
+      taxaDeDivergencia: 0.75,
+    });
+    expect(coleta2.qualidade.exclusoes.porMotivo.fechou_na_origem).toBe(3);
+    expect(coleta2.qualidade.exclusoes.noFeed).toBe(1);
+
+    const historicoRecente = await monitoramento.historico({ limite: 2 });
+    expect(historicoRecente[0].origem).toMatchObject({
+      confirmados: 4,
+      divergencias: 3,
+      taxaDeDivergencia: 0.75,
+    });
+    expect(historicoRecente[1].origem).toMatchObject({
+      confirmados: 4,
+      divergencias: 0,
+      taxaDeDivergencia: 0,
+    });
+
+    // /api/v1/status e conferir-qualidade.js concordam com o retrato da Hora 2 e
+    // sinalizam o alerta crítico de divergências em alta.
+    const statusHora2 = await buscarStatusDe(`${urlDeTeste()}/api/v1/status`);
+    expect(statusHora2.qualidade.indicadores.origem).toMatchObject({
+      confirmados: 4,
+      divergencias: 3,
+      taxaDeDivergencia: 0.75,
+    });
+    expect(
+      statusHora2.qualidade.indicadores.exclusoes.porMotivo.fechou_na_origem,
+    ).toBe(3);
+    expect(
+      statusHora2.qualidade.indicadores.cobertura.find(
+        (linha) => linha.plataforma === "portal_de_compras_publicas",
+      ),
+    ).toMatchObject({
+      abertos: 4,
+      verificadosNaOrigem: 4,
+      cobertura: 1,
+    });
+    expect(statusHora2.qualidade.alertas).toContainEqual(
+      expect.objectContaining({
+        codigo: "divergencias_em_alta",
+        nivel: "critico",
+      }),
+    );
+
+    const avisosHora2 = [];
+    expect(
+      await conferirAlertas({
+        buscarStatus: () => buscarStatusDe(`${urlDeTeste()}/api/v1/status`),
+        avisar: (texto) => avisosHora2.push(texto),
+      }),
+    ).toBe(false);
+    expect(avisosHora2.join("\n")).toMatch(/\[critico\] divergencias_em_alta:/);
   });
 
   test("intercalação incremental em rodada longa de detalhes renova a Garantia de 3 horas sem interromper a drenagem", async () => {

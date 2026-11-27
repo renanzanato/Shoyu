@@ -66,12 +66,13 @@ function modoDaRodada(momento) {
 // Uma coleta. A incremental sem coleta anterior de onde partir (409) vira a
 // completa. Depois, com a coleta certa ou não: contratos e atas das compras
 // (models/atos-da-compra.js), revalidação do estoque, Onda 2 de hidratação de
-// detalhes (filtrando editais já excluídos pelo cabeçalho ou ato) e a
-// conferência da fase nas plataformas de origem. Em rodadas longas, intercala
-// uma incremental sempre que o intervalo desde a última presença atingir
-// `intercalarCadaMs`, sem deixar o catálogo perder a Garantia de 3 horas.
-// Erro não derruba o agendador: avisa e a próxima hora tenta de novo. Devolve
-// se todas as etapas deram certo.
+// detalhes (filtrando editais já excluídos pelo cabeçalho ou ato), conferência
+// da fase nas plataformas de origem e, no encerramento explícito da rodada, o
+// registro dos indicadores de qualidade na coleta daquela execução. Em rodadas
+// longas, intercala uma incremental sempre que o intervalo desde a última
+// presença atingir `intercalarCadaMs`, sem deixar o catálogo perder a Garantia
+// de 3 horas. Erro não derruba o agendador: avisa e a próxima hora tenta de
+// novo. Devolve se todas as etapas deram certo.
 async function rodar(
   modo,
   {
@@ -83,24 +84,26 @@ async function rodar(
 ) {
   let ok = true;
   let presencaOk = false;
+  let coletaId = null;
 
   try {
     try {
       avisar(`Coleta ${modo} começou.`);
-      avisar(
-        `Coleta ${modo} terminou: ${JSON.stringify(await disparar(modo))}`,
-      );
+      const resultado = await disparar(modo);
+      coletaId = resultado?.coleta_id ?? null;
+      avisar(`Coleta ${modo} terminou: ${JSON.stringify(resultado)}`);
       presencaOk = true;
     } catch (erro) {
       if (modo !== "incremental" || erro.status !== 409) throw erro;
 
       avisar("Sem coleta anterior para a incremental: fazendo a completa.");
-      avisar(
-        `Coleta completa terminou: ${JSON.stringify(await disparar("completa"))}`,
-      );
+      const resultado = await disparar("completa");
+      coletaId = resultado?.coleta_id ?? null;
+      avisar(`Coleta completa terminou: ${JSON.stringify(resultado)}`);
       presencaOk = true;
     }
   } catch (erro) {
+    if (erro?.coletaId) coletaId = erro.coletaId;
     avisar(`A coleta ${modo} falhou: ${erro.message}`);
     ok = false;
   }
@@ -178,6 +181,27 @@ async function rodar(
     ok = false;
   }
 
+  // Encerramento explícito da rodada horária (issue #39): grava o retrato de
+  // qualidade na coleta desta execução somente após a Confirmação na origem.
+  if (presencaOk || coletaId) {
+    try {
+      avisar("Registro de qualidade da rodada começou.");
+      const resultado = coletaId
+        ? await disparar("qualidade", { coletaId })
+        : await disparar("qualidade");
+      avisar(
+        `Registro de qualidade da rodada terminou: ${JSON.stringify(resultado)}`,
+      );
+    } catch (erro) {
+      avisar(`O registro de qualidade da rodada falhou: ${erro.message}`);
+      ok = false;
+    }
+  } else {
+    avisar(
+      "Registro de qualidade da rodada ignorado: nenhuma coleta iniciada nesta rodada.",
+    );
+  }
+
   return ok;
 }
 
@@ -240,13 +264,14 @@ if (require.main === module) {
   const url = process.env.CRON_URL || "http://localhost:3000/api/v1/cron";
   const avisar = (texto) =>
     console.log(`[${new Date().toISOString()}] ${texto}`);
-  const disparar = (modo) =>
+  const disparar = (modo, opcoes = {}) =>
     dispararColeta({
       url,
       segredo: process.env.CRON_SECRET,
       modo,
       paginasPorChamada: Number(process.env.PAGINAS_POR_CHAMADA || 5),
       avisar,
+      ...opcoes,
     });
 
   if (process.argv.includes("--uma-vez")) {
