@@ -4,13 +4,18 @@
 // /api/v1/minha-empresa/documentos), no formato que as telas mostram.
 // Só funções puras: este arquivo vai para o navegador.
 
-import apresentacao from "models/apresentacao.js";
+import {
+  cidadeUf,
+  diasAte,
+  formatarPrazo,
+  formatarValor,
+  prazoCurto,
+  valorCurto,
+} from "models/apresentacao.js";
 import prontidaoCatalogo from "models/prontidao.js";
 
-const DIA_EM_MS = 24 * 60 * 60 * 1000;
-
 // A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
-export const NOTA_ALTA = 70;
+const NOTA_ALTA = 70;
 // A partir dessa nota, o encaixe é médio; abaixo, fraco.
 const NOTA_MEDIA = 40;
 
@@ -21,49 +26,12 @@ export function classeDoEncaixe(nota) {
   return "t-n";
 }
 
-const DIA_E_MES = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  day: "2-digit",
-  month: "2-digit",
-});
-
-const UM_DECIMAL = new Intl.NumberFormat("pt-BR", {
-  maximumFractionDigits: 1,
-});
-
-// "R$ 48 mil", "R$ 1,2 mi", "R$ 950": o valor curto do cartão.
-export function valorCurto(valor) {
-  if (valor === null || valor === undefined) return "valor não informado";
-
-  const numero = Number(valor);
-
-  if (numero >= 1_000_000)
-    return `R$ ${UM_DECIMAL.format(numero / 1_000_000)} mi`;
-  if (numero >= 1_000) return `R$ ${Math.round(numero / 1_000)} mil`;
-
-  return `R$ ${Math.round(numero)}`;
-}
-
-// Dias de calendário (em Brasília) até o prazo; null sem prazo.
-export function diasAte(prazo, agora = new Date()) {
-  if (!prazo) return null;
-
-  const dia = (instante) =>
-    Date.parse(`${prontidaoCatalogo.dataEmBrasilia(instante)}T00:00:00Z`);
-
-  return Math.round((dia(prazo) - dia(agora)) / DIA_EM_MS);
-}
-
-export function prazoCurto(prazo) {
-  return prazo ? DIA_E_MES.format(new Date(prazo)) : "sem prazo";
-}
-
 function primeiraLetraMaiuscula(texto) {
   return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 }
 
 // O título do cartão: o que a IA resumiu, ou o objeto do edital cortado.
-export function tituloDoEdital(edital, tamanho = 90) {
+function tituloDoEdital(edital, tamanho = 90) {
   const resumo = edital.resumo?.o_que_compra;
   const texto = String(resumo || edital.objeto_compra || "Edital sem objeto")
     .replace(/\s+/g, " ")
@@ -77,7 +45,7 @@ export function tituloDoEdital(edital, tamanho = 90) {
 
 // Quantos documentos faltam (a mesma conta do checklist), ou null se as
 // exigências do edital ainda não foram lidas.
-export function pendencias(edital, { empresa, marcados = {}, certidoes = {} }) {
+function pendencias(edital, { empresa, marcados = {}, certidoes = {} }) {
   if (!edital.exigencias || !empresa) return null;
 
   const { resumo } = prontidaoCatalogo.montarChecklist({
@@ -104,7 +72,7 @@ const ORIGEM_NAO_CONFERIDA =
 // A Confirmação na origem (models/confirmacao-na-origem.js): Aceitando, Não
 // aceitando ou Não confirmado. Quando o Não confirmado é porque o Shoyu não
 // lê a plataforma, a tela diz "Sem integração" (GLOSSARY.md).
-export function confirmacaoNaOrigem(origem) {
+function confirmacaoNaOrigem(origem) {
   if (!origem?.estado) {
     return {
       estado: "nao_confirmado",
@@ -130,7 +98,7 @@ export function confirmacaoNaOrigem(origem) {
 // A Elegibilidade que o cartão mostra, sempre com motivo, Fonte e
 // Confirmação na origem. Fora do escopo das regras (models/elegibilidade.js)
 // a API devolve null: vale o prazo do PNCP, e a tela diz isso.
-export function elegibilidadeDoEdital(edital) {
+function elegibilidadeDoEdital(edital) {
   const decisao = edital.elegibilidade;
   const origem = confirmacaoNaOrigem(
     decisao?.origem ?? edital.confirmacao_na_origem,
@@ -165,16 +133,11 @@ export function editalParaCartao(edital, daEmpresa = {}, agora = new Date()) {
     objeto: edital.objeto_compra ?? "",
     orgao: edital.orgao_razao_social ?? "Órgão não informado",
     modalidade: edital.modalidade_nome ?? "Modalidade não informada",
-    local: apresentacao.cidadeUf(
-      edital.unidade_municipio_nome,
-      edital.unidade_uf_sigla,
-    ),
+    local: cidadeUf(edital.unidade_municipio_nome, edital.unidade_uf_sigla),
     valor: valorCurto(edital.valor_total_estimado),
-    valorCompleto: apresentacao.formatarValor(edital.valor_total_estimado),
+    valorCompleto: formatarValor(edital.valor_total_estimado),
     prazo: prazoCurto(edital.data_encerramento_proposta),
-    prazoCompleto: apresentacao.formatarPrazo(
-      edital.data_encerramento_proposta,
-    ),
+    prazoCompleto: formatarPrazo(edital.data_encerramento_proposta),
     dias: diasAte(edital.data_encerramento_proposta, agora),
     nota: edital.nota ?? 0,
     detalhamento: edital.detalhamento ?? {},
@@ -217,7 +180,7 @@ export function cartaoDoItem(item, agora = new Date()) {
 }
 
 // A página completa do edital, com o checklist de Prontidão da empresa.
-export function linkDaPaginaDoEdital(id, cnpj) {
+function linkDaPaginaDoEdital(id, cnpj) {
   return cnpj
     ? `/editais/${id}?cnpj=${encodeURIComponent(cnpj)}`
     : `/editais/${id}`;
@@ -440,7 +403,7 @@ export function descricaoDaEmpresa(empresa) {
     empresa.situacao_cadastral_nome
       ? primeiraLetraMaiuscula(empresa.situacao_cadastral_nome.toLowerCase())
       : null,
-    apresentacao.cidadeUf(empresa.municipio_nome, empresa.uf_sigla),
+    cidadeUf(empresa.municipio_nome, empresa.uf_sigla),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -652,5 +615,58 @@ export function resumoDoInicio({
       contadorDoFunil(funil),
       contadorDeDocumentos(documentos),
     ],
+  };
+}
+
+function oportunidadeDaPrevia(edital) {
+  const nota = edital.nota ?? 0;
+  const { status, texto, motivo, fonte } = elegibilidadeDoEdital(edital);
+
+  return {
+    id: edital.id,
+    titulo: tituloDoEdital(edital),
+    orgao: edital.orgao_razao_social ?? "Órgão não informado",
+    valor: valorCurto(edital.valor_total_estimado),
+    prazo: edital.data_encerramento_proposta
+      ? `até ${prazoCurto(edital.data_encerramento_proposta)}`
+      : "sem prazo",
+    encaixe: { nota, classe: classeDoEncaixe(nota) },
+    elegibilidade: { status, texto, motivo, fonte },
+  };
+}
+
+// Formata a prévia da Home pública (/) a partir do cadastro da empresa e da
+// primeira página de Oportunidades, respeitando o limite de exibição.
+export function formatarPreviaDaHome(
+  { empresa: dadosDaEmpresa, aviso },
+  oportunidades,
+  limite,
+  mensagemSemEditais = "Nenhum edital aberto combina com esta empresa agora. Novos editais chegam todo dia.",
+) {
+  const empresa = {
+    cnpj: dadosDaEmpresa.cnpj,
+    nome: nomeDaEmpresa(dadosDaEmpresa),
+    atividade: descricaoDaEmpresa(dadosDaEmpresa),
+  };
+
+  if (oportunidades.total === 0) {
+    return {
+      estado: "sem_editais",
+      empresa,
+      aviso: aviso ?? null,
+      total: 0,
+      oportunidades: [],
+      mensagem: oportunidades.motivo_da_lista_vazia ?? mensagemSemEditais,
+    };
+  }
+
+  return {
+    estado: "encontrou",
+    empresa,
+    aviso: aviso ?? null,
+    total: oportunidades.total,
+    oportunidades: oportunidades.editais
+      .slice(0, limite)
+      .map(oportunidadeDaPrevia),
   };
 }

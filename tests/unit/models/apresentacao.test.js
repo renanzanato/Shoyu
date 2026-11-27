@@ -1,23 +1,52 @@
-const apresentacao = require("../../../models/apresentacao.js");
+import {
+  cidadeUf,
+  cnpjSemPontuacao,
+  diasAte,
+  formatarCnpj,
+  formatarPrazo,
+  formatarQuantidade,
+  formatarValor,
+  prazoCurto,
+  valorCurto,
+} from "models/apresentacao.js";
 
-describe("mascararCnpj", () => {
-  test.each([
-    ["", ""],
-    ["12", "12"],
-    ["123", "12.3"],
-    ["12345", "12.345"],
-    ["123456", "12.345.6"],
-    ["12345678", "12.345.678"],
-    ["123456789", "12.345.678/9"],
-    ["123456780001", "12.345.678/0001"],
-    ["1234567800019", "12.345.678/0001-9"],
-    ["12345678000190", "12.345.678/0001-90"],
-    ["12.345.678/0001-90", "12.345.678/0001-90"],
-    ["123456780001901234", "12.345.678/0001-90"],
-    ["12abc34501de35", "12.ABC.345/01DE-35"],
-    ["12-34 5", "12.345"],
-  ])("%p vira %p", (digitado, mascarado) => {
-    expect(apresentacao.mascararCnpj(digitado)).toBe(mascarado);
+describe("formatarCnpj", () => {
+  test("CNPJ numérico ganha a pontuação enquanto a pessoa digita", () => {
+    expect(formatarCnpj("")).toBe("");
+    expect(formatarCnpj(null)).toBe("");
+    expect(formatarCnpj(undefined)).toBe("");
+    expect(formatarCnpj("26")).toBe("26");
+    expect(formatarCnpj("26546")).toBe("26.546");
+    expect(formatarCnpj("26546841")).toBe("26.546.841");
+    expect(formatarCnpj("265468410001")).toBe("26.546.841/0001");
+    expect(formatarCnpj("26546841000192")).toBe("26.546.841/0001-92");
+  });
+
+  test("CNPJ colado já pontuado continua igual", () => {
+    expect(formatarCnpj("26.546.841/0001-92")).toBe("26.546.841/0001-92");
+  });
+
+  test("CNPJ alfanumérico: as letras ficam, em maiúsculas", () => {
+    expect(formatarCnpj("12abc34501de35")).toBe("12.ABC.345/01DE-35");
+    expect(formatarCnpj("12.ABC.345/01DE-35")).toBe("12.ABC.345/01DE-35");
+  });
+
+  test("os dígitos verificadores só aceitam números", () => {
+    expect(formatarCnpj("12ABC34501DEXY")).toBe("12.ABC.345/01DE");
+  });
+
+  test("corta no 14º caractere e ignora o que não é letra nem número", () => {
+    expect(formatarCnpj("12 ABC 345 01DE 35 99")).toBe("12.ABC.345/01DE-35");
+  });
+});
+
+describe("cnpjSemPontuacao", () => {
+  test("devolve os 14 caracteres que a API recebe", () => {
+    expect(cnpjSemPontuacao("12.ABC.345/01DE-35")).toBe("12ABC34501DE35");
+    expect(cnpjSemPontuacao("26.546.841/0001-92")).toBe("26546841000192");
+    expect(cnpjSemPontuacao("12ABC34501DEXY")).toBe("12ABC34501DE");
+    expect(cnpjSemPontuacao(null)).toBe("");
+    expect(cnpjSemPontuacao(undefined)).toBe("");
   });
 });
 
@@ -30,25 +59,19 @@ describe("formatarValor", () => {
     [undefined, "não informado"],
   ])("%p vira %p", (valor, texto) => {
     // O Intl separa "R$" do número com um espaço que não quebra a linha.
-    expect(apresentacao.formatarValor(valor).replace(/\s/g, " ")).toBe(texto);
+    expect(formatarValor(valor).replace(/\s/g, " ")).toBe(texto);
   });
 });
 
-describe("formatarPrazo", () => {
-  test("mostra a data e a hora de Brasília, qualquer que seja o fuso do servidor", () => {
-    expect(apresentacao.formatarPrazo("2026-11-24T19:00:00.000Z")).toBe(
-      "24/11/2026 às 16:00 (horário de Brasília)",
-    );
-  });
-
-  test("perto da meia-noite, o dia é o de Brasília", () => {
-    expect(apresentacao.formatarPrazo("2026-11-25T02:30:00Z")).toBe(
-      "24/11/2026 às 23:30 (horário de Brasília)",
-    );
-  });
-
-  test("sem prazo", () => {
-    expect(apresentacao.formatarPrazo(null)).toBe("sem prazo informado");
+describe("valorCurto", () => {
+  test.each([
+    [48000, "R$ 48 mil"],
+    [1_250_000, "R$ 1,3 mi"],
+    [950, "R$ 950"],
+    [null, "valor não informado"],
+    [undefined, "valor não informado"],
+  ])("%p vira %p", (valor, esperado) => {
+    expect(valorCurto(valor)).toBe(esperado);
   });
 });
 
@@ -58,8 +81,48 @@ describe("formatarQuantidade", () => {
     [1500, "1.500"],
     [2.5, "2,5"],
     [null, "não informada"],
+    [undefined, "não informada"],
   ])("%p vira %p", (quantidade, texto) => {
-    expect(apresentacao.formatarQuantidade(quantidade)).toBe(texto);
+    expect(formatarQuantidade(quantidade)).toBe(texto);
+  });
+});
+
+describe("formatarPrazo", () => {
+  test("mostra a data e a hora de Brasília, qualquer que seja o fuso do servidor", () => {
+    expect(formatarPrazo("2026-11-24T19:00:00.000Z")).toBe(
+      "24/11/2026 às 16:00 (horário de Brasília)",
+    );
+  });
+
+  test("perto da meia-noite, o dia é o de Brasília", () => {
+    expect(formatarPrazo("2026-11-25T02:30:00Z")).toBe(
+      "24/11/2026 às 23:30 (horário de Brasília)",
+    );
+  });
+
+  test("sem prazo", () => {
+    expect(formatarPrazo(null)).toBe("sem prazo informado");
+  });
+});
+
+describe("prazoCurto", () => {
+  test("mostra dia e mês no fuso de Brasília", () => {
+    expect(prazoCurto("2026-11-25T10:00:00-03:00")).toBe("25/11");
+    expect(prazoCurto("2026-11-25T02:30:00Z")).toBe("24/11");
+    expect(prazoCurto(null)).toBe("sem prazo");
+  });
+});
+
+describe("diasAte", () => {
+  const AGORA = new Date("2026-11-21T15:00:00-03:00");
+
+  test("conta os dias de calendário em Brasília", () => {
+    expect(diasAte("2026-11-25T10:00:00-03:00", AGORA)).toBe(4);
+    expect(diasAte("2026-11-21T23:00:00-03:00", AGORA)).toBe(0);
+    // 02:30 UTC de 22/11 ainda é 23:30 de 21/11 em Brasília.
+    expect(diasAte("2026-11-22T02:30:00Z", AGORA)).toBe(0);
+    expect(diasAte("2026-11-20T15:00:00-03:00", AGORA)).toBe(-1);
+    expect(diasAte(null, AGORA)).toBeNull();
   });
 });
 
@@ -70,74 +133,6 @@ describe("cidadeUf", () => {
     [["SAO PAULO", null], "SAO PAULO"],
     [[null, null], "local não informado"],
   ])("%p vira %p", ([cidade, uf], texto) => {
-    expect(apresentacao.cidadeUf(cidade, uf)).toBe(texto);
-  });
-});
-
-describe("faltamDias", () => {
-  // 18/11/2026, 09:00 em Brasília.
-  const AGORA = new Date("2026-11-18T12:00:00Z");
-
-  test.each([
-    ["2026-11-18T22:00:00Z", "fecha hoje"],
-    ["2026-11-19T02:30:00Z", "fecha hoje"],
-    ["2026-11-19T15:00:00Z", "falta 1 dia"],
-    ["2026-11-24T19:00:00Z", "faltam 6 dias"],
-    ["2026-11-18T11:00:00Z", "prazo encerrado"],
-    [null, null],
-  ])("prazo %p: %p", (prazo, texto) => {
-    expect(apresentacao.faltamDias(prazo, AGORA)).toBe(texto);
-  });
-});
-
-describe("detalhamentoEmTexto", () => {
-  test("cada critério com os pontos e o máximo", () => {
-    expect(
-      apresentacao.detalhamentoEmTexto(
-        { ramo: 40, palavras: 20, localizacao: 15, prazo: 10 },
-        { ramo: 40, palavras: 30, localizacao: 20, prazo: 10 },
-      ),
-    ).toEqual([
-      "Ramo 40/40",
-      "Palavras-chave 20/30",
-      "Localização 15/20",
-      "Prazo 10/10",
-    ]);
-  });
-});
-
-describe("textoDoResumo", () => {
-  test("o que compra e a quantidade principal", () => {
-    expect(
-      apresentacao.textoDoResumo({
-        o_que_compra: "Luvas de procedimento.",
-        quantidade_principal: "1000 caixas",
-      }),
-    ).toBe("Luvas de procedimento. Quantidade principal: 1000 caixas.");
-  });
-
-  test("sem quantidade", () => {
-    expect(
-      apresentacao.textoDoResumo({
-        o_que_compra: "Luvas de procedimento",
-        quantidade_principal: null,
-      }),
-    ).toBe("Luvas de procedimento.");
-  });
-
-  test("sem resumo: null", () => {
-    expect(apresentacao.textoDoResumo(null)).toBeNull();
-  });
-});
-
-describe("formatarTelefone", () => {
-  test.each([
-    ["+5511988887777", "(11) 98888-7777"],
-    // Números antigos que o WhatsApp manda sem o 9.
-    ["+551188887777", "(11) 8888-7777"],
-    ["+14155550123", "+14155550123"],
-    [null, ""],
-  ])("%s → %s", (telefone, esperado) => {
-    expect(apresentacao.formatarTelefone(telefone)).toBe(esperado);
+    expect(cidadeUf(cidade, uf)).toBe(texto);
   });
 });

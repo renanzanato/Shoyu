@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
 import Landing from "components/Landing.js";
 import sessao from "models/sessao.js";
-import { consultarPrevia } from "models/previa-da-home.js";
+import { consultarPrevia } from "models/cliente.js";
 
 // /: a Home pública. Qualquer pessoa consulta um CNPJ e vê uma prévia de até
 // 3 Oportunidades reais; a lista completa fica no painel (ADR 0001). Quem já

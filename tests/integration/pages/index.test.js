@@ -123,11 +123,7 @@ describe("sem nada simulado da Camada 2", () => {
   });
 
   test("o código da Home não usa localStorage", () => {
-    for (const arquivo of [
-      "pages/index.js",
-      "components/Landing.js",
-      "models/previa-da-home.js",
-    ]) {
+    for (const arquivo of ["pages/index.js", "components/Landing.js"]) {
       const conteudo = fs.readFileSync(
         path.join(process.cwd(), arquivo),
         "utf8",

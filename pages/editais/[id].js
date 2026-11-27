@@ -6,7 +6,13 @@ import Logo from "components/Logo.js";
 import ia from "infra/ia.js";
 import infosimples from "infra/infosimples.js";
 import certidoes from "models/certidoes.js";
-import apresentacao from "models/apresentacao.js";
+import {
+  cidadeUf,
+  formatarPrazo,
+  formatarQuantidade,
+  formatarValor,
+} from "models/apresentacao.js";
+import { lerExigencias } from "models/cliente.js";
 import edital from "models/edital.js";
 import empresa from "models/empresa.js";
 import exigencias from "models/exigencias.js";
@@ -108,15 +114,13 @@ function Item({ item }) {
       </h3>
       <dl className="ficha">
         <Dado nome="Quantidade">
-          {apresentacao.formatarQuantidade(item.quantidade)}
+          {formatarQuantidade(item.quantidade)}
           {item.unidade_medida ? ` ${item.unidade_medida}` : ""}
         </Dado>
         <Dado nome="Valor unitário">
-          {apresentacao.formatarValor(item.valor_unitario_estimado)}
+          {formatarValor(item.valor_unitario_estimado)}
         </Dado>
-        <Dado nome="Valor total">
-          {apresentacao.formatarValor(item.valor_total)}
-        </Dado>
+        <Dado nome="Valor total">{formatarValor(item.valor_total)}</Dado>
       </dl>
     </li>
   );
@@ -161,11 +165,11 @@ function ComoParticipar({ edital }) {
         </Dado>
         {edital.data_abertura_proposta && (
           <Dado nome="Recebe propostas a partir de">
-            {apresentacao.formatarPrazo(edital.data_abertura_proposta)}
+            {formatarPrazo(edital.data_abertura_proposta)}
           </Dado>
         )}
         <Dado nome="Prazo da proposta">
-          {apresentacao.formatarPrazo(edital.data_encerramento_proposta)}
+          {formatarPrazo(edital.data_encerramento_proposta)}
         </Dado>
         {como.modalidade.explicacao && (
           <Dado nome="Modalidade">{como.modalidade.explicacao}</Dado>
@@ -291,15 +295,9 @@ function Exigencias({ edital, lidas, setLidas, lerSozinho }) {
     setErro(null);
 
     try {
-      const resposta = await fetch(`/api/v1/editais/${edital.id}/exigencias`, {
-        method: "POST",
-      });
-      const corpo = await resposta.json().catch(() => null);
-
-      if (resposta.ok) setLidas(corpo);
-      else setErro(corpo?.erro ?? "Não conseguimos ler o edital agora.");
-    } catch {
-      setErro("Não conseguimos ler o edital agora.");
+      setLidas(await lerExigencias(edital.id, { fetch }));
+    } catch (falha) {
+      setErro(falha?.explicacao ?? "Não conseguimos ler o edital agora.");
     } finally {
       setCarregando(false);
     }
@@ -406,19 +404,16 @@ function DetalheDoEdital({
               {edital.orgao_razao_social ?? "não informado"}
             </Dado>
             <Dado nome="Local">
-              {apresentacao.cidadeUf(
-                edital.unidade_municipio_nome,
-                edital.unidade_uf_sigla,
-              )}
+              {cidadeUf(edital.unidade_municipio_nome, edital.unidade_uf_sigla)}
             </Dado>
             <Dado nome="Modalidade">
               {edital.modalidade_nome ?? "não informada"}
             </Dado>
             <Dado nome="Valor estimado">
-              {apresentacao.formatarValor(edital.valor_total_estimado)}
+              {formatarValor(edital.valor_total_estimado)}
             </Dado>
             <Dado nome="Prazo da proposta">
-              {apresentacao.formatarPrazo(edital.data_encerramento_proposta)}
+              {formatarPrazo(edital.data_encerramento_proposta)}
             </Dado>
           </dl>
           {edital.link_original && (

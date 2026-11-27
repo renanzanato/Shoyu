@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import minhaEmpresa from "models/minha-empresa.js";
+import {
+  carregarEmpresa,
+  consultarCertidoes,
+  guardarMarcados,
+  lerMarcados,
+  situacaoDaEmpresa,
+} from "models/cliente.js";
 import {
   CATEGORIAS,
   DOCUMENTOS,
@@ -16,7 +22,7 @@ import {
 // O que a empresa marca ("tenho", validade) vale para todos os editais. Na
 // empresa que a pessoa acompanha, fica guardado no Shoyu, só para ela; nas
 // outras (e para quem não entrou), só neste navegador (localStorage), por
-// CNPJ. Ver models/minha-empresa.js.
+// CNPJ. Ver models/cliente.js.
 //
 // No visual unificado: as classes estão em public/css/edital.css.
 
@@ -170,19 +176,13 @@ function ConsultaDeCertidoes({ cnpj, onConsultadas, sozinho }) {
     setErro(null);
 
     try {
-      const resposta = await fetch(`/api/v1/empresas/${cnpj}/certidoes`, {
-        method: "POST",
-      });
-      const corpo = await resposta.json().catch(() => null);
-
-      if (resposta.ok) {
-        onConsultadas(corpo.certidoes);
-        setFalhas(corpo.falhas ?? {});
-      } else {
-        setErro(corpo?.erro ?? "Não conseguimos consultar as certidões agora.");
-      }
-    } catch {
-      setErro("Não conseguimos consultar as certidões agora.");
+      const corpo = await consultarCertidoes(cnpj, { fetch });
+      onConsultadas(corpo.certidoes);
+      setFalhas(corpo.falhas ?? {});
+    } catch (falha) {
+      setErro(
+        falha?.explicacao ?? "Não conseguimos consultar as certidões agora.",
+      );
     } finally {
       setCarregando(false);
     }
@@ -230,11 +230,11 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
   useEffect(() => {
     let ativo = true;
 
-    minhaEmpresa.carregar({ fetch }).then((estado) => {
+    carregarEmpresa({ fetch }).then((estado) => {
       if (!ativo) return;
 
       setConta(estado);
-      setMarcados(minhaEmpresa.lerMarcados(estado, empresa.cnpj));
+      setMarcados(lerMarcados(estado, empresa.cnpj));
     });
 
     return () => {
@@ -250,13 +250,11 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
 
     setMarcados(proximos);
     setErroAoGuardar(null);
-    minhaEmpresa
-      .guardarOndeMora(conta, empresa.cnpj, proximos, { fetch })
-      .catch(() =>
-        setErroAoGuardar(
-          "Não deu para guardar a última marcação no Shoyu. Confira a conexão e marque de novo.",
-        ),
-      );
+    guardarMarcados(conta, empresa.cnpj, proximos, { fetch }).catch(() =>
+      setErroAoGuardar(
+        "Não deu para guardar a última marcação no Shoyu. Confira a conexão e marque de novo.",
+      ),
+    );
   }
 
   const verificacoes = verificar({
@@ -336,7 +334,7 @@ function ChecklistDaEmpresa({ empresa, edital, lidas }) {
             </p>
           )}
           <p className="fraco rodape">
-            {minhaEmpresa.situacao(conta, empresa.cnpj) === "minha"
+            {situacaoDaEmpresa(conta, empresa.cnpj) === "minha"
               ? "O que você marca fica guardado na sua conta e vale para os outros editais desta empresa."
               : "O que você marca fica só neste navegador e vale para os outros editais desta empresa."}{" "}
             As certidões precisam valer até o prazo da proposta.

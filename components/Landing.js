@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import Logo from "components/Logo.js";
-import { formatarCnpj } from "models/campos.js";
-import { TAMANHO_DA_PREVIA } from "models/previa-da-home.js";
+import { formatarCnpj } from "models/apresentacao.js";
+import { TAMANHO_DA_PREVIA } from "models/cliente.js";
 
 const CADASTRO = "/cadastro";
 const ENTRAR = "/entrar";
@@ -388,7 +388,7 @@ function AcoesDoCabecalho({ logado }) {
   );
 }
 
-// A Home pública (/). A consulta é de verdade (models/previa-da-home.js):
+// A Home pública (/). A consulta é de verdade (models/cliente.js):
 // quem chama passa o CNPJ digitado, o estado da consulta e o que fazer ao
 // digitar e ao buscar.
 export default function Landing({ logado, cnpj, consulta, onCnpj, onBuscar }) {
