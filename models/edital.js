@@ -1,5 +1,5 @@
 const database = require("../infra/database.js");
-const { prioridadeDoNome } = require("../infra/documento.js");
+const arquivoPrincipal = require("./arquivo-principal.js");
 const catalogo = require("./catalogo.js");
 const ramo = require("./ramo.js");
 
@@ -118,11 +118,6 @@ const CAMPOS_DO_ARQUIVO = [
   "url",
   "dataPublicacaoPncp",
 ];
-
-// Tipos de documento do PNCP, na ordem em que servem de arquivo principal:
-// Edital, Aviso de Contratação Direta (dispensa) e Termo de Referência.
-// Os outros tipos vêm depois.
-const TIPOS_DO_ARQUIVO_PRINCIPAL = [2, 1, 4];
 
 const TIPOS_DAS_COLUNAS_DOS_ARQUIVOS = {
   sequencial_documento: "integer",
@@ -668,38 +663,22 @@ async function semear(
   });
 }
 
-// Os arquivos do edital ({ titulo, url }), na ordem de
-// TIPOS_DO_ARQUIVO_PRINCIPAL; no mesmo tipo, pelo nome (o edital antes do
-// TR, e minuta, projeto e planilha por último: infra/documento.js) e, no
-// mesmo nome, o mais recente; até `limite`.
+// Os arquivos do edital ({ titulo, url }), na ordem canônica de
+// models/arquivo-principal.js (tipo do documento, prioridade do título,
+// data de publicação mais recente e maior sequencial); até `limite`.
 async function arquivosCandidatos(editalId, limite) {
   const resultado = await database.query({
     text: `
-      SELECT
-        titulo,
-        url,
-        array_position($2::int[], tipo_documento_id) AS posicao_do_tipo
+      SELECT titulo, url
       FROM arquivos
       WHERE edital_id = $1
-      ORDER BY
-        array_position($2::int[], tipo_documento_id) NULLS LAST,
-        data_publicacao_pncp DESC NULLS LAST,
-        sequencial_documento DESC;
+      ORDER BY ${arquivoPrincipal.ordenacaoSql("arquivos")}
+      LIMIT $2;
     `,
-    values: [editalId, TIPOS_DO_ARQUIVO_PRINCIPAL],
+    values: [editalId, limite ?? null],
   });
 
-  // sort é estável: no mesmo tipo e nome, fica a ordem do banco.
-  return resultado.rows
-    .map((linha, ordem) => ({ ...linha, ordem }))
-    .sort(
-      (a, b) =>
-        (a.posicao_do_tipo ?? Infinity) - (b.posicao_do_tipo ?? Infinity) ||
-        prioridadeDoNome(a.titulo ?? "") - prioridadeDoNome(b.titulo ?? "") ||
-        a.ordem - b.ordem,
-    )
-    .slice(0, limite)
-    .map(({ titulo, url }) => ({ titulo, url }));
+  return resultado.rows;
 }
 
 // Quantos editais abertos (como contarAbertos) foram conferidos no PNCP nas
@@ -907,6 +886,7 @@ async function contarAbertosSemGarantia(horas) {
 exports.converter = converter;
 exports.buscarPorId = buscarPorId;
 exports.arquivosCandidatos = arquivosCandidatos;
+exports.ehAnexoSecundario = arquivoPrincipal.ehAnexoSecundario;
 exports.candidatosARevalidacao = candidatosARevalidacao;
 exports.marcarSumidos = marcarSumidos;
 exports.situacaoAtual = situacaoAtual;

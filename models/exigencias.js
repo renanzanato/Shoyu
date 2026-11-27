@@ -425,9 +425,9 @@ async function ler(editalId) {
   let lidas = null;
 
   for (const candidato of candidatos) {
-    // Minuta, projeto ou planilha (pelo nome) só servem se nenhum arquivo
-    // antes trouxe a lista: as obrigações do contrato não são exigências.
-    if (lidas && documento.prioridadeDoNome(candidato.titulo ?? "") === 3) {
+    // Anexos secundários (minuta, projeto, planilha...) só servem se nenhum
+    // arquivo antes trouxe a lista: as obrigações do contrato não são exigências.
+    if (lidas && edital.ehAnexoSecundario(candidato)) {
       continue;
     }
 

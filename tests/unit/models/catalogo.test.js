@@ -37,6 +37,7 @@ describe("encapsulamento e contrato do catálogo", () => {
       "MOTIVOS_DE_EXCLUSAO",
       "VALIDA_NA_ORIGEM",
       "PRAZO_ABERTO_EM_ALGUMA_FONTE",
+      "TIPOS_DO_ARQUIVO_PRINCIPAL",
     ];
 
     for (const modulo of [catalogo, elegibilidade, filtro]) {

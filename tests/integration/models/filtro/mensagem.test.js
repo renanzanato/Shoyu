@@ -234,6 +234,45 @@ describe("arquivo principal", () => {
     expect((await buscarUm()).arquivo_principal.titulo).toBe("novo.pdf");
   });
 
+  test("no empate de tipo, prefere Edital antes de Planilha ou Minuta mais recentes", async () => {
+    await salvarEdital(
+      "empate-titulo",
+      "LUVAS",
+      {},
+      {
+        arquivos: [
+          arquivoDoPncp(
+            1,
+            2,
+            "Edital",
+            "Edital PE 12.pdf",
+            "2026-11-10T10:00:00",
+          ),
+          arquivoDoPncp(
+            2,
+            2,
+            "Edital",
+            "Planilha Orçamentária.xlsx",
+            "2026-11-12T10:00:00",
+          ),
+          arquivoDoPncp(
+            3,
+            2,
+            "Edital",
+            "Minuta do Contrato.pdf",
+            "2026-11-13T10:00:00",
+          ),
+        ],
+      },
+    );
+
+    expect((await buscarUm()).arquivo_principal).toEqual({
+      titulo: "Edital PE 12.pdf",
+      tipo_documento_nome: "Edital",
+      url: "https://pncp.gov.br/pncp-api/v1/orgaos/46374500000194/compras/2026/9448/arquivos/1",
+    });
+  });
+
   test("sem arquivos, vem null", async () => {
     await salvarEdital("sem-arquivos", "LUVAS");
 
