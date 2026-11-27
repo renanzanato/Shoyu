@@ -59,10 +59,10 @@ function modoDaRodada(momento) {
 
 // Uma coleta. A incremental sem coleta anterior de onde partir (409) vira a
 // completa. Depois, com a coleta certa ou não, os contratos e atas das
-// compras (models/atos-da-compra.js) e a conferência da fase nas
-// plataformas de origem (models/conferencia-na-origem.js). Erro não derruba
-// o agendador: avisa e a próxima hora tenta de novo. Devolve se as duas
-// deram certo.
+// compras (models/atos-da-compra.js), a revalidação do estoque e a conferência
+// da fase nas plataformas de origem (models/conferencia-na-origem.js). Erro não
+// derruba o agendador: avisa e a próxima hora tenta de novo. Devolve se todas
+// as etapas deram certo.
 async function rodar(modo, { disparar, avisar }) {
   let ok = true;
 

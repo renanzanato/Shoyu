@@ -295,9 +295,18 @@ async function planejar(registro, clientePncp) {
   return { ...registro, plano, total_registros: totalRegistros };
 }
 
+function paginasEstimadas(plano, modalidades) {
+  return modalidades.reduce(
+    (soma, codigo) =>
+      soma + Math.ceil((plano[codigo] ?? 0) / TAMANHO_MAXIMO_DE_PAGINA),
+    0,
+  );
+}
+
 // Percorre as modalidades do plano, da `modalidade` e `paginaInicial` em
 // diante, com o mesmo tempo de lote e o mesmo limite de páginas para todas.
-// Devolve o resumo no formato do percorrerPaginas, com proximaModalidade.
+// Devolve o resumo no formato do percorrerPaginas, com proximaModalidade e
+// paginasRestantes.
 async function percorrerModalidades(
   registro,
   {
@@ -328,6 +337,7 @@ async function percorrerModalidades(
     interrompida: false,
     proximaModalidade: null,
     proximaPagina: null,
+    paginasRestantes: 0,
   };
 
   for (const [indice, codigo] of aPercorrer.entries()) {
@@ -344,6 +354,10 @@ async function percorrerModalidades(
       ) {
         resumo.proximaModalidade = codigo;
         resumo.proximaPagina = 1;
+        resumo.paginasRestantes = paginasEstimadas(
+          registro.plano,
+          aPercorrer.slice(indice),
+        );
         break;
       }
     }
@@ -376,17 +390,44 @@ async function percorrerModalidades(
 
     if (daModalidade.interrompida) {
       resumo.interrompida = true;
+      resumo.paginasRestantes = null;
       break;
     }
 
     if (daModalidade.proximaPagina !== null) {
+      const restantesNaModalidade =
+        daModalidade.totalPaginas !== null
+          ? Math.max(
+              daModalidade.totalPaginas - daModalidade.proximaPagina + 1,
+              1,
+            )
+          : Math.max(
+              Math.ceil(
+                (registro.plano[codigo] ?? 0) / TAMANHO_MAXIMO_DE_PAGINA,
+              ) -
+                daModalidade.proximaPagina +
+                1,
+              1,
+            );
+
       resumo.proximaModalidade = codigo;
       resumo.proximaPagina = daModalidade.proximaPagina;
+      resumo.paginasRestantes =
+        restantesNaModalidade +
+        paginasEstimadas(registro.plano, aPercorrer.slice(indice + 1));
       break;
     }
   }
 
   return resumo;
+}
+
+function restantesDaCompleta(resumo) {
+  if (resumo.interrompida) return null;
+  if (resumo.proximaPagina === null) return 0;
+  if (resumo.totalPaginas === null) return null;
+
+  return Math.max(resumo.totalPaginas - resumo.proximaPagina + 1, 0);
 }
 
 // Faz a coleta e registra a execução na tabela coletas. Dois modos:
@@ -401,22 +442,22 @@ async function percorrerModalidades(
 // janela incremental).
 //
 // A coleta inteira demora mais do que uma requisição pode durar, então ela
-// pode ser feita em lotes: cada chamada devolve coleta_id, proxima_pagina e,
-// na incremental, proxima_modalidade. A chamada seguinte passa esses valores
-// em coletaId, paginaInicial e modalidade, e é somada ao mesmo registro (com
-// o mesmo modo e a mesma janela).
+// pode ser feita em lotes: cada chamada devolve `proximo` e `restantes`.
+// A chamada seguinte passa `proximo` (e o limite desejado) e é somada ao
+// mesmo registro (com o mesmo modo e a mesma janela).
 //
 // Dos editais novos ou atualizados, busca também os itens e os arquivos, com
 // a mesma pausa e a mesma repetição das páginas. Os inalterados não são
 // buscados de novo.
 //
 // Um edital que não salva, ou cujos itens não vêm, conta como erro e a coleta
-// segue. Devolve os números deste lote, ou null quando o coletaId não existe.
+// segue. Devolve os números deste lote, ou null quando o registro apontado
+// por `proximo` não existe (ou é de outro modo).
 // A incremental sem coleta anterior lança ErroSemColetaAnterior.
 async function executar({
-  coletaId,
   modo = "completa",
-  modalidade,
+  limite,
+  proximo,
   hoje = new Date(),
   ...opcoes
 } = {}) {
@@ -426,12 +467,17 @@ async function executar({
   // O tempo do lote conta daqui: a contagem da incremental entra nele.
   const inicioDoLote = agora();
 
+  const coletaId = proximo?.coletaId;
+  const paginaInicial = proximo?.pagina ?? opcoes.paginaInicial;
+  const modalidade = proximo?.modalidade;
+  const limiteDePaginas = limite ?? opcoes.limiteDePaginas;
+
   let registro;
 
   if (coletaId) {
     registro = await buscarRegistro(coletaId);
 
-    if (!registro) return null;
+    if (!registro || registro.modo !== modo) return null;
   } else {
     const janela =
       modo === "incremental"
@@ -554,6 +600,8 @@ async function executar({
         cliente: clientePncp,
         inicio: inicioDoLote,
         modalidade,
+        paginaInicial,
+        limiteDePaginas,
         aoReceberPagina,
       })
     : await coletarPropostasAbertas({
@@ -561,6 +609,8 @@ async function executar({
         ...opcoes,
         cliente: clientePncp,
         inicio: inicioDoLote,
+        paginaInicial,
+        limiteDePaginas,
         aoReceberPagina,
       });
 
@@ -569,6 +619,18 @@ async function executar({
   const detalhesDosErros = [...resumo.paginasComErro, ...editaisComErro];
   const terminou = resumo.proximaPagina === null;
   const medidas = clientePncp.medidas();
+  const proximoLote = terminou
+    ? null
+    : incremental
+      ? {
+          coletaId: id,
+          modalidade: resumo.proximaModalidade,
+          pagina: resumo.proximaPagina,
+        }
+      : { coletaId: id, pagina: resumo.proximaPagina };
+  const restantes = incremental
+    ? resumo.paginasRestantes
+    : restantesDaCompleta(resumo);
 
   const resultado = {
     modo: registro.modo,
@@ -576,8 +638,8 @@ async function executar({
     erros: detalhesDosErros.length,
     duracao_ms: Date.now() - inicio,
     coleta_id: id,
-    proxima_modalidade: incremental ? resumo.proximaModalidade : null,
-    proxima_pagina: resumo.proximaPagina,
+    proximo: proximoLote,
+    restantes,
     interrompida: resumo.interrompida,
     total_registros: registro.total_registros,
     obsoletos: contagem.obsoletos,
@@ -783,9 +845,15 @@ function mudouDeSituacao(antes, depois) {
 //
 // Cada execução fica registrada na tabela revalidacoes, com quantos editais
 // mudaram de situação (ver mudouDeSituacao) e o que mudou em cada um.
-async function revalidarEstoque({ limite = 50, horas, ...opcoes } = {}) {
+async function revalidarEstoque({
+  limite = 50,
+  horas,
+  proximo,
+  ...opcoes
+} = {}) {
   const filtro = require("./filtro.js");
-  const horasDeGarantia = horas ?? filtro.HORAS_DE_GARANTIA;
+  const horasSolicitadas = horas ?? proximo?.horas;
+  const horasDeGarantia = horasSolicitadas ?? filtro.HORAS_DE_GARANTIA;
   const clientePncp = opcoes.cliente ?? pncp.criarCliente(opcoes);
 
   const registro = await database.query(
@@ -896,10 +964,20 @@ async function revalidarEstoque({ limite = 50, horas, ...opcoes } = {}) {
     ],
   });
 
+  const revalidados =
+    contagem.atualizados + contagem.inalterados + contagem.obsoletos;
+  const proximoLote =
+    restantes > 0 && revalidados > 0
+      ? horasSolicitadas !== undefined
+        ? { continuar: true, horas: horasSolicitadas }
+        : { continuar: true }
+      : null;
+
   return {
     modo: "revalidacao",
     revalidacao_id: id,
     ...contagem,
+    proximo: proximoLote,
     restantes,
     ...medidas,
     mudancas,

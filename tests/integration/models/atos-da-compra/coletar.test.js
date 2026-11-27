@@ -17,6 +17,7 @@ afterEach(async () => {
 
 // Números de controle no formato do PNCP, com um CNPJ que não existe.
 const CNPJ = "00000000000191";
+const OUTRO_CNPJ = "00000000000272";
 const COMPRA = `${CNPJ}-1-000041/2026`;
 const OUTRA_COMPRA = `${CNPJ}-1-000042/2026`;
 const DESCONHECIDA = `${CNPJ}-1-000099/2026`;
@@ -62,16 +63,16 @@ async function criarEdital(numero, campos = {}) {
 
 async function limpar() {
   await database.query({
-    text: "DELETE FROM atos_da_compra WHERE numero_controle_pncp_compra LIKE $1;",
-    values: [`${CNPJ}-%`],
+    text: "DELETE FROM atos_da_compra WHERE numero_controle_pncp_compra LIKE $1 OR numero_controle_pncp_compra LIKE $2;",
+    values: [`${CNPJ}-%`, `${OUTRO_CNPJ}-%`],
   });
   await database.query({
-    text: "DELETE FROM editais WHERE numero_controle_pncp LIKE $1;",
-    values: [`${CNPJ}-%`],
+    text: "DELETE FROM editais WHERE numero_controle_pncp LIKE $1 OR numero_controle_pncp LIKE $2;",
+    values: [`${CNPJ}-%`, `${OUTRO_CNPJ}-%`],
   });
   await database.query({
-    text: "DELETE FROM cargas_de_atos WHERE orgao_cnpj = $1;",
-    values: [CNPJ],
+    text: "DELETE FROM cargas_de_atos WHERE orgao_cnpj = ANY($1);",
+    values: [[CNPJ, OUTRO_CNPJ]],
   });
   await database.query("DELETE FROM coletas_de_atos;");
 }
@@ -134,7 +135,8 @@ describe("os atualizados do PNCP (toda hora)", () => {
 
     expect(resultado).toMatchObject({
       salvos: 2,
-      proxima: null,
+      proximo: null,
+      restantes: 0,
       chamadas: 2,
       recusas_429: 0,
       tempos_esgotados: 0,
@@ -211,7 +213,7 @@ describe("os atualizados do PNCP (toda hora)", () => {
     ]);
   });
 
-  test("em lotes: devolve onde parou e a chamada seguinte continua dali", async () => {
+  test("em lotes: devolve proximo e restantes e a chamada seguinte continua dali", async () => {
     await criarEdital(COMPRA);
     simularAtualizados({
       contratos: [
@@ -219,20 +221,55 @@ describe("os atualizados do PNCP (toda hora)", () => {
         [contrato(COMPRA, 2)],
         [contrato(COMPRA, 3)],
       ],
-      atas: [[ataAtualizada(COMPRA, 1)]],
+      atas: [
+        [ataAtualizada(COMPRA, 1)],
+        [ataAtualizada(COMPRA, 2)],
+        [ataAtualizada(COMPRA, 3)],
+      ],
     });
 
-    const primeiro = await coletar({ limiteDePaginas: 2 });
+    const primeiro = await coletar({ limite: 2 });
 
-    expect(primeiro.proxima).toEqual({ tipo: "contratos", pagina: 3 });
+    expect(primeiro).toMatchObject({
+      salvos: 2,
+      proximo: {
+        coletaId: primeiro.coleta_id,
+        tipo: "contratos",
+        pagina: 3,
+      },
+      // Ainda não consultou atas: total restante é desconhecido.
+      restantes: null,
+    });
 
     const segundo = await coletar({
-      coletaId: primeiro.coleta_id,
-      limiteDePaginas: 2,
+      proximo: primeiro.proximo,
+      limite: 2,
     });
 
-    expect(segundo.proxima).toBeNull();
-    expect(await atosGuardados()).toHaveLength(4);
+    expect(segundo).toMatchObject({
+      coleta_id: primeiro.coleta_id,
+      salvos: 2,
+      proximo: {
+        coletaId: primeiro.coleta_id,
+        tipo: "atas",
+        pagina: 2,
+      },
+      // Já em atas (último tipo), restam as páginas 2 e 3.
+      restantes: 2,
+    });
+
+    const terceiro = await coletar({
+      proximo: segundo.proximo,
+      limite: 2,
+    });
+
+    expect(terceiro).toMatchObject({
+      coleta_id: primeiro.coleta_id,
+      salvos: 2,
+      proximo: null,
+      restantes: 0,
+    });
+    expect(await atosGuardados()).toHaveLength(6);
   });
 
   test("repete automaticamente diante de 429, 5xx e timeout usando o cliente resiliente", async () => {
@@ -265,7 +302,8 @@ describe("os atualizados do PNCP (toda hora)", () => {
 
     expect(resultado).toMatchObject({
       salvos: 2,
-      proxima: null,
+      proximo: null,
+      restantes: 0,
       chamadas: 5,
       recusas_429: 1,
       tempos_esgotados: 1,
@@ -325,6 +363,7 @@ describe("a carga dos órgãos do feed (uma vez por órgão)", () => {
     expect(resultado).toMatchObject({
       orgaos: 1,
       salvos: 2,
+      proximo: null,
       restantes: 0,
       chamadas: 3,
       recusas_429: 0,
@@ -436,10 +475,49 @@ describe("a carga dos órgãos do feed (uma vez por órgão)", () => {
           erro: expect.stringContaining("PNCP respondeu com status 504"),
         },
       ],
+      proximo: null,
       restantes: 1,
       chamadas: 4,
       recusas_429: 0,
       tempos_esgotados: 0,
+    });
+  });
+
+  test("em lotes de órgãos: devolve proximo enquanto há órgãos restantes", async () => {
+    await criarEdital(COMPRA);
+    await criarEdital(`${OUTRO_CNPJ}-1-000041/2026`, {
+      orgaoEntidade: { cnpj: OUTRO_CNPJ },
+    });
+    simularFetchDoPncp({
+      contratosDoOrgao: { status: 204 },
+      atasDaCompra: [],
+    });
+
+    const primeiro = await atosDaCompra.carregarOrgaos({
+      limite: 1,
+      pausaMs: 0,
+      esperar: async () => {},
+      cnpjs: [CNPJ, OUTRO_CNPJ],
+    });
+
+    expect(primeiro).toMatchObject({
+      orgaos: 1,
+      proximo: { continuar: true },
+      restantes: 1,
+    });
+
+    const segundo = await atosDaCompra.carregarOrgaos({
+      limite: 1,
+      proximo: primeiro.proximo,
+      pausaMs: 0,
+      esperar: async () => {},
+      cnpjs: [CNPJ, OUTRO_CNPJ],
+    });
+
+    expect(segundo).toMatchObject({
+      orgaos: 1,
+      proximo: null,
+      restantes: 0,
     });
   });
 

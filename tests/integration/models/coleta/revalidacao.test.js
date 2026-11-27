@@ -221,8 +221,38 @@ test("o PNCP não acha o edital: conta como ausente e não muda o banco", async 
 
   const resultado = await revalidar({ limite: 1 });
 
-  expect(resultado).toMatchObject({ ausentes: 1, atualizados: 0 });
+  expect(resultado).toMatchObject({
+    ausentes: 1,
+    atualizados: 0,
+    proximo: null,
+  });
   expect((await linha(1)).sumiu_da_listagem_em).not.toBeNull();
+});
+
+test("em lotes: devolve proximo enquanto houver restantes com progresso, preservando horas", async () => {
+  await edital.salvar(compra(1));
+  await edital.salvar(compra(2));
+  await deixarParaRevalidar(1);
+  await deixarParaRevalidar(2);
+  simularPncp({ 1: compra(1), 2: compra(2) });
+
+  const primeiro = await revalidar({ limite: 1, horas: 6 });
+
+  expect(primeiro).toMatchObject({
+    candidatos: 1,
+    inalterados: 1,
+    proximo: { continuar: true, horas: 6 },
+    restantes: 1,
+  });
+
+  const segundo = await revalidar({ limite: 1, proximo: primeiro.proximo });
+
+  expect(segundo).toMatchObject({
+    candidatos: 1,
+    inalterados: 1,
+    proximo: null,
+    restantes: 0,
+  });
 });
 
 test("sem `horas`, usa a janela de garantia do filtro", async () => {

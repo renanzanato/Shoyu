@@ -22,131 +22,243 @@ function estaAutorizado(request) {
   );
 }
 
-const MODOS = [
-  "completa",
-  "incremental",
-  "atos",
-  "atos-antigos",
-  "origem",
-  "revalidacao",
-];
-
-// O máximo por chamada: com a pausa de 1 segundo entre as páginas, 1000
-// já passam de 15 minutos.
+// O máximo por chamada: com a pausa entre páginas/itens, 1000 já estoura o
+// tempo seguro de uma requisição.
 const LIMITE_MAXIMO = 1000;
+const HORAS_MAXIMO = 168;
+const MODO_PADRAO = "completa";
 
 const FORMATO_DE_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FORMATO_DE_TOKEN = /^[A-Za-z0-9_-]+$/;
+const TIPOS_DE_ATOS = ["contratos", "atas"];
 
-// O número inteiro de 1 a LIMITE_MAXIMO do parâmetro `nome`, undefined se
-// não veio, ou null se veio inválido.
-function limiteDa(request, nome) {
-  const valor = request.query[nome];
+function chavesExatas(objeto, esperadas) {
+  const chaves = Object.keys(objeto);
 
-  if (valor === undefined) return undefined;
-  if (!/^[1-9]\d*$/.test(valor) || Number(valor) > LIMITE_MAXIMO) return null;
-
-  return Number(valor);
-}
-
-function limiteInvalido(response, nome) {
-  return response.status(400).json({
-    erro: `${nome} deve ser um número inteiro de 1 a ${LIMITE_MAXIMO}.`,
-  });
-}
-
-function horasDa(request) {
-  const valor = request.query.horas;
-
-  if (valor === undefined) return undefined;
-  if (!/^[1-9]\d*$/.test(valor) || Number(valor) > 168) return null;
-
-  return Number(valor);
-}
-
-function horasInvalidas(response) {
-  return response.status(400).json({
-    erro: "horas deve ser um número inteiro de 1 a 168.",
-  });
-}
-
-// "origem": confere a fase dos editais nas plataformas de origem
-// (models/conferencia-na-origem.js), até `limite` páginas. Devolve quantos
-// faltam, para quem chama repetir.
-async function revalidarEstoque(request, response) {
-  const limite = limiteDa(request, "limite");
-
-  if (limite === null) return limiteInvalido(response, "limite");
-
-  const horas = horasDa(request);
-
-  if (horas === null) return horasInvalidas(response);
-
-  const opcoes = {};
-
-  if (limite !== undefined) opcoes.limite = limite;
-  if (horas !== undefined) opcoes.horas = horas;
-
-  const resultado = await coleta.revalidarEstoque(opcoes);
-
-  return response.status(200).json(resultado);
-}
-
-async function conferirNaOrigem(request, response) {
-  const limite = limiteDa(request, "limite");
-
-  if (limite === null) return limiteInvalido(response, "limite");
-
-  const resultado = await conferenciaNaOrigem.conferir(
-    limite === undefined ? {} : { limite },
+  return (
+    chaves.length === esperadas.length &&
+    esperadas.every((chave) => Object.hasOwn(objeto, chave))
   );
-
-  return response.status(200).json({ modo: "origem", ...resultado });
 }
 
-// "atos": os contratos e atas que o PNCP atualizou desde a última coleta
-// terminada (models/atos-da-compra.js), em lotes de `limiteDePaginas`.
-// Devolve `proxima` (onde continuar, com o coletaId) ou null.
-async function coletarAtos(request, response) {
-  const limiteDePaginas = limiteDa(request, "limiteDePaginas");
-  const { coletaId } = request.query;
-  const opcoes = {};
+function inteiroPositivo(valor) {
+  return Number.isInteger(valor) && valor >= 1;
+}
 
-  if (limiteDePaginas === null) {
-    return limiteInvalido(response, "limiteDePaginas");
+function inteiroNoIntervalo(valor, minimo, maximo) {
+  return Number.isInteger(valor) && valor >= minimo && valor <= maximo;
+}
+
+function validarProximoDaCompleta(dados) {
+  if (
+    !chavesExatas(dados, ["modo", "coletaId", "pagina"]) ||
+    typeof dados.coletaId !== "string" ||
+    !FORMATO_DE_UUID.test(dados.coletaId) ||
+    !inteiroPositivo(dados.pagina)
+  ) {
+    return null;
   }
 
-  if (limiteDePaginas !== undefined) opcoes.limiteDePaginas = limiteDePaginas;
+  return { coletaId: dados.coletaId, pagina: dados.pagina };
+}
 
-  if (coletaId !== undefined) {
-    if (!FORMATO_DE_UUID.test(coletaId)) {
-      return response.status(400).json({ erro: "coletaId inválido." });
+function validarProximoDaIncremental(dados) {
+  if (
+    !chavesExatas(dados, ["modo", "coletaId", "modalidade", "pagina"]) ||
+    typeof dados.coletaId !== "string" ||
+    !FORMATO_DE_UUID.test(dados.coletaId) ||
+    !coleta.MODALIDADES.includes(dados.modalidade) ||
+    !inteiroPositivo(dados.pagina)
+  ) {
+    return null;
+  }
+
+  return {
+    coletaId: dados.coletaId,
+    modalidade: dados.modalidade,
+    pagina: dados.pagina,
+  };
+}
+
+function validarProximoDeAtos(dados) {
+  if (
+    !chavesExatas(dados, ["modo", "coletaId", "tipo", "pagina"]) ||
+    typeof dados.coletaId !== "string" ||
+    !FORMATO_DE_UUID.test(dados.coletaId) ||
+    !TIPOS_DE_ATOS.includes(dados.tipo) ||
+    !inteiroPositivo(dados.pagina)
+  ) {
+    return null;
+  }
+
+  return {
+    coletaId: dados.coletaId,
+    tipo: dados.tipo,
+    pagina: dados.pagina,
+  };
+}
+
+function validarProximoDeFila(dados) {
+  if (!chavesExatas(dados, ["modo", "continuar"]) || dados.continuar !== true) {
+    return null;
+  }
+
+  return { continuar: true };
+}
+
+function validarProximoDeRevalidacao(dados) {
+  if (dados.horas === undefined) return validarProximoDeFila(dados);
+
+  if (
+    !chavesExatas(dados, ["modo", "continuar", "horas"]) ||
+    dados.continuar !== true ||
+    !inteiroNoIntervalo(dados.horas, 1, HORAS_MAXIMO)
+  ) {
+    return null;
+  }
+
+  return { continuar: true, horas: dados.horas };
+}
+
+// Todos os modos da coleta horária seguem o mesmo contrato de lote uniforme:
+// aceitam `limite` e `proximo` (cursor opaco) e devolvem `proximo` + `restantes`
+// junto às contagens do lote. Novos modos (ex.: "detalhes") entram aqui.
+const MODOS = {
+  // Percorre todas as páginas de propostas abertas do PNCP.
+  completa: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDaCompleta,
+    executar: (opcoes) => coleta.executar({ modo: "completa", ...opcoes }),
+  },
+  // Percorre o que o PNCP atualizou desde a última coleta íntegra, por modalidade.
+  incremental: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDaIncremental,
+    executar: (opcoes) => coleta.executar({ modo: "incremental", ...opcoes }),
+  },
+  // Contratos e atas atualizados no PNCP desde a última coleta terminada.
+  atos: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeAtos,
+    executar: (opcoes) => atosDaCompra.coletarAtualizados(opcoes),
+  },
+  // Contratos e atas antigos de órgãos com edital aberto no feed, uma vez por órgão.
+  "atos-antigos": {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => atosDaCompra.carregarOrgaos(opcoes),
+  },
+  // Confere a fase dos editais nas plataformas de origem integradas.
+  origem: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => conferenciaNaOrigem.conferir(opcoes),
+  },
+  // Consulta direta no PNCP dos editais abertos sem conferência recente ou sumidos.
+  revalidacao: {
+    parametros: ["modo", "limite", "proximo", "horas"],
+    validarProximo: validarProximoDeRevalidacao,
+    executar: (opcoes) => coleta.revalidarEstoque(opcoes),
+  },
+};
+
+const NOMES_DOS_MODOS = Object.keys(MODOS);
+
+function codificarProximo(modo, dados) {
+  return Buffer.from(JSON.stringify({ modo, ...dados }), "utf8").toString(
+    "base64url",
+  );
+}
+
+function decodificarProximo(valor, modo, validarProximo) {
+  if (typeof valor !== "string" || !FORMATO_DE_TOKEN.test(valor)) return null;
+
+  let dados;
+
+  try {
+    dados = JSON.parse(Buffer.from(valor, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+
+  if (!dados || typeof dados !== "object" || Array.isArray(dados)) return null;
+  if (dados.modo !== modo) return null;
+
+  return validarProximo(dados);
+}
+
+function lerInteiroDaQuery(valor, { nome, maximo }) {
+  if (valor === undefined) return { valor: undefined };
+
+  if (
+    typeof valor !== "string" ||
+    !/^[1-9]\d*$/.test(valor) ||
+    Number(valor) > maximo
+  ) {
+    return {
+      erro: `${nome} deve ser um número inteiro de 1 a ${maximo}.`,
+    };
+  }
+
+  return { valor: Number(valor) };
+}
+
+function lerParametros(query = {}) {
+  const modo = query.modo === undefined ? MODO_PADRAO : query.modo;
+
+  if (typeof modo !== "string" || !Object.hasOwn(MODOS, modo)) {
+    return {
+      erro: `modo deve ser ${NOMES_DOS_MODOS.slice(0, -1).join(", ")} ou ${NOMES_DOS_MODOS.at(-1)}.`,
+    };
+  }
+
+  const definicao = MODOS[modo];
+
+  for (const [chave, valor] of Object.entries(query)) {
+    if (valor === undefined) continue;
+
+    if (!definicao.parametros.includes(chave)) {
+      if (chave === "horas") {
+        return { erro: "horas só é aceito no modo revalidacao." };
+      }
+
+      return { erro: `Parâmetro não suportado: ${chave}.` };
     }
-
-    opcoes.coletaId = coletaId;
   }
 
-  const resultado = await atosDaCompra.coletarAtualizados(opcoes);
+  const opcoes = {};
 
-  if (resultado === null) {
-    return response.status(404).json({ erro: "Coleta não encontrada." });
+  const limite = lerInteiroDaQuery(query.limite, {
+    nome: "limite",
+    maximo: LIMITE_MAXIMO,
+  });
+
+  if (limite.erro) return { erro: limite.erro };
+  if (limite.valor !== undefined) opcoes.limite = limite.valor;
+
+  if (query.horas !== undefined) {
+    const horas = lerInteiroDaQuery(query.horas, {
+      nome: "horas",
+      maximo: HORAS_MAXIMO,
+    });
+
+    if (horas.erro) return { erro: horas.erro };
+    opcoes.horas = horas.valor;
   }
 
-  return response.status(200).json({ modo: "atos", ...resultado });
-}
+  if (query.proximo !== undefined) {
+    const proximo = decodificarProximo(
+      query.proximo,
+      modo,
+      definicao.validarProximo,
+    );
 
-// "atos-antigos": os contratos e atas antigos de até `limite` órgãos com
-// edital aberto no feed, uma vez por órgão. Devolve quantos faltam.
-async function carregarAtosAntigos(request, response) {
-  const limite = limiteDa(request, "limite");
+    if (proximo === null) return { erro: "proximo inválido." };
+    opcoes.proximo = proximo;
+  }
 
-  if (limite === null) return limiteInvalido(response, "limite");
-
-  const resultado = await atosDaCompra.carregarOrgaos(
-    limite === undefined ? {} : { limite },
-  );
-
-  return response.status(200).json({ modo: "atos-antigos", ...resultado });
+  return { modo, definicao, opcoes };
 }
 
 async function cron(request, response) {
@@ -160,69 +272,17 @@ async function cron(request, response) {
     return response.status(405).json({ erro: "Método não permitido." });
   }
 
-  const { limiteDePaginas, paginaInicial, coletaId, modo, modalidade } =
-    request.query;
-  const opcoes = {};
+  const entrada = lerParametros(request.query);
 
-  // "completa" (o padrão) percorre todos os editais abertos; "incremental"
-  // só o que o PNCP atualizou desde a última coleta; "atos" e
-  // "atos-antigos", os contratos e atas das compras; "origem" confere as
-  // plataformas de origem.
-  if (modo !== undefined) {
-    if (!MODOS.includes(modo)) {
-      return response.status(400).json({
-        erro: `modo deve ser ${MODOS.slice(0, -1).join(", ")} ou ${MODOS.at(-1)}.`,
-      });
-    }
-
-    if (modo === "origem") return conferirNaOrigem(request, response);
-    if (modo === "revalidacao") return revalidarEstoque(request, response);
-    if (modo === "atos") return coletarAtos(request, response);
-    if (modo === "atos-antigos") return carregarAtosAntigos(request, response);
-
-    opcoes.modo = modo;
+  if (entrada.erro) {
+    return response.status(400).json({ erro: entrada.erro });
   }
 
-  // Na incremental, a modalidade por onde continuar o lote.
-  if (modalidade !== undefined) {
-    if (!coleta.MODALIDADES.map(String).includes(modalidade)) {
-      return response.status(400).json({
-        erro: `modalidade deve ser um código do PNCP, de ${coleta.MODALIDADES[0]} a ${coleta.MODALIDADES.at(-1)}.`,
-      });
-    }
-
-    opcoes.modalidade = Number(modalidade);
-  }
-
-  // Para testes rápidos e para a coleta em lotes:
-  // /api/v1/cron?limiteDePaginas=5&paginaInicial=6&coletaId=<id>
-  for (const [nome, valor] of Object.entries({
-    limiteDePaginas,
-    paginaInicial,
-  })) {
-    if (valor === undefined) continue;
-
-    if (!/^[1-9]\d*$/.test(valor)) {
-      return response
-        .status(400)
-        .json({ erro: `${nome} deve ser um número inteiro positivo.` });
-    }
-
-    opcoes[nome] = Number(valor);
-  }
-
-  if (coletaId !== undefined) {
-    if (!FORMATO_DE_UUID.test(coletaId)) {
-      return response.status(400).json({ erro: "coletaId inválido." });
-    }
-
-    opcoes.coletaId = coletaId;
-  }
-
+  const { modo, definicao, opcoes } = entrada;
   let resultado;
 
   try {
-    resultado = await coleta.executar(opcoes);
+    resultado = await definicao.executar(opcoes);
   } catch (erro) {
     if (!(erro instanceof coleta.ErroSemColetaAnterior)) throw erro;
 
@@ -233,7 +293,17 @@ async function cron(request, response) {
     return response.status(404).json({ erro: "Coleta não encontrada." });
   }
 
-  response.status(200).json(resultado);
+  const proximo =
+    resultado.proximo === null || resultado.proximo === undefined
+      ? null
+      : codificarProximo(modo, resultado.proximo);
+
+  return response.status(200).json({
+    modo,
+    ...resultado,
+    proximo,
+    restantes: resultado.restantes ?? null,
+  });
 }
 
 export default cron;

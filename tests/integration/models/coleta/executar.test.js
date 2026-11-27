@@ -357,7 +357,8 @@ test("o registro da coleta completa traz o modo e as medições das chamadas", a
     chamadas: 4,
     recusas_429: 0,
     tempos_esgotados: 1,
-    proxima_modalidade: null,
+    proximo: null,
+    restantes: 0,
   });
 
   const registro = await database.query({
