@@ -1,9 +1,6 @@
 jest.mock("pg");
 
 const { Client } = require("pg");
-const {
-  ErroBancoDeDesenvolvimentoProtegido,
-} = require("../../../infra/ambiente-de-teste.js");
 const database = require("../../../infra/database.js");
 
 let cliente;
@@ -93,9 +90,9 @@ test.each(["shoyu", "banco", "postgres"])(
     process.env.SHOYU_MODO_DE_TESTE = "1";
     process.env.POSTGRES_DB = banco;
 
-    await expect(database.query("SELECT 1;")).rejects.toThrow(
-      ErroBancoDeDesenvolvimentoProtegido,
-    );
+    await expect(database.query("SELECT 1;")).rejects.toMatchObject({
+      name: "ErroBancoDeDesenvolvimentoProtegido",
+    });
     expect(Client).not.toHaveBeenCalled();
   },
 );
@@ -222,9 +219,9 @@ describe("transacao", () => {
       process.env.SHOYU_MODO_DE_TESTE = "1";
       process.env.POSTGRES_DB = banco;
 
-      await expect(database.transacao(async () => "ok")).rejects.toThrow(
-        ErroBancoDeDesenvolvimentoProtegido,
-      );
+      await expect(database.transacao(async () => "ok")).rejects.toMatchObject({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      });
       expect(Client).not.toHaveBeenCalled();
     },
   );

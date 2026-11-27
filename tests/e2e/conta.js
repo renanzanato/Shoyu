@@ -1,10 +1,7 @@
 // A conta de quem usa o painel nos testes de ponta a ponta: entra direto
 // pelo banco (sem WhatsApp nem Google) e apaga no fim. Cada spec usa um
 // telefone só dele, para os testes não dividirem a conta.
-const {
-  exigirBancoDeTeste,
-  urlDeTeste,
-} = require("../../infra/ambiente-de-teste.js");
+const { exigirBancoDeTeste, urlDeTeste } = require("../ambiente.js");
 const database = require("../../infra/database.js");
 const empresaDoUsuario = require("../../models/empresa-do-usuario.js");
 const sessao = require("../../models/sessao.js");

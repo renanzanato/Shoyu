@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const edital = require("../../../../models/edital.js");
 const ramo = require("../../../../models/ramo.js");
 
@@ -9,7 +10,7 @@ jest.setTimeout(120_000);
 const PREFIXO = "teste-ramo-reclassificar-";
 
 async function salvarEdital(nome, objeto, { ramos, itens = [] }) {
-  await edital.semear(
+  await semear(
     {
       numeroControlePNCP: PREFIXO + nome,
       objetoCompra: objeto,

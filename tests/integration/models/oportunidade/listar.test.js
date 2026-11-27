@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const catalogo = require("../../../../models/catalogo.js");
 const edital = require("../../../../models/edital.js");
 const exigencias = require("../../../../models/exigencias.js");
@@ -144,7 +145,7 @@ async function criarEditais() {
           ]
         : undefined;
 
-    await edital.semear(itemPncpDoCenario(dados), {
+    await semear(itemPncpDoCenario(dados), {
       ramos: dados.ramos,
       itens,
     });
@@ -402,7 +403,7 @@ describe("hidratação coesa e avaliação única da página (issue #31)", () =>
   test("hidrata a página em consulta coesa sem repetir idas ao banco nem reavaliar Elegibilidade", async () => {
     const dadosCapital = EDITAIS.find((e) => e.nome === "saude-capital-30d");
 
-    await edital.semear(itemPncpDoCenario(dadosCapital), {
+    await semear(itemPncpDoCenario(dadosCapital), {
       ramos: [SAUDE],
       arquivos: [
         {
@@ -489,7 +490,7 @@ describe("hidratação coesa e avaliação única da página (issue #31)", () =>
     const link = "https://bllcompras.com/Process/ProcessView?param1=oport";
     const prazoDaOrigem = daquiADias(12);
 
-    await edital.semear(
+    await semear(
       {
         numeroControlePNCP: numero,
         objetoCompra: "MEDICAMENTOS ORIGEM ABERTA",

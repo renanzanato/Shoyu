@@ -1,4 +1,4 @@
-const resumo = require("../../../models/resumo.js");
+const pedido = require("../../../models/pedido-de-resumo.js");
 
 // Um edital como sai da tabela editais.
 const EDITAL = {
@@ -27,7 +27,7 @@ const ITENS = [
 
 describe("entradaDoEdital", () => {
   test("só dados públicos do edital: objeto, órgão, local e itens", () => {
-    expect(resumo.entradaDoEdital(EDITAL, ITENS)).toEqual({
+    expect(pedido.entradaDoEdital(EDITAL, ITENS)).toEqual({
       objeto: "Aquisição de luvas de procedimento para a rede municipal",
       orgao: "MUNICIPIO DE CAMPINAS",
       local: "Campinas/SP",
@@ -49,7 +49,7 @@ describe("entradaDoEdital", () => {
   });
 
   test("valor e prazo não vão para a IA: eles vêm do banco", () => {
-    const texto = JSON.stringify(resumo.entradaDoEdital(EDITAL, ITENS));
+    const texto = JSON.stringify(pedido.entradaDoEdital(EDITAL, ITENS));
 
     expect(texto).not.toContain("15000");
     expect(texto).not.toContain("2026");
@@ -63,16 +63,16 @@ describe("entradaDoEdital", () => {
       unidade_medida: "Unidade",
     }));
 
-    expect(resumo.entradaDoEdital(EDITAL, muitos).itens).toHaveLength(30);
+    expect(pedido.entradaDoEdital(EDITAL, muitos).itens).toHaveLength(30);
   });
 });
 
 describe("validarResposta", () => {
-  const entrada = resumo.entradaDoEdital(EDITAL, ITENS);
+  const entrada = pedido.entradaDoEdital(EDITAL, ITENS);
 
   test("resposta no formato: devolve os dois campos, limpos", () => {
     expect(
-      resumo.validarResposta(
+      pedido.validarResposta(
         {
           o_que_compra:
             "  Luvas de procedimento para a rede municipal de saúde.  ",
@@ -88,7 +88,7 @@ describe("validarResposta", () => {
 
   test("quantidade principal pode ser null", () => {
     expect(
-      resumo.validarResposta(
+      pedido.validarResposta(
         { o_que_compra: "Luvas de procedimento.", quantidade_principal: null },
         entrada,
       ),
@@ -137,14 +137,14 @@ describe("validarResposta", () => {
       },
     ],
   ])("descarta: %s", (_, dados) => {
-    expect(resumo.validarResposta(dados, entrada)).toBeNull();
+    expect(pedido.validarResposta(dados, entrada)).toBeNull();
   });
 });
 
 describe("montarResumo", () => {
   test("o que compra vem da IA; valor, prazo e local vêm do banco", () => {
     expect(
-      resumo.montarResumo(
+      pedido.montarResumo(
         {
           o_que_compra: "Luvas de procedimento.",
           quantidade_principal: "1000 caixas",
@@ -161,7 +161,7 @@ describe("montarResumo", () => {
   });
 
   test("sem valor ou prazo no banco, null", () => {
-    const montado = resumo.montarResumo(
+    const montado = pedido.montarResumo(
       { o_que_compra: "Luvas.", quantidade_principal: null },
       {
         ...EDITAL,
@@ -176,11 +176,11 @@ describe("montarResumo", () => {
 });
 
 describe("motivoDaRecusa", () => {
-  const entrada = resumo.entradaDoEdital(EDITAL, ITENS);
+  const entrada = pedido.entradaDoEdital(EDITAL, ITENS);
 
   test("resposta no formato: sem motivo", () => {
     expect(
-      resumo.motivoDaRecusa(
+      pedido.motivoDaRecusa(
         { o_que_compra: "Luvas de procedimento.", quantidade_principal: null },
         entrada,
       ),
@@ -216,7 +216,7 @@ describe("motivoDaRecusa", () => {
     ],
     ["fora do formato", { texto: "oi" }, /formato/],
   ])("explica: %s", (_, dados, motivo) => {
-    expect(resumo.motivoDaRecusa(dados, entrada)).toMatch(motivo);
+    expect(pedido.motivoDaRecusa(dados, entrada)).toMatch(motivo);
   });
 });
 
@@ -224,7 +224,7 @@ describe("INSTRUCOES", () => {
   // A IA precisa saber os mesmos limites que a validação cobra; senão ela
   // escreve frases longas e a resposta é descartada.
   test("dizem os limites de caracteres que a validação cobra", () => {
-    expect(resumo.INSTRUCOES).toContain("no máximo 200 caracteres");
-    expect(resumo.INSTRUCOES).toContain("no máximo 120 caracteres");
+    expect(pedido.INSTRUCOES).toContain("no máximo 200 caracteres");
+    expect(pedido.INSTRUCOES).toContain("no máximo 120 caracteres");
   });
 });

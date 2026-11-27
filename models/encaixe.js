@@ -186,16 +186,5 @@ function calcularEncaixe(
   return { nota: soma, detalhamento };
 }
 
-// Os máximos de cada critério, para mostrar "Ramo 40/40".
-function maximos() {
-  return {
-    ramo: PESOS.ramo,
-    palavras: PESOS.palavras,
-    localizacao: Math.max(PESOS.localizacao.municipio, PESOS.localizacao.uf),
-    prazo: Math.max(PESOS.prazo.viavel, PESOS.prazo.curto),
-  };
-}
-
 exports.palavrasNoEdital = palavrasNoEdital;
 exports.calcularEncaixe = calcularEncaixe;
-exports.maximos = maximos;

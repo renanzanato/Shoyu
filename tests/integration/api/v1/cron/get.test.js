@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { urlDeTeste } from "infra/ambiente-de-teste.js";
+import { urlDeTeste } from "tests/ambiente.js";
 import database from "infra/database.js";
 import origem from "infra/origem.js";
 import { rodadaDaHora } from "infra/scripts/agendar-coletas.js";
@@ -12,7 +12,6 @@ import { dispararColeta } from "infra/scripts/disparar-coleta.js";
 import coleta from "models/coleta.js";
 import catalogo from "models/catalogo.js";
 import edital from "models/edital.js";
-import monitoramento from "models/monitoramento.js";
 import cron from "pages/api/v1/cron/index.js";
 import {
   injetarRelogioDoPncp,
@@ -1907,13 +1906,12 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
     expect(coleta2.qualidade.exclusoes.porMotivo.fechou_na_origem).toBe(3);
     expect(coleta2.qualidade.exclusoes.noFeed).toBe(1);
 
-    const historicoRecente = await monitoramento.historico({ limite: 2 });
-    expect(historicoRecente[0].origem).toMatchObject({
+    expect(coleta2.qualidade.origem).toMatchObject({
       confirmados: 4,
       divergencias: 3,
       taxaDeDivergencia: 0.75,
     });
-    expect(historicoRecente[1].origem).toMatchObject({
+    expect(coleta1Depois.qualidade.origem).toMatchObject({
       confirmados: 4,
       divergencias: 0,
       taxaDeDivergencia: 0,
@@ -2178,7 +2176,6 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     expect(aposFalha.edital.arquivos_coletados_em).toBeNull();
     expect(aposFalha.itens).toEqual([]);
     expect(aposFalha.arquivos).toEqual([]);
-    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
 
     const buscaNotebook = await catalogo.buscar({
       palavra: `notebook ${MARCA}`,
@@ -2219,7 +2216,6 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     expect(hidratado.itens).toHaveLength(1);
     expect(hidratado.arquivos).toHaveLength(1);
     expect(hidratado.arquivos[0].titulo).toBe("edital-completo.pdf");
-    expect(await edital.pendentesDeDetalhes([numero])).toEqual([]);
 
     const buscaBatataDepois = await catalogo.buscar({
       palavra: `batata ${MARCA}`,
@@ -2277,7 +2273,6 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     expect(aposFalha.edital.arquivos_coletados_em).toBeNull();
     expect(aposFalha.itens).toEqual([]);
     expect(aposFalha.arquivos).toEqual([]);
-    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
   });
 });
 

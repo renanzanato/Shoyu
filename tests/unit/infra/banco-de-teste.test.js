@@ -1,7 +1,4 @@
-const {
-  ErroAmbienteDeTeste,
-  ErroBancoDeDesenvolvimentoProtegido,
-} = require("../../../infra/ambiente-de-teste.js");
+const { ErroAmbienteDeTeste } = require("../../../infra/ambiente-de-teste.js");
 const {
   apagarBancoDeTeste,
   garantirBancoDeTeste,
@@ -46,18 +43,20 @@ describe("trava antes de abrir conexão ou rodar migration", () => {
         executarMigracao,
       };
 
-      await expect(garantirBancoDeTeste(opcoes)).rejects.toThrow(
-        ErroBancoDeDesenvolvimentoProtegido,
-      );
-      await expect(migrarBancoDeTeste(opcoes)).rejects.toThrow(
-        ErroBancoDeDesenvolvimentoProtegido,
-      );
-      await expect(limparBancoDeTeste(opcoes)).rejects.toThrow(
-        ErroBancoDeDesenvolvimentoProtegido,
-      );
-      await expect(apagarBancoDeTeste(bancoInseguro, opcoes)).rejects.toThrow(
-        ErroBancoDeDesenvolvimentoProtegido,
-      );
+      await expect(garantirBancoDeTeste(opcoes)).rejects.toMatchObject({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      });
+      await expect(migrarBancoDeTeste(opcoes)).rejects.toMatchObject({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      });
+      await expect(limparBancoDeTeste(opcoes)).rejects.toMatchObject({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      });
+      await expect(
+        apagarBancoDeTeste(bancoInseguro, opcoes),
+      ).rejects.toMatchObject({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      });
 
       expect(criarCliente).not.toHaveBeenCalled();
       expect(executarMigracao).not.toHaveBeenCalled();
@@ -257,7 +256,9 @@ describe("limparBancoDeTeste", () => {
         envDev: ENV_DEV_PADRAO,
         criarCliente: () => cliente,
       }),
-    ).rejects.toThrow(ErroBancoDeDesenvolvimentoProtegido);
+    ).rejects.toMatchObject({
+      name: "ErroBancoDeDesenvolvimentoProtegido",
+    });
     expect(consultas).toHaveLength(1);
     expect(cliente.end).toHaveBeenCalledTimes(1);
 

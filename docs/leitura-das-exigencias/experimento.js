@@ -7,10 +7,10 @@
 //  D  A sobre todos os arquivos que parecem vigentes (regra por tipo e título), união
 const fs = require("node:fs");
 const path = require("node:path");
-process.chdir("/workspaces/Shoyu");
-const ex = require("/workspaces/Shoyu/models/exigencias.js");
-const ia = require("/workspaces/Shoyu/infra/ia.js");
-const { prioridadeDoNome } = require("/workspaces/Shoyu/infra/documento.js");
+process.chdir(path.resolve(__dirname, "../.."));
+const ex = require("../../models/exigencias.js");
+const ia = require("../../infra/ia.js");
+const { prioridadeDoNome } = require("../../infra/documento.js");
 
 const [AMOSTRA, VARIANTE, RUN, ...PREFIXOS] = process.argv.slice(2);
 const TEMPO = 180_000;

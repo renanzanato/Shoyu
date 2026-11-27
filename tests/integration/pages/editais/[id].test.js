@@ -1,4 +1,5 @@
-import { urlDeTeste } from "infra/ambiente-de-teste.js";
+import { urlDeTeste } from "tests/ambiente.js";
+import { semear } from "../../../semear-edital.js";
 import database from "infra/database.js";
 import ia from "infra/ia.js";
 import edital from "models/edital.js";
@@ -35,7 +36,7 @@ function daquiADias(dias) {
 
 // Salva o edital real da dispensa, com itens e arquivos, e devolve o id.
 async function salvarEdital(nome, campos = {}) {
-  const { id } = await edital.semear(
+  const { id } = await semear(
     {
       ...editalDaDispensa,
       numeroControlePNCP: PREFIXO + nome,
@@ -185,7 +186,7 @@ test("getServerSideProps traz a elegibilidade do model", async () => {
 });
 
 test("getServerSideProps hidrata edital pendente sob demanda e degrada sem erro quando o PNCP falha", async () => {
-  const { id } = await edital.semear({
+  const { id } = await semear({
     ...editalDaDispensa,
     numeroControlePNCP: PREFIXO + "ssr-sob-demanda",
     dataEncerramentoProposta: daquiADias(10),
@@ -203,7 +204,7 @@ test("getServerSideProps hidrata edital pendente sob demanda e degrada sem erro 
   expect(hidratado.props.edital.itens).toHaveLength(2);
   expect(hidratado.props.edital.arquivos).toHaveLength(4);
 
-  const { id: idComFalha } = await edital.semear({
+  const { id: idComFalha } = await semear({
     ...editalDaDispensa,
     numeroControlePNCP: PREFIXO + "ssr-falha",
     dataEncerramentoProposta: daquiADias(10),

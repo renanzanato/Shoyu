@@ -242,11 +242,3 @@ describe("consultarCertidao", () => {
     ).rejects.toBeInstanceOf(infosimples.ErroInfosimplesIndisponivel);
   });
 });
-
-test("DOCUMENTOS_AUTOMATICOS: as três certidões", () => {
-  expect(infosimples.DOCUMENTOS_AUTOMATICOS).toEqual([
-    "certidao_federal",
-    "certidao_fgts",
-    "certidao_trabalhista",
-  ]);
-});

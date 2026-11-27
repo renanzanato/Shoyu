@@ -3,7 +3,6 @@ const prontidao = require("../../../models/prontidao.js");
 const {
   CATEGORIAS,
   CERTIDOES_AUTOMATICAS,
-  DIAS_DE_AVISO,
   DOCUMENTOS,
   DOCUMENTOS_DA_EMPRESA,
   ErroMarcadosInvalidos,
@@ -12,17 +11,14 @@ const {
   VERSAO_DAS_EXIGENCIAS,
   aplicarDocumentoEnviado,
   buscarDocumentoDaEmpresa,
-  calcularSituacao,
   dataBrasileira,
   dataEmBrasilia,
   dataValida,
   exigenciasParaLista,
-  linkComoObter,
   montarChecklist,
   montarDocumentoDaEmpresa,
   montarListaDaEmpresa,
   normalizarMarcados,
-  resumirSituacoes,
   reverterMarcacao,
   unirMarcados,
   validarMarcados,
@@ -39,6 +35,14 @@ const EMPRESA_ATIVA = {
 // Meio-dia em Brasília (UTC-3) do dia dado.
 function meioDia(data) {
   return new Date(`${data}T15:00:00Z`);
+}
+
+// Situação de hoje, pela montagem do documento que o painel recebe.
+function situacao(enviado, hoje) {
+  return montarDocumentoDaEmpresa(
+    buscarDocumentoDaEmpresa("certidao_federal"),
+    { enviado, hoje },
+  ).situacao;
 }
 
 const PRAZO = "2026-12-10T13:00:00.000Z";
@@ -165,10 +169,14 @@ describe("catálogo único de documentos", () => {
       expect(documento).not.toBeNull();
       if (documento.comoObter.site) {
         expect(documento.comoObter.site).toMatch(/^https:\/\//);
-        expect(linkComoObter(documento)).toBe(documento.comoObter.site);
+        expect(montarDocumentoDaEmpresa(documento).comoObter).toBe(
+          documento.comoObter.site,
+        );
       } else {
         expect(documento.comoObter.passos.length).toBeGreaterThan(0);
-        expect(linkComoObter(documento)).toBe(`/documentos/como-obter/${tipo}`);
+        expect(montarDocumentoDaEmpresa(documento).comoObter).toBe(
+          `/documentos/como-obter/${tipo}`,
+        );
       }
     },
   );
@@ -238,13 +246,13 @@ describe("calcularSituacao (regras de validade e fuso de Brasília)", () => {
     ],
     ["validade distante", CERTIDAO, meioDia("2027-01-10"), "valida"],
     [
-      `16 dias antes (fora de DIAS_DE_AVISO=${DIAS_DE_AVISO})`,
+      "16 dias antes (ainda não é aviso)",
       CERTIDAO,
       meioDia("2027-03-15"),
       "valida",
     ],
     [
-      `exatamente ${DIAS_DE_AVISO} dias antes`,
+      "exatamente 15 dias antes",
       CERTIDAO,
       meioDia("2027-03-16"),
       "vence_em_breve",
@@ -273,13 +281,12 @@ describe("calcularSituacao (regras de validade e fuso de Brasília)", () => {
       "valida",
     ],
   ])("%s", (_, documento, hoje, esperado) => {
-    expect(DIAS_DE_AVISO).toBe(15);
-    expect(calcularSituacao(documento, hoje)).toBe(esperado);
+    expect(situacao(documento, hoje)).toBe(esperado);
   });
 
   test("não muta o documento recebido", () => {
     const copia = { ...CERTIDAO };
-    calcularSituacao(copia, meioDia("2027-04-01"));
+    situacao(copia, meioDia("2027-04-01"));
     expect(copia).toEqual(CERTIDAO);
   });
 
@@ -291,16 +298,21 @@ describe("calcularSituacao (regras de validade e fuso de Brasília)", () => {
       faltando: "Faltando",
     });
 
-    expect(
-      resumirSituacoes([
-        "valida",
-        "valida",
-        "vence_em_breve",
-        "vencida",
-        "faltando",
-        "faltando",
+    const { resumo } = montarListaDaEmpresa({
+      enviadosPorTipo: new Map([
+        ["contrato_social", { validade: null }],
+        ["certidao_federal", { validade: "2026-11-20" }],
       ]),
-    ).toEqual({ valida: 2, vence_em_breve: 1, vencida: 1, faltando: 2 });
+      hoje: meioDia("2026-11-18"),
+    });
+    const total = DOCUMENTOS_DA_EMPRESA.length;
+
+    expect(resumo).toEqual({
+      valida: 1,
+      vence_em_breve: 1,
+      vencida: 0,
+      faltando: total - 2,
+    });
   });
 });
 

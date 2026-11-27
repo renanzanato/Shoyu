@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const edital = require("../../../../models/edital.js");
 const filtro = require("../../../../models/catalogo.js");
 const amostra = require("../../../fixtures/qualidade-do-feed/amostra-2026-11-19.json");
@@ -47,7 +48,7 @@ async function criarEditais() {
     const { pncp } = caso;
     const nosso = PREFIXO + numero;
 
-    await edital.semear(
+    await semear(
       {
         ...pncp,
         numeroControlePNCP: nosso,

@@ -182,18 +182,37 @@ describe("janela", () => {
     });
   });
 
-  test("o dia é o de Brasília", () => {
+  test("o dia é o de Brasília", async () => {
     // 01:00 em UTC ainda é o dia anterior em Brasília.
-    expect(
-      coleta.janelaIncremental(
-        new Date("2030-05-11T01:00:00Z"),
-        new Date("2030-05-13T01:00:00Z"),
-      ),
-    ).toEqual({ dataInicial: "20300510", dataFinal: "20300512" });
+    await database.query({
+      text: "DELETE FROM coletas WHERE id = ANY($1);",
+      values: [idsDasColetasDeTeste],
+    });
+    idsDasColetasDeTeste.length = 0;
+    await inserirColeta({
+      iniciada_em: new Date("2030-05-11T01:00:00Z"),
+      finalizada_em: new Date("2030-05-11T02:00:00Z"),
+    });
+    simularPncp({});
+
+    const resultado = await executar({
+      hoje: new Date("2030-05-13T01:00:00Z"),
+    });
+
+    expect(await registro(resultado.coleta_id)).toMatchObject({
+      janela_inicial: "20300510",
+      janela_final: "20300512",
+    });
   });
 
-  test("sem nenhuma coleta terminada antes, não há de onde partir", () => {
-    expect(() => coleta.janelaIncremental(null, HOJE)).toThrow(
+  test("sem nenhuma coleta terminada antes, não há de onde partir", async () => {
+    await database.query({
+      text: "DELETE FROM coletas WHERE id = ANY($1);",
+      values: [idsDasColetasDeTeste],
+    });
+    idsDasColetasDeTeste.length = 0;
+
+    await expect(executar()).rejects.toBeInstanceOf(
       coleta.ErroSemColetaAnterior,
     );
   });

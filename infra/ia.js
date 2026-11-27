@@ -218,7 +218,6 @@ async function gerarJson(pedido) {
 }
 
 exports.configurada = configurada;
-exports.modelo = modelo;
 exports.gerarJson = gerarJson;
 exports.ErroIaNaoConfigurada = ErroIaNaoConfigurada;
 exports.ErroLimiteDaIa = ErroLimiteDaIa;

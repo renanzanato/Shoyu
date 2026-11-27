@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const edital = require("../../../../models/edital.js");
 const filtro = require("../../../../models/catalogo.js");
 
@@ -18,7 +19,7 @@ const DAQUI_A_10_DIAS = new Date(
 ).toISOString();
 
 async function salvarEdital(nome, objeto, campos = {}, opcoes = {}) {
-  await edital.semear(
+  await semear(
     {
       numeroControlePNCP: PREFIXO + nome,
       objetoCompra: `${objeto} ${MARCA}`,

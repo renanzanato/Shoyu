@@ -186,9 +186,6 @@ async function concluir(segredo) {
 }
 
 exports.NOME_DO_COOKIE = NOME_DO_COOKIE;
-exports.gerarCodigo = gerarCodigo;
-exports.mensagemPronta = mensagemPronta;
-exports.codigosNoTexto = codigosNoTexto;
 exports.iniciar = iniciar;
 exports.receberMensagens = receberMensagens;
 exports.concluir = concluir;

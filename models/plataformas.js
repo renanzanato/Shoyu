@@ -259,8 +259,6 @@ ${casos}
 `;
 }
 
-exports.PLATAFORMAS = PLATAFORMAS;
-exports.porId = porId;
 exports.analisarLink = analisarLink;
 exports.terminaEm = terminaEm;
 exports.identificar = identificar;

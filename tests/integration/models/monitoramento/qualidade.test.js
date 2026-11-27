@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const edital = require("../../../../models/edital.js");
 const filtro = require("../../../../models/catalogo.js");
 const monitoramento = require("../../../../models/monitoramento.js");
@@ -83,7 +84,7 @@ async function criarEditais() {
   for (const dados of EDITAIS) {
     const numero = PREFIXO + dados.nome;
 
-    await edital.semear(
+    await semear(
       {
         numeroControlePNCP: numero,
         objetoCompra: `OBJETO ${MARCA}`,
@@ -208,11 +209,31 @@ async function inserirColeta({ haMinutos, duracaoMinutos = 5, ...campos }) {
   return resultado.rows[0].id;
 }
 
+async function motivosDos(numeros) {
+  const resultado = await database.query({
+    text: `
+      SELECT numero_controle_pncp, motivo, plataforma, verificado_na_origem
+      FROM (${monitoramento.consultaDosAbertosPeloPrazo()}) AS abertos
+      WHERE numero_controle_pncp = ANY($1);
+    `,
+    values: [numeros],
+  });
+
+  return Object.fromEntries(
+    resultado.rows.map((linha) => [
+      linha.numero_controle_pncp,
+      {
+        motivo: linha.motivo,
+        plataforma: linha.plataforma,
+        verificadoNaOrigem: linha.verificado_na_origem,
+      },
+    ]),
+  );
+}
+
 describe("editais fora do feed por motivo", () => {
   test("cada edital cai no primeiro motivo da ordem do filtro", async () => {
-    const motivos = await monitoramento.motivosDeExclusao(
-      EDITAIS.map(({ nome }) => PREFIXO + nome),
-    );
+    const motivos = await motivosDos(EDITAIS.map(({ nome }) => PREFIXO + nome));
 
     for (const { nome, motivo } of EDITAIS) {
       expect([nome, motivos[PREFIXO + nome]?.motivo]).toEqual([nome, motivo]);
@@ -226,9 +247,7 @@ describe("editais fora do feed por motivo", () => {
   });
 
   test("sem motivo é o mesmo que aparecer na busca", async () => {
-    const motivos = await monitoramento.motivosDeExclusao(
-      EDITAIS.map(({ nome }) => PREFIXO + nome),
-    );
+    const motivos = await motivosDos(EDITAIS.map(({ nome }) => PREFIXO + nome));
     const naBusca = await filtro.buscar(filtro.validar({ palavra: MARCA }));
 
     const semMotivo = Object.entries(motivos)
@@ -243,7 +262,7 @@ describe("editais fora do feed por motivo", () => {
 
   test("no banco inteiro: no_feed é o total da busca e a soma fecha", async () => {
     const [indicadores, busca] = await Promise.all([
-      monitoramento.indicadoresDeQualidade(),
+      (await monitoramento.qualidade()).indicadores,
       filtro.buscar({}),
     ]);
     const { exclusoes, cobertura } = indicadores;
@@ -260,7 +279,7 @@ describe("editais fora do feed por motivo", () => {
 
 describe("cobertura da verificação por plataforma", () => {
   test("plataforma integrada tem cobertura; a sem integração tem a lacuna explícita", async () => {
-    const { cobertura } = await monitoramento.indicadoresDeQualidade();
+    const { cobertura } = (await monitoramento.qualidade()).indicadores;
     const porPlataforma = Object.fromEntries(
       cobertura.map((linha) => [linha.plataforma, linha]),
     );
@@ -341,7 +360,7 @@ describe("indicadores da coleta", () => {
       paginas_coletadas: 20,
     });
 
-    const { coleta } = await monitoramento.indicadoresDeQualidade();
+    const { coleta } = (await monitoramento.qualidade()).indicadores;
 
     expect(coleta.ultimaIntegra.modo).toBe("incremental");
     expect(coleta.ultimaIntegra.atrasoS).toBeGreaterThanOrEqual(30 * 60 - 5);
@@ -373,7 +392,8 @@ describe("indicadores da coleta", () => {
       ]),
     });
 
-    const { coleta } = await monitoramento.indicadoresDeQualidade();
+    const { indicadores, alertas } = await monitoramento.qualidade();
+    const { coleta } = indicadores;
 
     expect(coleta.ultima).toMatchObject({
       situacao: "finalizada",
@@ -386,9 +406,6 @@ describe("indicadores da coleta", () => {
     expect(coleta.seguidasSemIntegra).toBe(2);
     expect(coleta.ultimaIntegra.atrasoS).toBeGreaterThan(4 * 60 * 60);
 
-    const alertas = monitoramento.avaliarAlertas(
-      await monitoramento.indicadoresDeQualidade(),
-    );
     const codigos = alertas.map(({ codigo, nivel }) => `${codigo}:${nivel}`);
 
     expect(codigos).toContain("coleta_atrasada:critico");
@@ -416,9 +433,6 @@ describe("indicadores da coleta", () => {
     });
     expect(linha.rows[0].qualidade).toEqual(resultado.indicadores);
     expect(resultado.indicadores.coleta.ultimaIntegra.id).toBe(id);
-    expect((await monitoramento.historico({ limite: 1 }))[0]).toEqual(
-      resultado.indicadores,
-    );
   });
 
   test("sem coletaId, registrarNaColeta grava na última coleta concluída e ignora execução em andamento", async () => {

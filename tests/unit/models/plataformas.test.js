@@ -6,12 +6,99 @@ const participacao = require("../../../models/participacao.js");
 // nome, domínios, capacidade de Confirmação na origem, motivo explícito de
 // Sem integração e instruções de participação.
 
+// Contrato público do registro: o que identificar, nome e motivoSemIntegracao
+// devolvem para cada domínio conhecido. A lista em si não é exportada.
+const REGISTRO = [
+  {
+    id: "compras_gov",
+    nome: "Compras.gov.br",
+    dominios: [
+      "comprasnet.gov.br",
+      "compras.gov.br",
+      "estaleiro.serpro.gov.br",
+    ],
+    integrada: false,
+  },
+  {
+    id: "portal_de_compras_publicas",
+    nome: "Portal de Compras Públicas",
+    dominios: ["portaldecompraspublicas.com.br"],
+    integrada: true,
+  },
+  {
+    id: "bll",
+    nome: "BLL Compras",
+    dominios: ["bllcompras.com"],
+    integrada: true,
+  },
+  {
+    id: "bll_org",
+    nome: "BLL Compras",
+    dominios: ["bll.org.br"],
+    integrada: false,
+  },
+  {
+    id: "bnc",
+    nome: "BNC Compras",
+    dominios: ["bnccompras.com"],
+    integrada: true,
+  },
+  {
+    id: "bnc_org",
+    nome: "BNC Compras",
+    dominios: ["bnc.org.br"],
+    integrada: false,
+  },
+  {
+    id: "licitanet",
+    nome: "Licitanet",
+    dominios: ["licitanet.com.br"],
+    integrada: false,
+  },
+  {
+    id: "licitar_digital",
+    nome: "Licitar Digital",
+    dominios: ["licitardigital.com.br"],
+    integrada: false,
+  },
+  {
+    id: "bb_licitacoes",
+    nome: "Licitações-e (BB)",
+    dominios: ["licitacoes-e.bb.com.br", "licitacoes-e2.bb.com.br"],
+    integrada: false,
+  },
+  {
+    id: "banrisul",
+    nome: "Pregão Banrisul",
+    dominios: ["pregaobanrisul.com.br"],
+    integrada: false,
+  },
+  {
+    id: "amm_licita",
+    nome: "AMM Licita",
+    dominios: ["ammlicita.org.br"],
+    integrada: false,
+  },
+  {
+    id: "licita_mais_brasil",
+    nome: "Licita Mais Brasil",
+    dominios: ["licitamaisbrasil.com.br"],
+    integrada: false,
+  },
+  {
+    id: "compras_br",
+    nome: "ComprasBR",
+    dominios: ["comprasbr.com.br"],
+    integrada: false,
+  },
+];
+
 describe("registro canônico de plataformas", () => {
   test("todos os registros têm id único, nome, domínios válidos e motivo quando sem integração", () => {
     const ids = new Set();
     const dominios = new Set();
 
-    for (const entrada of plataformas.PLATAFORMAS) {
+    for (const entrada of REGISTRO) {
       expect(entrada.id).toMatch(/^[a-z0-9_]+$/);
       expect(ids.has(entrada.id)).toBe(false);
       ids.add(entrada.id);
@@ -26,11 +113,24 @@ describe("registro canônico de plataformas", () => {
         dominios.add(dominio);
       }
 
+      const link = `https://${entrada.dominios[0]}/processo/1`;
+
+      expect(plataformas.identificar(link)).toMatchObject({
+        id: entrada.id,
+        nome: entrada.nome,
+        integrada: entrada.integrada,
+      });
+      expect(plataformas.nome(entrada.id)).toBe(entrada.nome);
+
       if (entrada.integrada) {
-        expect(entrada.motivoSemIntegracao).toBeNull();
+        expect(plataformas.identificarIntegrada(link)?.id).toBe(entrada.id);
+        expect(plataformas.motivoSemIntegracao(entrada.id)).toBeNull();
       } else {
-        expect(typeof entrada.motivoSemIntegracao).toBe("string");
-        expect(entrada.motivoSemIntegracao.trim()).not.toBe("");
+        expect(plataformas.identificarIntegrada(link)).toBeNull();
+        expect(plataformas.motivoSemIntegracao(entrada.id)).toEqual(
+          expect.any(String),
+        );
+        expect(plataformas.motivoSemIntegracao(entrada.id).trim()).not.toBe("");
       }
     }
 
@@ -46,7 +146,7 @@ describe("registro canônico de plataformas", () => {
   });
 
   test("apenas Portal de Compras Públicas, bllcompras.com e bnccompras.com são integradas", () => {
-    const integradas = plataformas.PLATAFORMAS.filter((p) => p.integrada);
+    const integradas = REGISTRO.filter((p) => p.integrada);
 
     expect(
       integradas.map(({ id, nome, dominios }) => ({ id, nome, dominios })),
@@ -70,7 +170,7 @@ describe("registro canônico de plataformas", () => {
   });
 
   test("toda plataforma integrada tem leitor em fase-na-origem", () => {
-    for (const entrada of plataformas.PLATAFORMAS.filter((p) => p.integrada)) {
+    for (const entrada of REGISTRO.filter((p) => p.integrada)) {
       for (const dominio of entrada.dominios) {
         const link = `https://${dominio}/processo/1`;
 

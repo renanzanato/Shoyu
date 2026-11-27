@@ -426,7 +426,25 @@ describe("plataforma sem integração", () => {
   });
 
   test("todo motivo tem explicação em palavras", () => {
-    for (const motivo of faseNaOrigem.MOTIVOS) {
+    const motivosEsperados = [
+      "sem_link",
+      "link_invalido",
+      "sem_integracao",
+      "formato_desconhecido",
+      "fase_desconhecida",
+      "pagina_de_outro_processo",
+      "identidade_nao_conferida",
+      "prazo_da_plataforma_passou",
+      "timeout",
+      "limite_de_consulta",
+      "bloqueado",
+      "link_indisponivel",
+      "nao_conferido",
+      "confirmacao_vencida",
+      "republicado_no_pncp",
+    ];
+
+    for (const motivo of motivosEsperados) {
       expect(faseNaOrigem.explicar(motivo)).toEqual(expect.any(String));
     }
   });

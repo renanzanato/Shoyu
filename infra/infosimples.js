@@ -117,8 +117,6 @@ const CERTIDOES = {
   },
 };
 
-const DOCUMENTOS_AUTOMATICOS = Object.keys(CERTIDOES);
-
 async function chamar(servico, parametros) {
   let resposta;
 
@@ -156,7 +154,8 @@ async function chamar(servico, parametros) {
   return corpo;
 }
 
-// Consulta a certidão (`documento`: uma de DOCUMENTOS_AUTOMATICOS) do CNPJ.
+// Consulta a certidão (`documento`: certidao_federal, certidao_fgts ou
+// certidao_trabalhista) do CNPJ.
 // Devolve { documento, code, regular, tipo, validade, emissao, codigo,
 // comprovante, preco }. code é o da Infosimples: 200 traz a certidão; os
 // outros (ver docs/certidoes-automaticas.md) vêm com os campos da certidão
@@ -198,7 +197,6 @@ async function consultarCertidao(documento, cnpj) {
   };
 }
 
-exports.DOCUMENTOS_AUTOMATICOS = DOCUMENTOS_AUTOMATICOS;
 exports.configurada = configurada;
 exports.consultarCertidao = consultarCertidao;
 exports.ErroInfosimplesNaoConfigurada = ErroInfosimplesNaoConfigurada;

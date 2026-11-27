@@ -186,17 +186,6 @@ describe("validarResposta", () => {
   });
 });
 
-describe("entradaDoDocumento", () => {
-  test("manda cada página com o número dela", () => {
-    expect(exigencias.entradaDoDocumento(["um", "dois"])).toEqual({
-      paginas: [
-        { pagina: 1, texto: "um" },
-        { pagina: 2, texto: "dois" },
-      ],
-    });
-  });
-});
-
 describe("semPlanilhas", () => {
   // Página de planilha de preços como sai do PDF: só números, com milhares
   // de caracteres.

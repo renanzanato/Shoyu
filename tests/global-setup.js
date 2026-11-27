@@ -1,9 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const {
-  aplicarAmbienteDeTeste,
-  verificarServidorDeTeste,
-} = require("../infra/ambiente-de-teste.js");
+const { aplicarAmbienteDeTeste } = require("../infra/ambiente-de-teste.js");
+const { verificarServidorDeTeste } = require("./ambiente.js");
 const { migrarBancoDeTeste } = require("../infra/banco-de-teste.js");
 
 const ARQUIVO = path.join(__dirname, ".capacidades.json");

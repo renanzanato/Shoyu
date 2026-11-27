@@ -3,10 +3,10 @@ const path = require("node:path");
 const { Client } = require("pg");
 const {
   CABECALHO_BANCO_DE_TESTE,
-  lerEnvDesenvolvimento,
-  urlDeTeste,
+  resolverAmbienteDeTeste,
   validarNomeDoBancoDeTeste,
 } = require("../../../infra/ambiente-de-teste.js");
+const { urlDeTeste } = require("../../ambiente.js");
 const {
   apagarBancoDeTeste,
   migrarBancoDeTeste,
@@ -71,8 +71,7 @@ afterAll(async () => {
 });
 
 test("a suíte roda em banco separado do desenvolvimento e o servidor confirma o mesmo banco", async () => {
-  const envDev = lerEnvDesenvolvimento();
-  const bancoDev = envDev.POSTGRES_DB || "shoyu";
+  const bancoDev = resolverAmbienteDeTeste().bancoDeDesenvolvimento || "shoyu";
 
   expect(process.env.POSTGRES_DB).not.toBe(bancoDev);
   expect(new URL(process.env.DATABASE_URL).pathname).toBe(
@@ -130,10 +129,9 @@ test("cria, migra e limpa um banco paralelo isolado sem apagar pgmigrations", as
 }, 30000);
 
 describe("trava explícita na CLI contra alteração do banco de desenvolvimento", () => {
-  const envDev = lerEnvDesenvolvimento();
-  const bancoDev = envDev.POSTGRES_DB || "shoyu";
+  const bancoDev = resolverAmbienteDeTeste().bancoDeDesenvolvimento || "shoyu";
 
-  test.each(["preparar", "migrar", "limpar"])(
+  test.each(["preparar", "migrar", "limpar", "apagar"])(
     "%s recusa POSTGRES_DB, POSTGRES_DB_TESTE e DATABASE_URL do desenvolvimento",
     (subcomando) => {
       for (const envInseguro of [

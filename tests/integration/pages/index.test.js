@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { urlDeTeste } from "infra/ambiente-de-teste.js";
+import { urlDeTeste } from "tests/ambiente.js";
 import database from "infra/database.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";

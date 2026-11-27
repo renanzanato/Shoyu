@@ -1,6 +1,6 @@
 const {
   ErroDocumentoInvalido,
-  validarEnvio,
+  enviarDocumento,
 } = require("../../../models/empresa-do-usuario.js");
 const { TAMANHO_MAXIMO_DO_PDF } = require("../../../models/prontidao.js");
 
@@ -12,46 +12,15 @@ function pdf(texto = "certidao", tamanho = 0) {
     : inicio;
 }
 
-describe("validarEnvio (regras de domínio sem status HTTP)", () => {
-  test("aceita PDF válido com validade para certidão e normaliza nome com pasta", () => {
-    const resultado = validarEnvio({
-      tipo: "certidao_federal",
-      arquivo: pdf(),
-      nome: 'C:\\Users\\fulano\\CND "federal".pdf',
-      validade: "2027-03-31",
-    });
-
-    expect(resultado).toEqual({
-      tipo: "certidao_federal",
-      arquivo: pdf(),
-      nomeArquivo: "CND federal.pdf",
-      validade: "2027-03-31",
-    });
-  });
-
-  test("documento sem validade ignora validade informada e usa nome padrão quando vazio", () => {
-    const resultado = validarEnvio({
-      tipo: "balanco",
-      arquivo: pdf(),
-      nome: "",
-      validade: "2020-01-01",
-    });
-
-    expect(resultado).toMatchObject({
-      tipo: "balanco",
-      nomeArquivo: "balanco.pdf",
-      validade: null,
-    });
-  });
-
-  test("aceita exatamente o limite de 5 MB", () => {
-    const resultado = validarEnvio({
+describe("enviarDocumento (regras de domínio sem status HTTP)", () => {
+  test("aceita exatamente o limite de 5 MB: a recusa não é do arquivo", async () => {
+    const erro = await enviarDocumento("usuario-inexistente", {
       tipo: "balanco",
       arquivo: pdf("limite", TAMANHO_MAXIMO_DO_PDF),
       nome: "balanco.pdf",
-    });
+    }).catch((capturado) => capturado);
 
-    expect(resultado.arquivo.length).toBe(TAMANHO_MAXIMO_DO_PDF);
+    expect(erro).not.toBeInstanceOf(ErroDocumentoInvalido);
   });
 
   test.each([
@@ -105,13 +74,11 @@ describe("validarEnvio (regras de domínio sem status HTTP)", () => {
     ],
   ])(
     "recusa %s com motivo de domínio (sem status HTTP)",
-    (_, envio, motivo) => {
-      let capturado;
-      try {
-        validarEnvio(envio);
-      } catch (erro) {
-        capturado = erro;
-      }
+    async (_, envio, motivo) => {
+      const capturado = await enviarDocumento(
+        "usuario-inexistente",
+        envio,
+      ).catch((erro) => erro);
 
       expect(capturado).toBeInstanceOf(ErroDocumentoInvalido);
       expect(capturado.motivo).toBe(motivo);

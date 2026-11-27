@@ -6,6 +6,7 @@ import usuario from "models/usuario.js";
 import listar from "pages/api/v1/minha-empresa/documentos/index.js";
 import documento from "pages/api/v1/minha-empresa/documentos/[tipo].js";
 import { chamar } from "tests/rota.js";
+import { empresaDaReceita } from "tests/empresa-da-receita.js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
@@ -38,7 +39,7 @@ async function entrar({
 
   if (comEmpresa) {
     const fixture = cnpj === CNPJ ? ativa : baixada;
-    await empresaModel.salvar(empresaModel.converter(fixture));
+    await empresaModel.salvar(await empresaDaReceita(fixture));
     await empresaDoUsuario.confirmar(conta.id, cnpj);
   }
 
@@ -406,7 +407,7 @@ describe("quem vê os arquivos", () => {
     const { conta, cookies } = await entrar();
     await enviar(cookies, "balanco", pdf("da primeira"));
 
-    await empresaModel.salvar(empresaModel.converter(baixada));
+    await empresaModel.salvar(await empresaDaReceita(baixada));
     await empresaDoUsuario.confirmar(conta.id, OUTRO_CNPJ);
 
     const lista = await chamar(listar, { cookies });

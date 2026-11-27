@@ -65,7 +65,7 @@ async function registro(id) {
 }
 
 test("a coleta não chama a IA: só coleta e organiza", async () => {
-  const gerar = jest.spyOn(resumo, "gerarPendentes");
+  const gerar = jest.spyOn(resumo, "resumirEditais");
 
   const resultado = await executar();
 

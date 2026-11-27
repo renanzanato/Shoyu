@@ -68,7 +68,8 @@ test("a plataforma não respondeu a tempo: timeout", async () => {
 
   const erro = await falhaDe(origem.baixar(URL_DA_BLL));
 
-  expect(erro).toBeInstanceOf(origem.ErroDaOrigem);
+  expect(erro).toBeInstanceOf(Error);
+  expect(erro.name).toBe("ErroDaOrigem");
   expect(erro.motivo).toBe("timeout");
 });
 

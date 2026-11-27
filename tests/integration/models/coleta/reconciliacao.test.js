@@ -268,10 +268,10 @@ describe("incremental atualiza editais já conhecidos", () => {
     expect(resultado.atualizados).toBe(1);
     const [salvo] = await doBanco("reaberto");
     expect(
-      edital.estaAberto({
+      edital.situacaoDoPrazo({
         dataEncerramentoProposta: salvo.data_encerramento_proposta,
       }),
-    ).toBe(true);
+    ).not.toBe("encerrado");
   });
 
   test("registra o atraso entre o PNCP atualizar e a coleta trazer", async () => {

@@ -392,91 +392,13 @@ function aplicarAmbienteDeTeste(opcoes = {}) {
   return ambiente;
 }
 
-function exigirBancoDeTeste(opcoes = {}) {
-  const env = opcoes.env ?? process.env;
-  const banco = validarNomeDoBancoDeTeste(env.POSTGRES_DB, opcoes);
-  const parsedUrl = validarBancoDaUrl(env.DATABASE_URL, "DATABASE_URL", opcoes);
-
-  if (parsedUrl && parsedUrl.banco !== banco) {
-    throw new ErroAmbienteDeTeste(
-      `Divergência entre POSTGRES_DB ("${banco}") e DATABASE_URL ("${parsedUrl.banco}").`,
-    );
-  }
-
-  return banco;
-}
-
-function urlDeTeste(opcoes = {}) {
-  return resolverAmbienteDeTeste(opcoes).urlDeTeste;
-}
-
-async function verificarServidorDeTeste(opcoes = {}) {
-  const {
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 5000,
-    env = process.env,
-    envDev,
-  } = opcoes;
-
-  let baseUrl = opcoes.url;
-  let bancoEsperado = opcoes.bancoEsperado;
-
-  if (!baseUrl || !bancoEsperado) {
-    const ambiente = resolverAmbienteDeTeste({ env, envDev });
-    baseUrl = baseUrl || ambiente.urlDeTeste;
-    bancoEsperado = bancoEsperado || ambiente.bancoDeTeste;
-  }
-
-  baseUrl = baseUrl.replace(/\/+$/, "");
-
-  let resposta;
-  try {
-    resposta = await fetchImpl(`${baseUrl}/api/v1/status`, {
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch {
-    throw new ErroAmbienteDeTeste(
-      `Os testes pedem o servidor de teste em ${baseUrl} (banco "${bancoEsperado}"): suba o \`npm run dev:teste\` e rode de novo.`,
-    );
-  }
-
-  if (!resposta.ok) {
-    throw new ErroAmbienteDeTeste(
-      `O servidor de teste em ${baseUrl} respondeu ${resposta.status} em /api/v1/status: suba o \`npm run dev:teste\` e rode de novo.`,
-    );
-  }
-
-  const bancoDoServidor = resposta.headers?.get?.(CABECALHO_BANCO_DE_TESTE);
-
-  if (!bancoDoServidor) {
-    throw new ErroBancoDeDesenvolvimentoProtegido(
-      `O servidor em ${baseUrl} não está em modo de teste (cabeçalho ${CABECALHO_BANCO_DE_TESTE} ausente). Ele pode ser o servidor de desenvolvimento — use uma porta separada e suba com \`npm run dev:teste\`.`,
-    );
-  }
-
-  if (bancoDoServidor !== bancoEsperado) {
-    throw new ErroBancoDeDesenvolvimentoProtegido(
-      `O servidor em ${baseUrl} usa o banco "${bancoDoServidor}", diferente do banco de teste esperado "${bancoEsperado}".`,
-    );
-  }
-
-  return { url: baseUrl, banco: bancoDoServidor };
-}
-
 module.exports = {
   BANCO_ADMINISTRATIVO,
   CABECALHO_BANCO_DE_TESTE,
   ErroAmbienteDeTeste,
-  ErroBancoDeDesenvolvimentoProtegido,
   IDENTIFICADOR_POSTGRES,
   PORTA_DE_DESENVOLVIMENTO,
-  PORTA_PADRAO_DE_TESTE,
   aplicarAmbienteDeTeste,
-  bancosProtegidos,
-  exigirBancoDeTeste,
-  lerEnvDesenvolvimento,
   resolverAmbienteDeTeste,
-  urlDeTeste,
   validarNomeDoBancoDeTeste,
-  verificarServidorDeTeste,
 };

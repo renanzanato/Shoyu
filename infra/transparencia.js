@@ -150,5 +150,4 @@ async function consultarSancoes(cnpj) {
 
 exports.configurada = configurada;
 exports.consultarSancoes = consultarSancoes;
-exports.ErroTransparenciaNaoConfigurada = ErroTransparenciaNaoConfigurada;
 exports.ErroTransparenciaIndisponivel = ErroTransparenciaIndisponivel;

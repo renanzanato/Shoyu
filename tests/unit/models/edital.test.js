@@ -242,43 +242,17 @@ describe("situacaoDoPrazo", () => {
 
     expect(edital.situacaoDoPrazo(editalConvertido, agora)).toBe("aberto");
   });
-});
 
-describe("estaAberto", () => {
-  test("prazo futuro: está aberto", () => {
-    const agora = new Date("2026-11-23T10:00:00-03:00");
-
-    expect(edital.estaAberto(editalConvertido, agora)).toBe(true);
-  });
-
-  test("instante exato do prazo: ainda está aberto", () => {
-    const agora = new Date("2026-11-24T16:00:00-03:00");
-
-    expect(edital.estaAberto(editalConvertido, agora)).toBe(true);
-  });
-
-  test("prazo passado: não está aberto", () => {
-    const agora = new Date("2026-11-24T16:00:01-03:00");
-
-    expect(edital.estaAberto(editalConvertido, agora)).toBe(false);
-  });
-
-  test("compara no horário de Brasília, não em UTC", () => {
-    // 17h em UTC são 14h em Brasília: ainda faltam 2 horas para o prazo.
-    // Se o prazo fosse lido como UTC, o edital já estaria fechado.
+  test("17h UTC ainda é 14h em Brasília: o prazo das 16h não encerrou", () => {
     const agora = new Date("2026-11-24T17:00:00Z");
 
-    expect(edital.estaAberto(editalConvertido, agora)).toBe(true);
-  });
-
-  test("sem prazo: continua aberto", () => {
-    expect(edital.estaAberto(editalSemPrazo)).toBe(true);
+    expect(edital.situacaoDoPrazo(editalConvertido, agora)).toBe("fecha_hoje");
   });
 
   test("sem informar agora, usa o relógio atual", () => {
     jest.useFakeTimers({ now: new Date("2026-11-25T00:00:00-03:00") });
 
-    expect(edital.estaAberto(editalConvertido)).toBe(false);
+    expect(edital.situacaoDoPrazo(editalConvertido)).toBe("encerrado");
 
     jest.useRealTimers();
   });

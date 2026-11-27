@@ -10,6 +10,7 @@
 
 const database = require("../infra/database.js");
 const arquivoPrincipal = require("./arquivo-principal.js");
+const regrasDeConfirmacao = require("./confirmacao-na-origem.js");
 const faseNaOrigem = require("./fase-na-origem.js");
 const participacao = require("./participacao.js");
 const plataformas = require("./plataformas.js");
@@ -29,10 +30,6 @@ const HORA_MS = 60 * 60 * 1000;
 // - "aceitando" e "suspensa" valem pouco (mesma janela da Garantia do PNCP);
 // - fase que já passou da recepção (disputa, habilitação, homologado...)
 //   vale por dias para uma falha transitória não devolver o edital ao feed.
-const HORAS_ACEITANDO = HORAS_DE_GARANTIA;
-const HORAS_SUSPENSA = HORAS_DE_GARANTIA;
-const DIAS_ENCERRADA = 7;
-
 const TEXTOS = {
   aberto: "Aberto para nova proposta",
   pre_qualificacao_a_confirmar: "Pré-qualificação a confirmar",
@@ -121,110 +118,6 @@ function dataDoDia(dia) {
   const [ano, mes, numero] = String(dia).slice(0, 10).split("-");
 
   return `${numero}/${mes}/${ano}`;
-}
-
-// ---------------------------------------------------------------------
-// Confirmação na origem (regras puras com relógio injetável)
-
-// Até quando vale a confirmação { estado, fase } feita em `confirmadoEm`.
-// null se não é confirmação. O "aceitando" vale as 3 h inteiras mesmo que
-// o prazo da plataforma acabe antes: é esse prazo, ainda confirmado, que
-// fecha o edital.
-function validoAte({ estado, fase }, confirmadoEm) {
-  const desde = new Date(confirmadoEm).getTime();
-
-  if (estado === "aceitando") {
-    return new Date(desde + HORAS_ACEITANDO * HORA_MS);
-  }
-
-  if (estado === "nao_aceitando" && fase === "suspensa") {
-    return new Date(desde + HORAS_SUSPENSA * HORA_MS);
-  }
-
-  if (estado === "nao_aceitando") {
-    return new Date(desde + DIAS_ENCERRADA * 24 * HORA_MS);
-  }
-
-  return null;
-}
-
-function naoConfirmadoNaOrigem(motivo, extra = {}) {
-  return {
-    estado: "nao_confirmado",
-    fase: "desconhecida",
-    texto: null,
-    encerramento: null,
-    fonte: null,
-    confirmadoEm: null,
-    validoAte: null,
-    motivo,
-    explicacao: faseNaOrigem.explicar(motivo),
-    ...extra,
-  };
-}
-
-// O estado do edital na plataforma de origem em `agora`.
-function estadoNaOrigem(edital, conferencia, agora = new Date()) {
-  const fora = faseNaOrigem.semIntegracao(edital?.link_sistema_origem);
-
-  if (fora) {
-    return naoConfirmadoNaOrigem(fora.motivo, { plataforma: fora.plataforma });
-  }
-
-  const plataforma = faseNaOrigem.plataforma(edital.link_sistema_origem).nome;
-  const ultimaTentativa =
-    conferencia?.tentativa_resultado &&
-    conferencia.tentativa_resultado !== "confirmado"
-      ? conferencia.tentativa_resultado
-      : null;
-
-  if (
-    !conferencia?.confirmado_em ||
-    !["aceitando", "nao_aceitando"].includes(conferencia.estado)
-  ) {
-    return naoConfirmadoNaOrigem(ultimaTentativa ?? "nao_conferido", {
-      plataforma,
-      texto: conferencia?.texto ?? null,
-    });
-  }
-
-  const confirmadoEm = new Date(conferencia.confirmado_em);
-  const valido = conferencia.valido_ate
-    ? new Date(conferencia.valido_ate)
-    : validoAte(conferencia, confirmadoEm);
-
-  if (!valido || valido < agora) {
-    return naoConfirmadoNaOrigem("confirmacao_vencida", {
-      plataforma,
-      ultimaTentativa,
-    });
-  }
-
-  const atualizadoNoPncp = edital.data_atualizacao_global
-    ? new Date(edital.data_atualizacao_global)
-    : null;
-
-  if (atualizadoNoPncp && atualizadoNoPncp > confirmadoEm) {
-    return naoConfirmadoNaOrigem("republicado_no_pncp", { plataforma });
-  }
-
-  return {
-    estado: conferencia.estado,
-    fase: conferencia.fase,
-    texto: conferencia.texto,
-    encerramento: conferencia.encerramento
-      ? new Date(conferencia.encerramento)
-      : null,
-    fonte: {
-      nome: plataformas.nome(conferencia.plataforma),
-      link: conferencia.url,
-    },
-    confirmadoEm,
-    validoAte: valido,
-    motivo: conferencia.motivo ?? null,
-    explicacao: faseNaOrigem.explicar(conferencia.motivo),
-    plataforma,
-  };
 }
 
 function descreverOrigem(origem) {
@@ -695,7 +588,11 @@ function conferenciaRecenteNoPncp(linha, agora) {
 // Avalia uma única vez Elegibilidade, Confirmação na origem, prazo efetivo
 // e Garantia de uma linha hidratada do banco.
 function avaliarLinha(linha, agora = new Date()) {
-  const naOrigem = estadoNaOrigem(linha, linha.origem ?? null, agora);
+  const naOrigem = regrasDeConfirmacao.estadoNaOrigem(
+    linha,
+    linha.origem ?? null,
+    agora,
+  );
   const decisaoTomada = exports.avaliarElegibilidade(linha, {
     agora,
     avisos: linha.avisos ?? [],
@@ -1639,23 +1536,6 @@ function buscar(filtros = {}, paginacao) {
   );
 }
 
-async function buscarParaEmpresa(
-  empresa,
-  { contatoId, filtros = {}, ...paginacao } = {},
-) {
-  const montada = condicoesParaEmpresa(empresa, { contatoId, filtros });
-
-  if (montada === null) return { total: 0, editais: [] };
-
-  return buscarOnde(
-    {
-      ...montada,
-      condicoes: [...montada.condicoes, CONDICAO_SEM_IMPEDIMENTO],
-    },
-    paginacao,
-  );
-}
-
 // ---------------------------------------------------------------------
 // 2. Oportunidades (avaliação única e hidratação coesa da página)
 
@@ -1974,28 +1854,6 @@ function consultaDosAbertosPeloPrazo() {
   `;
 }
 
-async function motivosDeExclusao(numerosDeControle) {
-  const resultado = await database.query({
-    text: `
-      SELECT numero_controle_pncp, motivo, plataforma, verificado_na_origem
-      FROM (${consultaDosAbertosPeloPrazo()}) AS abertos
-      WHERE numero_controle_pncp = ANY($1);
-    `,
-    values: [numerosDeControle],
-  });
-
-  return Object.fromEntries(
-    resultado.rows.map((linha) => [
-      linha.numero_controle_pncp,
-      {
-        motivo: linha.motivo,
-        plataforma: linha.plataforma,
-        verificadoNaOrigem: linha.verificado_na_origem,
-      },
-    ]),
-  );
-}
-
 async function exclusoesECobertura() {
   const resultado = await database.query(`
     WITH abertos AS (${consultaDosAbertosPeloPrazo()})
@@ -2202,18 +2060,13 @@ exports.HORAS_DE_GARANTIA = HORAS_DE_GARANTIA;
 exports.MODALIDADES_COM_DISPUTA = MODALIDADES_COM_DISPUTA;
 exports.TEXTOS = TEXTOS;
 exports.validar = validar;
-exports.consultaDosItens = consultaDosItens;
 exports.ramosComNome = ramosComNome;
-exports.validoAte = validoAte;
-exports.estadoNaOrigem = estadoNaOrigem;
 exports.avaliarElegibilidade = avaliarElegibilidade;
 exports.buscar = buscar;
-exports.buscarParaEmpresa = buscarParaEmpresa;
 exports.candidatosParaEmpresa = candidatosParaEmpresa;
 exports.hidratarPagina = hidratarPagina;
 exports.buscarPorId = buscarPorId;
 exports.consultaDosAbertosPeloPrazo = consultaDosAbertosPeloPrazo;
-exports.motivosDeExclusao = motivosDeExclusao;
 exports.exclusoesECobertura = exclusoesECobertura;
 exports.confirmacoesNaOrigem = confirmacoesNaOrigem;
 exports.filaDeDetalhes = filaDeDetalhes;

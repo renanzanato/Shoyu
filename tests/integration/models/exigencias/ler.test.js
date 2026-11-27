@@ -1,4 +1,5 @@
 const fs = require("node:fs");
+const { semear } = require("../../../semear-edital.js");
 const path = require("node:path");
 const database = require("../../../../infra/database.js");
 const documento = require("../../../../infra/documento.js");
@@ -73,7 +74,7 @@ const ARQUIVO_EDITAL = {
 
 // Salva um edital com os arquivos dados e devolve o id.
 async function criarEdital(nome, arquivos = [ARQUIVO_EDITAL]) {
-  const { id } = await edital.semear(
+  const { id } = await semear(
     {
       numeroControlePNCP: PREFIXO + nome,
       objetoCompra: "Aquisição de luvas de procedimento",
@@ -955,7 +956,7 @@ testeComOcr(
 );
 
 test("edital com arquivos adiados: hidrata os arquivos sob demanda antes de ler exigências", async () => {
-  const { id } = await edital.semear(
+  const { id } = await semear(
     {
       numeroControlePNCP: PREFIXO + "arquivos-adiados",
       objetoCompra: "Aquisição de luvas de procedimento",

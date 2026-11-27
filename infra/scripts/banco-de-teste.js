@@ -1,8 +1,10 @@
 const {
+  apagarBancoDeTeste,
   garantirBancoDeTeste,
   limparBancoDeTeste,
   migrarBancoDeTeste,
 } = require("../banco-de-teste.js");
+const { resolverAmbienteDeTeste } = require("../ambiente-de-teste.js");
 
 const SUBCOMANDOS = {
   async preparar() {
@@ -17,6 +19,11 @@ const SUBCOMANDOS = {
     const { banco } = await limparBancoDeTeste();
     console.log(`Banco de teste limpo: ${banco}`);
   },
+  async apagar() {
+    const nome = process.argv[3] || resolverAmbienteDeTeste().bancoDeTeste;
+    const { banco } = await apagarBancoDeTeste(nome);
+    console.log(`Banco de teste apagado: ${banco}`);
+  },
 };
 
 async function main() {
@@ -25,7 +32,7 @@ async function main() {
 
   if (!acao) {
     console.error(
-      "Uso: node infra/scripts/banco-de-teste.js <preparar|migrar|limpar>",
+      "Uso: node infra/scripts/banco-de-teste.js <preparar|migrar|limpar|apagar> [banco]",
     );
     process.exit(1);
   }

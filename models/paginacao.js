@@ -47,6 +47,5 @@ function resposta(total, { pagina, porPagina }) {
   };
 }
 
-exports.POR_PAGINA_MAXIMO = POR_PAGINA_MAXIMO;
 exports.ler = ler;
 exports.resposta = resposta;

@@ -2,9 +2,9 @@
 // extraído pelo extrator do Shoyu (página por página).
 const fs = require("node:fs");
 const path = require("node:path");
-process.chdir("/workspaces/Shoyu");
-const database = require("/workspaces/Shoyu/infra/database.js");
-const documento = require("/workspaces/Shoyu/infra/documento.js");
+process.chdir(path.resolve(__dirname, "../.."));
+const database = require("../../infra/database.js");
+const documento = require("../../infra/documento.js");
 const SAIDA = process.argv[2];
 const IDS = process.argv.slice(3);
 

@@ -1,4 +1,5 @@
-import { urlDeTeste } from "infra/ambiente-de-teste.js";
+import { urlDeTeste } from "tests/ambiente.js";
+import { semear } from "../../../../../semear-edital.js";
 import database from "infra/database.js";
 import edital from "models/edital.js";
 import detalhes from "pages/api/v1/editais/[id]/index.js";
@@ -33,7 +34,7 @@ function daquiADias(dias) {
 // Salva o edital real da dispensa (com outro número de controle, para não
 // se misturar com o de verdade) e devolve o id dele.
 async function salvarEdital(campos = {}, opcoes = {}) {
-  const { id } = await edital.semear(
+  const { id } = await semear(
     {
       ...editalDaDispensa,
       numeroControlePNCP: NUMERO,

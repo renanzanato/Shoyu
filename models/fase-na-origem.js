@@ -341,10 +341,6 @@ function explicar(motivo) {
   return MOTIVOS[motivo] ?? null;
 }
 
-exports.PLATAFORMAS = plataformas.PLATAFORMAS.filter(
-  (entrada) => entrada.integrada,
-).map(({ id, nome }) => ({ id, nome }));
-exports.MOTIVOS = Object.keys(MOTIVOS);
 exports.plataforma = plataforma;
 exports.semIntegracao = semIntegracao;
 exports.ler = ler;

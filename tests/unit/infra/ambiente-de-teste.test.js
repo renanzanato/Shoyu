@@ -1,16 +1,16 @@
 const {
   CABECALHO_BANCO_DE_TESTE,
   ErroAmbienteDeTeste,
-  ErroBancoDeDesenvolvimentoProtegido,
   PORTA_DE_DESENVOLVIMENTO,
-  PORTA_PADRAO_DE_TESTE,
   aplicarAmbienteDeTeste,
-  exigirBancoDeTeste,
   resolverAmbienteDeTeste,
-  urlDeTeste,
   validarNomeDoBancoDeTeste,
-  verificarServidorDeTeste,
 } = require("../../../infra/ambiente-de-teste.js");
+const {
+  exigirBancoDeTeste,
+  urlDeTeste,
+  verificarServidorDeTeste,
+} = require("../../ambiente.js");
 
 const ENV_DEV_PADRAO = {
   POSTGRES_HOST: "localhost",
@@ -43,7 +43,6 @@ describe("resolverAmbienteDeTeste", () => {
     });
 
     expect(PORTA_DE_DESENVOLVIMENTO).toBe(3000);
-    expect(PORTA_PADRAO_DE_TESTE).toBe(3001);
     expect(ambiente.bancoDeDesenvolvimento).toBe("shoyu");
     expect(ambiente.bancoDeTeste).toBe("shoyu_teste");
     expect(ambiente.portaDeTeste).toBe(3001);
@@ -189,7 +188,11 @@ describe("resolverAmbienteDeTeste", () => {
         },
         envDev: ENV_DEV_PADRAO,
       }),
-    ).toThrow(ErroBancoDeDesenvolvimentoProtegido);
+    ).toThrow(
+      expect.objectContaining({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      }),
+    );
   });
 
   test("ignora PORT=3000 herdado do shell e recusa conflito entre PORTA_DE_TESTE e URL", () => {
@@ -281,7 +284,11 @@ describe("trava de proteção do banco de desenvolvimento", () => {
       validarNomeDoBancoDeTeste(nome, {
         envDev: { ...ENV_DEV_PADRAO, POSTGRES_DB: "meu_catalogo" },
       }),
-    ).toThrow(ErroBancoDeDesenvolvimentoProtegido);
+    ).toThrow(
+      expect.objectContaining({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      }),
+    );
   });
 
   test("bloqueia até nome com 'teste' se ele for o banco declarado em .env.development", () => {
@@ -294,7 +301,11 @@ describe("trava de proteção do banco de desenvolvimento", () => {
             "postgres://shoyu:senha-dev@localhost:5432/meu_banco_teste",
         },
       }),
-    ).toThrow(ErroBancoDeDesenvolvimentoProtegido);
+    ).toThrow(
+      expect.objectContaining({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      }),
+    );
   });
 
   test.each([
@@ -335,7 +346,11 @@ describe("trava de proteção do banco de desenvolvimento", () => {
         env: { POSTGRES_DB: "shoyu" },
         envDev: ENV_DEV_PADRAO,
       }),
-    ).toThrow(ErroBancoDeDesenvolvimentoProtegido);
+    ).toThrow(
+      expect.objectContaining({
+        name: "ErroBancoDeDesenvolvimentoProtegido",
+      }),
+    );
 
     expect(() =>
       exigirBancoDeTeste({
@@ -399,7 +414,7 @@ describe("verificarServidorDeTeste", () => {
     ).rejects.toThrow(ErroAmbienteDeTeste);
   });
 
-  test("falha com ErroBancoDeDesenvolvimentoProtegido quando o servidor responde sem o cabeçalho de teste", async () => {
+  test("falha quando o servidor responde sem o cabeçalho de teste", async () => {
     const servidorDeDev = jest.fn().mockResolvedValue({
       ok: true,
       headers: new Headers(),
@@ -411,10 +426,10 @@ describe("verificarServidorDeTeste", () => {
         bancoEsperado: "shoyu_teste",
         fetchImpl: servidorDeDev,
       }),
-    ).rejects.toThrow(ErroBancoDeDesenvolvimentoProtegido);
+    ).rejects.toThrow(/não está em modo de teste/);
   });
 
-  test("falha com ErroBancoDeDesenvolvimentoProtegido quando o servidor usa outro banco", async () => {
+  test("falha quando o servidor usa outro banco", async () => {
     const outroBanco = jest.fn().mockResolvedValue({
       ok: true,
       headers: new Headers({ [CABECALHO_BANCO_DE_TESTE]: "shoyu_teste_outro" }),
@@ -426,6 +441,6 @@ describe("verificarServidorDeTeste", () => {
         bancoEsperado: "shoyu_teste",
         fetchImpl: outroBanco,
       }),
-    ).rejects.toThrow(ErroBancoDeDesenvolvimentoProtegido);
+    ).rejects.toThrow(/diferente do banco de teste esperado/);
   });
 });

@@ -1,5 +1,7 @@
+const database = require("../../../infra/database.js");
 const pncp = require("../../../infra/pncp.js");
 const coleta = require("../../../models/coleta.js");
+const edital = require("../../../models/edital.js");
 
 // Simula o PNCP na fronteira do fetch com `totalPaginas` páginas de 1 edital
 // cada. As páginas em `falhas` dão erro 500 o número de vezes indicado antes
@@ -33,26 +35,67 @@ function paginasPedidas(fetchSimulado) {
   );
 }
 
-// Coleta sem esperar de verdade, anotando as esperas e os editais recebidos.
+// Coleta pela entrada pública (executar), sem banco e sem espera real.
 async function coletar(opcoes = {}) {
   const esperas = [];
   const editais = [];
   let tempo = 0;
+  let gravado;
 
-  const resumo = await coleta.coletarPropostasAbertas({
-    dataFinal: "20261130",
+  jest.spyOn(database, "query").mockImplementation(async ({ text, values }) => {
+    if (String(text).includes("INSERT INTO coletas")) {
+      return { rows: [{ id: "coleta-1", modo: "completa" }] };
+    }
+
+    if (String(text).includes("RETURNING iniciada_em")) {
+      gravado = {
+        totalPaginas: values[3],
+        paginasColetadas: values[4],
+        detalhes: JSON.parse(values[9]),
+      };
+
+      return { rows: [{ iniciada_em: new Date(), erros: values[8] }] };
+    }
+
+    return { rows: [], rowCount: 1 };
+  });
+  jest.spyOn(edital, "marcarSumidos").mockResolvedValue(0);
+  const { falhaAoSalvar, depoisDaPagina, ...opcoesDaColeta } = opcoes;
+
+  jest.spyOn(edital, "salvar").mockImplementation(async (item) => {
+    const falha = falhaAoSalvar?.(item);
+
+    if (falha) throw new Error(falha);
+
+    editais.push(item.numeroControlePNCP);
+    depoisDaPagina?.();
+
+    return "novo";
+  });
+
+  const resultado = await coleta.executar({
     agora: () => tempo,
     esperar: async (ms) => {
       esperas.push(ms);
       tempo += ms;
     },
-    aoReceberPagina: async (itens) => {
-      editais.push(...itens.map((item) => item.numeroControlePNCP));
-    },
-    ...opcoes,
+    pausaMs: 0,
+    ...opcoesDaColeta,
   });
 
-  return { resumo, esperas, editais };
+  return {
+    resultado,
+    esperas,
+    editais,
+    resumo: {
+      totalPaginas: gravado?.totalPaginas ?? null,
+      paginasColetadas: gravado?.paginasColetadas ?? 0,
+      totalEditais: resultado.novos,
+      paginasComErro: gravado?.detalhes ?? [],
+      interrompida: resultado.interrompida,
+      proximaPagina: resultado.proximo?.pagina ?? null,
+    },
+  };
 }
 
 afterEach(() => {
@@ -85,9 +128,8 @@ test("pede 50 editais por página por padrão e repassa o filtro", async () => {
 
   await coletar();
 
-  expect(busca).toHaveBeenCalledWith(
-    "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal=20261130&pagina=1&tamanhoPagina=50",
-    expect.anything(),
+  expect(busca.mock.calls[0][0]).toMatch(
+    /^https:\/\/pncp\.gov\.br\/api\/consulta\/v1\/contratacoes\/proposta\?dataFinal=\d{8}&pagina=1&tamanhoPagina=50$/,
   );
 });
 
@@ -221,20 +263,23 @@ test("a primeira página falhar não impede de coletar as outras", async () => {
   expect(resumo.paginasComErro.map((falha) => falha.pagina)).toEqual([1]);
 });
 
-test("erro ao tratar a página (aoReceberPagina) conta como erro só daquela página", async () => {
+test("edital que não salva conta como erro e a coleta segue", async () => {
   const busca = simularPncp({ totalPaginas: 3 });
 
-  const { resumo } = await coletar({
-    aoReceberPagina: async (itens, pagina) => {
-      if (pagina === 2) throw new Error("banco fora do ar");
-    },
+  const { resumo, editais } = await coletar({
+    falhaAoSalvar: (item) =>
+      item.numeroControlePNCP.endsWith("-2") ? "banco fora do ar" : null,
   });
 
-  // Não adianta buscar de novo no PNCP: o erro não foi dele.
   expect(paginasPedidas(busca)).toEqual([1, 2, 3]);
-  expect(resumo.paginasColetadas).toBe(2);
+  expect(editais).toEqual(["edital-da-pagina-1", "edital-da-pagina-3"]);
+  expect(resumo.paginasColetadas).toBe(3);
   expect(resumo.paginasComErro).toEqual([
-    { pagina: 2, erro: "banco fora do ar" },
+    {
+      pagina: 2,
+      numeroControlePNCP: "edital-da-pagina-2",
+      erro: "banco fora do ar",
+    },
   ]);
 });
 
@@ -307,7 +352,7 @@ function relogioQueAndaPorPagina(msPorPagina) {
 
   return {
     agora: () => agora,
-    aoReceberPagina: async () => {
+    depoisDaPagina: () => {
       agora += msPorPagina;
     },
   };
@@ -358,13 +403,17 @@ test("por padrão o lote para de pegar páginas depois de 2 minutos", async () =
   expect(resumo.proximaPagina).toBe(3);
 });
 
-test("funciona sem aoReceberPagina", async () => {
+test("grava os editais recebidos e devolve o lote", async () => {
   simularPncp({ totalPaginas: 2 });
 
-  const resumo = await coleta.coletarPropostasAbertas({
-    dataFinal: "20261130",
-    pausaMs: 0,
-  });
+  const { resultado, editais } = await coletar();
 
-  expect(resumo.totalEditais).toBe(2);
+  expect(editais).toEqual(["edital-da-pagina-1", "edital-da-pagina-2"]);
+  expect(resultado).toMatchObject({
+    modo: "completa",
+    novos: 2,
+    erros: 0,
+    interrompida: false,
+    proximo: null,
+  });
 });

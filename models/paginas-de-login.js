@@ -7,7 +7,7 @@ import whatsapp from "infra/whatsapp.js";
 import loginWhatsapp from "models/login-whatsapp.js";
 import sessao from "models/sessao.js";
 
-export const PAINEL = "/app";
+const PAINEL = "/app";
 
 export async function propsDoLogin({ req, res, query }) {
   if (await sessao.usuarioDaRequisicao(req)) {
