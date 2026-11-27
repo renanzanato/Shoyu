@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const edital = require("../../../../models/edital.js");
 const oportunidade = require("../../../../models/oportunidade.js");
 
@@ -75,7 +76,7 @@ async function criarEditais() {
   for (const dados of EDITAIS) {
     const numero = PREFIXO + dados.nome;
 
-    await edital.semear(
+    await semear(
       {
         numeroControlePNCP: numero,
         objetoCompra: "MEDICAMENTOS",

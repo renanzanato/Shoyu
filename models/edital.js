@@ -663,63 +663,6 @@ async function hidratarDetalhes(numeroControlePncp, { itens, arquivos } = {}) {
   });
 }
 
-// Semente coesa do agregado para preparar cenários completos em transação
-// única (cabeçalho, conferência, itens, arquivos, ramos em memória ou
-// explícitos, busca textual única e carimbos de detalhes/arquivos coletados).
-async function semear(
-  itemPncp,
-  { itens, arquivos, ramos, detalhesColetados, arquivosColetados } = {},
-) {
-  return database.transacao(async (tx) => {
-    const { id, objetoCompra, resultado } = await gravarCabecalhoNaTransacao(
-      tx,
-      itemPncp,
-    );
-
-    let itensSalvos = 0;
-    let descricoes;
-
-    if (itens !== undefined) {
-      const resultadoItens = await substituirItensNaTransacao(tx, id, itens);
-      itensSalvos = resultadoItens.gravados;
-      descricoes = resultadoItens.descricoes;
-    } else if (resultado === "novo") {
-      descricoes = [];
-    } else {
-      descricoes = await descricoesDosItensNoBancoNaTransacao(tx, id);
-    }
-
-    let arquivosSalvos = 0;
-
-    if (arquivos !== undefined) {
-      arquivosSalvos = await substituirArquivosNaTransacao(tx, id, arquivos);
-    }
-
-    const temDetalhes = itens !== undefined || arquivos !== undefined;
-    const ramosFinais = await atualizarRamosEBuscaNaTransacao(tx, {
-      editalId: id,
-      objetoCompra,
-      descricoes,
-      ramos,
-      detalhesColetados: detalhesColetados ?? (temDetalhes ? true : undefined),
-      arquivosColetados:
-        arquivosColetados ??
-        (arquivos !== undefined || detalhesColetados === true
-          ? true
-          : undefined),
-    });
-
-    return {
-      id,
-      numeroControlePNCP: itemPncp.numeroControlePNCP ?? null,
-      resultado,
-      itens: itensSalvos,
-      arquivos: arquivosSalvos,
-      ramos: ramosFinais,
-    };
-  });
-}
-
 // Os arquivos do edital ({ titulo, url }), na ordem canônica de
 // models/arquivo-principal.js (tipo do documento, prioridade do título,
 // data de publicação mais recente e maior sequencial); até `limite`.
@@ -1025,5 +968,4 @@ exports.contarComGarantia = contarComGarantia;
 exports.salvar = salvar;
 exports.hidratarDetalhes = hidratarDetalhes;
 exports.hidratarSobDemanda = hidratarSobDemanda;
-exports.semear = semear;
 exports.situacaoDoPrazo = situacaoDoPrazo;

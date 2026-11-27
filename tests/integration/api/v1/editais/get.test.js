@@ -1,4 +1,5 @@
 import { urlDeTeste } from "tests/ambiente.js";
+import { semear } from "../../../../semear-edital.js";
 import database from "infra/database.js";
 import edital from "models/edital.js";
 import editais from "pages/api/v1/editais/index.js";
@@ -43,7 +44,7 @@ async function criarEditais() {
   ];
 
   for (const { nome, objeto, dias, uf, ramos } of dados) {
-    await edital.semear(
+    await semear(
       {
         numeroControlePNCP: PREFIXO + nome,
         objetoCompra: `${objeto} ${MARCA}`,
@@ -346,7 +347,7 @@ describe("pelo servidor de verdade", () => {
   test("?palavra=luva&uf=SP&prazo_dias=15 traz o que a mensagem precisa", async () => {
     const nome = PREFIXO + "hospital";
 
-    await edital.semear(
+    await semear(
       {
         numeroControlePNCP: nome,
         objetoCompra: `MATERIAL HOSPITALAR ${MARCA}`,

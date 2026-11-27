@@ -1,4 +1,5 @@
 import { urlDeTeste } from "tests/ambiente.js";
+import { semear } from "../../semear-edital.js";
 import database from "infra/database.js";
 import edital from "models/edital.js";
 
@@ -52,7 +53,7 @@ test("busca, Oportunidades, detalhe e /api/v1/status concordam pela fronteira HT
     values: [CNPJ, [RAMO]],
   });
 
-  const { id } = await edital.semear(
+  const { id } = await semear(
     {
       numeroControlePNCP: PREFIXO + "suspenso",
       objetoCompra: `MATERIAL ${MARCA}`,

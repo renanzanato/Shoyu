@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const ia = require("../../../../infra/ia.js");
 const edital = require("../../../../models/edital.js");
 const resumo = require("../../../../models/resumo.js");
@@ -21,7 +22,7 @@ function daquiADias(dias) {
 
 // Salva um edital aberto, com itens e detalhes coletados, e devolve o id.
 async function criarEdital(nome, campos = {}) {
-  const { id } = await edital.semear(
+  const { id } = await semear(
     {
       numeroControlePNCP: PREFIXO + nome,
       objetoCompra: "Aquisição de luvas de procedimento",

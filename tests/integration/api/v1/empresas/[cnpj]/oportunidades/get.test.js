@@ -1,4 +1,5 @@
 import database from "infra/database.js";
+import { semear } from "../../../../../../semear-edital.js";
 import infosimples from "infra/infosimples.js";
 import edital from "models/edital.js";
 import exigencias from "models/exigencias.js";
@@ -38,7 +39,7 @@ const EDITAIS = [
 
 async function criarEditais() {
   for (const dados of EDITAIS) {
-    await edital.semear(
+    await semear(
       {
         numeroControlePNCP: PREFIXO + dados.nome,
         objetoCompra: "MATERIAL HOSPITALAR",

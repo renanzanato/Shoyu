@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const ia = require("../../../../infra/ia.js");
 const edital = require("../../../../models/edital.js");
 const resumo = require("../../../../models/resumo.js");
@@ -23,7 +24,7 @@ function daquiADias(dias) {
 async function criarEdital(nome, campos = {}) {
   const numero = PREFIXO + nome;
 
-  await edital.semear(
+  await semear(
     {
       numeroControlePNCP: numero,
       objetoCompra: "Aquisição de luvas de procedimento",
@@ -89,30 +90,37 @@ function simularIa(...respostas) {
   });
 }
 
-// gerarPendentes só nos editais deste teste, sem esperar de verdade, com a
+function comResumo(mapa) {
+  return Object.values(mapa).filter((valor) => valor !== null).length;
+}
+
+// resumirEditais só nos editais deste teste, sem esperar de verdade, com a
 // IA "configurada" (os testes não têm a chave; ver tests/sem-ia-de-verdade.js).
-function gerar(numeros, opcoes = {}) {
+async function gerar(numeros, opcoes = {}) {
   jest.spyOn(ia, "configurada").mockReturnValue(true);
 
-  return resumo.gerarPendentes({
-    apenas: numeros,
-    limite: 10,
-    pausaMs: 0,
-    // Um por vez, para a ordem das chamadas ser previsível; os testes de
-    // pedidos ao mesmo tempo passam `simultaneos`.
-    simultaneos: 1,
-    esperar: async () => {},
-    ...opcoes,
+  const encontrado = await database.query({
+    text: "SELECT id FROM editais WHERE numero_controle_pncp = ANY($1::text[]);",
+    values: [numeros],
   });
+
+  return resumo.resumirEditais(
+    encontrado.rows.map((linha) => linha.id),
+    {
+      simultaneos: 1,
+      esperar: async () => {},
+      ...opcoes,
+    },
+  );
 }
 
 test("edital novo: gera o resumo e guarda o modelo, a data e o hash", async () => {
   const numero = await criarEdital("novo");
   simularIa(RESPOSTA_VALIDA);
 
-  const contagem = await gerar([numero]);
+  const mapa = await gerar([numero]);
 
-  expect(contagem).toEqual({ gerados: 1, pulados: 0, comErro: 0 });
+  expect(comResumo(mapa)).toBe(1);
 
   const salvo = await lerResumo(numero);
 
@@ -159,10 +167,10 @@ test("mesmo edital sem mudança: não chama a IA de novo", async () => {
 
   jest.restoreAllMocks();
   const chamada = simularIa(RESPOSTA_VALIDA);
-  const contagem = await gerar([numero]);
+  await gerar([numero]);
 
   expect(chamada).not.toHaveBeenCalled();
-  expect(contagem).toEqual({ gerados: 0, pulados: 0, comErro: 0 });
+  expect((await lerResumo(numero)).resumo).not.toBeNull();
 });
 
 test("edital com objeto alterado: gera um resumo novo", async () => {
@@ -219,11 +227,11 @@ test("limite atingido: para e deixa o restante para a próxima execução", asyn
 
   const primeira = await gerar(numeros, { limite: 2 });
 
-  expect(primeira).toEqual({ gerados: 2, pulados: 1, comErro: 0 });
+  expect(comResumo(primeira)).toBe(2);
 
   const segunda = await gerar(numeros, { limite: 2 });
 
-  expect(segunda).toEqual({ gerados: 1, pulados: 0, comErro: 0 });
+  expect(comResumo(segunda)).toBe(3);
 });
 
 test("o de prazo mais próximo vem primeiro", async () => {
@@ -255,19 +263,18 @@ test("edital encerrado ou sem detalhes coletados não ganha resumo", async () =>
   });
   const chamada = simularIa(RESPOSTA_VALIDA);
 
-  const contagem = await gerar([encerrado, semDetalhes]);
+  const mapa = await gerar([encerrado, semDetalhes]);
 
   expect(chamada).not.toHaveBeenCalled();
-  expect(contagem).toEqual({ gerados: 0, pulados: 0, comErro: 0 });
+  expect(comResumo(mapa)).toBe(0);
 });
 
 test("resposta fora do formato: descartada, edital sem resumo, sem tentar de novo até mudar", async () => {
   const numero = await criarEdital("invalida");
   simularIa({ texto: "isto não é o formato" });
 
-  const contagem = await gerar([numero]);
+  await gerar([numero]);
 
-  expect(contagem).toEqual({ gerados: 0, pulados: 0, comErro: 1 });
   expect((await lerResumo(numero)).resumo).toBeNull();
 
   jest.restoreAllMocks();
@@ -284,9 +291,9 @@ test("resposta recusada: pede de novo com o motivo e guarda a segunda", async ()
     RESPOSTA_VALIDA,
   );
 
-  const contagem = await gerar([numero]);
+  const mapa = await gerar([numero]);
 
-  expect(contagem).toEqual({ gerados: 1, pulados: 0, comErro: 0 });
+  expect(comResumo(mapa)).toBe(1);
   expect(chamada).toHaveBeenCalledTimes(2);
 
   const segunda = chamada.mock.calls[1][0];
@@ -306,10 +313,9 @@ test("recusada duas vezes: descarta sem pedir uma terceira", async () => {
     quantidade_principal: null,
   });
 
-  const contagem = await gerar([numero]);
+  await gerar([numero]);
 
   expect(chamada).toHaveBeenCalledTimes(2);
-  expect(contagem).toEqual({ gerados: 0, pulados: 0, comErro: 1 });
   expect((await lerResumo(numero)).resumo).toBeNull();
 });
 
@@ -320,9 +326,8 @@ test("resposta com número inventado é descartada", async () => {
     quantidade_principal: "5000 caixas",
   });
 
-  const contagem = await gerar([numero]);
+  await gerar([numero]);
 
-  expect(contagem.comErro).toBe(1);
   expect((await lerResumo(numero)).resumo).toBeNull();
 });
 
@@ -335,14 +340,14 @@ test("429: tenta de novo, com espera crescente", async () => {
   );
   const esperas = [];
 
-  const contagem = await gerar([numero], {
+  const mapa = await gerar([numero], {
     esperar: async (ms) => esperas.push(ms),
     esperasDe429Ms: [1000, 2000, 4000],
   });
 
   expect(chamada).toHaveBeenCalledTimes(3);
   expect(esperas).toEqual([1000, 2000]);
-  expect(contagem).toEqual({ gerados: 1, pulados: 0, comErro: 0 });
+  expect(comResumo(mapa)).toBe(1);
 });
 
 test("429 com Retry-After maior: espera o que a API pediu", async () => {
@@ -367,23 +372,23 @@ test("429 sem fim: para sem quebrar e deixa para a próxima execução", async (
 
   const contagem = await gerar(numeros, { esperasDe429Ms: [1, 2] });
 
-  expect(contagem).toEqual({ gerados: 0, pulados: 2, comErro: 0 });
+  expect(comResumo(contagem)).toBe(0);
   expect((await lerResumo(numeros[0])).resumo_hash).toBeNull();
 
   jest.restoreAllMocks();
   simularIa(RESPOSTA_VALIDA);
 
-  expect(await gerar(numeros)).toEqual({ gerados: 2, pulados: 0, comErro: 0 });
+  expect(comResumo(await gerar(numeros))).toBe(2);
 });
 
 test("IA fora do ar: para, conta o erro e tenta na próxima execução", async () => {
   const numeros = [await criarEdital("fora-1"), await criarEdital("fora-2")];
   simularIa(new ia.ErroIaIndisponivel("A IA respondeu 503.", 503));
 
-  const contagem = await gerar(numeros);
+  await gerar(numeros);
 
-  expect(contagem).toEqual({ gerados: 0, pulados: 1, comErro: 1 });
   expect((await lerResumo(numeros[0])).resumo_hash).toBeNull();
+  expect((await lerResumo(numeros[1])).resumo_hash).toBeNull();
 });
 
 // Simula a IA demorando um pouco, e conta quantos pedidos ficaram em
@@ -422,9 +427,8 @@ test("pede vários resumos ao mesmo tempo, no máximo `simultaneos`", async () =
   const numeros = await criarVarios("paralelo", 5);
   const { medida } = simularIaLenta();
 
-  const contagem = await gerar(numeros, { simultaneos: 3 });
+  await gerar(numeros, { simultaneos: 3 });
 
-  expect(contagem).toEqual({ gerados: 5, pulados: 0, comErro: 0 });
   expect(medida.maximo).toBe(3);
 
   for (const numero of numeros) {
@@ -438,19 +442,27 @@ test("IA fora do ar com vários ao mesmo tempo: não começa nenhum pedido novo"
     primeiroErro: new ia.ErroIaIndisponivel("A IA respondeu 503.", 503),
   });
 
-  const contagem = await gerar(numeros, { simultaneos: 2 });
+  await gerar(numeros, { simultaneos: 2 });
 
   // Os dois primeiros já estavam em andamento; o que deu certo é guardado.
   expect(espiao).toHaveBeenCalledTimes(2);
-  expect(contagem).toEqual({ gerados: 1, pulados: 4, comErro: 1 });
+  expect(
+    (await Promise.all(numeros.map((numero) => lerResumo(numero)))).filter(
+      (salvo) => salvo.resumo !== null,
+    ),
+  ).toHaveLength(1);
 });
 
 test("sem a IA configurada: não faz nada", async () => {
   const numero = await criarEdital("sem-ia");
   const chamada = jest.spyOn(ia, "gerarJson");
+  const { rows } = await database.query({
+    text: "SELECT id FROM editais WHERE numero_controle_pncp = $1;",
+    values: [numero],
+  });
 
-  expect(await resumo.gerarPendentes({ apenas: [numero], limite: 10 })).toEqual(
-    { gerados: 0, pulados: 0, comErro: 0 },
-  );
+  const mapa = await resumo.resumirEditais(rows.map((linha) => linha.id));
+
   expect(chamada).not.toHaveBeenCalled();
+  expect(mapa[rows[0].id]).toBeNull();
 });

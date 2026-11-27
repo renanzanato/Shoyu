@@ -1,4 +1,5 @@
 import { urlDeTeste } from "tests/ambiente.js";
+import { semear } from "../../../semear-edital.js";
 import database from "infra/database.js";
 import documento from "infra/documento.js";
 import ia from "infra/ia.js";
@@ -364,7 +365,7 @@ beforeAll(async () => {
   });
 
   for (const caso of CASOS) {
-    const { id } = await edital.semear(
+    const { id } = await semear(
       {
         numeroControlePNCP: PREFIXO + caso.nome,
         objetoCompra: `AQUISIÇÃO DE MATERIAIS ${MARCA}`,

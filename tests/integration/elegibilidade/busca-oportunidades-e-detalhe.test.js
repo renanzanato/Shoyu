@@ -1,4 +1,5 @@
 import { urlDeTeste } from "tests/ambiente.js";
+import { semear } from "../../semear-edital.js";
 import database from "infra/database.js";
 import edital from "models/edital.js";
 
@@ -302,7 +303,7 @@ async function criarCenario() {
   for (const caso of CASOS) {
     const numero = PREFIXO + caso.nome;
 
-    await edital.semear(
+    await semear(
       {
         numeroControlePNCP: numero,
         objetoCompra: `MATERIAL ${MARCA}`,

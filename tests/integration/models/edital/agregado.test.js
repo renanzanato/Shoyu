@@ -1,4 +1,5 @@
 const database = require("../../../../infra/database.js");
+const { semear } = require("../../../semear-edital.js");
 const catalogo = require("../../../../models/catalogo.js");
 const edital = require("../../../../models/edital.js");
 
@@ -162,7 +163,7 @@ describe("gravação de cabeçalho em transação (edital.salvar)", () => {
 
   test("atualizar cabeçalho de edital já hidratado mantém ramos sincronizados com itens existentes e busca", async () => {
     const numero = PREFIXO + "atualizado-com-itens";
-    await edital.semear(
+    await semear(
       itemPncp("atualizado-com-itens", {
         objetoCompra: `Aquisição de bens comuns ${MARCA}`,
       }),
@@ -333,7 +334,7 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
 
   test("falha controlada ao re-hidratar preserva itens, arquivos, ramos e busca anteriores", async () => {
     const numero = PREFIXO + "rollback-rehidratar";
-    await edital.semear(
+    await semear(
       itemPncp("rollback-rehidratar", {
         objetoCompra: `Aquisição de bens comuns ${MARCA}`,
       }),
@@ -420,12 +421,11 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
   });
 });
 
-describe("semente coesa do agregado (edital.semear)", () => {
-  test("semeia edital completo em transação única, com ramos em memória e busca atualizada uma vez", async () => {
+describe("semente de teste do agregado", () => {
+  test("semeia edital completo com ramos classificados e busca atualizada", async () => {
     const numero = PREFIXO + "semeado";
-    const { spy, sqls } = espionarTransacao();
 
-    const semeado = await edital.semear(
+    const semeado = await semear(
       itemPncp("semeado", {
         objetoCompra: `MATERIAL HOSPITALAR ${MARCA}`,
       }),
@@ -438,18 +438,6 @@ describe("semente coesa do agregado (edital.semear)", () => {
       },
     );
 
-    expect(spy).toHaveBeenCalledTimes(1);
-    const updatesDeBusca = sqls.filter((sql) => /to_tsvector/i.test(sql));
-    expect(updatesDeBusca).toHaveLength(1);
-    expect(updatesDeBusca[0]).not.toMatch(/\bFROM\s+itens\b/i);
-    expect(
-      sqls.filter(
-        (sql) =>
-          /\bJOIN\s+itens\b/i.test(sql) ||
-          (/\bFROM\s+itens\b/i.test(sql) &&
-            !/\bDELETE\s+FROM\s+itens\b/i.test(sql)),
-      ),
-    ).toHaveLength(0);
     expect(semeado).toMatchObject({
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       numeroControlePNCP: numero,
@@ -468,10 +456,10 @@ describe("semente coesa do agregado (edital.semear)", () => {
   });
 
   test("aceita ramos explícitos (inclusive ramo de isolamento ou null) e respeita detalhesColetados", async () => {
-    const isolado = await edital.semear(itemPncp("isolado"), {
+    const isolado = await semear(itemPncp("isolado"), {
       ramos: ["zzteste"],
     });
-    const semClassificacao = await edital.semear(itemPncp("sem-ramo"), {
+    const semClassificacao = await semear(itemPncp("sem-ramo"), {
       ramos: null,
       detalhesColetados: true,
     });
@@ -487,29 +475,9 @@ describe("semente coesa do agregado (edital.semear)", () => {
     expect(estadoSemRamo.edital.detalhes_coletados_em).toBeInstanceOf(Date);
   });
 
-  test("falha controlada na semente faz rollback completo sem deixar cabeçalho órfão", async () => {
-    const numero = PREFIXO + "rollback-semear";
-
-    espionarTransacao({
-      falharQuando: (texto) => /INSERT\s+INTO\s+arquivos/i.test(texto),
-    });
-
-    await expect(
-      edital.semear(itemPncp("rollback-semear"), {
-        itens: [{ numeroItem: 1, descricao: "SERINGA 10ML" }],
-        arquivos: [arquivosDaDispensa[0]],
-      }),
-    ).rejects.toThrow("falha controlada na transação do banco");
-
-    const estado = await estadoNoBanco(numero);
-    expect(estado.edital).toBeNull();
-    expect(estado.itens).toEqual([]);
-    expect(estado.arquivos).toEqual([]);
-  });
-
-  test("semear atualização de arquivos em edital já hidratado sem passar itens ou ramos mantém ramos dos itens", async () => {
+  test("atualização de arquivos em edital já hidratado sem passar itens ou ramos mantém ramos dos itens", async () => {
     const numero = PREFIXO + "semear-so-arquivos";
-    await edital.semear(
+    await semear(
       itemPncp("semear-so-arquivos", {
         objetoCompra: `Aquisição de bens comuns ${MARCA}`,
       }),
@@ -518,7 +486,7 @@ describe("semente coesa do agregado (edital.semear)", () => {
       },
     );
 
-    const atualizado = await edital.semear(
+    const atualizado = await semear(
       itemPncp("semear-so-arquivos", {
         objetoCompra: `Aquisição de bens comuns ${MARCA}`,
       }),
@@ -539,7 +507,7 @@ describe("semente coesa do agregado (edital.semear)", () => {
 
 describe("arquivosCandidatos", () => {
   test("mantém a ordenação por tipo, prioridade do nome e publicação mais recente", async () => {
-    const { id } = await edital.semear(itemPncp("candidatos"), {
+    const { id } = await semear(itemPncp("candidatos"), {
       arquivos: [
         {
           sequencialDocumento: 1,

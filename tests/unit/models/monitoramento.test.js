@@ -1,4 +1,8 @@
 const { migrarBancoDeTeste } = require("../../../infra/banco-de-teste.js");
+const {
+  avaliarAlertas,
+  LIMIARES,
+} = require("../../../models/alertas-da-coleta.js");
 const monitoramento = require("../../../models/monitoramento.js");
 
 beforeAll(async () => {
@@ -37,7 +41,6 @@ test("indicadoresDoFeed devolve a estrutura esperada", async () => {
 });
 
 describe("avaliarAlertas", () => {
-  const { avaliarAlertas, LIMIARES } = monitoramento;
   const HORA = 60 * 60;
 
   // Indicadores de um feed saudável; cada teste muda só o que importa.

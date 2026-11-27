@@ -1025,7 +1025,6 @@ async function hidratarDetalhesPendentes({
   };
 }
 
-exports.coletarPropostasAbertas = coletarPropostasAbertas;
 exports.executar = executar;
 exports.hidratarDetalhesPendentes = hidratarDetalhesPendentes;
 exports.revalidarEstoque = revalidarEstoque;

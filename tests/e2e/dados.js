@@ -2,6 +2,7 @@
 // no fim. Tudo com um ramo e um CNPJ que só existem aqui, para manter o
 // cenário previsível e isolado.
 const { exigirBancoDeTeste } = require("../ambiente.js");
+const { semear } = require("../semear-edital.js");
 const database = require("../../infra/database.js");
 const edital = require("../../models/edital.js");
 const empresa = require("../../models/empresa.js");
@@ -61,7 +62,7 @@ function daquiADias(dias) {
 }
 
 async function salvarEdital(nome, objeto, prazoEmDias) {
-  const { id } = await edital.semear(
+  const { id } = await semear(
     {
       numeroControlePNCP: PREFIXO + nome,
       objetoCompra: objeto,

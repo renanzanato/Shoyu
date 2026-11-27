@@ -54,7 +54,7 @@ describe("encapsulamento e contrato do catálogo", () => {
       catalogo.MODALIDADES_COM_DISPUTA,
     );
     expect(typeof confirmacao.validoAte).toBe("function");
-    expect(confirmacao.validoAte).toBe(catalogo.validoAte);
+    expect(typeof confirmacao.estadoNaOrigem).toBe("function");
   });
 
   test("elimina a dependência circular na leitura do detalhe do edital", () => {
