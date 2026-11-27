@@ -1498,6 +1498,30 @@ function condicoesParaEmpresa(
   };
 }
 
+function blocoDeItensEncontrados(consultaDeItens, valores, refEdital) {
+  if (!consultaDeItens) {
+    return {
+      cteConsulta: "",
+      lateralItens: "",
+      selecaoItens: "'[]'::jsonb",
+    };
+  }
+
+  const parametroDosItens = `$${valores.push(consultaDeItens)}`;
+
+  return {
+    cteConsulta: `,
+      consulta AS (
+        SELECT websearch_to_tsquery(
+          'portuguese',
+          texto_para_busca(${parametroDosItens}::text)
+        ) AS busca
+      )`,
+    lateralItens: lateralItensEncontrados(refEdital),
+    selecaoItens: "coalesce(encontrados.itens, '[]'::jsonb)",
+  };
+}
+
 // ---------------------------------------------------------------------
 // 1. Busca pública
 
@@ -1525,21 +1549,11 @@ async function buscarOnde(
     (pagina - 1) * porPagina,
     TIPOS_DO_ARQUIVO_PRINCIPAL,
   ];
-  let cteConsulta = "";
-  let lateralItens = "";
-
-  if (consultaDeItens) {
-    const parametroDosItens = `$${valoresDaPagina.push(consultaDeItens)}`;
-
-    cteConsulta = `,
-      consulta AS (
-        SELECT websearch_to_tsquery(
-          'portuguese',
-          texto_para_busca(${parametroDosItens}::text)
-        ) AS busca
-      )`;
-    lateralItens = lateralItensEncontrados("pagina");
-  }
+  const { cteConsulta, lateralItens, selecaoItens } = blocoDeItensEncontrados(
+    consultaDeItens,
+    valoresDaPagina,
+    "pagina",
+  );
 
   const colunasDaPagina = [
     ...COLUNAS_DO_RESUMO,
@@ -1571,7 +1585,7 @@ async function buscarOnde(
       SELECT
         pagina.*,
         principal.arquivo AS arquivo_principal,
-        ${consultaDeItens ? "coalesce(encontrados.itens, '[]'::jsonb)" : "'[]'::jsonb"} AS itens_encontrados,
+        ${selecaoItens} AS itens_encontrados,
         coalesce(avisos.avisos, '[]'::jsonb) AS avisos
       FROM pagina
       ${lateralAvisos("pagina")}
@@ -1748,21 +1762,11 @@ async function hidratarPagina(
       .filter(Boolean)
       .join(" or ") || null;
   const valores = [ids, TIPOS_DO_ARQUIVO_PRINCIPAL];
-  let cteConsulta = "";
-  let lateralItens = "";
-
-  if (consultaDeItens) {
-    const parametroDosItens = `$${valores.push(consultaDeItens)}`;
-
-    cteConsulta = `,
-      consulta AS (
-        SELECT websearch_to_tsquery(
-          'portuguese',
-          texto_para_busca(${parametroDosItens}::text)
-        ) AS busca
-      )`;
-    lateralItens = lateralItensEncontrados("pagina");
-  }
+  const { cteConsulta, lateralItens, selecaoItens } = blocoDeItensEncontrados(
+    consultaDeItens,
+    valores,
+    "pagina",
+  );
 
   const resultado = await database.query({
     text: `
@@ -1774,7 +1778,7 @@ async function hidratarPagina(
         pagina.id,
         editais.exigencias,
         principal.arquivo AS arquivo_principal,
-        ${consultaDeItens ? "coalesce(encontrados.itens, '[]'::jsonb)" : "'[]'::jsonb"} AS itens_encontrados
+        ${selecaoItens} AS itens_encontrados
       FROM pagina
       JOIN editais ON editais.id = pagina.id
       ${lateralArquivoPrincipal("pagina", "$2")}

@@ -1,8 +1,6 @@
 const database = require("../infra/database.js");
 const catalogo = require("./catalogo.js");
 const detalhe = require("./detalhe.js");
-const ramo = require("./ramo.js");
-const participacao = require("./participacao.js");
 
 // Campos simples: saem do item do PNCP com o mesmo nome.
 const CAMPOS_DIRETOS = [
@@ -405,38 +403,6 @@ async function marcarDetalhesColetados(numeroControlePncp) {
   });
 }
 
-// Ids de ramo -> [{ id, nome }]. Edital ainda não classificado: lista vazia.
-function ramosComNome(ids) {
-  return (ids ?? []).map((id) => ({ id, nome: ramo.nome(id) }));
-}
-
-// Página do edital no portal do PNCP. Sem CNPJ, ano ou sequencial não há
-// como montar: null.
-function linkNoPncp({ orgao_cnpj, ano_compra, sequencial_compra }) {
-  if (
-    [orgao_cnpj, ano_compra, sequencial_compra].some((parte) => parte == null)
-  ) {
-    return null;
-  }
-
-  return `https://pncp.gov.br/app/editais/${orgao_cnpj}/${ano_compra}/${sequencial_compra}`;
-}
-
-// Links de um edital salvo. O original é o sistema onde a licitação
-// acontece; quando o PNCP não informa, vale a página do edital no próprio
-// PNCP.
-function links(dados) {
-  const linkPncp = linkNoPncp(dados);
-
-  return {
-    // O PNCP aceita qualquer texto no link ("CONFORME EDITAL"): só vale se
-    // for endereço de verdade.
-    link_original:
-      participacao.linkValido(dados.link_sistema_origem) ?? linkPncp,
-    link_pncp: linkPncp,
-  };
-}
-
 // Devolve o edital completo para mostrar: delega para a consulta coesa do
 // catálogo (models/catalogo.js), sem dependência circular.
 function buscarPorId(id) {
@@ -572,8 +538,6 @@ exports.marcarSumidos = marcarSumidos;
 exports.situacaoAtual = situacaoAtual;
 exports.contarSemDetalhesColetados = contarSemDetalhesColetados;
 exports.contarAbertosSemGarantia = contarAbertosSemGarantia;
-exports.ramosComNome = ramosComNome;
-exports.links = links;
 exports.atualizarBusca = atualizarBusca;
 exports.colocarFusoDeBrasilia = colocarFusoDeBrasilia;
 exports.pendentesDeDetalhes = pendentesDeDetalhes;
