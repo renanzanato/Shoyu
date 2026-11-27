@@ -63,11 +63,12 @@ async function origensNoFeed() {
 }
 
 // ---------------------------------------------------------------------
-// Qualidade por execução da coleta (issue #6): o fornecedor ainda consegue
-// mandar proposta para o que o Shoyu recomenda? Os indicadores são medidos
-// ao fim de cada coleta (registrarNaColeta, chamado por models/coleta.js)
-// e na hora em GET /api/v1/status (qualidade). Os limiares e o que fazer em
-// cada alerta estão em docs/monitoramento.md.
+// Qualidade por execução da coleta (issues #6 e #39): o fornecedor ainda
+// consegue mandar proposta para o que o Shoyu recomenda? Os indicadores são
+// medidos ao encerramento explícito da rodada horária (registrarNaColeta, via
+// /api/v1/cron?modo=qualidade após a Confirmação na origem) e na hora em
+// GET /api/v1/status (qualidade). Os limiares e o que fazer em cada alerta
+// estão em docs/monitoramento.md.
 
 const UMA_HORA_S = 60 * 60;
 
@@ -267,23 +268,58 @@ async function historico({ limite = LIMIARES.execucoesDeReferencia } = {}) {
   return resultado.rows.map((linha) => linha.qualidade);
 }
 
-// Mede e grava na linha da coleta. Não lança: a coleta já terminou, e uma
-// medição que falha não pode desfazê-la (qualidade fica null).
-async function registrarNaColeta(coletaId) {
-  try {
-    const indicadores = await indicadoresDeQualidade();
-
-    await database.query({
-      text: "UPDATE coletas SET qualidade = $2 WHERE id = $1;",
-      values: [coletaId, JSON.stringify(indicadores)],
+async function encontrarColetaAlvo(coletaId) {
+  if (coletaId !== undefined && coletaId !== null) {
+    const resultado = await database.query({
+      text: "SELECT id FROM coletas WHERE id = $1;",
+      values: [coletaId],
     });
 
-    return indicadores;
-  } catch (erro) {
-    console.error(`Qualidade da coleta ${coletaId}: ${erro.message}`);
-
-    return null;
+    return resultado.rows[0]?.id ?? null;
   }
+
+  const resultado = await database.query(`
+    SELECT id
+    FROM coletas
+    WHERE finalizada_em IS NOT NULL
+    ORDER BY finalizada_em DESC, iniciada_em DESC
+    LIMIT 1;
+  `);
+
+  return resultado.rows[0]?.id ?? null;
+}
+
+// Mede os indicadores de qualidade atuais do banco e grava na linha da coleta
+// (em `coletaId` ou, se omitido, na última coleta concluída). Chamado no
+// encerramento explícito da rodada horária (/api/v1/cron?modo=qualidade),
+// depois da Confirmação na origem. Devolve null quando a coleta alvo não
+// existe; erros de banco sobem para o chamador responder 500 e repetir.
+async function registrarNaColeta({ coletaId } = {}) {
+  const inicio = Date.now();
+  const alvoId = await encontrarColetaAlvo(coletaId);
+
+  if (!alvoId) return null;
+
+  const indicadores = await indicadoresDeQualidade();
+
+  const atualizado = await database.query({
+    text: "UPDATE coletas SET qualidade = $2 WHERE id = $1 RETURNING id;",
+    values: [alvoId, JSON.stringify(indicadores)],
+  });
+
+  if (atualizado.rowCount === 0) return null;
+
+  return {
+    modo: "qualidade",
+    coleta_id: alvoId,
+    no_feed: indicadores.exclusoes.noFeed,
+    confirmados: indicadores.origem.confirmados,
+    divergencias: indicadores.origem.divergencias,
+    duracao_ms: Date.now() - inicio,
+    indicadores,
+    proximo: null,
+    restantes: 0,
+  };
 }
 
 function mediana(valores) {

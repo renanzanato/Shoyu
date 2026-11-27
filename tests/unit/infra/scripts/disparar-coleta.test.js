@@ -214,14 +214,39 @@ test("o erro traz o status da resposta do cron", async () => {
   });
 });
 
-test("falha quando a coleta é interrompida", async () => {
+test("falha quando a coleta é interrompida e preserva coletaId no erro", async () => {
   const fetchSimulado = criarFetchSimulado([
-    lote({ interrompida: true, proximo: null, restantes: null }),
+    lote({
+      coleta_id: "id-interrompida",
+      interrompida: true,
+      proximo: null,
+      restantes: null,
+    }),
   ]);
 
-  await expect(disparar({ fetch: fetchSimulado })).rejects.toThrow(
-    "interrompida",
-  );
+  await expect(disparar({ fetch: fetchSimulado })).rejects.toMatchObject({
+    message: expect.stringContaining("interrompida"),
+    coletaId: "id-interrompida",
+  });
+});
+
+test("falha em lote posterior preserva coletaId já recebido no erro", async () => {
+  const fetchSimulado = criarFetchSimulado([
+    lote({
+      coleta_id: "id-lote-1",
+      novos: 2,
+      proximo: "cursor-2",
+      restantes: 1,
+    }),
+    500,
+    500,
+    500,
+  ]);
+
+  await expect(disparar({ fetch: fetchSimulado })).rejects.toMatchObject({
+    status: 500,
+    coletaId: "id-lote-1",
+  });
 });
 
 test("limiteDeChamadas impede um laço sem fim em qualquer modo", async () => {
@@ -477,6 +502,71 @@ describe("todos os modos usam o mesmo laço genérico de drenagem", () => {
       arquivos: 20,
       arquivos_adiados: 15,
     });
+  });
+
+  test("modo qualidade encerra em 1 chamada, encaminha coletaId opcional e não soma indicadores", async () => {
+    const avisos = [];
+    const fetchSimulado = criarFetchSimulado([
+      {
+        modo: "qualidade",
+        coleta_id: "11111111-1111-4111-8111-111111111111",
+        no_feed: 42,
+        confirmados: 10,
+        divergencias: 2,
+        duracao_ms: 15,
+        indicadores: {
+          medidoEm: "2026-11-27T17:00:00.000Z",
+          origem: { confirmados: 10, divergencias: 2 },
+        },
+        proximo: null,
+        restantes: 0,
+      },
+      {
+        modo: "qualidade",
+        coleta_id: "22222222-2222-4222-8222-222222222222",
+        no_feed: 5,
+        confirmados: 3,
+        divergencias: 0,
+        duracao_ms: 8,
+        indicadores: { medidoEm: "2026-11-27T18:00:00.000Z" },
+        proximo: null,
+        restantes: 0,
+      },
+    ]);
+
+    const comId = await disparar({
+      modo: "qualidade",
+      coletaId: "11111111-1111-4111-8111-111111111111",
+      fetch: fetchSimulado,
+      avisar: (texto) => avisos.push(texto),
+    });
+
+    const semId = await disparar({
+      modo: "qualidade",
+      fetch: fetchSimulado,
+    });
+
+    expect(urlsChamadas(fetchSimulado)).toEqual([
+      `${URL_DO_CRON}?modo=qualidade&coletaId=11111111-1111-4111-8111-111111111111`,
+      `${URL_DO_CRON}?modo=qualidade`,
+    ]);
+    expect(comId).toEqual({
+      chamadas: 1,
+      restantes: 0,
+      coleta_id: "11111111-1111-4111-8111-111111111111",
+      no_feed: 42,
+      confirmados: 10,
+      divergencias: 2,
+    });
+    expect(semId).toEqual({
+      chamadas: 1,
+      restantes: 0,
+      coleta_id: "22222222-2222-4222-8222-222222222222",
+      no_feed: 5,
+      confirmados: 3,
+      divergencias: 0,
+    });
+    expect(avisos[0]).not.toContain("indicadores");
   });
 });
 

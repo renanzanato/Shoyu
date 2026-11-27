@@ -56,8 +56,11 @@ describe("quando roda", () => {
 });
 
 describe("uma rodada", () => {
-  test("dispara a coleta no modo pedido e diz que deu certo", async () => {
-    const disparar = jest.fn().mockResolvedValue({ novos: 1 });
+  test("dispara a coleta no modo pedido, fecha com qualidade após origem e diz que deu certo", async () => {
+    const disparar = jest
+      .fn()
+      .mockResolvedValueOnce({ novos: 1, coleta_id: "coleta-inc-1" })
+      .mockResolvedValue({ restantes: 0 });
 
     expect(await rodar("incremental", { disparar, avisar: () => {} })).toBe(
       true,
@@ -70,39 +73,55 @@ describe("uma rodada", () => {
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade", { coletaId: "coleta-inc-1" }],
     ]);
   });
 
-  test("depois da coleta, confere a fase nas plataformas de origem", async () => {
+  test("depois da coleta, confere a fase nas plataformas de origem e registra a qualidade da rodada", async () => {
     const avisos = [];
     const disparar = jest
       .fn()
-      .mockResolvedValueOnce({ novos: 1 })
+      .mockResolvedValueOnce({ novos: 1, coleta_id: "coleta-inc-2" })
       .mockResolvedValueOnce({ salvos: 30 })
       .mockResolvedValueOnce({ orgaos: 0 })
       .mockResolvedValueOnce({ restantes: 0 })
       .mockResolvedValueOnce({ hidratados: 10, restantes: 0 })
-      .mockResolvedValueOnce({ conferidos: 120, fases: { aberta: 110 } });
+      .mockResolvedValueOnce({ conferidos: 120, fases: { aberta: 110 } })
+      .mockResolvedValueOnce({
+        coleta_id: "coleta-inc-2",
+        confirmados: 110,
+        divergencias: 2,
+        restantes: 0,
+      });
 
     await rodar("incremental", {
       disparar,
       avisar: (texto) => avisos.push(texto),
     });
 
-    expect(avisos.join("\n")).toMatch(/Hidratação de detalhes terminou/);
-    expect(avisos.join("\n")).toMatch(/Conferência na origem terminou/);
-    expect(avisos.join("\n")).toMatch(/"conferidos":120/);
+    const log = avisos.join("\n");
+    expect(log).toMatch(/Hidratação de detalhes terminou/);
+    expect(log).toMatch(/Conferência na origem terminou/);
+    expect(log).toMatch(/"conferidos":120/);
+    expect(log).toMatch(/Registro de qualidade da rodada terminou/);
+    expect(log.indexOf("Conferência na origem terminou")).toBeLessThan(
+      log.indexOf("Registro de qualidade da rodada começou"),
+    );
   });
 
-  test("a coleta falhou: confere a origem mesmo assim, mas a rodada falha", async () => {
+  test("a coleta falhou antes de criar registro: confere a origem mesmo assim, não sobrescreve qualidade anterior e a rodada falha", async () => {
+    const avisos = [];
     const disparar = jest
       .fn()
       .mockRejectedValueOnce(erroDoCron(500))
       .mockResolvedValue({});
 
-    expect(await rodar("incremental", { disparar, avisar: () => {} })).toBe(
-      false,
-    );
+    expect(
+      await rodar("incremental", {
+        disparar,
+        avisar: (texto) => avisos.push(texto),
+      }),
+    ).toBe(false);
     expect(disparar.mock.calls).toEqual([
       ["incremental"],
       ["atos"],
@@ -110,6 +129,27 @@ describe("uma rodada", () => {
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+    ]);
+    expect(avisos.join("\n")).toMatch(/qualidade.*ignorado/i);
+  });
+
+  test("a coleta falhou após criar registro (coletaId no erro): registra qualidade nessa coleta após origem, mas a rodada falha", async () => {
+    const erroInterrompida = new Error("A coleta foi interrompida");
+    erroInterrompida.coletaId = "coleta-interrompida-1";
+    const disparar = jest
+      .fn()
+      .mockRejectedValueOnce(erroInterrompida)
+      .mockResolvedValue({ restantes: 0 });
+
+    expect(await rodar("completa", { disparar, avisar: () => {} })).toBe(false);
+    expect(disparar.mock.calls).toEqual([
+      ["completa"],
+      ["atos"],
+      ["atos-antigos"],
+      ["revalidacao"],
+      ["detalhes"],
+      ["origem"],
+      ["qualidade", { coletaId: "coleta-interrompida-1" }],
     ]);
   });
 
@@ -126,9 +166,10 @@ describe("uma rodada", () => {
     expect(avisos.join("\n")).toMatch(/Contratos e atas antigos terminaram/);
   });
 
-  test("contratos e atas falharam: segue para a origem, mas a rodada falha", async () => {
+  test("contratos e atas falharam: segue até origem e qualidade, mas a rodada falha", async () => {
     const disparar = jest.fn().mockImplementation(async (modo) => {
       if (modo === "atos") throw erroDoCron(503);
+      if (modo === "incremental") return { coleta_id: "coleta-atos-erro" };
 
       return {};
     });
@@ -143,19 +184,21 @@ describe("uma rodada", () => {
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade", { coletaId: "coleta-atos-erro" }],
     ]);
   });
 
-  test("a conferência na origem falhou: a rodada falha", async () => {
+  test("a conferência na origem falhou: ainda registra a qualidade da coleta e a rodada falha", async () => {
     const avisos = [];
     const disparar = jest
       .fn()
-      .mockResolvedValueOnce({ novos: 1 })
+      .mockResolvedValueOnce({ novos: 1, coleta_id: "coleta-origem-erro" })
       .mockResolvedValueOnce({ salvos: 30 })
       .mockResolvedValueOnce({ orgaos: 0 })
       .mockResolvedValueOnce({ restantes: 0 })
       .mockResolvedValueOnce({ hidratados: 10, restantes: 0 })
-      .mockRejectedValueOnce(erroDoCron(502));
+      .mockRejectedValueOnce(erroDoCron(502))
+      .mockResolvedValueOnce({ restantes: 0 });
 
     expect(
       await rodar("incremental", {
@@ -164,13 +207,40 @@ describe("uma rodada", () => {
       }),
     ).toBe(false);
     expect(avisos.join("\n")).toMatch(/conferência na origem falhou.*502/i);
+    expect(disparar.mock.calls.at(-1)).toEqual([
+      "qualidade",
+      { coletaId: "coleta-origem-erro" },
+    ]);
   });
 
-  test("incremental sem coleta anterior (409): faz a completa no lugar", async () => {
+  test("o registro de qualidade falhou: avisa sem derrubar o agendador e a rodada falha", async () => {
+    const avisos = [];
+    const disparar = jest.fn().mockImplementation(async (modo) => {
+      if (modo === "incremental") return { coleta_id: "coleta-qual-erro" };
+      if (modo === "qualidade") throw erroDoCron(500);
+
+      return { restantes: 0 };
+    });
+
+    expect(
+      await rodar("incremental", {
+        disparar,
+        avisar: (texto) => avisos.push(texto),
+      }),
+    ).toBe(false);
+    expect(avisos.join("\n")).toMatch(/qualidade.*falhou.*500/i);
+  });
+
+  test("incremental sem coleta anterior (409): faz a completa e grava qualidade no coletaId dela", async () => {
     const disparar = jest
       .fn()
       .mockRejectedValueOnce(erroDoCron(409))
-      .mockResolvedValue({ novos: 10, restantes: 0 });
+      .mockResolvedValueOnce({
+        novos: 10,
+        coleta_id: "coleta-completa-409",
+        restantes: 0,
+      })
+      .mockResolvedValue({ restantes: 0 });
 
     await rodar("incremental", { disparar, avisar: () => {} });
 
@@ -182,6 +252,7 @@ describe("uma rodada", () => {
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade", { coletaId: "coleta-completa-409" }],
     ]);
   });
 
@@ -207,12 +278,18 @@ describe("uma rodada", () => {
     expect(avisos.join("\n")).toMatch(/status 500/);
   });
 
-  test("em rodada longa, intercala uma incremental entre etapas quando passa de 1 hora desde a última presença", async () => {
+  test("em rodada longa, intercala uma incremental entre etapas e registra qualidade na coleta principal após origem", async () => {
     let agora = new Date("2026-11-22T09:00:00Z");
     const disparar = jest.fn().mockImplementation(async (modo) => {
+      if (modo === "completa") {
+        return { coleta_id: "coleta-completa-longa", restantes: 0 };
+      }
       if (modo === "detalhes") {
         // Hidratação de detalhes demorou 70 minutos.
         agora = new Date(agora.getTime() + 70 * 60 * 1000);
+      }
+      if (modo === "incremental") {
+        return { coleta_id: "coleta-intercalada", restantes: 0 };
       }
       return { restantes: 0 };
     });
@@ -232,6 +309,7 @@ describe("uma rodada", () => {
       ["detalhes"],
       ["incremental"],
       ["origem"],
+      ["qualidade", { coletaId: "coleta-completa-longa" }],
     ]);
   });
 });
@@ -256,6 +334,7 @@ describe("a rodada da hora (workflow)", () => {
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade"],
     ]);
   });
 
@@ -275,6 +354,7 @@ describe("a rodada da hora (workflow)", () => {
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade"],
     ]);
   });
 
@@ -316,18 +396,21 @@ describe("o agendamento", () => {
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade"],
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade"],
       ["completa"],
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
       ["origem"],
+      ["qualidade"],
     ]);
     expect(esperas).toEqual([30 * 60 * 1000, 60 * 60 * 1000]);
   });

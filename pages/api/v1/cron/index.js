@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import coleta from "models/coleta.js";
 import conferenciaNaOrigem from "models/conferencia-na-origem.js";
 import atosDaCompra from "models/atos-da-compra.js";
+import monitoramento from "models/monitoramento.js";
 
 // Só quem conhece o CRON_SECRET pode disparar a coleta. O segredo vem no
 // cabeçalho "Authorization: Bearer <segredo>".
@@ -167,6 +168,13 @@ const MODOS = {
     validarProximo: validarProximoDeRevalidacao,
     executar: (opcoes) => coleta.revalidarEstoque(opcoes),
   },
+  // Encerramento explícito da rodada horária: mede e grava o retrato de
+  // qualidade na coleta da execução (ou na última concluída) após a origem.
+  qualidade: {
+    parametros: ["modo", "limite", "proximo", "coletaId"],
+    validarProximo: () => null,
+    executar: (opcoes) => monitoramento.registrarNaColeta(opcoes),
+  },
 };
 
 const NOMES_DOS_MODOS = Object.keys(MODOS);
@@ -229,6 +237,10 @@ function lerParametros(query = {}) {
         return { erro: "horas só é aceito no modo revalidacao." };
       }
 
+      if (chave === "coletaId") {
+        return { erro: "coletaId só é aceito no modo qualidade." };
+      }
+
       return { erro: `Parâmetro não suportado: ${chave}.` };
     }
   }
@@ -251,6 +263,17 @@ function lerParametros(query = {}) {
 
     if (horas.erro) return { erro: horas.erro };
     opcoes.horas = horas.valor;
+  }
+
+  if (query.coletaId !== undefined) {
+    if (
+      typeof query.coletaId !== "string" ||
+      !FORMATO_DE_UUID.test(query.coletaId)
+    ) {
+      return { erro: "coletaId deve ser um UUID válido." };
+    }
+
+    opcoes.coletaId = query.coletaId;
   }
 
   if (query.proximo !== undefined) {
