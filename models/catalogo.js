@@ -9,6 +9,7 @@
 // constantes ou expressões internas entre módulos.
 
 const database = require("../infra/database.js");
+const arquivoPrincipal = require("./arquivo-principal.js");
 const faseNaOrigem = require("./fase-na-origem.js");
 const participacao = require("./participacao.js");
 const plataformas = require("./plataformas.js");
@@ -56,10 +57,6 @@ const SITUACOES_SEM_PROPOSTA = [REVOGADA, ANULADA, SUSPENSA];
 // interesse e inexigibilidade ficam abertos por anos de verdade.
 const MESES_DE_PRAZO_IMPOSSIVEL = 9;
 const MODALIDADES_COM_DISPUTA = [1, 3, 4, 5, 6, 7, 8, 13];
-
-// Tipos de documento do PNCP na ordem em que servem de arquivo principal:
-// Edital (2), Aviso de Contratação Direta (1) e Termo de Referência (4).
-const TIPOS_DO_ARQUIVO_PRINCIPAL = [2, 1, 4];
 
 // Os sinais no texto do edital, procurados frase a frase, sem acentos.
 const CONVOCADOS =
@@ -997,7 +994,7 @@ function lateralAvisos(refEdital) {
   `;
 }
 
-function lateralArquivoPrincipal(refEdital, parametroTipos) {
+function lateralArquivoPrincipal(refEdital) {
   return `
     LEFT JOIN LATERAL (
       SELECT jsonb_build_object(
@@ -1007,13 +1004,7 @@ function lateralArquivoPrincipal(refEdital, parametroTipos) {
       ) AS arquivo
       FROM arquivos
       WHERE arquivos.edital_id = ${refEdital}.id
-      ORDER BY
-        coalesce(
-          array_position(${parametroTipos}::int[], arquivos.tipo_documento_id),
-          cardinality(${parametroTipos}::int[]) + 1
-        ),
-        arquivos.data_publicacao_pncp DESC NULLS LAST,
-        arquivos.sequencial_documento DESC
+      ORDER BY ${arquivoPrincipal.ordenacaoSql("arquivos")}
       LIMIT 1
     ) AS principal ON true
   `;
@@ -1542,13 +1533,7 @@ async function buscarOnde(
 
   const limite = `$${valores.length + 1}`;
   const deslocamento = `$${valores.length + 2}`;
-  const parametroTipos = `$${valores.length + 3}`;
-  const valoresDaPagina = [
-    ...valores,
-    porPagina,
-    (pagina - 1) * porPagina,
-    TIPOS_DO_ARQUIVO_PRINCIPAL,
-  ];
+  const valoresDaPagina = [...valores, porPagina, (pagina - 1) * porPagina];
   const { cteConsulta, lateralItens, selecaoItens } = blocoDeItensEncontrados(
     consultaDeItens,
     valoresDaPagina,
@@ -1589,7 +1574,7 @@ async function buscarOnde(
         coalesce(avisos.avisos, '[]'::jsonb) AS avisos
       FROM pagina
       ${lateralAvisos("pagina")}
-      ${lateralArquivoPrincipal("pagina", parametroTipos)}
+      ${lateralArquivoPrincipal("pagina")}
       ${lateralItens}
       ORDER BY pagina.data_encerramento_proposta ASC NULLS LAST, pagina.id;
     `,
@@ -1761,7 +1746,7 @@ async function hidratarPagina(
       .map(consultaDosItens)
       .filter(Boolean)
       .join(" or ") || null;
-  const valores = [ids, TIPOS_DO_ARQUIVO_PRINCIPAL];
+  const valores = [ids];
   const { cteConsulta, lateralItens, selecaoItens } = blocoDeItensEncontrados(
     consultaDeItens,
     valores,
@@ -1781,7 +1766,7 @@ async function hidratarPagina(
         ${selecaoItens} AS itens_encontrados
       FROM pagina
       JOIN editais ON editais.id = pagina.id
-      ${lateralArquivoPrincipal("pagina", "$2")}
+      ${lateralArquivoPrincipal("pagina")}
       ${lateralItens}
       ORDER BY pagina.ordem;
     `,
@@ -1926,6 +1911,7 @@ async function buscarPorId(id) {
       ]),
     ),
     arquivos,
+    arquivo_principal: arquivoPrincipal.escolher(arquivos),
     elegibilidade: avaliacao.elegibilidade,
     fase_na_origem: avaliacao.confirmacaoNaOrigem,
     garantia: avaliacao.garantia,

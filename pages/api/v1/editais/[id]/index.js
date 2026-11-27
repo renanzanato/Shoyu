@@ -2,8 +2,9 @@ import catalogo from "models/catalogo.js";
 
 // GET /api/v1/editais/<id>
 //
-// Devolve um edital completo: os dados dele, os itens, os arquivos, os ramos,
-// a Elegibilidade, a Confirmação na origem, a Garantia e os links.
+// Devolve um edital completo: os dados dele, os itens, os arquivos, o
+// arquivo_principal, os ramos, a Elegibilidade, a Confirmação na origem, a
+// Garantia e os links.
 async function detalhes(request, response) {
   if (request.method !== "GET") {
     response.setHeader("Allow", "GET");

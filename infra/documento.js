@@ -6,6 +6,7 @@
 const path = require("node:path");
 const { Worker } = require("node:worker_threads");
 const { unzipSync } = require("fflate");
+const { compararTitulos } = require("../models/arquivo-principal.js");
 const ocr = require("./ocr.js");
 
 // Na amostra, o maior arquivo tinha 26 MB.
@@ -240,30 +241,8 @@ async function paginasDoPdf(bytes, { tempoMaximoMs, tempoMaximoDoOcrMs }) {
   return lido;
 }
 
-// A ordem dos PDFs de um ZIP pelo nome (só o nome do arquivo, sem a
-// pasta, sem acentos): o edital; depois o termo de referência e o aviso,
-// que também trazem a habilitação; depois o resto; por último minuta,
-// projeto, planilha e modelo, que não trazem.
-function prioridadeDoNome(caminho) {
-  const nome = caminho
-    .split("/")
-    .pop()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
-  if (/minuta|projeto|planilha|modelo|prancha|orcamento|memorial/.test(nome)) {
-    return 3;
-  }
-
-  if (/edital/.test(nome)) return 0;
-  if (/termo de referencia|\btr\b|aviso/.test(nome)) return 1;
-
-  return 2;
-}
-
-// O PDF do ZIP que mais parece o edital, pela prioridade do nome; no
-// empate, o maior.
+// O PDF do ZIP que mais parece o edital, pela prioridade do nome
+// (models/arquivo-principal.js); no empate, o maior.
 function pdfPrincipalDoZip(arquivos) {
   const pdfs = Object.entries(arquivos)
     .filter(
@@ -271,8 +250,7 @@ function pdfPrincipalDoZip(arquivos) {
     )
     .sort(
       ([nomeA, bytesA], [nomeB, bytesB]) =>
-        prioridadeDoNome(nomeA) - prioridadeDoNome(nomeB) ||
-        bytesB.length - bytesA.length,
+        compararTitulos(nomeA, nomeB) || bytesB.length - bytesA.length,
     );
 
   return pdfs[0] ?? null;
@@ -329,7 +307,6 @@ async function extrairTexto(
 
 exports.baixar = baixar;
 exports.extrairTexto = extrairTexto;
-exports.prioridadeDoNome = prioridadeDoNome;
 exports.ErroDocumentoIlegivel = ErroDocumentoIlegivel;
 // O motivo é temporário (pode dar certo tentando de novo)?
 exports.ehTemporario = (motivo) => MOTIVOS[motivo]?.temporario === true;

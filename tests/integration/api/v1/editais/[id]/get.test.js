@@ -123,6 +123,11 @@ test("devolve o edital com itens, arquivos, ramos e link do original", async () 
     url: "https://pncp.gov.br/pncp-api/v1/orgaos/46634044000174/compras/2024/166/arquivos/2",
     data_publicacao_pncp: "2024-08-19T18:49:11.000Z",
   });
+  expect(resposta.corpo.arquivo_principal).toEqual({
+    titulo: "aviso.compras.cpl.312-atualizado.pdf",
+    tipo_documento_nome: "Aviso de Contratação Direta",
+    url: "https://pncp.gov.br/pncp-api/v1/orgaos/46634044000174/compras/2024/166/arquivos/3",
+  });
 });
 
 test("devolve a elegibilidade calculada pelo model", async () => {
@@ -238,6 +243,7 @@ test("edital sem itens, sem arquivos e ainda não classificado vem com listas va
   expect((await chamar(id)).corpo).toMatchObject({
     itens: [],
     arquivos: [],
+    arquivo_principal: null,
     ramos: [],
   });
 });
