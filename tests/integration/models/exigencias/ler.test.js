@@ -7,6 +7,10 @@ const edital = require("../../../../models/edital.js");
 const exigencias = require("../../../../models/exigencias.js");
 const capacidades = require("../../../capacidades.js");
 const { criarPdf } = require("../../../fixtures/pdf.js");
+const {
+  injetarRelogioDoPncp,
+  simularFetchDoPncp,
+} = require("../../pncp-simulado.js");
 
 const testeComOcr = capacidades.ocr ? test : test.skip;
 
@@ -16,6 +20,7 @@ beforeAll(async () => {
 }, 30000);
 
 afterEach(async () => {
+  delete process.env.SHOYU_PNCP_SOB_DEMANDA;
   jest.restoreAllMocks();
   await limpar();
 });
@@ -948,3 +953,36 @@ testeComOcr(
   },
   60000,
 );
+
+test("edital com arquivos adiados: hidrata os arquivos sob demanda antes de ler exigências", async () => {
+  const { id } = await edital.semear(
+    {
+      numeroControlePNCP: PREFIXO + "arquivos-adiados",
+      objetoCompra: "Aquisição de luvas de procedimento",
+      anoCompra: 2026,
+      sequencialCompra: 1,
+      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
+      unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
+    },
+    {
+      itens: [{ numeroItem: 1, descricao: "Luva nitrílica" }],
+      arquivosColetados: false,
+    },
+  );
+
+  process.env.SHOYU_PNCP_SOB_DEMANDA = "1";
+  injetarRelogioDoPncp();
+  const simulado = simularFetchDoPncp({
+    arquivos: [ARQUIVO_EDITAL],
+  });
+  simularDownload();
+  simularIa({ traz_exigencias: true, exigencias: [CERTIDAO] });
+
+  const lido = await exigencias.ler(id);
+
+  expect(simulado.porRota.arquivos).toHaveLength(1);
+  expect(lido).toMatchObject({
+    situacao: "lidas",
+    arquivo: { url: URL_DO_EDITAL },
+  });
+});

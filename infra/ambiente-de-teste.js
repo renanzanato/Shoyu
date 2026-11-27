@@ -330,6 +330,7 @@ function construirEnvDoServidor(env, envTeste, { portaDeTeste, urlDeTeste }) {
     WHATSAPP_VERIFY_TOKEN: "",
     WHATSAPP_TOKEN: "",
     WHATSAPP_PHONE_NUMBER_ID: "",
+    SHOYU_PNCP_SOB_DEMANDA: "",
     IA_PROVEDOR: valorNaoVazio(env.IA_PROVEDOR) || "anthropic",
     IA_MODELO: valorNaoVazio(env.IA_MODELO) || "modelo-de-teste",
     ANTHROPIC_API_KEY:

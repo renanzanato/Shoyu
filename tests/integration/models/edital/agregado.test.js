@@ -188,6 +188,7 @@ describe("gravação de cabeçalho em transação (edital.salvar)", () => {
     const estado = await estadoNoBanco(numero);
     expect(estado.edital.ramos).toEqual(["ti", "alimentacao"]);
     expect(estado.edital.detalhes_coletados_em).toBeNull();
+    expect(estado.edital.arquivos_coletados_em).toBeNull();
     expect(estado.itens).toHaveLength(1);
     expect(await buscarPorPalavra("notebook")).toEqual([numero]);
     expect(await buscarPorPalavra("batata")).toEqual([numero]);
@@ -365,6 +366,60 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
     expect(estado.edital.ramos).toEqual(["alimentacao"]);
     expect(await buscarPorPalavra("batata")).toEqual([numero]);
     expect(await buscarPorPalavra("notebook")).toEqual([]);
+  });
+
+  test("hidratar só itens (arquivos adiados) marca detalhes_coletados_em e mantém arquivos_coletados_em nulo; hidratar só arquivos depois preserva itens e ramos", async () => {
+    const numero = PREFIXO + "arquivos-adiados";
+    await edital.salvar(
+      itemPncp("arquivos-adiados", {
+        objetoCompra: `Aquisição de bens comuns ${MARCA}`,
+      }),
+    );
+
+    const apenasItens = await edital.hidratarDetalhes(numero, {
+      itens: [
+        {
+          numeroItem: 1,
+          descricao: "BATATA inglesa orgânica",
+          temResultado: false,
+          situacaoCompraItem: 1,
+        },
+      ],
+    });
+
+    expect(apenasItens).toEqual({
+      itens: 1,
+      arquivos: 0,
+      ramos: ["alimentacao"],
+    });
+
+    const aposItens = await estadoNoBanco(numero);
+    expect(aposItens.edital.detalhes_coletados_em).toBeInstanceOf(Date);
+    expect(aposItens.edital.arquivos_coletados_em).toBeNull();
+    expect(aposItens.itens).toHaveLength(1);
+    expect(aposItens.arquivos).toEqual([]);
+    expect(aposItens.edital.ramos).toEqual(["alimentacao"]);
+
+    // Hidratação posterior só de arquivos (sob demanda): preserva itens, ramos e busca.
+    const apenasArquivos = await edital.hidratarDetalhes(numero, {
+      arquivos: arquivosDaDispensa,
+    });
+
+    expect(apenasArquivos).toEqual({
+      itens: 0,
+      arquivos: 4,
+      ramos: ["alimentacao"],
+    });
+
+    const aposArquivos = await estadoNoBanco(numero);
+    expect(aposArquivos.edital.detalhes_coletados_em).toEqual(
+      aposItens.edital.detalhes_coletados_em,
+    );
+    expect(aposArquivos.edital.arquivos_coletados_em).toBeInstanceOf(Date);
+    expect(aposArquivos.itens).toHaveLength(1);
+    expect(aposArquivos.arquivos).toHaveLength(4);
+    expect(aposArquivos.edital.ramos).toEqual(["alimentacao"]);
+    expect(await buscarPorPalavra("batata")).toEqual([numero]);
   });
 });
 

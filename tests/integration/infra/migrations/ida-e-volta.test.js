@@ -130,6 +130,47 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   );
 
   expect(await colunas("coletas")).toContain("qualidade");
+  expect(await colunas("editais")).toContain("arquivos_coletados_em");
+
+  // Desfaz a da separação de arquivos: só a coluna sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(comLogin);
+  expect(await colunas("editais")).not.toContain("arquivos_coletados_em");
+
+  // Editais já com detalhes_coletados_em ganham arquivos_coletados_em ao refazer.
+  await noBanco(
+    BANCO,
+    `
+      INSERT INTO editais (numero_controle_pncp, dados_pncp, detalhes_coletados_em)
+      VALUES
+        ('ida-com-detalhes', '{}', '2026-11-22T12:00:00Z'),
+        ('ida-sem-detalhes', '{}', NULL);
+    `,
+  );
+  migrar("up", "1");
+  const arquivosMigrados = await noBanco(
+    BANCO,
+    `
+      SELECT numero_controle_pncp AS numero, detalhes_coletados_em, arquivos_coletados_em
+      FROM editais
+      WHERE numero_controle_pncp IN ('ida-com-detalhes', 'ida-sem-detalhes')
+      ORDER BY 1;
+    `,
+  );
+  expect(arquivosMigrados.rows).toEqual([
+    {
+      numero: "ida-com-detalhes",
+      detalhes_coletados_em: new Date("2026-11-22T12:00:00Z"),
+      arquivos_coletados_em: new Date("2026-11-22T12:00:00Z"),
+    },
+    {
+      numero: "ida-sem-detalhes",
+      detalhes_coletados_em: null,
+      arquivos_coletados_em: null,
+    },
+  ]);
+  await noBanco(BANCO, "DELETE FROM editais;");
+  migrar("down", "1");
 
   // Desfaz a da qualidade por coleta: só a coluna sai.
   migrar("down", "1");

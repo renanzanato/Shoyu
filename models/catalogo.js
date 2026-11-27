@@ -928,6 +928,32 @@ const PRAZO_ABERTO_EM_ALGUMA_FONTE = `(
   OR data_encerramento_proposta >= now()
 )`;
 
+// Editais que ainda podem virar Oportunidade olhando só os dados do cabeçalho
+// e eventuais atos da compra já conhecidos: a Onda 2 de hidratação de detalhes
+// (modo=detalhes) ignora o que já está excluído na entrada.
+const ELEGIVEL_PELO_CABECALHO = `(
+  ${SITUACAO_QUE_ACEITA}
+  AND (
+    editais.data_encerramento_proposta IS NULL
+    OR editais.data_encerramento_proposta >= now()
+  )
+  AND ${TEM_PRAZO_SE_TEM_DISPUTA}
+  AND coalesce(${PRAZO_PLAUSIVEL}, true)
+  AND ${SEM_ATO_DA_COMPRA}
+)`;
+
+const PENDENTE_NA_FILA_DE_DETALHES = `(
+  editais.detalhes_coletados_em IS NULL
+  AND editais.orgao_cnpj IS NOT NULL
+  AND editais.ano_compra IS NOT NULL
+  AND editais.sequencial_compra IS NOT NULL
+  AND ${ELEGIVEL_PELO_CABECALHO}
+)`;
+
+// Empresas pesquisadas recentemente (sem vínculo de usuário) mantêm seus ramos
+// na fila prioritária de detalhes durante o ciclo semanal da coleta completa.
+const DIAS_EMPRESA_RECENTE = 7;
+
 // ---------------------------------------------------------------------
 // Projeções SQL compartilhadas de hidratação
 
@@ -2091,6 +2117,86 @@ async function confirmacoesNaOrigem() {
   }));
 }
 
+// ---------------------------------------------------------------------
+// 5. Fila priorizada de hidratação de detalhes (Onda 2 da coleta horária)
+
+// Editais pendentes de detalhes que não estão condenados pelo cabeçalho nem
+// por ato da compra ativo, priorizando primeiro os ramos de empresas
+// acompanhadas por usuários (ou contatos ativos) ou pesquisadas recentemente
+// e, em seguida, o encerramento mais próximo (ASC NULLS LAST).
+// Informa `buscarArquivos`: true para a fila prioritária e para pregões no
+// escopo do Compras.gov.br (onde anexos alteram a Elegibilidade); false nos
+// demais casos, permitindo adiar a busca inicial de arquivos até o acesso.
+async function filaDeDetalhes({ limite = 25 } = {}) {
+  const resultado = await database.query({
+    text: `
+      WITH ramos_prioritarios AS (
+        SELECT coalesce(array_agg(DISTINCT ramo), '{}'::text[]) AS ramos_ativos
+        FROM empresas,
+             LATERAL unnest(empresas.ramos) AS ramo
+        WHERE ramo <> 'nao_classificado'
+          AND (
+            EXISTS (
+              SELECT 1 FROM usuarios WHERE usuarios.empresa_id = empresas.id
+            )
+            OR EXISTS (
+              SELECT 1 FROM contatos
+              WHERE contatos.empresa_id = empresas.id
+                AND contatos.status = 'ativo'
+            )
+            OR GREATEST(empresas.dados_publicos_em, empresas.atualizado_em)
+              >= now() - interval '${DIAS_EMPRESA_RECENTE} days'
+          )
+      )
+      SELECT
+        editais.numero_controle_pncp,
+        editais.orgao_cnpj,
+        editais.ano_compra,
+        editais.sequencial_compra,
+        (
+          coalesce(editais.ramos, '{}'::text[]) && ramos_prioritarios.ramos_ativos
+        ) AS prioritario,
+        coalesce(
+          (
+            coalesce(editais.ramos, '{}'::text[]) && ramos_prioritarios.ramos_ativos
+          ) OR (${NO_ESCOPO_DO_COMPRAS_GOV}),
+          false
+        ) AS buscar_arquivos
+      FROM editais
+      CROSS JOIN ramos_prioritarios
+      WHERE ${PENDENTE_NA_FILA_DE_DETALHES}
+      ORDER BY
+        prioritario DESC,
+        editais.data_encerramento_proposta ASC NULLS LAST,
+        (editais.modalidade_id = ANY($2::int[])) DESC NULLS LAST,
+        editais.id
+      LIMIT $1;
+    `,
+    values: [limite, MODALIDADES_COM_DISPUTA],
+  });
+
+  return resultado.rows.map((linha) => ({
+    numeroControlePNCP: linha.numero_controle_pncp,
+    contratacao: {
+      cnpj: linha.orgao_cnpj,
+      ano: linha.ano_compra,
+      sequencial: linha.sequencial_compra,
+    },
+    prioritario: Boolean(linha.prioritario),
+    buscarArquivos: Boolean(linha.buscar_arquivos),
+  }));
+}
+
+async function contarFilaDeDetalhes() {
+  const resultado = await database.query(`
+    SELECT count(*)::int AS total
+    FROM editais
+    WHERE ${PENDENTE_NA_FILA_DE_DETALHES};
+  `);
+
+  return resultado.rows[0].total;
+}
+
 exports.ErroDeValidacao = ErroDeValidacao;
 exports.HORAS_DE_GARANTIA = HORAS_DE_GARANTIA;
 exports.MODALIDADES_COM_DISPUTA = MODALIDADES_COM_DISPUTA;
@@ -2110,3 +2216,5 @@ exports.consultaDosAbertosPeloPrazo = consultaDosAbertosPeloPrazo;
 exports.motivosDeExclusao = motivosDeExclusao;
 exports.exclusoesECobertura = exclusoesECobertura;
 exports.confirmacoesNaOrigem = confirmacoesNaOrigem;
+exports.filaDeDetalhes = filaDeDetalhes;
+exports.contarFilaDeDetalhes = contarFilaDeDetalhes;

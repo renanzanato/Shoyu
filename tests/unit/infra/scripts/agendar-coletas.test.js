@@ -68,6 +68,7 @@ describe("uma rodada", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
   });
@@ -80,6 +81,7 @@ describe("uma rodada", () => {
       .mockResolvedValueOnce({ salvos: 30 })
       .mockResolvedValueOnce({ orgaos: 0 })
       .mockResolvedValueOnce({ restantes: 0 })
+      .mockResolvedValueOnce({ hidratados: 10, restantes: 0 })
       .mockResolvedValueOnce({ conferidos: 120, fases: { aberta: 110 } });
 
     await rodar("incremental", {
@@ -87,6 +89,7 @@ describe("uma rodada", () => {
       avisar: (texto) => avisos.push(texto),
     });
 
+    expect(avisos.join("\n")).toMatch(/Hidratação de detalhes terminou/);
     expect(avisos.join("\n")).toMatch(/Conferência na origem terminou/);
     expect(avisos.join("\n")).toMatch(/"conferidos":120/);
   });
@@ -105,6 +108,7 @@ describe("uma rodada", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
   });
@@ -137,6 +141,7 @@ describe("uma rodada", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
   });
@@ -149,6 +154,7 @@ describe("uma rodada", () => {
       .mockResolvedValueOnce({ salvos: 30 })
       .mockResolvedValueOnce({ orgaos: 0 })
       .mockResolvedValueOnce({ restantes: 0 })
+      .mockResolvedValueOnce({ hidratados: 10, restantes: 0 })
       .mockRejectedValueOnce(erroDoCron(502));
 
     expect(
@@ -174,6 +180,7 @@ describe("uma rodada", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
   });
@@ -194,9 +201,38 @@ describe("uma rodada", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
     expect(avisos.join("\n")).toMatch(/status 500/);
+  });
+
+  test("em rodada longa, intercala uma incremental entre etapas quando passa de 1 hora desde a última presença", async () => {
+    let agora = new Date("2026-11-22T09:00:00Z");
+    const disparar = jest.fn().mockImplementation(async (modo) => {
+      if (modo === "detalhes") {
+        // Hidratação de detalhes demorou 70 minutos.
+        agora = new Date(agora.getTime() + 70 * 60 * 1000);
+      }
+      return { restantes: 0 };
+    });
+
+    const ok = await rodar("completa", {
+      agora: () => agora,
+      disparar,
+      avisar: () => {},
+    });
+
+    expect(ok).toBe(true);
+    expect(disparar.mock.calls).toEqual([
+      ["completa"],
+      ["atos"],
+      ["atos-antigos"],
+      ["revalidacao"],
+      ["detalhes"],
+      ["incremental"],
+      ["origem"],
+    ]);
   });
 });
 
@@ -218,6 +254,7 @@ describe("a rodada da hora (workflow)", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
   });
@@ -236,6 +273,7 @@ describe("a rodada da hora (workflow)", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
   });
@@ -276,16 +314,19 @@ describe("o agendamento", () => {
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
       ["incremental"],
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
       ["completa"],
       ["atos"],
       ["atos-antigos"],
       ["revalidacao"],
+      ["detalhes"],
       ["origem"],
     ]);
     expect(esperas).toEqual([30 * 60 * 1000, 60 * 60 * 1000]);
