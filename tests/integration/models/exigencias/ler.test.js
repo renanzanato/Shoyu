@@ -3,7 +3,6 @@ const path = require("node:path");
 const database = require("../../../../infra/database.js");
 const documento = require("../../../../infra/documento.js");
 const ia = require("../../../../infra/ia.js");
-const arquivo = require("../../../../models/arquivo.js");
 const edital = require("../../../../models/edital.js");
 const exigencias = require("../../../../models/exigencias.js");
 const capacidades = require("../../../capacidades.js");
@@ -69,24 +68,19 @@ const ARQUIVO_EDITAL = {
 
 // Salva um edital com os arquivos dados e devolve o id.
 async function criarEdital(nome, arquivos = [ARQUIVO_EDITAL]) {
-  const numero = PREFIXO + nome;
+  const { id } = await edital.semear(
+    {
+      numeroControlePNCP: PREFIXO + nome,
+      objetoCompra: "Aquisição de luvas de procedimento",
+      anoCompra: 2026,
+      sequencialCompra: 1,
+      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
+      unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
+    },
+    { arquivos },
+  );
 
-  await edital.salvar({
-    numeroControlePNCP: numero,
-    objetoCompra: "Aquisição de luvas de procedimento",
-    anoCompra: 2026,
-    sequencialCompra: 1,
-    orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-    unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
-  });
-  await arquivo.substituirDoEdital(numero, arquivos);
-
-  const resultado = await database.query({
-    text: "SELECT id FROM editais WHERE numero_controle_pncp = $1;",
-    values: [numero],
-  });
-
-  return resultado.rows[0].id;
+  return id;
 }
 
 async function limpar() {
@@ -217,9 +211,9 @@ test("o arquivo principal mudou: lê de novo", async () => {
   );
 
   await exigencias.ler(id);
-  await arquivo.substituirDoEdital(PREFIXO + "mudou", [
-    { ...ARQUIVO_EDITAL, url: `${URL_DO_EDITAL}-retificado` },
-  ]);
+  await edital.hidratarDetalhes(PREFIXO + "mudou", {
+    arquivos: [{ ...ARQUIVO_EDITAL, url: `${URL_DO_EDITAL}-retificado` }],
+  });
 
   const segunda = await exigencias.ler(id);
 
@@ -558,7 +552,7 @@ test("edital inexistente: null", async () => {
 });
 
 // Até 3 arquivos do edital, na ordem Edital, Aviso de Contratação Direta e
-// Termo de Referência (models/arquivo.js): se um não serve (minuta, PDF
+// Termo de Referência (models/edital.js): se um não serve (minuta, PDF
 // escaneado, sem as exigências), tenta o próximo. Cada tentativa fica
 // registrada com a etapa e o motivo.
 describe("mais de um arquivo", () => {

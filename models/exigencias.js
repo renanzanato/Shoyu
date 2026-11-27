@@ -7,7 +7,7 @@
 const database = require("../infra/database.js");
 const documento = require("../infra/documento.js");
 const ia = require("../infra/ia.js");
-const arquivo = require("./arquivo.js");
+const edital = require("./edital.js");
 const {
   CATEGORIAS,
   DOCUMENTOS,
@@ -322,7 +322,7 @@ async function guardar(editalId, lido) {
   });
 }
 
-// Quantos arquivos do edital tentar, na ordem de models/arquivo.js (Edital,
+// Quantos arquivos do edital tentar, na ordem de models/edital.js (Edital,
 // Aviso de Contratação Direta, Termo de Referência): se um não serve
 // (minuta, escaneado, sem a lista), o próximo pode servir.
 const ARQUIVOS_NO_MAXIMO = 3;
@@ -407,7 +407,10 @@ async function ler(editalId) {
   if (encontrado.rowCount === 0) return null;
 
   const guardado = encontrado.rows[0].exigencias;
-  const candidatos = await arquivo.candidatos(editalId, ARQUIVOS_NO_MAXIMO);
+  const candidatos = await edital.arquivosCandidatos(
+    editalId,
+    ARQUIVOS_NO_MAXIMO,
+  );
 
   if (candidatos.length === 0) {
     return resultado("sem_arquivo", { mensagem: MENSAGENS.sem_arquivo });

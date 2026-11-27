@@ -6,6 +6,7 @@ import origem from "infra/origem.js";
 import { rodadaDaHora } from "infra/scripts/agendar-coletas.js";
 import { dispararColeta } from "infra/scripts/disparar-coleta.js";
 import coleta from "models/coleta.js";
+import catalogo from "models/catalogo.js";
 import edital from "models/edital.js";
 import cron from "pages/api/v1/cron/index.js";
 import {
@@ -1441,5 +1442,176 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       ["origem", 200],
     ]);
     expect(await editaisDeTeste()).toHaveLength(3);
+  });
+});
+
+describe("atomicidade na hidratação de detalhes pelo cron", () => {
+  const MARCA = "zzcronatomico";
+
+  function futuro() {
+    return new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
+  }
+
+  async function lerDetalhes(numero) {
+    const editalRes = await database.query({
+      text: `
+        SELECT e.id, e.ramos, e.detalhes_coletados_em, c.conferido_em
+        FROM editais e
+        LEFT JOIN conferencias c ON c.edital_id = e.id
+        WHERE e.numero_controle_pncp = $1;
+      `,
+      values: [numero],
+    });
+    const linha = editalRes.rows[0] ?? null;
+
+    if (!linha) return { edital: null, itens: [], arquivos: [] };
+
+    const itens = await database.query({
+      text: "SELECT * FROM itens WHERE edital_id = $1;",
+      values: [linha.id],
+    });
+    const arquivos = await database.query({
+      text: "SELECT * FROM arquivos WHERE edital_id = $1;",
+      values: [linha.id],
+    });
+
+    return { edital: linha, itens: itens.rows, arquivos: arquivos.rows };
+  }
+
+  test("falha do PNCP em arquivos após itens responderem 200 preserva o cabeçalho e mantém o edital pendente sem detalhes parciais", async () => {
+    const numero = PREFIXO + "parcial-arquivos";
+    const editalPncp = itemPncp("parcial-arquivos", {
+      objetoCompra: `AQUISIÇÃO DE NOTEBOOKS ${MARCA}`,
+      dataEncerramentoProposta: futuro(),
+    });
+    const itensPncp = [
+      {
+        numeroItem: 1,
+        descricao: "BATATA inglesa orgânica",
+        quantidade: 10,
+        unidadeMedida: "Kg",
+        materialOuServico: "M",
+        temResultado: false,
+        situacaoCompraItem: 1,
+      },
+    ];
+    const arquivosPncp = [
+      {
+        sequencialDocumento: 1,
+        titulo: '"edital-completo.pdf"',
+        tipoDocumentoId: 2,
+        tipoDocumentoNome: "Edital",
+        url: `https://pncp.gov.br/pncp-api/v1/orgaos/${CNPJ}/compras/2026/1/arquivos/1`,
+        dataPublicacaoPncp: "2026-10-01T10:00:00",
+      },
+    ];
+
+    // 1ª chamada: listagem 200, itens 200, arquivos 500 (esgota repetições reais).
+    simularPncp([[editalPncp]], {
+      itens: () => itensPncp,
+      arquivos: () => ({ status: 500 }),
+    });
+
+    const primeira = await chamarCron(comSegredo());
+
+    expect(primeira.status).toBe(200);
+    expect(primeira.corpo).toMatchObject({
+      modo: "completa",
+      novos: 1,
+      itens: 0,
+      arquivos: 0,
+      erros: 1,
+    });
+
+    const aposFalha = await lerDetalhes(numero);
+    expect(aposFalha.edital).not.toBeNull();
+    expect(aposFalha.edital.conferido_em).toBeInstanceOf(Date);
+    expect(aposFalha.edital.ramos).toEqual(["ti"]);
+    expect(aposFalha.edital.detalhes_coletados_em).toBeNull();
+    expect(aposFalha.itens).toEqual([]);
+    expect(aposFalha.arquivos).toEqual([]);
+    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
+
+    const buscaNotebook = await catalogo.buscar({
+      palavra: `notebook ${MARCA}`,
+    });
+    const buscaBatata = await catalogo.buscar({ palavra: `batata ${MARCA}` });
+    expect(buscaNotebook.editais.map((e) => e.numero_controle_pncp)).toEqual([
+      numero,
+    ]);
+    expect(buscaBatata.editais).toEqual([]);
+
+    // 2ª chamada: PNCP volta a responder 200 nos dois endpoints -> hidratação completa.
+    jest.restoreAllMocks();
+    simularPncp([[editalPncp]], {
+      itens: () => itensPncp,
+      arquivos: () => arquivosPncp,
+    });
+
+    const segunda = await chamarCron(comSegredo());
+
+    expect(segunda.status).toBe(200);
+    expect(segunda.corpo).toMatchObject({
+      modo: "completa",
+      inalterados: 1,
+      itens: 1,
+      arquivos: 1,
+      erros: 0,
+    });
+
+    const hidratado = await lerDetalhes(numero);
+    expect(hidratado.edital.ramos).toEqual(["ti", "alimentacao"]);
+    expect(hidratado.edital.detalhes_coletados_em).toBeInstanceOf(Date);
+    expect(hidratado.itens).toHaveLength(1);
+    expect(hidratado.arquivos).toHaveLength(1);
+    expect(hidratado.arquivos[0].titulo).toBe("edital-completo.pdf");
+    expect(await edital.pendentesDeDetalhes([numero])).toEqual([]);
+
+    const buscaBatataDepois = await catalogo.buscar({
+      palavra: `batata ${MARCA}`,
+    });
+    expect(
+      buscaBatataDepois.editais.map((e) => e.numero_controle_pncp),
+    ).toEqual([numero]);
+  });
+
+  test("falha do PNCP em itens após arquivos responderem 200 não grava arquivos parciais", async () => {
+    const numero = PREFIXO + "parcial-itens";
+    const editalPncp = itemPncp("parcial-itens", {
+      objetoCompra: `AQUISIÇÃO DE NOTEBOOKS ${MARCA}`,
+      dataEncerramentoProposta: futuro(),
+    });
+
+    simularPncp([[editalPncp]], {
+      itens: () => ({ status: 500 }),
+      arquivos: () => [
+        {
+          sequencialDocumento: 1,
+          titulo: "edital.pdf",
+          tipoDocumentoId: 2,
+          tipoDocumentoNome: "Edital",
+          url: `https://pncp.gov.br/pncp-api/v1/orgaos/${CNPJ}/compras/2026/1/arquivos/1`,
+        },
+      ],
+    });
+
+    const resposta = await chamarCron(comSegredo());
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo).toMatchObject({
+      modo: "completa",
+      novos: 1,
+      itens: 0,
+      arquivos: 0,
+      erros: 1,
+    });
+
+    const aposFalha = await lerDetalhes(numero);
+    expect(aposFalha.edital).not.toBeNull();
+    expect(aposFalha.edital.ramos).toEqual(["ti"]);
+    expect(aposFalha.edital.detalhes_coletados_em).toBeNull();
+    expect(aposFalha.itens).toEqual([]);
+    expect(aposFalha.arquivos).toEqual([]);
+    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
   });
 });

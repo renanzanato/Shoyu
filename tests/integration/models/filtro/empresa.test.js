@@ -1,7 +1,6 @@
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
 const filtro = require("../../../../models/catalogo.js");
-const item = require("../../../../models/item.js");
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
@@ -69,28 +68,35 @@ const EDITAIS = [
 
 async function criarEditais() {
   for (const dados of EDITAIS) {
-    await edital.salvar({
-      numeroControlePNCP: PREFIXO + dados.nome,
-      objetoCompra: dados.objeto,
-      dataEncerramentoProposta:
-        dados.prazo === null ? null : daquiADias(dados.prazo),
-      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-      anoCompra: 2026,
-      sequencialCompra: 1,
-      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: { ufSigla: dados.uf, municipioNome: "Município de teste" },
-    });
+    const itens =
+      dados.nome === "seringa-sp-7d"
+        ? [
+            { numeroItem: 1, descricao: `Seringa descartável 10ml ${SERINGA}` },
+            { numeroItem: 2, descricao: "Algodão hidrófilo" },
+          ]
+        : undefined;
 
-    await database.query({
-      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-      values: [PREFIXO + dados.nome, dados.ramos],
-    });
+    await edital.semear(
+      {
+        numeroControlePNCP: PREFIXO + dados.nome,
+        objetoCompra: dados.objeto,
+        dataEncerramentoProposta:
+          dados.prazo === null ? null : daquiADias(dados.prazo),
+        dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+        anoCompra: 2026,
+        sequencialCompra: 1,
+        orgaoEntidade: {
+          cnpj: "46374500000194",
+          razaoSocial: "ÓRGÃO DE TESTE",
+        },
+        unidadeOrgao: {
+          ufSigla: dados.uf,
+          municipioNome: "Município de teste",
+        },
+      },
+      { ramos: dados.ramos, itens },
+    );
   }
-
-  await item.substituirDoEdital(PREFIXO + "seringa-sp-7d", [
-    { numeroItem: 1, descricao: `Seringa descartável 10ml ${SERINGA}` },
-    { numeroItem: 2, descricao: "Algodão hidrófilo" },
-  ]);
 }
 
 // O que foi mandado ao contato (tabela envios), que o filtro deixa de fora.

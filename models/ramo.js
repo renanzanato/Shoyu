@@ -147,40 +147,6 @@ function classificarEmpresa({ cnaePrincipalCodigo, cnaesSecundarios = [] }) {
   return { ramos, cnaesSemRamo, perguntarOQueVende: ramos.length === 0 };
 }
 
-// Classifica um edital salvo, com os itens que ele tem no banco, e grava o
-// resultado na coluna ramos. Devolve os ramos.
-async function classificarEdital(numeroControlePncp) {
-  const resultado = await database.query({
-    text: `
-      SELECT
-        editais.objeto_compra,
-        coalesce(
-          array_agg(itens.descricao) FILTER (WHERE itens.descricao IS NOT NULL),
-          '{}'
-        ) AS descricoes
-      FROM editais
-      LEFT JOIN itens ON itens.edital_id = editais.id
-      WHERE editais.numero_controle_pncp = $1
-      GROUP BY editais.id;
-    `,
-    values: [numeroControlePncp],
-  });
-
-  if (resultado.rowCount === 0) return null;
-
-  const ramos = classificar({
-    objeto: resultado.rows[0].objeto_compra,
-    itens: resultado.rows[0].descricoes,
-  });
-
-  await database.query({
-    text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-    values: [numeroControlePncp, ramos],
-  });
-
-  return ramos;
-}
-
 const TAMANHO_DO_LOTE = 500;
 
 // Refaz os ramos de todos os editais já classificados, com as regras atuais
@@ -264,5 +230,4 @@ exports.nome = nome;
 exports.classificar = classificar;
 exports.contradizRamo = contradizRamo;
 exports.classificarEmpresa = classificarEmpresa;
-exports.classificarEdital = classificarEdital;
 exports.reclassificarTodos = reclassificarTodos;

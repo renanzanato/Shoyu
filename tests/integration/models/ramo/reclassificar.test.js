@@ -1,6 +1,5 @@
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
-const item = require("../../../../models/item.js");
 const ramo = require("../../../../models/ramo.js");
 
 // reclassificarTodos percorre todos os editais do banco de desenvolvimento,
@@ -10,22 +9,21 @@ jest.setTimeout(120_000);
 const PREFIXO = "teste-ramo-reclassificar-";
 
 async function salvarEdital(nome, objeto, { ramos, itens = [] }) {
-  await edital.salvar({
-    numeroControlePNCP: PREFIXO + nome,
-    objetoCompra: objeto,
-    dataEncerramentoProposta: null,
-    dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-  });
-
-  await item.substituirDoEdital(
-    PREFIXO + nome,
-    itens.map((descricao, indice) => ({ numeroItem: indice + 1, descricao })),
+  await edital.semear(
+    {
+      numeroControlePNCP: PREFIXO + nome,
+      objetoCompra: objeto,
+      dataEncerramentoProposta: null,
+      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+    },
+    {
+      itens: itens.map((descricao, indice) => ({
+        numeroItem: indice + 1,
+        descricao,
+      })),
+      ramos,
+    },
   );
-
-  await database.query({
-    text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-    values: [PREFIXO + nome, ramos],
-  });
 }
 
 async function ramosDe(nome) {

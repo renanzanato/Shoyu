@@ -1,10 +1,8 @@
 import { urlDeTeste } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import ia from "infra/ia.js";
-import arquivo from "models/arquivo.js";
 import edital from "models/edital.js";
 import exigencias from "models/exigencias.js";
-import item from "models/item.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import { getServerSideProps } from "pages/editais/[id].js";
@@ -29,22 +27,16 @@ function daquiADias(dias) {
 
 // Salva o edital real da dispensa, com itens e arquivos, e devolve o id.
 async function salvarEdital(nome, campos = {}) {
-  const numero = PREFIXO + nome;
+  const { id } = await edital.semear(
+    {
+      ...editalDaDispensa,
+      numeroControlePNCP: PREFIXO + nome,
+      ...campos,
+    },
+    { itens: itensDaDispensa, arquivos: arquivosDaDispensa },
+  );
 
-  await edital.salvar({
-    ...editalDaDispensa,
-    numeroControlePNCP: numero,
-    ...campos,
-  });
-  await item.substituirDoEdital(numero, itensDaDispensa);
-  await arquivo.substituirDoEdital(numero, arquivosDaDispensa);
-
-  const resultado = await database.query({
-    text: "SELECT id FROM editais WHERE numero_controle_pncp = $1;",
-    values: [numero],
-  });
-
-  return resultado.rows[0].id;
+  return id;
 }
 
 async function limpar() {

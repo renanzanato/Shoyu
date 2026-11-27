@@ -24,38 +24,36 @@ function daquiADias(dias) {
 }
 
 async function criarOPregaoSuspenso() {
-  await edital.salvar({
-    numeroControlePNCP: NUMERO,
-    objetoCompra:
-      "Contratação de empresa especializada em contact center para fornecimento de horas-atividades de atendimento humano.",
-    modalidadeId: 6,
-    modalidadeNome: "Pregão - Eletrônico",
-    situacaoCompraId: 4,
-    situacaoCompraNome: "Suspensa",
-    dataAberturaProposta: daquiADias(-22),
-    // O prazo ainda é futuro: era isso que o deixava no feed.
-    dataEncerramentoProposta: daquiADias(3),
-    dataAtualizacao: "2026-11-09T08:08:37",
-    dataAtualizacaoGlobal: "2026-11-09T08:08:37",
-    linkSistemaOrigem:
-      "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&compra=17908505901022025",
-    anoCompra: 2025,
-    sequencialCompra: 84,
-    orgaoEntidade: {
-      cnpj: "07237373000120",
-      razaoSocial: "BANCO DO NORDESTE DO BRASIL",
+  await edital.semear(
+    {
+      numeroControlePNCP: NUMERO,
+      objetoCompra:
+        "Contratação de empresa especializada em contact center para fornecimento de horas-atividades de atendimento humano.",
+      modalidadeId: 6,
+      modalidadeNome: "Pregão - Eletrônico",
+      situacaoCompraId: 4,
+      situacaoCompraNome: "Suspensa",
+      dataAberturaProposta: daquiADias(-22),
+      // O prazo ainda é futuro: era isso que o deixava no feed.
+      dataEncerramentoProposta: daquiADias(3),
+      dataAtualizacao: "2026-11-09T08:08:37",
+      dataAtualizacaoGlobal: "2026-11-09T08:08:37",
+      linkSistemaOrigem:
+        "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&compra=17908505901022025",
+      anoCompra: 2025,
+      sequencialCompra: 84,
+      orgaoEntidade: {
+        cnpj: "07237373000120",
+        razaoSocial: "BANCO DO NORDESTE DO BRASIL",
+      },
+      unidadeOrgao: {
+        ufSigla: "CE",
+        municipioNome: "Fortaleza",
+        codigoIbge: FORTALEZA,
+      },
     },
-    unidadeOrgao: {
-      ufSigla: "CE",
-      municipioNome: "Fortaleza",
-      codigoIbge: FORTALEZA,
-    },
-  });
-
-  await database.query({
-    text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-    values: [NUMERO, [RAMO]],
-  });
+    { ramos: [RAMO] },
+  );
 }
 
 async function limpar() {

@@ -1,9 +1,7 @@
 const database = require("../../../../infra/database.js");
-const arquivo = require("../../../../models/arquivo.js");
 const catalogo = require("../../../../models/catalogo.js");
 const edital = require("../../../../models/edital.js");
 const exigencias = require("../../../../models/exigencias.js");
-const item = require("../../../../models/item.js");
 const oportunidade = require("../../../../models/oportunidade.js");
 
 // Precisa do banco no ar (npm run services:up).
@@ -119,34 +117,38 @@ const EDITAIS = [
   },
 ];
 
+function itemPncpDoCenario(dados) {
+  return {
+    numeroControlePNCP: PREFIXO + dados.nome,
+    objetoCompra: dados.objeto,
+    dataEncerramentoProposta: daquiADias(dados.prazo),
+    dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+    anoCompra: 2026,
+    sequencialCompra: 1,
+    orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
+    unidadeOrgao: {
+      ufSigla: dados.uf,
+      municipioNome: "Município de teste",
+      codigoIbge: dados.ibge,
+    },
+  };
+}
+
 async function criarEditais() {
   for (const dados of EDITAIS) {
-    await edital.salvar({
-      numeroControlePNCP: PREFIXO + dados.nome,
-      objetoCompra: dados.objeto,
-      dataEncerramentoProposta: daquiADias(dados.prazo),
-      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-      anoCompra: 2026,
-      sequencialCompra: 1,
-      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: {
-        ufSigla: dados.uf,
-        municipioNome: "Município de teste",
-        codigoIbge: dados.ibge,
-      },
-    });
+    const itens =
+      dados.nome === "item-sp-8d"
+        ? [
+            { numeroItem: 1, descricao: "Papel A4" },
+            { numeroItem: 2, descricao: `Luva de raspa ${LUVA}` },
+          ]
+        : undefined;
 
-    await database.query({
-      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-      values: [PREFIXO + dados.nome, dados.ramos],
+    await edital.semear(itemPncpDoCenario(dados), {
+      ramos: dados.ramos,
+      itens,
     });
   }
-
-  await item.substituirDoEdital(PREFIXO + "item-sp-8d", [
-    { numeroItem: 1, descricao: "Papel A4" },
-    { numeroItem: 2, descricao: `Luva de raspa ${LUVA}` },
-  ]);
-  await edital.atualizarBusca(PREFIXO + "item-sp-8d");
 }
 
 async function limpar() {
@@ -398,16 +400,21 @@ describe("hidratação coesa e avaliação única da página (issue #31)", () =>
   });
 
   test("hidrata a página em consulta coesa sem repetir idas ao banco nem reavaliar Elegibilidade", async () => {
-    await arquivo.substituirDoEdital(PREFIXO + "saude-capital-30d", [
-      {
-        sequencialDocumento: 1,
-        titulo: "Edital principal.pdf",
-        tipoDocumentoId: 2,
-        tipoDocumentoNome: "Edital",
-        url: "https://pncp.gov.br/arquivos/edital-principal",
-        dataPublicacaoPncp: "2026-11-01T10:00:00",
-      },
-    ]);
+    const dadosCapital = EDITAIS.find((e) => e.nome === "saude-capital-30d");
+
+    await edital.semear(itemPncpDoCenario(dadosCapital), {
+      ramos: [SAUDE],
+      arquivos: [
+        {
+          sequencialDocumento: 1,
+          titulo: "Edital principal.pdf",
+          tipoDocumentoId: 2,
+          tipoDocumentoNome: "Edital",
+          url: "https://pncp.gov.br/arquivos/edital-principal",
+          dataPublicacaoPncp: "2026-11-01T10:00:00",
+        },
+      ],
+    });
     await database.query({
       text: "UPDATE editais SET exigencias = $2 WHERE numero_controle_pncp = $1;",
       values: [
@@ -482,29 +489,31 @@ describe("hidratação coesa e avaliação única da página (issue #31)", () =>
     const link = "https://bllcompras.com/Process/ProcessView?param1=oport";
     const prazoDaOrigem = daquiADias(12);
 
-    await edital.salvar({
-      numeroControlePNCP: numero,
-      objetoCompra: "MEDICAMENTOS ORIGEM ABERTA",
-      modalidadeId: 6,
-      modalidadeNome: "Pregão - Eletrônico",
-      situacaoCompraId: 1,
-      dataAberturaProposta: daquiADias(-10),
-      dataEncerramentoProposta: daquiADias(-1),
-      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-      linkSistemaOrigem: link,
-      anoCompra: 2026,
-      sequencialCompra: 99,
-      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: {
-        ufSigla: "SP",
-        municipioNome: "São Paulo",
-        codigoIbge: SAO_PAULO,
+    await edital.semear(
+      {
+        numeroControlePNCP: numero,
+        objetoCompra: "MEDICAMENTOS ORIGEM ABERTA",
+        modalidadeId: 6,
+        modalidadeNome: "Pregão - Eletrônico",
+        situacaoCompraId: 1,
+        dataAberturaProposta: daquiADias(-10),
+        dataEncerramentoProposta: daquiADias(-1),
+        dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+        linkSistemaOrigem: link,
+        anoCompra: 2026,
+        sequencialCompra: 99,
+        orgaoEntidade: {
+          cnpj: "46374500000194",
+          razaoSocial: "ÓRGÃO DE TESTE",
+        },
+        unidadeOrgao: {
+          ufSigla: "SP",
+          municipioNome: "São Paulo",
+          codigoIbge: SAO_PAULO,
+        },
       },
-    });
-    await database.query({
-      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-      values: [numero, [SAUDE]],
-    });
+      { ramos: [SAUDE] },
+    );
     await database.query({
       text: `
         INSERT INTO conferencias_na_origem (

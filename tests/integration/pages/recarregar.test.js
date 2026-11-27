@@ -82,13 +82,14 @@ async function criarEdital() {
     },
   });
 
-  // A empresa da resposta real é de TI; o edital já tem o resumo da coleta.
+  // A empresa da resposta real é de TI (classificado em memória pelo agregado);
+  // o edital já tem o resumo da coleta.
   await database.query({
     text: `
-      UPDATE editais SET ramos = $2, resumo = $3
+      UPDATE editais SET resumo = $2
       WHERE numero_controle_pncp = $1;
     `,
-    values: [NUMERO, ["ti"], JSON.stringify(RESUMO)],
+    values: [NUMERO, JSON.stringify(RESUMO)],
   });
 }
 

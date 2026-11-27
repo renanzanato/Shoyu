@@ -1,7 +1,6 @@
 const database = require("../../../../infra/database.js");
 const ia = require("../../../../infra/ia.js");
 const edital = require("../../../../models/edital.js");
-const item = require("../../../../models/item.js");
 const resumo = require("../../../../models/resumo.js");
 
 // Precisa do banco no ar (npm run services:up).
@@ -22,36 +21,32 @@ function daquiADias(dias) {
 
 // Salva um edital aberto, com itens e detalhes coletados, e devolve o id.
 async function criarEdital(nome, campos = {}) {
-  const numero = PREFIXO + nome;
-
-  await edital.salvar({
-    numeroControlePNCP: numero,
-    objetoCompra: "Aquisição de luvas de procedimento",
-    dataEncerramentoProposta: daquiADias(10),
-    dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-    anoCompra: 2026,
-    sequencialCompra: 1,
-    valorTotalEstimado: 15000.5,
-    orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-    unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
-    ...campos,
-  });
-  await item.substituirDoEdital(numero, [
+  const { id } = await edital.semear(
     {
-      numeroItem: 1,
-      descricao: "Luva de procedimento M",
-      quantidade: 1000,
-      unidadeMedida: "Caixa",
+      numeroControlePNCP: PREFIXO + nome,
+      objetoCompra: "Aquisição de luvas de procedimento",
+      dataEncerramentoProposta: daquiADias(10),
+      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+      anoCompra: 2026,
+      sequencialCompra: 1,
+      valorTotalEstimado: 15000.5,
+      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
+      unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
+      ...campos,
     },
-  ]);
-  await edital.marcarDetalhesColetados(numero);
+    {
+      itens: [
+        {
+          numeroItem: 1,
+          descricao: "Luva de procedimento M",
+          quantidade: 1000,
+          unidadeMedida: "Caixa",
+        },
+      ],
+    },
+  );
 
-  const resultado = await database.query({
-    text: "SELECT id FROM editais WHERE numero_controle_pncp = $1;",
-    values: [numero],
-  });
-
-  return resultado.rows[0].id;
+  return id;
 }
 
 async function limpar() {

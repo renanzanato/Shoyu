@@ -1,7 +1,5 @@
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
-const item = require("../../../../models/item.js");
-const arquivo = require("../../../../models/arquivo.js");
 const filtro = require("../../../../models/catalogo.js");
 const monitoramento = require("../../../../models/monitoramento.js");
 
@@ -85,41 +83,41 @@ async function criarEditais() {
   for (const dados of EDITAIS) {
     const numero = PREFIXO + dados.nome;
 
-    await edital.salvar({
-      numeroControlePNCP: numero,
-      objetoCompra: `OBJETO ${MARCA}`,
-      modalidadeId: 6,
-      modalidadeNome: "Pregão - Eletrônico",
-      situacaoCompraId: dados.situacao ?? 1,
-      dataAberturaProposta:
-        dados.aberturaEmDias !== undefined
-          ? daquiADias(dados.aberturaEmDias)
-          : (dados.abertura ?? daquiADias(-5)),
-      dataEncerramentoProposta:
-        dados.encerramentoEmDias === null
-          ? null
-          : daquiADias(dados.encerramentoEmDias ?? 30),
-      dataAtualizacaoGlobal: "2026-11-01T10:00:00",
-      linkSistemaOrigem: dados.link ?? PCP,
-      anoCompra: 2026,
-      sequencialCompra: 1,
-      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: { ufSigla: "SP", municipioNome: "São Paulo" },
-    });
-
-    if (dados.itens) await item.substituirDoEdital(numero, dados.itens);
-
-    if (dados.arquivos) {
-      await arquivo.substituirDoEdital(
-        numero,
-        dados.arquivos.map((dadosDoArquivo, indice) => ({
+    await edital.semear(
+      {
+        numeroControlePNCP: numero,
+        objetoCompra: `OBJETO ${MARCA}`,
+        modalidadeId: 6,
+        modalidadeNome: "Pregão - Eletrônico",
+        situacaoCompraId: dados.situacao ?? 1,
+        dataAberturaProposta:
+          dados.aberturaEmDias !== undefined
+            ? daquiADias(dados.aberturaEmDias)
+            : (dados.abertura ?? daquiADias(-5)),
+        dataEncerramentoProposta:
+          dados.encerramentoEmDias === null
+            ? null
+            : daquiADias(dados.encerramentoEmDias ?? 30),
+        dataAtualizacaoGlobal: "2026-11-01T10:00:00",
+        linkSistemaOrigem: dados.link ?? PCP,
+        anoCompra: 2026,
+        sequencialCompra: 1,
+        orgaoEntidade: {
+          cnpj: "46374500000194",
+          razaoSocial: "ÓRGÃO DE TESTE",
+        },
+        unidadeOrgao: { ufSigla: "SP", municipioNome: "São Paulo" },
+      },
+      {
+        itens: dados.itens,
+        arquivos: dados.arquivos?.map((dadosDoArquivo, indice) => ({
           sequencialDocumento: indice + 1,
           url: `https://pncp.gov.br/arquivo/${indice + 1}`,
           dataPublicacaoPncp: "2026-11-02T10:00:00",
           ...dadosDoArquivo,
         })),
-      );
-    }
+      },
+    );
 
     if (dados.ato) {
       await database.query({

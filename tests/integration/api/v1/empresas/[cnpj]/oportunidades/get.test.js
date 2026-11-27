@@ -38,22 +38,26 @@ const EDITAIS = [
 
 async function criarEditais() {
   for (const dados of EDITAIS) {
-    await edital.salvar({
-      numeroControlePNCP: PREFIXO + dados.nome,
-      objetoCompra: "MATERIAL HOSPITALAR",
-      dataEncerramentoProposta: daquiADias(dados.prazo),
-      dataAtualizacaoGlobal: "2026-09-30T10:39:54",
-      anoCompra: 2026,
-      sequencialCompra: 1,
-      valorTotalEstimado: 1000,
-      orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO DE TESTE" },
-      unidadeOrgao: { ufSigla: dados.uf, municipioNome: "Município de teste" },
-    });
-
-    await database.query({
-      text: "UPDATE editais SET ramos = $2 WHERE numero_controle_pncp = $1;",
-      values: [PREFIXO + dados.nome, [SAUDE]],
-    });
+    await edital.semear(
+      {
+        numeroControlePNCP: PREFIXO + dados.nome,
+        objetoCompra: "MATERIAL HOSPITALAR",
+        dataEncerramentoProposta: daquiADias(dados.prazo),
+        dataAtualizacaoGlobal: "2026-09-30T10:39:54",
+        anoCompra: 2026,
+        sequencialCompra: 1,
+        valorTotalEstimado: 1000,
+        orgaoEntidade: {
+          cnpj: "46374500000194",
+          razaoSocial: "ÓRGÃO DE TESTE",
+        },
+        unidadeOrgao: {
+          ufSigla: dados.uf,
+          municipioNome: "Município de teste",
+        },
+      },
+      { ramos: [SAUDE] },
+    );
   }
 }
 

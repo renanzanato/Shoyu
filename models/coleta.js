@@ -1,9 +1,6 @@
 const database = require("../infra/database.js");
 const pncp = require("../infra/pncp.js");
-const arquivo = require("./arquivo.js");
 const edital = require("./edital.js");
-const item = require("./item.js");
-const ramo = require("./ramo.js");
 
 // Máximo aceito pelo PNCP em /contratacoes/proposta: a especificação da API
 // (https://pncp.gov.br/api/consulta/v3/api-docs) define tamanhoPagina entre
@@ -154,8 +151,8 @@ function atrasoEmSegundos(itemPncp, agora = Date.now()) {
   return Math.max(0, Math.round((agora - atualizadoEm) / 1000));
 }
 
-// Busca no PNCP e salva os itens e os arquivos de um edital, e o tira da
-// lista de pendentes. Devolve quantos itens e arquivos salvou.
+// Busca no PNCP e hidrata atomicamente itens, arquivos, ramos em memória,
+// busca textual e carimbo de detalhes coletados. Devolve quantos salvou.
 async function salvarDetalhes(
   { numeroControlePNCP, contratacao },
   clientePncp,
@@ -168,23 +165,10 @@ async function salvarDetalhes(
   if (itensResultado.status === "rejected") throw itensResultado.reason;
   if (arquivosResultado.status === "rejected") throw arquivosResultado.reason;
 
-  const itensSalvos = await item.substituirDoEdital(
-    numeroControlePNCP,
-    itensResultado.value,
-  );
-  const arquivosSalvos = await arquivo.substituirDoEdital(
-    numeroControlePNCP,
-    arquivosResultado.value,
-  );
-
-  // Os itens mudaram: as palavras deles entram na busca do edital.
-  await edital.atualizarBusca(numeroControlePNCP);
-
-  // Só agora o edital deixa de estar pendente: se algo acima falhar, a
-  // próxima coleta tenta de novo.
-  await edital.marcarDetalhesColetados(numeroControlePNCP);
-
-  return { itens: itensSalvos, arquivos: arquivosSalvos };
+  return edital.hidratarDetalhes(numeroControlePNCP, {
+    itens: itensResultado.value,
+    arquivos: arquivosResultado.value,
+  });
 }
 
 // Códigos de modalidade do PNCP. A consulta por data de atualização exige a
@@ -579,18 +563,6 @@ async function executar({
           erro: `Itens e arquivos: ${erro.message}`,
         });
       }
-
-      // Classifica mesmo se os itens não vieram: aí vale só o objeto, e a
-      // próxima coleta refaz com os itens.
-      try {
-        await ramo.classificarEdital(pendente.numeroControlePNCP);
-      } catch (erro) {
-        editaisComErro.push({
-          pagina,
-          numeroControlePNCP: pendente.numeroControlePNCP,
-          erro: `Ramos: ${erro.message}`,
-        });
-      }
     }
   }
 
@@ -916,8 +888,6 @@ async function revalidarEstoque({
 
         contagem.itens += salvos.itens;
         contagem.arquivos += salvos.arquivos;
-
-        await ramo.classificarEdital(numeroControlePNCP);
       }
     } catch (erro) {
       contagem.erros++;
