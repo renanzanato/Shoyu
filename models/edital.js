@@ -492,8 +492,61 @@ async function substituirArquivosNaTransacao(tx, editalId, arquivosPncp) {
   return gravados;
 }
 
+async function descricoesDosItensNoBancoNaTransacao(tx, editalId) {
+  const resultado = await tx.query({
+    text: `
+      SELECT descricao
+      FROM itens
+      WHERE edital_id = $1 AND descricao IS NOT NULL
+      ORDER BY numero_item;
+    `,
+    values: [editalId],
+  });
+
+  return resultado.rows.map((linha) => linha.descricao);
+}
+
+// Atualiza ramos (classificados em memória ou explícitos), índice textual
+// (uma única chamada a to_tsvector) e, opcionalmente, detalhes_coletados_em.
+async function atualizarRamosEBuscaNaTransacao(
+  tx,
+  { editalId, objetoCompra, descricoes = [], ramos, detalhesColetados },
+) {
+  const ramosFinais =
+    ramos !== undefined
+      ? ramos
+      : ramo.classificar({ objeto: objetoCompra, itens: descricoes });
+
+  const clausulaDetalhes =
+    detalhesColetados === true
+      ? ", detalhes_coletados_em = now()"
+      : detalhesColetados === false
+        ? ", detalhes_coletados_em = NULL"
+        : "";
+
+  await tx.query({
+    text: `
+      UPDATE editais
+      SET ramos = $2,
+          busca = to_tsvector(
+            'portuguese',
+            texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
+          )${clausulaDetalhes}
+      WHERE id = $1;
+    `,
+    values: [
+      editalId,
+      ramosFinais,
+      montarTextoDeBusca(objetoCompra, descricoes),
+    ],
+  });
+
+  return ramosFinais;
+}
+
 // Salva o cabeçalho de um item cru do PNCP em transação: grava/atualiza
-// editais, renova conferência, classifica ramos em memória (pelo objeto) e
+// editais, renova conferência, classifica ramos em memória (mantendo-os
+// sincronizados com itens já existentes em atualizações de cabeçalho) e
 // calcula a busca textual uma única vez quando houve criação ou atualização.
 // Devolve: "novo" | "atualizado" | "inalterado" | "obsoleto".
 async function salvar(itemPncp) {
@@ -507,47 +560,16 @@ async function salvar(itemPncp) {
       return resultado;
     }
 
-    const ramos = ramo.classificar({ objeto: objetoCompra, itens: [] });
+    const descricoes =
+      resultado === "atualizado"
+        ? await descricoesDosItensNoBancoNaTransacao(tx, id)
+        : [];
 
-    if (resultado === "novo") {
-      await tx.query({
-        text: `
-          UPDATE editais
-          SET ramos = $2,
-              busca = to_tsvector(
-                'portuguese',
-                texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
-              )
-          WHERE id = $1;
-        `,
-        values: [id, ramos, montarTextoDeBusca(objetoCompra)],
-      });
-    } else {
-      await tx.query({
-        text: `
-          UPDATE editais
-          SET ramos = $2,
-              busca = to_tsvector(
-                'portuguese',
-                texto_para_busca(
-                  left(
-                    coalesce(objeto_compra, '') || ' ' || coalesce(
-                      (
-                        SELECT string_agg(itens.descricao, ' ')
-                        FROM itens
-                        WHERE itens.edital_id = editais.id
-                      ),
-                      ''
-                    ),
-                    ${LIMITE_DE_CARACTERES_DA_BUSCA}
-                  )
-                )
-              )
-          WHERE id = $1;
-        `,
-        values: [id, ramos],
-      });
-    }
+    await atualizarRamosEBuscaNaTransacao(tx, {
+      editalId: id,
+      objetoCompra,
+      descricoes,
+    });
 
     return resultado;
   });
@@ -583,23 +605,11 @@ async function hidratarDetalhes(
       editalId,
       arquivos,
     );
-    const ramos = ramo.classificar({
-      objeto: objetoCompra,
-      itens: descricoes,
-    });
-
-    await tx.query({
-      text: `
-        UPDATE editais
-        SET ramos = $2,
-            busca = to_tsvector(
-              'portuguese',
-              texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
-            ),
-            detalhes_coletados_em = now()
-        WHERE id = $1;
-      `,
-      values: [editalId, ramos, montarTextoDeBusca(objetoCompra, descricoes)],
+    const ramos = await atualizarRamosEBuscaNaTransacao(tx, {
+      editalId,
+      objetoCompra,
+      descricoes,
+      detalhesColetados: true,
     });
 
     return { itens: itensSalvos, arquivos: arquivosSalvos, ramos };
@@ -620,12 +630,16 @@ async function semear(
     );
 
     let itensSalvos = 0;
-    let descricoes = [];
+    let descricoes;
 
     if (itens !== undefined) {
       const resultadoItens = await substituirItensNaTransacao(tx, id, itens);
       itensSalvos = resultadoItens.gravados;
       descricoes = resultadoItens.descricoes;
+    } else if (resultado === "novo") {
+      descricoes = [];
+    } else {
+      descricoes = await descricoesDosItensNoBancoNaTransacao(tx, id);
     }
 
     let arquivosSalvos = 0;
@@ -635,59 +649,13 @@ async function semear(
     }
 
     const temDetalhes = itens !== undefined || arquivos !== undefined;
-    const marcarColetados = detalhesColetados ?? temDetalhes;
-    const usaItensEmMemoria = itens !== undefined || resultado === "novo";
-    const ramosFinais =
-      ramos !== undefined
-        ? ramos
-        : ramo.classificar({ objeto: objetoCompra, itens: descricoes });
-
-    const clausulaDetalhes =
-      marcarColetados === true
-        ? ", detalhes_coletados_em = now()"
-        : detalhesColetados === false
-          ? ", detalhes_coletados_em = NULL"
-          : "";
-
-    if (usaItensEmMemoria) {
-      await tx.query({
-        text: `
-          UPDATE editais
-          SET ramos = $2,
-              busca = to_tsvector(
-                'portuguese',
-                texto_para_busca(left($3, ${LIMITE_DE_CARACTERES_DA_BUSCA}))
-              )${clausulaDetalhes}
-          WHERE id = $1;
-        `,
-        values: [id, ramosFinais, montarTextoDeBusca(objetoCompra, descricoes)],
-      });
-    } else {
-      await tx.query({
-        text: `
-          UPDATE editais
-          SET ramos = $2,
-              busca = to_tsvector(
-                'portuguese',
-                texto_para_busca(
-                  left(
-                    coalesce(objeto_compra, '') || ' ' || coalesce(
-                      (
-                        SELECT string_agg(itens.descricao, ' ')
-                        FROM itens
-                        WHERE itens.edital_id = editais.id
-                      ),
-                      ''
-                    ),
-                    ${LIMITE_DE_CARACTERES_DA_BUSCA}
-                  )
-                )
-              )${clausulaDetalhes}
-          WHERE id = $1;
-        `,
-        values: [id, ramosFinais],
-      });
-    }
+    const ramosFinais = await atualizarRamosEBuscaNaTransacao(tx, {
+      editalId: id,
+      objetoCompra,
+      descricoes,
+      ramos,
+      detalhesColetados: detalhesColetados ?? (temDetalhes ? true : undefined),
+    });
 
     return {
       id,

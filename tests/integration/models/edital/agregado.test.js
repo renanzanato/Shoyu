@@ -159,6 +159,39 @@ describe("gravação de cabeçalho em transação (edital.salvar)", () => {
     expect(estado.edital).toBeNull();
     expect(await buscarPorPalavra("notebook")).toEqual([]);
   });
+
+  test("atualizar cabeçalho de edital já hidratado mantém ramos sincronizados com itens existentes e busca", async () => {
+    const numero = PREFIXO + "atualizado-com-itens";
+    await edital.semear(
+      itemPncp("atualizado-com-itens", {
+        objetoCompra: `Aquisição de bens comuns ${MARCA}`,
+      }),
+      {
+        itens: [{ numeroItem: 1, descricao: "BATATA inglesa orgânica" }],
+        arquivos: [arquivosDaDispensa[0]],
+      },
+    );
+
+    const { spy, sqls } = espionarTransacao();
+
+    const resultado = await edital.salvar(
+      itemPncp("atualizado-com-itens", {
+        objetoCompra: `AQUISIÇÃO DE NOTEBOOKS ${MARCA}`,
+        dataAtualizacaoGlobal: "2026-10-02T10:00:00",
+      }),
+    );
+
+    expect(resultado).toBe("atualizado");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(sqls.filter((sql) => /to_tsvector/i.test(sql))).toHaveLength(1);
+
+    const estado = await estadoNoBanco(numero);
+    expect(estado.edital.ramos).toEqual(["ti", "alimentacao"]);
+    expect(estado.edital.detalhes_coletados_em).toBeNull();
+    expect(estado.itens).toHaveLength(1);
+    expect(await buscarPorPalavra("notebook")).toEqual([numero]);
+    expect(await buscarPorPalavra("batata")).toEqual([numero]);
+  });
 });
 
 describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", () => {
@@ -420,6 +453,35 @@ describe("semente coesa do agregado (edital.semear)", () => {
     expect(estado.edital).toBeNull();
     expect(estado.itens).toEqual([]);
     expect(estado.arquivos).toEqual([]);
+  });
+
+  test("semear atualização de arquivos em edital já hidratado sem passar itens ou ramos mantém ramos dos itens", async () => {
+    const numero = PREFIXO + "semear-so-arquivos";
+    await edital.semear(
+      itemPncp("semear-so-arquivos", {
+        objetoCompra: `Aquisição de bens comuns ${MARCA}`,
+      }),
+      {
+        itens: [{ numeroItem: 1, descricao: "BATATA inglesa" }],
+      },
+    );
+
+    const atualizado = await edital.semear(
+      itemPncp("semear-so-arquivos", {
+        objetoCompra: `Aquisição de bens comuns ${MARCA}`,
+      }),
+      {
+        arquivos: [arquivosDaDispensa[0]],
+      },
+    );
+
+    expect(atualizado.ramos).toEqual(["alimentacao"]);
+
+    const estado = await estadoNoBanco(numero);
+    expect(estado.edital.ramos).toEqual(["alimentacao"]);
+    expect(estado.itens).toHaveLength(1);
+    expect(estado.arquivos).toHaveLength(1);
+    expect(await buscarPorPalavra("batata")).toEqual([numero]);
   });
 });
 
