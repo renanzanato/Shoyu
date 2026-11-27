@@ -1,6 +1,6 @@
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
-const filtro = require("../../../../models/filtro.js");
+const filtro = require("../../../../models/catalogo.js");
 const item = require("../../../../models/item.js");
 
 const PREFIXO = "teste-filtro-palavra-";

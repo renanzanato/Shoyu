@@ -3,7 +3,7 @@ const path = require("node:path");
 const database = require("../../../../infra/database.js");
 const origem = require("../../../../infra/origem.js");
 const edital = require("../../../../models/edital.js");
-const filtro = require("../../../../models/filtro.js");
+const filtro = require("../../../../models/catalogo.js");
 const conferenciaNaOrigem = require("../../../../models/conferencia-na-origem.js");
 const monitoramento = require("../../../../models/monitoramento.js");
 

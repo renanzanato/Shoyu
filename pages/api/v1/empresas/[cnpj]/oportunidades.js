@@ -1,7 +1,6 @@
+import catalogo from "models/catalogo.js";
 import certidoes from "models/certidoes.js";
-import edital from "models/edital.js";
 import empresa from "models/empresa.js";
-import filtro from "models/filtro.js";
 import oportunidade from "models/oportunidade.js";
 import paginacaoDaUrl from "models/paginacao.js";
 
@@ -34,9 +33,9 @@ async function oportunidades(request, response) {
   let filtros;
 
   try {
-    filtros = filtro.validar(entrada);
+    filtros = catalogo.validar(entrada);
   } catch (erro) {
-    if (!(erro instanceof filtro.ErroDeValidacao)) throw erro;
+    if (!(erro instanceof catalogo.ErroDeValidacao)) throw erro;
 
     erros.push(...erro.erros);
   }
@@ -73,7 +72,7 @@ async function oportunidades(request, response) {
     motivo_da_lista_vazia: resultado.motivoDaListaVazia,
     // Os que combinam, mas a empresa não pode (ou o Shoyu não confirmou que
     // pode) mandar uma proposta nova agora, cada um com a situação, o
-    // motivo e a fonte (models/elegibilidade.js).
+    // motivo e a fonte (models/catalogo.js).
     fora_das_novas: resultado.foraDasNovas,
     // As certidões já consultadas (models/certidoes.js): com as exigências
     // de cada edital e as marcações do navegador, o card diz quantos
@@ -86,7 +85,7 @@ async function oportunidades(request, response) {
       (await certidoes.aConsultar(cadastrada.cnpj)).length > 0,
     editais: resultado.editais.map((encontrado) => ({
       ...encontrado,
-      ramos: edital.ramosComNome(encontrado.ramos),
+      ramos: catalogo.ramosComNome(encontrado.ramos),
     })),
   });
 }

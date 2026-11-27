@@ -1,8 +1,5 @@
-const database = require("../infra/database.js");
-const elegibilidade = require("./elegibilidade.js");
+const catalogo = require("./catalogo.js");
 const encaixe = require("./encaixe.js");
-const exigencias = require("./exigencias.js");
-const filtro = require("./filtro.js");
 const ramo = require("./ramo.js");
 
 const MOTIVO_SEM_INTERESSE =
@@ -127,15 +124,14 @@ function comparar(a, b) {
   );
 }
 
-// Lista os editais abertos que interessam à empresa (uma linha da tabela
-// empresas), do mais ao menos aderente:
+// Lista as Oportunidades abertas para a empresa (uma linha da tabela
+// empresas), do maior ao menor Encaixe:
 // - interesse: algum dos ramos dela ou alguma das palavras-chave dela;
 // - UF: ver ufsDaBusca;
-// - filtros: os da consulta de editais (models/filtro.js), já validados.
-// Cada edital traz `nota` e `detalhamento` (models/encaixe.js) e `motivos`.
+// - filtros: os da consulta de editais (models/catalogo.js), já validados.
+// Cada edital traz `nota`, `detalhamento` (models/encaixe.js) e `motivos`.
 // Edital com nota 0 ou sem motivo não aparece.
-// Devolve { total, editais, ufs, motivoDaListaVazia }. Empresa sem ramo e
-// sem palavra-chave recebe a lista vazia e o motivo, em vez de um chute.
+// Devolve { total, editais, foraDasNovas, ufs, motivoDaListaVazia }.
 async function listar(
   empresa,
   {
@@ -164,16 +160,15 @@ async function listar(
   }
 
   const busca = { ramos, ufs_de_interesse: ufs, palavras_chave: palavrasChave };
-
-  const candidatos = await filtro.candidatosParaEmpresa(busca, {
-    contatoId,
-    filtros: outrosFiltros,
-    comItens: palavrasChave.length > 0,
-  });
+  const { candidatos, catalogoDisponivel } =
+    await catalogo.candidatosParaEmpresa(busca, {
+      contatoId,
+      filtros: outrosFiltros,
+      comItens: palavrasChave.length > 0,
+      agora,
+    });
 
   if (candidatos.length === 0) {
-    const catalogoDisponivel = await filtro.temEditaisAbertosConferidos();
-
     return {
       total: 0,
       editais: [],
@@ -202,14 +197,7 @@ async function listar(
       continue;
     }
 
-    // Vale a pena olhar (a nota) não basta: a empresa ainda precisa poder
-    // entrar. Fora do escopo da elegibilidade, null, e segue como antes.
-    const naOrigem = filtro.origemParaAElegibilidade(candidato, agora);
-    const decisao = elegibilidade.avaliarElegibilidade(candidato, {
-      agora,
-      avisos: candidato.avisos,
-      origem: naOrigem,
-    });
+    const decisao = candidato.elegibilidade;
 
     if (decisao !== null && decisao.status !== "aberto") {
       foraDasNovas.push({
@@ -227,15 +215,10 @@ async function listar(
       ...candidato,
       ...resultado,
       motivos: porque,
-      elegibilidade: decisao,
-      // A Confirmação na origem vai junto mesmo sem decisão (fora do escopo
-      // das regras, elegibilidade é null): a tela sempre diz o que se sabe.
-      confirmacaoNaOrigem: elegibilidade.resumoDaOrigem(naOrigem),
     });
   }
 
   foraDasNovas.sort((a, b) => b.nota - a.nota);
-
   avaliados.sort(comparar);
 
   const daPagina = avaliados.slice(
@@ -243,59 +226,18 @@ async function listar(
     pagina * porPagina,
   );
 
-  // O resumo completo (links, arquivo principal, itens encontrados) só dos
-  // editais da página.
-  const montada = await filtro.buscarPorIds(
-    daPagina.map(({ id }) => id),
-    {
-      consultaDeItens:
-        [...palavrasChave, outrosFiltros.palavra]
-          .map(filtro.consultaDosItens)
-          .filter(Boolean)
-          .join(" or ") || null,
-      ramos,
-    },
-  );
-  const avaliacao = new Map(daPagina.map((edital) => [edital.id, edital]));
-
-  // As exigências já lidas de cada edital da página, para o card dizer
-  // quantos documentos faltam (a conta é feita no navegador, que tem as
-  // marcações da empresa).
-  const lidas = await database.query({
-    text: "SELECT id, exigencias FROM editais WHERE id = ANY($1::uuid[]);",
-    values: [daPagina.map(({ id }) => id)],
+  // Hidratação coesa apenas da página (arquivo principal, itens relevantes e
+  // exigências lidas), reutilizando a Elegibilidade e a Confirmação na origem
+  // já avaliadas pelo catálogo.
+  const editais = await catalogo.hidratarPagina(daPagina, {
+    palavrasChave,
+    palavra: outrosFiltros.palavra,
+    ramos,
   });
-  const exigenciasPorId = new Map(
-    lidas.rows.map((linha) => [
-      linha.id,
-      exigencias.paraLista(linha.exigencias),
-    ]),
-  );
 
   return {
     total: avaliados.length,
-    editais: montada.map((edital) => {
-      const {
-        nota,
-        detalhamento,
-        motivos: porque,
-        resumo,
-        elegibilidade: decisao,
-        confirmacaoNaOrigem,
-      } = avaliacao.get(edital.id);
-
-      // O resumo da IA (models/resumo.js), ou null se ainda não foi feito.
-      return {
-        ...edital,
-        resumo,
-        nota,
-        detalhamento,
-        motivos: porque,
-        elegibilidade: decisao,
-        confirmacao_na_origem: confirmacaoNaOrigem,
-        exigencias: exigenciasPorId.get(edital.id) ?? null,
-      };
-    }),
+    editais,
     foraDasNovas,
     ufs,
     motivoDaListaVazia: null,

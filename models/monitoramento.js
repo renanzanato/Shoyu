@@ -1,6 +1,6 @@
 const database = require("../infra/database.js");
+const catalogo = require("./catalogo.js");
 const edital = require("./edital.js");
-const filtro = require("./filtro.js");
 const plataformas = require("./plataformas.js");
 
 // A plataforma de origem pelo domínio do link_sistema_origem, gerada a
@@ -12,7 +12,7 @@ const PLATAFORMA_DO_LINK = plataformas.expressaoSqlDaPlataforma(
 // Indicadores da qualidade da coleta e do feed (issue #6). Tudo vem do
 // banco; não chama o PNCP.
 async function indicadoresDoFeed() {
-  const horas = filtro.HORAS_DE_GARANTIA;
+  const horas = catalogo.HORAS_DE_GARANTIA;
 
   const [abertos, comGarantia, semGarantia, semDetalhes, plataformas, origem] =
     await Promise.all([
@@ -21,7 +21,7 @@ async function indicadoresDoFeed() {
       edital.contarAbertosSemGarantia(horas),
       edital.contarSemDetalhesColetados(),
       origensNoFeed(),
-      confirmacoesNaOrigem(),
+      catalogo.confirmacoesNaOrigem(),
     ]);
 
   return {
@@ -35,71 +35,10 @@ async function indicadoresDoFeed() {
   };
 }
 
-// A confirmação nas plataformas de origem que o Shoyu lê (issue #5), por
-// plataforma:
-// - aceitando e naoAceitando: confirmações que ainda valem
-//   (models/confirmacao-na-origem.js; o mesmo critério de models/filtro.js);
-// - naoConfirmado: conferências sem confirmação que valha;
-// - divergencias: "não aceitando" na origem com o PNCP dizendo que ainda
-//   recebe propostas (prazo no futuro, situação divulgada). É a frequência
-//   de divergências a acompanhar;
-// - motivos24h: por que as tentativas das últimas 24 h não confirmaram.
-async function confirmacoesNaOrigem() {
-  const resultado = await database.query(`
-    WITH conferencias AS (
-      SELECT
-        conferencias_na_origem.*,
-        editais.data_encerramento_proposta,
-        editais.situacao_compra_id,
-        (
-          conferencias_na_origem.estado IN ('aceitando', 'nao_aceitando')
-          AND conferencias_na_origem.confirmado_em IS NOT NULL
-          AND conferencias_na_origem.valido_ate >= now()
-          AND (
-            editais.data_atualizacao_global IS NULL
-            OR editais.data_atualizacao_global <= conferencias_na_origem.confirmado_em
-          )
-        ) AS valida
-      FROM conferencias_na_origem
-      JOIN editais ON editais.id = conferencias_na_origem.edital_id
-    ),
-    motivos AS (
-      SELECT plataforma, jsonb_object_agg(tentativa_resultado, total) AS motivos
-      FROM (
-        SELECT plataforma, tentativa_resultado, count(*)::int AS total
-        FROM conferencias
-        WHERE conferido_em >= now() - interval '24 hours'
-          AND tentativa_resultado IS NOT NULL
-          AND tentativa_resultado <> 'confirmado'
-        GROUP BY 1, 2
-      ) contagem
-      GROUP BY 1
-    )
-    SELECT
-      conferencias.plataforma,
-      count(*) FILTER (WHERE valida AND estado = 'aceitando')::int AS aceitando,
-      count(*) FILTER (WHERE valida AND estado = 'nao_aceitando')::int AS nao_aceitando,
-      count(*) FILTER (WHERE NOT valida)::int AS nao_confirmado,
-      count(*) FILTER (
-        WHERE valida AND estado = 'nao_aceitando'
-          AND data_encerramento_proposta >= now()
-          AND coalesce(situacao_compra_id, 1) NOT IN (2, 3, 4)
-      )::int AS divergencias,
-      coalesce(motivos.motivos, '{}'::jsonb) AS motivos_24h
-    FROM conferencias
-    LEFT JOIN motivos ON motivos.plataforma = conferencias.plataforma
-    GROUP BY conferencias.plataforma, motivos.motivos
-    ORDER BY conferencias.plataforma;
-  `);
-
-  return resultado.rows.map((linha) => ({
-    plataforma: linha.plataforma,
-    aceitando: linha.aceitando,
-    naoAceitando: linha.nao_aceitando,
-    naoConfirmado: linha.nao_confirmado,
-    divergencias: linha.divergencias,
-    motivos24h: linha.motivos_24h,
-  }));
+// A confirmação nas plataformas de origem que o Shoyu lê, delegada à regra
+// canônica de validade em models/catalogo.js.
+function confirmacoesNaOrigem() {
+  return catalogo.confirmacoesNaOrigem();
 }
 
 // Quantos editais abertos por domínio do link_sistema_origem (amostra issue
@@ -134,10 +73,10 @@ const UMA_HORA_S = 60 * 60;
 
 // Revisáveis: ver docs/monitoramento.md.
 const LIMIARES = {
-  // Atraso da última coleta íntegra. Passou das horas de garantia, a busca
-  // começa a esvaziar (models/filtro.js, CONDICAO_DE_ABERTO).
+  // Atraso da última coleta íntegra. Passou das horas de Garantia, a busca
+  // começa a esvaziar (models/catalogo.js).
   atrasoAvisoS: 2 * UMA_HORA_S,
-  atrasoCriticoS: filtro.HORAS_DE_GARANTIA * UMA_HORA_S,
+  atrasoCriticoS: catalogo.HORAS_DE_GARANTIA * UMA_HORA_S,
   // Coleta sem finalizada_em há mais que isso: foi cortada.
   cortadaS: UMA_HORA_S,
   // Execuções terminadas seguidas sem nenhuma íntegra.
@@ -262,125 +201,22 @@ async function indicadoresDaColeta() {
   };
 }
 
-// Cada edital que ainda aceitaria proposta pelo prazo (do PNCP ou da
-// origem), com o primeiro motivo que o tira do feed (null se está no feed),
-// a plataforma e se a fase foi confirmada na origem.
+// Consulta SQL dos abertos pelo prazo, delegada a models/catalogo.js
+// (usada pelas ferramentas de amostra em docs/qualidade-do-feed/).
 function consultaDosAbertosPeloPrazo() {
-  const motivo = `CASE
-    ${filtro.MOTIVOS_DE_EXCLUSAO.map(
-      ([nome, condicao]) => `WHEN ${condicao} THEN '${nome}'`,
-    ).join("\n    ")}
-  END`;
-
-  return `
-    SELECT
-      numero_controle_pncp,
-      ${motivo} AS motivo,
-      ${PLATAFORMA_DO_LINK} AS plataforma,
-      EXISTS (
-        SELECT 1 FROM conferencias_na_origem
-        WHERE ${filtro.VALIDA_NA_ORIGEM}
-      ) AS verificado_na_origem
-    FROM editais
-    WHERE ${filtro.PRAZO_ABERTO_EM_ALGUMA_FONTE}
-  `;
+  return catalogo.consultaDosAbertosPeloPrazo();
 }
 
 // O motivo que tira cada edital do feed (null quando ele está no feed), dos
-// informados que ainda aceitariam proposta pelo prazo. Para conferir casos
-// (testes e a amostra em docs/qualidade-do-feed/).
-async function motivosDeExclusao(numerosDeControle) {
-  const resultado = await database.query({
-    text: `
-      SELECT numero_controle_pncp, motivo, plataforma, verificado_na_origem
-      FROM (${consultaDosAbertosPeloPrazo()}) AS abertos
-      WHERE numero_controle_pncp = ANY($1);
-    `,
-    values: [numerosDeControle],
-  });
-
-  return Object.fromEntries(
-    resultado.rows.map((linha) => [
-      linha.numero_controle_pncp,
-      {
-        motivo: linha.motivo,
-        plataforma: linha.plataforma,
-        verificadoNaOrigem: linha.verificado_na_origem,
-      },
-    ]),
-  );
+// informados que ainda aceitariam proposta pelo prazo.
+function motivosDeExclusao(numerosDeControle) {
+  return catalogo.motivosDeExclusao(numerosDeControle);
 }
 
-// Editais fora do feed por motivo e a cobertura da verificação na origem
-// por plataforma, numa consulta só.
-async function exclusoesECobertura() {
-  const resultado = await database.query(`
-    WITH abertos AS (${consultaDosAbertosPeloPrazo()})
-    SELECT
-      plataforma,
-      coalesce(motivo, 'no_feed') AS motivo,
-      count(*)::int AS total,
-      count(*) FILTER (WHERE verificado_na_origem)::int AS verificados
-    FROM abertos
-    GROUP BY 1, 2;
-  `);
-
-  const porMotivo = Object.fromEntries(
-    [...filtro.MOTIVOS_DE_EXCLUSAO.map(([nome]) => nome), "no_feed"].map(
-      (nome) => [nome, 0],
-    ),
-  );
-  const porPlataforma = new Map();
-  let abertosPeloPrazo = 0;
-
-  for (const linha of resultado.rows) {
-    porMotivo[linha.motivo] += linha.total;
-    abertosPeloPrazo += linha.total;
-
-    const plataforma = porPlataforma.get(linha.plataforma) ?? {
-      plataforma: linha.plataforma,
-      abertos: 0,
-      noFeed: 0,
-      verificadosNaOrigem: 0,
-      noFeedVerificadosNaOrigem: 0,
-    };
-
-    plataforma.abertos += linha.total;
-    plataforma.verificadosNaOrigem += linha.verificados;
-
-    if (linha.motivo === "no_feed") {
-      plataforma.noFeed += linha.total;
-      plataforma.noFeedVerificadosNaOrigem += linha.verificados;
-    }
-
-    porPlataforma.set(linha.plataforma, plataforma);
-  }
-
-  const cobertura = [...porPlataforma.values()]
-    .map((plataforma) => {
-      const integrada = plataformas.ehIntegrada(plataforma.plataforma);
-
-      return {
-        ...plataforma,
-        nome: plataformas.nome(plataforma.plataforma),
-        integrada,
-        cobertura:
-          plataforma.abertos > 0
-            ? plataforma.verificadosNaOrigem / plataforma.abertos
-            : null,
-        lacuna: plataformas.motivoSemIntegracao(plataforma.plataforma),
-      };
-    })
-    .sort((a, b) => b.abertos - a.abertos);
-
-  return {
-    exclusoes: {
-      abertosPeloPrazo,
-      noFeed: porMotivo.no_feed,
-      porMotivo,
-    },
-    cobertura,
-  };
+// Editais fora do feed por Motivo de exclusão e Cobertura de verificação na
+// origem por plataforma, numa consulta coesa do catálogo.
+function exclusoesECobertura() {
+  return catalogo.exclusoesECobertura();
 }
 
 // Os indicadores de qualidade agora, do banco (não chama o PNCP nem a

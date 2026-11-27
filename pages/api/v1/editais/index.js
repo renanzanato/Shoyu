@@ -1,11 +1,10 @@
-import edital from "models/edital.js";
-import filtro from "models/filtro.js";
+import catalogo from "models/catalogo.js";
 import paginacaoDaUrl from "models/paginacao.js";
 
 // GET /api/v1/editais?uf=SP&palavra=luva&prazo_dias=7&pagina=1&por_pagina=20
 //
 // Lista os editais abertos que passam pelos filtros, do prazo mais próximo
-// para o mais distante. Os filtros aceitos estão em models/filtro.js.
+// para o mais distante. Os filtros aceitos estão em models/catalogo.js.
 async function editais(request, response) {
   if (request.method !== "GET") {
     response.setHeader("Allow", "GET");
@@ -20,9 +19,9 @@ async function editais(request, response) {
   let filtros;
 
   try {
-    filtros = filtro.validar(entrada);
+    filtros = catalogo.validar(entrada);
   } catch (erro) {
-    if (!(erro instanceof filtro.ErroDeValidacao)) throw erro;
+    if (!(erro instanceof catalogo.ErroDeValidacao)) throw erro;
 
     erros.push(...erro.erros);
   }
@@ -33,7 +32,7 @@ async function editais(request, response) {
       .json({ erro: "Filtros inválidos.", detalhes: erros });
   }
 
-  const resultado = await filtro.buscar(filtros, paginacao);
+  const resultado = await catalogo.buscar(filtros, paginacao);
 
   response.status(200).json({
     ...paginacaoDaUrl.resposta(resultado.total, paginacao),
@@ -41,7 +40,7 @@ async function editais(request, response) {
     filtros,
     editais: resultado.editais.map((encontrado) => ({
       ...encontrado,
-      ramos: edital.ramosComNome(encontrado.ramos),
+      ramos: catalogo.ramosComNome(encontrado.ramos),
     })),
   });
 }

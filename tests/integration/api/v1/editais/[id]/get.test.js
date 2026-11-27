@@ -146,6 +146,48 @@ test("devolve a elegibilidade calculada pelo model", async () => {
     motivo: expect.stringMatching(/recebimento de propostas terminou/),
     fonte: { nome: "PNCP", link: expect.stringContaining("pncp.gov.br") },
   });
+  expect(corpo.garantia).toMatchObject({ valida: false, horas: 3 });
+});
+
+test("devolve a Garantia coerente e hidrata o detalhe em consulta coesa única", async () => {
+  const id = await salvarEdital({
+    dataAberturaProposta: daquiADias(-1),
+    dataEncerramentoProposta: daquiADias(10),
+  });
+
+  await item.substituirDoEdital(
+    NUMERO,
+    itensDaDispensa.map((umItem) => ({
+      ...umItem,
+      temResultado: false,
+      situacaoCompraItem: 1,
+    })),
+  );
+  await arquivo.substituirDoEdital(NUMERO, arquivosDaDispensa);
+
+  const consultas = jest.spyOn(database, "query");
+
+  try {
+    const aberto = await chamar(id);
+
+    expect(consultas).toHaveBeenCalledTimes(1);
+    expect(aberto.corpo.garantia).toMatchObject({
+      valida: true,
+      horas: 3,
+      conferido_em: expect.any(String),
+    });
+  } finally {
+    consultas.mockRestore();
+  }
+
+  await database.query({
+    text: "UPDATE conferencias SET conferido_em = now() - interval '4 hours' WHERE edital_id = $1;",
+    values: [id],
+  });
+
+  const vencido = await chamar(id);
+
+  expect(vencido.corpo.garantia).toMatchObject({ valida: false, horas: 3 });
 });
 
 test("não devolve o JSON bruto do PNCP nem as colunas internas", async () => {

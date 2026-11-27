@@ -1,13 +1,17 @@
+const catalogo = require("../../../models/catalogo.js");
+const confirmacao = require("../../../models/confirmacao-na-origem.js");
+const elegibilidade = require("../../../models/elegibilidade.js");
 const filtro = require("../../../models/filtro.js");
+const { modulosAlcancados } = require("tests/importados.js");
 
 // Devolve os erros de validação da entrada, ou [] se ela for aceita.
 function erros(entrada) {
   try {
-    filtro.validar(entrada);
+    catalogo.validar(entrada);
 
     return [];
   } catch (erro) {
-    if (!(erro instanceof filtro.ErroDeValidacao)) throw erro;
+    if (!(erro instanceof catalogo.ErroDeValidacao)) throw erro;
 
     return erro.erros;
   }
@@ -19,14 +23,61 @@ function mensagem(entrada) {
   return primeiro?.mensagem;
 }
 
+describe("encapsulamento e contrato do catálogo", () => {
+  test("nenhum módulo vaza constantes internas de escopo, avisos ou fragmentos SQL", () => {
+    const vazamentosProibidos = [
+      "CREDENCIAMENTO",
+      "PREGAO_ELETRONICO",
+      "DOMINIOS_DO_COMPRAS_GOV",
+      "MESES_DE_PRAZO_IMPOSSIVEL",
+      "SITUACOES_SEM_PROPOSTA",
+      "TIPOS_DE_AVISO",
+      "PRE_ANALISE",
+      "noEscopo",
+      "MOTIVOS_DE_EXCLUSAO",
+      "VALIDA_NA_ORIGEM",
+      "PRAZO_ABERTO_EM_ALGUMA_FONTE",
+    ];
+
+    for (const modulo of [catalogo, elegibilidade, filtro]) {
+      for (const chave of vazamentosProibidos) {
+        expect(modulo).not.toHaveProperty(chave);
+      }
+    }
+  });
+
+  test("preserva o contrato de compatibilidade dos módulos auxiliares da coleta", () => {
+    expect(filtro.HORAS_DE_GARANTIA).toBe(3);
+    expect(catalogo.HORAS_DE_GARANTIA).toBe(3);
+    expect(elegibilidade.MODALIDADES_COM_DISPUTA).toEqual(
+      catalogo.MODALIDADES_COM_DISPUTA,
+    );
+    expect(typeof confirmacao.validoAte).toBe("function");
+    expect(confirmacao.validoAte).toBe(catalogo.validoAte);
+  });
+
+  test("elimina a dependência circular na leitura do detalhe do edital", () => {
+    const alcancadosPeloCatalogo = Object.keys(
+      modulosAlcancados(["models/catalogo.js"]),
+    );
+    const alcancadosPeloEdital = Object.keys(
+      modulosAlcancados(["models/edital.js"]),
+    );
+
+    expect(alcancadosPeloCatalogo).not.toContain("models/edital.js");
+    expect(alcancadosPeloEdital).toContain("models/catalogo.js");
+    expect(alcancadosPeloEdital).not.toContain("models/filtro.js");
+  });
+});
+
 test("sem filtro nenhum é válido", () => {
-  expect(filtro.validar({})).toEqual({});
-  expect(filtro.validar()).toEqual({});
+  expect(catalogo.validar({})).toEqual({});
+  expect(catalogo.validar()).toEqual({});
 });
 
 test("aceita todos os filtros e devolve os valores já convertidos", () => {
   expect(
-    filtro.validar({
+    catalogo.validar({
       palavra: "  luva nitrílica ",
       uf: "sp",
       codigo_ibge: "3550308",
@@ -53,7 +104,9 @@ test("aceita todos os filtros e devolve os valores já convertidos", () => {
 });
 
 test("filtro vazio é como filtro não informado", () => {
-  expect(filtro.validar({ uf: "", palavra: "   ", valor_min: "" })).toEqual({});
+  expect(catalogo.validar({ uf: "", palavra: "   ", valor_min: "" })).toEqual(
+    {},
+  );
 });
 
 test("filtro desconhecido é recusado", () => {
@@ -79,7 +132,7 @@ test("junta todos os erros de uma vez", () => {
 });
 
 test("o erro tem uma mensagem geral", () => {
-  expect(() => filtro.validar({ uf: "XX" })).toThrow("Filtros inválidos.");
+  expect(() => catalogo.validar({ uf: "XX" })).toThrow("Filtros inválidos.");
 });
 
 describe("palavra", () => {
@@ -114,7 +167,7 @@ describe("uf", () => {
     expect(ufs).toHaveLength(27);
 
     for (const uf of ufs) {
-      expect(filtro.validar({ uf })).toEqual({ uf });
+      expect(catalogo.validar({ uf })).toEqual({ uf });
     }
   });
 });
@@ -155,7 +208,7 @@ describe("valor_min e valor_max", () => {
   });
 
   test("zero e centavos são aceitos", () => {
-    expect(filtro.validar({ valor_min: "0", valor_max: "0.99" })).toEqual({
+    expect(catalogo.validar({ valor_min: "0", valor_max: "0.99" })).toEqual({
       valor_min: 0,
       valor_max: 0.99,
       incluir_sem_valor: true,
@@ -175,28 +228,28 @@ describe("valor_min e valor_max", () => {
 
 describe("incluir_sem_valor", () => {
   test("com filtro de valor, o padrão é incluir os editais sem valor informado, e isso fica visível", () => {
-    expect(filtro.validar({ valor_min: "100" })).toEqual({
+    expect(catalogo.validar({ valor_min: "100" })).toEqual({
       valor_min: 100,
       incluir_sem_valor: true,
     });
-    expect(filtro.validar({ valor_max: "100" })).toEqual({
+    expect(catalogo.validar({ valor_max: "100" })).toEqual({
       valor_max: 100,
       incluir_sem_valor: true,
     });
   });
 
   test("sem filtro de valor, não aparece", () => {
-    expect(filtro.validar({ uf: "SP" })).toEqual({ uf: "SP" });
+    expect(catalogo.validar({ uf: "SP" })).toEqual({ uf: "SP" });
   });
 
   test("o usuário pode escolher", () => {
     expect(
-      filtro.validar({ valor_min: "100", incluir_sem_valor: "false" }),
+      catalogo.validar({ valor_min: "100", incluir_sem_valor: "false" }),
     ).toMatchObject({ incluir_sem_valor: false });
     expect(
-      filtro.validar({ valor_min: "100", incluir_sem_valor: "true" }),
+      catalogo.validar({ valor_min: "100", incluir_sem_valor: "true" }),
     ).toMatchObject({ incluir_sem_valor: true });
-    expect(filtro.validar({ incluir_sem_valor: "false" })).toEqual({
+    expect(catalogo.validar({ incluir_sem_valor: "false" })).toEqual({
       incluir_sem_valor: false,
     });
   });
@@ -218,8 +271,10 @@ describe("prazo_dias", () => {
   });
 
   test("aceita de 1 a 365", () => {
-    expect(filtro.validar({ prazo_dias: "1" })).toEqual({ prazo_dias: 1 });
-    expect(filtro.validar({ prazo_dias: "365" })).toEqual({ prazo_dias: 365 });
+    expect(catalogo.validar({ prazo_dias: "1" })).toEqual({ prazo_dias: 1 });
+    expect(catalogo.validar({ prazo_dias: "365" })).toEqual({
+      prazo_dias: 365,
+    });
   });
 });
 
@@ -242,7 +297,7 @@ describe("esfera", () => {
 
   test("aceita F, E, M e N", () => {
     for (const esfera of ["F", "E", "M", "N"]) {
-      expect(filtro.validar({ esfera })).toEqual({ esfera });
+      expect(catalogo.validar({ esfera })).toEqual({ esfera });
     }
   });
 });
@@ -255,8 +310,8 @@ describe("ramo", () => {
   });
 
   test("aceita os ramos da lista e o não classificado", () => {
-    expect(filtro.validar({ ramo: "ti" })).toEqual({ ramo: "ti" });
-    expect(filtro.validar({ ramo: "nao_classificado" })).toEqual({
+    expect(catalogo.validar({ ramo: "ti" })).toEqual({ ramo: "ti" });
+    expect(catalogo.validar({ ramo: "nao_classificado" })).toEqual({
       ramo: "nao_classificado",
     });
   });
@@ -266,23 +321,25 @@ describe("consultaDosItens", () => {
   // Para escolher os itens que mostrar, basta o item ter uma das palavras: o
   // edital já foi encontrado pela busca completa.
   test("junta as palavras com “ou”", () => {
-    expect(filtro.consultaDosItens("luva nitrílica")).toBe("luva or nitrílica");
+    expect(catalogo.consultaDosItens("luva nitrílica")).toBe(
+      "luva or nitrílica",
+    );
   });
 
   test("mantém o trecho entre aspas inteiro", () => {
-    expect(filtro.consultaDosItens('"luva nitrílica" caixa')).toBe(
+    expect(catalogo.consultaDosItens('"luva nitrílica" caixa')).toBe(
       '"luva nitrílica" or caixa',
     );
   });
 
   test("deixa de fora as palavras excluídas com - e o “or” digitado", () => {
-    expect(filtro.consultaDosItens("luva -cirurgica or seringa")).toBe(
+    expect(catalogo.consultaDosItens("luva -cirurgica or seringa")).toBe(
       "luva or seringa",
     );
   });
 
   test("sem palavra que sirva, devolve null", () => {
-    expect(filtro.consultaDosItens(undefined)).toBeNull();
-    expect(filtro.consultaDosItens("-cirurgica")).toBeNull();
+    expect(catalogo.consultaDosItens(undefined)).toBeNull();
+    expect(catalogo.consultaDosItens("-cirurgica")).toBeNull();
   });
 });
