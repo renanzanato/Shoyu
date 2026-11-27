@@ -269,12 +269,6 @@ function situacaoDoPrazo(edital, agora = new Date()) {
   return "aberto";
 }
 
-// Só o edital com prazo vencido deixa de estar aberto: edital sem prazo
-// continua disponível.
-function estaAberto(edital, agora = new Date()) {
-  return situacaoDoPrazo(edital, agora) !== "encerrado";
-}
-
 // As colunas jsonb vão como texto JSON: sem isso o pg mandaria um array do
 // JavaScript como array do Postgres, que não é JSON válido.
 const COLUNAS_JSON = ["fontes_orcamentarias", "emenda_parlamentar"];
@@ -765,8 +759,8 @@ async function contarComGarantia(horas) {
   return resultado.rows[0].total;
 }
 
-// Quantos editais salvos ainda aceitam proposta. Segue a regra de estaAberto:
-// edital sem prazo conta como aberto.
+// Quantos editais salvos ainda aceitam proposta. A mesma regra de
+// situacaoDoPrazo: só o prazo vencido ("encerrado") sai; sem prazo conta.
 async function contarAbertos() {
   const resultado = await database.query(`
     SELECT count(*)::int AS total
@@ -776,31 +770,6 @@ async function contarAbertos() {
   `);
 
   return resultado.rows[0].total;
-}
-
-// Dos editais informados (pelo numeroControlePNCP), devolve os que ainda
-// estão sem itens e arquivos: os novos, os atualizados e os que deram erro na
-// última tentativa. Já devolve o que o PNCP pede para buscá-los.
-async function pendentesDeDetalhes(numerosDeControle) {
-  const resultado = await database.query({
-    text: `
-      SELECT numero_controle_pncp, orgao_cnpj, ano_compra, sequencial_compra
-      FROM editais
-      WHERE numero_controle_pncp = ANY($1)
-        AND detalhes_coletados_em IS NULL
-      ORDER BY criado_em, numero_controle_pncp;
-    `,
-    values: [numerosDeControle],
-  });
-
-  return resultado.rows.map((linha) => ({
-    numeroControlePNCP: linha.numero_controle_pncp,
-    contratacao: {
-      cnpj: linha.orgao_cnpj,
-      ano: linha.ano_compra,
-      sequencial: linha.sequencial_compra,
-    },
-  }));
 }
 
 // Dos editais informados (pelo numeroControlePNCP), devolve um Set com os que
@@ -1050,7 +1019,6 @@ exports.marcarSumidos = marcarSumidos;
 exports.situacaoAtual = situacaoAtual;
 exports.contarSemDetalhesColetados = contarSemDetalhesColetados;
 exports.contarAbertosSemGarantia = contarAbertosSemGarantia;
-exports.pendentesDeDetalhes = pendentesDeDetalhes;
 exports.existentes = existentes;
 exports.contarAbertos = contarAbertos;
 exports.contarComGarantia = contarComGarantia;
@@ -1059,4 +1027,3 @@ exports.hidratarDetalhes = hidratarDetalhes;
 exports.hidratarSobDemanda = hidratarSobDemanda;
 exports.semear = semear;
 exports.situacaoDoPrazo = situacaoDoPrazo;
-exports.estaAberto = estaAberto;

@@ -7,6 +7,7 @@ import usuario from "models/usuario.js";
 import Painel, { getServerSideProps } from "pages/app.js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
+import { empresaDaReceita } from "tests/empresa-da-receita.js";
 import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
 
 const ATIVA = "26546841000192";
@@ -32,7 +33,7 @@ async function entrar({ empresa = null } = {}) {
   const { token } = await sessao.criar(conta.id);
 
   if (empresa) {
-    const convertida = empresaModel.converter(empresa);
+    const convertida = await empresaDaReceita(empresa);
     await empresaModel.salvar(convertida);
     await empresaDoUsuario.confirmar(conta.id, convertida.cnpj);
   }
@@ -171,10 +172,9 @@ describe("/app#inicio", () => {
     const { pagina } = await painelDe({ empresa: ativa });
 
     expect(pagina).not.toContain('id="iCnpj"');
-    expect(pagina).toContain(
-      empresaModel.converter(ativa).nomeFantasia ||
-        empresaModel.converter(ativa).razaoSocial,
-    );
+    const convertida = await empresaDaReceita(ativa);
+
+    expect(pagina).toContain(convertida.nomeFantasia || convertida.razaoSocial);
     expect(pagina).toContain("Ativa na Receita Federal");
     expect(pagina).toContain("Certidões automáticas");
     expect(pagina).toContain('data-documento="certidao_federal"');

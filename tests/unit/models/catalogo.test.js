@@ -317,30 +317,3 @@ describe("ramo", () => {
     });
   });
 });
-
-describe("consultaDosItens", () => {
-  // Para escolher os itens que mostrar, basta o item ter uma das palavras: o
-  // edital já foi encontrado pela busca completa.
-  test("junta as palavras com “ou”", () => {
-    expect(catalogo.consultaDosItens("luva nitrílica")).toBe(
-      "luva or nitrílica",
-    );
-  });
-
-  test("mantém o trecho entre aspas inteiro", () => {
-    expect(catalogo.consultaDosItens('"luva nitrílica" caixa')).toBe(
-      '"luva nitrílica" or caixa',
-    );
-  });
-
-  test("deixa de fora as palavras excluídas com - e o “or” digitado", () => {
-    expect(catalogo.consultaDosItens("luva -cirurgica or seringa")).toBe(
-      "luva or seringa",
-    );
-  });
-
-  test("sem palavra que sirva, devolve null", () => {
-    expect(catalogo.consultaDosItens(undefined)).toBeNull();
-    expect(catalogo.consultaDosItens("-cirurgica")).toBeNull();
-  });
-});

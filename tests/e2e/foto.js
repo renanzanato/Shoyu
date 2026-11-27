@@ -14,10 +14,8 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const {
-  aplicarAmbienteDeTeste,
-  verificarServidorDeTeste,
-} = require("../../infra/ambiente-de-teste.js");
+const { aplicarAmbienteDeTeste } = require("../../infra/ambiente-de-teste.js");
+const { verificarServidorDeTeste } = require("../ambiente.js");
 
 const ambiente = aplicarAmbienteDeTeste();
 

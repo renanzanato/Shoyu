@@ -1030,7 +1030,6 @@ exports.executar = executar;
 exports.hidratarDetalhesPendentes = hidratarDetalhesPendentes;
 exports.revalidarEstoque = revalidarEstoque;
 exports.ultimaRevalidacao = ultimaRevalidacao;
-exports.janelaIncremental = janelaIncremental;
 exports.ErroSemColetaAnterior = ErroSemColetaAnterior;
 exports.MODALIDADES = MODALIDADES;
 exports.ultima = ultima;

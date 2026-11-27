@@ -1,7 +1,7 @@
 // Dados dos testes de ponta a ponta, gravados no banco de testes e apagados
 // no fim. Tudo com um ramo e um CNPJ que só existem aqui, para manter o
 // cenário previsível e isolado.
-const { exigirBancoDeTeste } = require("../../infra/ambiente-de-teste.js");
+const { exigirBancoDeTeste } = require("../ambiente.js");
 const database = require("../../infra/database.js");
 const edital = require("../../models/edital.js");
 const empresa = require("../../models/empresa.js");

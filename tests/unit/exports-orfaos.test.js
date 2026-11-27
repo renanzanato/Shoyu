@@ -975,10 +975,7 @@ function analisarExports({
           for (const nomeVivo of vivosDoArquivo) {
             if (marcarVivo(origem, nomeVivo)) mudou = true;
           }
-        } else if (
-          vivosDoArquivo.has(exportado) ||
-          vivosDoArquivo.has("*")
-        ) {
+        } else if (vivosDoArquivo.has(exportado) || vivosDoArquivo.has("*")) {
           if (marcarVivo(origem, importado)) mudou = true;
         }
       }
@@ -1026,9 +1023,9 @@ describe("autoverificação da guarda de exports órfãos", () => {
     expect(
       modulos.some((arquivo) => arquivo.startsWith("infra/scripts/")),
     ).toBe(false);
-    expect(
-      consumidores.some((arquivo) => arquivo.startsWith("tests/")),
-    ).toBe(false);
+    expect(consumidores.some((arquivo) => arquivo.startsWith("tests/"))).toBe(
+      false,
+    );
     expect(consumidores).toEqual(
       expect.arrayContaining([
         "pages/app.js",
@@ -1050,9 +1047,7 @@ describe("autoverificação da guarda de exports órfãos", () => {
     expect([...exportacoesPorModulo.get("infra/database.js")]).toEqual(
       expect.arrayContaining(["query", "transacao"]),
     );
-    expect(
-      [...exportacoesPorModulo.get("infra/ambiente-de-teste.js")],
-    ).toEqual(
+    expect([...exportacoesPorModulo.get("infra/ambiente-de-teste.js")]).toEqual(
       expect.arrayContaining([
         "aplicarAmbienteDeTeste",
         "resolverAmbienteDeTeste",
@@ -1061,14 +1056,14 @@ describe("autoverificação da guarda de exports órfãos", () => {
 
     // ESM (export function / export const / export default)
     expect([...exportacoesPorModulo.get("models/painel.js")]).toEqual(
-      expect.arrayContaining(["indicadores", "pendencias", "comoEstava"]),
+      expect.arrayContaining(["indicadores", "comoEstava", "classeDoEncaixe"]),
     );
     expect([...exportacoesPorModulo.get("components/Landing.js")]).toContain(
       "default",
     );
-    expect([
-      ...exportacoesPorModulo.get("components/Autenticacao.js"),
-    ]).toEqual(expect.arrayContaining(["default", "Mensagem"]));
+    expect([...exportacoesPorModulo.get("components/Autenticacao.js")]).toEqual(
+      expect.arrayContaining(["default", "Mensagem"]),
+    );
 
     // Usos resolvidos por módulo
     expect([...vivos.get("models/catalogo.js")]).toContain("buscar");

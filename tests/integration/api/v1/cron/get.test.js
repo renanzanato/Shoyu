@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { urlDeTeste } from "infra/ambiente-de-teste.js";
+import { urlDeTeste } from "tests/ambiente.js";
 import database from "infra/database.js";
 import origem from "infra/origem.js";
 import { rodadaDaHora } from "infra/scripts/agendar-coletas.js";
@@ -2178,7 +2178,6 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     expect(aposFalha.edital.arquivos_coletados_em).toBeNull();
     expect(aposFalha.itens).toEqual([]);
     expect(aposFalha.arquivos).toEqual([]);
-    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
 
     const buscaNotebook = await catalogo.buscar({
       palavra: `notebook ${MARCA}`,
@@ -2219,7 +2218,6 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     expect(hidratado.itens).toHaveLength(1);
     expect(hidratado.arquivos).toHaveLength(1);
     expect(hidratado.arquivos[0].titulo).toBe("edital-completo.pdf");
-    expect(await edital.pendentesDeDetalhes([numero])).toEqual([]);
 
     const buscaBatataDepois = await catalogo.buscar({
       palavra: `batata ${MARCA}`,
@@ -2277,7 +2275,6 @@ describe("atomicidade na hidratação de detalhes pelo cron", () => {
     expect(aposFalha.edital.arquivos_coletados_em).toBeNull();
     expect(aposFalha.itens).toEqual([]);
     expect(aposFalha.arquivos).toEqual([]);
-    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
   });
 });
 

@@ -2,6 +2,7 @@ const database = require("../../../../infra/database.js");
 const infosimples = require("../../../../infra/infosimples.js");
 const certidoes = require("../../../../models/certidoes.js");
 const empresa = require("../../../../models/empresa.js");
+const { empresaDaReceita } = require("../../../empresa-da-receita.js");
 
 const ativa = require("../../../fixtures/brasilapi/ativa-26546841000192.json");
 
@@ -29,7 +30,7 @@ async function limpar() {
 }
 
 async function criarEmpresa(cnpj = CNPJ) {
-  await empresa.salvar({ ...empresa.converter(ativa), cnpj });
+  await empresa.salvar({ ...(await empresaDaReceita(ativa)), cnpj });
 }
 
 function certidao(documento, campos = {}) {

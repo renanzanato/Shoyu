@@ -11,6 +11,7 @@ import ComoObter, {
 } from "pages/documentos/como-obter/[tipo].js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
+import { empresaDaReceita } from "tests/empresa-da-receita.js";
 
 const CNPJ = "26546841000192";
 const TELEFONE = "+5500000000801";
@@ -34,7 +35,7 @@ async function entrar({ comEmpresa = true } = {}) {
   const { token } = await sessao.criar(conta.id);
 
   if (comEmpresa) {
-    await empresaModel.salvar(empresaModel.converter(ativa));
+    await empresaModel.salvar(await empresaDaReceita(ativa));
     await empresaDoUsuario.confirmar(conta.id, CNPJ);
   }
 

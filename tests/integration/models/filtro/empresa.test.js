@@ -1,6 +1,6 @@
 const database = require("../../../../infra/database.js");
 const edital = require("../../../../models/edital.js");
-const filtro = require("../../../../models/catalogo.js");
+const oportunidade = require("../../../../models/oportunidade.js");
 
 // Precisa do banco no ar (npm run services:up).
 beforeAll(async () => {
@@ -134,10 +134,10 @@ function empresa({ ramos = [], ufs = [], palavras = [] }) {
 
 // Nomes (sem o prefixo) dos editais compatíveis, na ordem em que vieram.
 async function nomes(dadosDaEmpresa, opcoes) {
-  const resultado = await filtro.buscarParaEmpresa(
-    empresa(dadosDaEmpresa),
-    opcoes,
-  );
+  const resultado = await oportunidade.listar(empresa(dadosDaEmpresa), {
+    porPagina: 50,
+    ...opcoes,
+  });
 
   return resultado.editais.map((encontrado) =>
     encontrado.numero_controle_pncp.replace(PREFIXO, ""),
@@ -167,18 +167,18 @@ async function idDoEdital(nome) {
 }
 
 describe("ramo e UF", () => {
-  test("só os abertos do ramo, nas UFs de interesse, do prazo mais próximo para o mais distante", async () => {
+  test("só os abertos do ramo, nas UFs de interesse, do maior Encaixe", async () => {
     expect(await nomes({ ramos: [SAUDE], ufs: ["SP"] })).toEqual([
-      "saude-sp-2d",
       "saude-sp-sem-prazo",
+      "saude-sp-2d",
     ]);
   });
 
   test("sem UF de interesse vale o Brasil todo", async () => {
     expect(await nomes({ ramos: [SAUDE] })).toEqual([
+      "saude-sp-sem-prazo",
       "saude-sp-2d",
       "saude-rj-5d",
-      "saude-sp-sem-prazo",
     ]);
   });
 
@@ -190,9 +190,9 @@ describe("ramo e UF", () => {
 
   test("basta um dos ramos da empresa", async () => {
     expect(await nomes({ ramos: [SAUDE, TI], ufs: ["SP"] })).toEqual([
+      "saude-sp-sem-prazo",
       "saude-sp-2d",
       "ti-sp-3d",
-      "saude-sp-sem-prazo",
     ]);
   });
 
@@ -208,14 +208,14 @@ describe("palavras-chave próprias", () => {
     ]);
   });
 
-  test("somam com os ramos, na mesma ordem de prazo", async () => {
+  test("somam com os ramos, do maior Encaixe", async () => {
     expect(
       await nomes({ ramos: [SAUDE], palavras: [SERINGA], ufs: ["SP", "RJ"] }),
     ).toEqual([
+      "saude-sp-sem-prazo",
       "saude-sp-2d",
       "saude-rj-5d",
       "seringa-sp-7d",
-      "saude-sp-sem-prazo",
     ]);
   });
 
@@ -231,8 +231,9 @@ describe("palavras-chave próprias", () => {
   });
 
   test("trazem os itens que bateram com a palavra", async () => {
-    const resultado = await filtro.buscarParaEmpresa(
+    const resultado = await oportunidade.listar(
       empresa({ palavras: [SERINGA] }),
+      { porPagina: 50 },
     );
 
     expect(resultado.total).toBe(1);
@@ -254,8 +255,8 @@ describe("palavras-chave próprias", () => {
 describe("empresa sem ramo e sem palavra-chave", () => {
   test("não recebe nada, em vez de receber tudo", async () => {
     await expect(
-      filtro.buscarParaEmpresa(empresa({ ufs: ["SP"] })),
-    ).resolves.toEqual({ total: 0, editais: [] });
+      oportunidade.listar(empresa({ ufs: ["SP"] })),
+    ).resolves.toMatchObject({ total: 0, editais: [] });
   });
 });
 
@@ -273,12 +274,13 @@ describe("o que o contato já recebeu", () => {
 
     expect(await nomes(daEmpresa, { contatoId: contato })).toEqual([]);
     expect(await nomes(daEmpresa, { contatoId: outroContato })).toEqual([
-      "saude-sp-2d",
       "saude-sp-sem-prazo",
+      "saude-sp-2d",
     ]);
 
-    const resultado = await filtro.buscarParaEmpresa(empresa(daEmpresa), {
+    const resultado = await oportunidade.listar(empresa(daEmpresa), {
       contatoId: contato,
+      porPagina: 50,
     });
 
     expect(resultado.total).toBe(0);
@@ -289,10 +291,10 @@ describe("paginação", () => {
   test("página e tamanho da página, com o total de todos", async () => {
     const daEmpresa = empresa({ ramos: [SAUDE] });
 
-    const primeira = await filtro.buscarParaEmpresa(daEmpresa, {
+    const primeira = await oportunidade.listar(daEmpresa, {
       porPagina: 2,
     });
-    const segunda = await filtro.buscarParaEmpresa(daEmpresa, {
+    const segunda = await oportunidade.listar(daEmpresa, {
       pagina: 2,
       porPagina: 2,
     });
@@ -300,7 +302,7 @@ describe("paginação", () => {
     expect(primeira.total).toBe(3);
     expect(primeira.editais).toHaveLength(2);
     expect(segunda.editais.map((e) => e.numero_controle_pncp)).toEqual([
-      PREFIXO + "saude-sp-sem-prazo",
+      PREFIXO + "saude-rj-5d",
     ]);
   });
 });

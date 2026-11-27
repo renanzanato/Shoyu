@@ -1,5 +1,6 @@
 const database = require("../../../../infra/database.js");
 const empresa = require("../../../../models/empresa.js");
+const { empresaDaReceita } = require("../../../empresa-da-receita.js");
 
 // Respostas reais da BrasilAPI (ver docs/fonte-de-cnpj.md).
 const ativa = require("../../../fixtures/brasilapi/ativa-26546841000192.json");
@@ -24,8 +25,8 @@ async function limpar() {
   });
 }
 
-function convertida(dados = ativa, cnpj = CNPJ) {
-  return { ...empresa.converter(dados), cnpj };
+async function convertida(dados = ativa, cnpj = CNPJ) {
+  return { ...(await empresaDaReceita(dados)), cnpj };
 }
 
 async function contar(cnpj) {
@@ -38,7 +39,7 @@ async function contar(cnpj) {
 }
 
 test("empresa nova é criada com os dados públicos e os ramos dos CNAEs", async () => {
-  const { empresa: salva, criada } = await empresa.salvar(convertida());
+  const { empresa: salva, criada } = await empresa.salvar(await convertida());
 
   expect(criada).toBe(true);
   expect(salva).toMatchObject({
@@ -56,14 +57,16 @@ test("empresa nova é criada com os dados públicos e os ramos dos CNAEs", async
     ufs_de_interesse: [],
     palavras_chave: [],
   });
-  expect(salva.cnaes_secundarios).toEqual(convertida().cnaesSecundarios);
+  expect(salva.cnaes_secundarios).toEqual(
+    (await convertida()).cnaesSecundarios,
+  );
   expect(salva.ramos).toEqual(["ti", "alimentacao"]);
   expect(salva.id).toEqual(expect.any(String));
 });
 
 test("salvar de novo não duplica pelo CNPJ", async () => {
-  const primeira = await empresa.salvar(convertida());
-  const segunda = await empresa.salvar(convertida());
+  const primeira = await empresa.salvar(await convertida());
+  const segunda = await empresa.salvar(await convertida());
 
   expect(segunda.criada).toBe(false);
   expect(segunda.empresa.id).toBe(primeira.empresa.id);
@@ -71,9 +74,9 @@ test("salvar de novo não duplica pelo CNPJ", async () => {
 });
 
 test("atualiza os dados públicos que mudaram", async () => {
-  const primeira = await empresa.salvar(convertida());
+  const primeira = await empresa.salvar(await convertida());
 
-  const { empresa: salva } = await empresa.salvar(convertida(baixada));
+  const { empresa: salva } = await empresa.salvar(await convertida(baixada));
 
   expect(salva.id).toBe(primeira.empresa.id);
   expect(salva.razao_social).toBe(
@@ -90,8 +93,8 @@ test("atualiza os dados públicos que mudaram", async () => {
 });
 
 test("sem mudança nos dados públicos, atualizado_em fica como estava", async () => {
-  const primeira = await empresa.salvar(convertida());
-  const { empresa: salva } = await empresa.salvar(convertida());
+  const primeira = await empresa.salvar(await convertida());
+  const { empresa: salva } = await empresa.salvar(await convertida());
 
   expect(salva.atualizado_em).toEqual(primeira.empresa.atualizado_em);
   // A consulta foi feita de novo, mesmo sem mudança.
@@ -101,7 +104,7 @@ test("sem mudança nos dados públicos, atualizado_em fica como estava", async (
 });
 
 test("não mexe no que a empresa escolheu", async () => {
-  await empresa.salvar(convertida());
+  await empresa.salvar(await convertida());
   await database.query({
     text: `
       UPDATE empresas
@@ -111,7 +114,7 @@ test("não mexe no que a empresa escolheu", async () => {
     values: [CNPJ],
   });
 
-  const { empresa: salva } = await empresa.salvar(convertida(baixada));
+  const { empresa: salva } = await empresa.salvar(await convertida(baixada));
 
   expect(salva.ramos).toEqual(["saude"]);
   expect(salva.ufs_de_interesse).toEqual(["RJ"]);
@@ -119,7 +122,7 @@ test("não mexe no que a empresa escolheu", async () => {
 });
 
 test("LGPD: nenhuma coluna guarda os sócios", async () => {
-  const { empresa: salva } = await empresa.salvar(convertida());
+  const { empresa: salva } = await empresa.salvar(await convertida());
   const texto = JSON.stringify(salva);
 
   for (const socio of ativa.qsa) {
@@ -128,7 +131,7 @@ test("LGPD: nenhuma coluna guarda os sócios", async () => {
 });
 
 test("buscarPorCnpj acha a empresa salva, e null se não há", async () => {
-  const { empresa: salva } = await empresa.salvar(convertida());
+  const { empresa: salva } = await empresa.salvar(await convertida());
 
   expect(await empresa.buscarPorCnpj(CNPJ)).toEqual(salva);
   expect(await empresa.buscarPorCnpj(OUTRO_CNPJ)).toBeNull();

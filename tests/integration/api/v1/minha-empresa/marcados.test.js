@@ -6,6 +6,7 @@ import usuario from "models/usuario.js";
 import minhaEmpresa from "pages/api/v1/minha-empresa/index.js";
 import marcados from "pages/api/v1/minha-empresa/marcados.js";
 import { chamar } from "tests/rota.js";
+import { empresaDaReceita } from "tests/empresa-da-receita.js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 
@@ -32,7 +33,7 @@ async function entrar({ telefone = TELEFONES[0], comEmpresa = true } = {}) {
   const { token } = await sessao.criar(conta.id);
 
   if (comEmpresa) {
-    await empresaModel.salvar(empresaModel.converter(ativa));
+    await empresaModel.salvar(await empresaDaReceita(ativa));
     await empresaDoUsuario.confirmar(conta.id, CNPJ);
   }
 

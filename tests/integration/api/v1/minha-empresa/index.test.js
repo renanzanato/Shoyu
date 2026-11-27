@@ -5,6 +5,7 @@ import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import minhaEmpresa from "pages/api/v1/minha-empresa/index.js";
 import { chamar } from "tests/rota.js";
+import { empresaDaReceita } from "tests/empresa-da-receita.js";
 
 // Respostas reais da BrasilAPI (ver docs/fonte-de-cnpj.md). Nenhum teste
 // chama a fonte de verdade: o fetch é simulado.
@@ -39,7 +40,7 @@ async function entrar(telefone = TELEFONES[0]) {
 
 // A empresa já consultada antes (a busca da página inicial grava).
 async function cadastrar(dados) {
-  const { empresa } = await empresaModel.salvar(empresaModel.converter(dados));
+  const { empresa } = await empresaModel.salvar(await empresaDaReceita(dados));
 
   return empresa;
 }

@@ -38,9 +38,34 @@ function edital(campos = {}) {
   };
 }
 
+async function motivos(empresa, editalDados) {
+  jest.spyOn(catalogo, "candidatosParaEmpresa").mockResolvedValue({
+    candidatos: [
+      {
+        id: "edital-1",
+        numero_controle_pncp: "n",
+        elegibilidade: null,
+        ...editalDados,
+      },
+    ],
+    catalogoDisponivel: true,
+  });
+  jest
+    .spyOn(catalogo, "hidratarPagina")
+    .mockImplementation(async (pagina) => pagina);
+
+  try {
+    const resultado = await oportunidade.listar(empresa);
+
+    return resultado.editais[0]?.motivos ?? [];
+  } finally {
+    jest.restoreAllMocks();
+  }
+}
+
 describe("motivos", () => {
-  test("empresa de saúde em SP + edital de luvas em SP: ramo, palavra-chave e localização", () => {
-    expect(oportunidade.motivos(EMPRESA, edital())).toEqual([
+  test("empresa de saúde em SP + edital de luvas em SP: ramo, palavra-chave e localização", async () => {
+    expect(await motivos(EMPRESA, edital())).toEqual([
       {
         tipo: "ramo",
         descricao: "Seu ramo (saúde) combina com o objeto do edital",
@@ -50,19 +75,19 @@ describe("motivos", () => {
     ]);
   });
 
-  test("mesma empresa + edital de luvas em MG: sem o motivo de localização", () => {
-    const tipos = oportunidade
-      .motivos(
+  test("mesma empresa + edital de luvas em MG: sem o motivo de localização", async () => {
+    const tipos = (
+      await motivos(
         EMPRESA,
         edital({ unidade_uf_sigla: "MG", unidade_codigo_ibge: "3106200" }),
       )
-      .map(({ tipo }) => tipo);
+    ).map(({ tipo }) => tipo);
 
     expect(tipos).toEqual(["ramo", "palavra_chave"]);
   });
 
-  test("palavra no item: diz o número do item e o que ele pede", () => {
-    const motivos = oportunidade.motivos(
+  test("palavra no item: diz o número do item e o que ele pede", async () => {
+    const motivosDoEdital = await motivos(
       EMPRESA,
       edital({
         objeto_compra: "Material hospitalar",
@@ -73,15 +98,17 @@ describe("motivos", () => {
       }),
     );
 
-    expect(motivos).toContainEqual({
+    expect(motivosDoEdital).toContainEqual({
       tipo: "item",
       descricao: "O item 3 pede ‘Luva de procedimento’",
     });
-    expect(motivos.map(({ tipo }) => tipo)).not.toContain("palavra_chave");
+    expect(motivosDoEdital.map(({ tipo }) => tipo)).not.toContain(
+      "palavra_chave",
+    );
   });
 
-  test("a mesma palavra no objeto e num item: um motivo de cada tipo, sem repetir", () => {
-    const motivos = oportunidade.motivos(
+  test("a mesma palavra no objeto e num item: um motivo de cada tipo, sem repetir", async () => {
+    const motivosDoEdital = await motivos(
       EMPRESA,
       edital({
         itens: [
@@ -91,34 +118,36 @@ describe("motivos", () => {
       }),
     );
 
-    expect(motivos.filter(({ tipo }) => tipo === "palavra_chave")).toHaveLength(
-      1,
-    );
-    expect(motivos.filter(({ tipo }) => tipo === "item")).toEqual([
+    expect(
+      motivosDoEdital.filter(({ tipo }) => tipo === "palavra_chave"),
+    ).toHaveLength(1);
+    expect(motivosDoEdital.filter(({ tipo }) => tipo === "item")).toEqual([
       { tipo: "item", descricao: "O item 1 pede ‘Luva de procedimento P’" },
     ]);
-    expect(new Set(motivos.map((m) => m.descricao)).size).toBe(motivos.length);
+    expect(new Set(motivosDoEdital.map((m) => m.descricao)).size).toBe(
+      motivosDoEdital.length,
+    );
   });
 
-  test("descrição longa do item é cortada", () => {
+  test("descrição longa do item é cortada", async () => {
     const longa = `Luva de procedimento ${"x".repeat(200)}`;
-    const [motivo] = oportunidade
-      .motivos(
+    const [motivo] = (
+      await motivos(
         EMPRESA,
         edital({
           objeto_compra: "Material",
           itens: [{ numero_item: 1, descricao: longa }],
         }),
       )
-      .filter(({ tipo }) => tipo === "item");
+    ).filter(({ tipo }) => tipo === "item");
 
     expect(motivo.descricao.length).toBeLessThan(110);
     expect(motivo.descricao.endsWith("...’")).toBe(true);
   });
 
-  test("mesmo município", () => {
+  test("mesmo município", async () => {
     expect(
-      oportunidade.motivos(
+      await motivos(
         EMPRESA,
         edital({
           unidade_municipio_nome: "São Paulo",
@@ -131,13 +160,13 @@ describe("motivos", () => {
     });
   });
 
-  test("um motivo por ramo em comum, com o nome em minúsculas", () => {
-    const motivos = oportunidade.motivos(
+  test("um motivo por ramo em comum, com o nome em minúsculas", async () => {
+    const motivosDoEdital = await motivos(
       { ...EMPRESA, ramos: ["saude", "ti"], palavras_chave: [] },
       edital({ ramos: ["ti", "saude"] }),
     );
 
-    expect(motivos.filter(({ tipo }) => tipo === "ramo")).toEqual([
+    expect(motivosDoEdital.filter(({ tipo }) => tipo === "ramo")).toEqual([
       {
         tipo: "ramo",
         descricao: "Seu ramo (saúde) combina com o objeto do edital",
@@ -150,9 +179,9 @@ describe("motivos", () => {
     ]);
   });
 
-  test("ramo que não está na lista de ramos aparece pelo id", () => {
+  test("ramo que não está na lista de ramos aparece pelo id", async () => {
     expect(
-      oportunidade.motivos(
+      await motivos(
         { ...EMPRESA, ramos: ["zzsaude"], palavras_chave: [] },
         edital({ ramos: ["zzsaude"], unidade_uf_sigla: "RJ" }),
       ),
@@ -164,49 +193,50 @@ describe("motivos", () => {
     ]);
   });
 
-  test("só a localização não é motivo: sem ramo nem palavra, lista vazia", () => {
+  test("só a localização não é motivo: sem ramo nem palavra, lista vazia", async () => {
     expect(
-      oportunidade.motivos(
+      await motivos(
         EMPRESA,
         edital({ ramos: ["obras"], objeto_compra: "Pavimentação" }),
       ),
     ).toEqual([]);
   });
 
-  test("edital ainda não classificado (ramos null) não quebra", () => {
+  test("edital ainda não classificado (ramos null) não quebra", async () => {
     expect(
-      oportunidade
-        .motivos(EMPRESA, edital({ ramos: null }))
-        .map(({ tipo }) => tipo),
+      (await motivos(EMPRESA, edital({ ramos: null }))).map(({ tipo }) => tipo),
     ).toEqual(["palavra_chave", "localizacao"]);
   });
 });
 
-describe("ufsDaBusca", () => {
-  test("as UFs de interesse da empresa", () => {
+describe("ufs da lista", () => {
+  test("as UFs de interesse da empresa", async () => {
     expect(
-      oportunidade.ufsDaBusca({ uf_sigla: "SP", ufs_de_interesse: ["RJ"] }),
+      (await oportunidade.listar({ uf_sigla: "SP", ufs_de_interesse: ["RJ"] }))
+        .ufs,
     ).toEqual(["RJ"]);
   });
 
-  test("sem UF de interesse, procura no Brasil todo", () => {
+  test("sem UF de interesse, procura no Brasil todo", async () => {
     expect(
-      oportunidade.ufsDaBusca({ uf_sigla: "SP", ufs_de_interesse: [] }),
+      (await oportunidade.listar({ uf_sigla: "SP", ufs_de_interesse: [] })).ufs,
     ).toEqual([]);
   });
 
-  test("sem nenhuma das duas, o Brasil todo", () => {
+  test("sem nenhuma das duas, o Brasil todo", async () => {
     expect(
-      oportunidade.ufsDaBusca({ uf_sigla: null, ufs_de_interesse: [] }),
+      (await oportunidade.listar({ uf_sigla: null, ufs_de_interesse: [] })).ufs,
     ).toEqual([]);
   });
 
-  test("a UF pedida na busca vale no lugar das outras", () => {
+  test("a UF pedida na busca vale no lugar das outras", async () => {
     expect(
-      oportunidade.ufsDaBusca(
-        { uf_sigla: "SP", ufs_de_interesse: ["RJ"] },
-        { uf: "MG" },
-      ),
+      (
+        await oportunidade.listar(
+          { uf_sigla: "SP", ufs_de_interesse: ["RJ"] },
+          { filtros: { uf: "MG" } },
+        )
+      ).ufs,
     ).toEqual(["MG"]);
   });
 });

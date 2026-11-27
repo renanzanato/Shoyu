@@ -1639,23 +1639,6 @@ function buscar(filtros = {}, paginacao) {
   );
 }
 
-async function buscarParaEmpresa(
-  empresa,
-  { contatoId, filtros = {}, ...paginacao } = {},
-) {
-  const montada = condicoesParaEmpresa(empresa, { contatoId, filtros });
-
-  if (montada === null) return { total: 0, editais: [] };
-
-  return buscarOnde(
-    {
-      ...montada,
-      condicoes: [...montada.condicoes, CONDICAO_SEM_IMPEDIMENTO],
-    },
-    paginacao,
-  );
-}
-
 // ---------------------------------------------------------------------
 // 2. Oportunidades (avaliação única e hidratação coesa da página)
 
@@ -2202,13 +2185,11 @@ exports.HORAS_DE_GARANTIA = HORAS_DE_GARANTIA;
 exports.MODALIDADES_COM_DISPUTA = MODALIDADES_COM_DISPUTA;
 exports.TEXTOS = TEXTOS;
 exports.validar = validar;
-exports.consultaDosItens = consultaDosItens;
 exports.ramosComNome = ramosComNome;
 exports.validoAte = validoAte;
 exports.estadoNaOrigem = estadoNaOrigem;
 exports.avaliarElegibilidade = avaliarElegibilidade;
 exports.buscar = buscar;
-exports.buscarParaEmpresa = buscarParaEmpresa;
 exports.candidatosParaEmpresa = candidatosParaEmpresa;
 exports.hidratarPagina = hidratarPagina;
 exports.buscarPorId = buscarPorId;

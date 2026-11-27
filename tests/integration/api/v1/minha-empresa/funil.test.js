@@ -6,6 +6,7 @@ import usuario from "models/usuario.js";
 import rotaDoFunil from "pages/api/v1/minha-empresa/funil/index.js";
 import itemDoFunil from "pages/api/v1/minha-empresa/funil/[id].js";
 import { chamar } from "tests/rota.js";
+import { empresaDaReceita } from "tests/empresa-da-receita.js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
@@ -56,7 +57,7 @@ async function entrar({ telefone = TELEFONES[0], comEmpresa = true } = {}) {
   const { token } = await sessao.criar(conta.id);
 
   if (comEmpresa) {
-    await empresaModel.salvar(empresaModel.converter(ativa));
+    await empresaModel.salvar(await empresaDaReceita(ativa));
     await empresaDoUsuario.confirmar(conta.id, CNPJ);
   }
 
@@ -168,7 +169,7 @@ test("cada pessoa e cada empresa tem o seu funil", async () => {
   ).toEqual([]);
 
   // Maria troca de empresa: o funil da outra fica guardado.
-  await empresaModel.salvar(empresaModel.converter(baixada));
+  await empresaModel.salvar(await empresaDaReceita(baixada));
   await empresaDoUsuario.confirmar(maria.conta.id, OUTRO_CNPJ);
   expect(
     (await chamar(rotaDoFunil, { cookies: maria.cookies })).corpo.itens,

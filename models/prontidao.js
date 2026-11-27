@@ -822,7 +822,6 @@ function verificar({ empresa, edital, sancoes }) {
 
 exports.CATEGORIAS = CATEGORIAS;
 exports.CERTIDOES_AUTOMATICAS = CERTIDOES_AUTOMATICAS;
-exports.DIAS_DE_AVISO = DIAS_DE_AVISO;
 exports.DOCUMENTOS = DOCUMENTOS;
 exports.DOCUMENTOS_DA_EMPRESA = DOCUMENTOS_DA_EMPRESA;
 exports.ErroMarcadosInvalidos = ErroMarcadosInvalidos;
@@ -831,17 +830,14 @@ exports.TEXTOS_DA_SITUACAO = TEXTOS_DA_SITUACAO;
 exports.VERSAO_DAS_EXIGENCIAS = VERSAO_DAS_EXIGENCIAS;
 exports.aplicarDocumentoEnviado = aplicarDocumentoEnviado;
 exports.buscarDocumentoDaEmpresa = buscarDocumentoDaEmpresa;
-exports.calcularSituacao = calcularSituacao;
 exports.dataBrasileira = dataBrasileira;
 exports.dataEmBrasilia = dataEmBrasilia;
 exports.dataValida = dataValida;
 exports.exigenciasParaLista = exigenciasParaLista;
-exports.linkComoObter = linkComoObter;
 exports.montarChecklist = montarChecklist;
 exports.montarDocumentoDaEmpresa = montarDocumentoDaEmpresa;
 exports.montarListaDaEmpresa = montarListaDaEmpresa;
 exports.normalizarMarcados = normalizarMarcados;
-exports.resumirSituacoes = resumirSituacoes;
 exports.reverterMarcacao = reverterMarcacao;
 exports.unirMarcados = unirMarcados;
 exports.validarMarcados = validarMarcados;

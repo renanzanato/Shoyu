@@ -1,4 +1,4 @@
-import { urlDeTeste } from "infra/ambiente-de-teste.js";
+import { urlDeTeste } from "tests/ambiente.js";
 import database from "infra/database.js";
 import documento from "infra/documento.js";
 import ia from "infra/ia.js";

@@ -1,4 +1,4 @@
-import { urlDeTeste } from "infra/ambiente-de-teste.js";
+import { urlDeTeste } from "tests/ambiente.js";
 import resumo from "models/resumo.js";
 import resumir from "pages/api/v1/editais/resumos.js";
 

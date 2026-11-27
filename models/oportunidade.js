@@ -244,7 +244,4 @@ async function listar(
   };
 }
 
-exports.MOTIVO_SEM_INTERESSE = MOTIVO_SEM_INTERESSE;
-exports.ufsDaBusca = ufsDaBusca;
-exports.motivos = motivos;
 exports.listar = listar;

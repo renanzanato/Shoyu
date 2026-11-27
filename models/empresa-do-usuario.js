@@ -265,8 +265,8 @@ async function listarDocumentos(usuarioId, { hoje = new Date() } = {}) {
 // devolve o item montado com a situação recalculada. Lança
 // ErroSemEmpresaAcompanhada ou ErroDocumentoInvalido.
 async function enviarDocumento(usuarioId, envio, { hoje = new Date() } = {}) {
-  const empresa = await exigirEmpresa(usuarioId);
   const valido = validarEnvio(envio);
+  const empresa = await exigirEmpresa(usuarioId);
 
   const resultado = await database.query({
     text: `
@@ -326,7 +326,6 @@ async function buscarArquivo(usuarioId, tipo) {
 exports.ErroSemEmpresaAcompanhada = ErroSemEmpresaAcompanhada;
 exports.ErroDocumentoInvalido = ErroDocumentoInvalido;
 exports.ErroMarcadosInvalidos = prontidao.ErroMarcadosInvalidos;
-exports.validarEnvio = validarEnvio;
 exports.consultar = consultar;
 exports.confirmar = confirmar;
 exports.sair = sair;

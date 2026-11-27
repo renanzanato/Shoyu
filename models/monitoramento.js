@@ -562,4 +562,3 @@ exports.qualidade = qualidade;
 exports.motivosDeExclusao = motivosDeExclusao;
 exports.consultaDosAbertosPeloPrazo = consultaDosAbertosPeloPrazo;
 exports.indicadoresDoFeed = indicadoresDoFeed;
-exports.confirmacoesNaOrigem = confirmacoesNaOrigem;

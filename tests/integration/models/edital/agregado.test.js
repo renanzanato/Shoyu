@@ -247,7 +247,6 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
     const estado = await estadoNoBanco(numero);
     expect(estado.edital.ramos).toEqual(["saude", "alimentacao"]);
     expect(estado.edital.detalhes_coletados_em).toBeInstanceOf(Date);
-    expect(await edital.pendentesDeDetalhes([numero])).toEqual([]);
 
     // Conversões absorvidas de item e arquivo.
     expect(estado.itens).toHaveLength(2);
@@ -300,7 +299,6 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
     expect(estado.arquivos).toEqual([]);
     expect(estado.edital.ramos).toEqual(["ti"]);
     expect(estado.edital.detalhes_coletados_em).toBeNull();
-    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
     expect(await buscarPorPalavra("batata")).toEqual([]);
     expect(await buscarPorPalavra("notebook")).toEqual([numero]);
   });
@@ -330,7 +328,6 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
     expect(estado.arquivos).toEqual([]);
     expect(estado.edital.ramos).toEqual(["nao_classificado"]);
     expect(estado.edital.detalhes_coletados_em).toBeNull();
-    expect(await edital.pendentesDeDetalhes([numero])).toHaveLength(1);
     expect(await buscarPorPalavra("batata")).toEqual([]);
   });
 

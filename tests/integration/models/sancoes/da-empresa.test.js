@@ -1,6 +1,7 @@
 const database = require("../../../../infra/database.js");
 const transparencia = require("../../../../infra/transparencia.js");
 const empresa = require("../../../../models/empresa.js");
+const { empresaDaReceita } = require("../../../empresa-da-receita.js");
 const sancoes = require("../../../../models/sancoes.js");
 
 const ativa = require("../../../fixtures/brasilapi/ativa-26546841000192.json");
@@ -43,7 +44,7 @@ async function limpar() {
 }
 
 async function criarEmpresa() {
-  await empresa.salvar({ ...empresa.converter(ativa), cnpj: CNPJ });
+  await empresa.salvar({ ...(await empresaDaReceita(ativa)), cnpj: CNPJ });
 }
 
 function simularPortal(...respostas) {

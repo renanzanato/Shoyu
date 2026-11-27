@@ -1,16 +1,20 @@
 const ramo = require("../../../models/ramo.js");
-const empresa = require("../../../models/empresa.js");
+const { empresaDaReceita } = require("../../empresa-da-receita.js");
 
 // Respostas reais da BrasilAPI (ver docs/fonte-de-cnpj.md).
-const ativa = empresa.converter(
-  require("../../fixtures/brasilapi/ativa-26546841000192.json"),
-);
-const baixada = empresa.converter(
-  require("../../fixtures/brasilapi/baixada-67112284000189.json"),
-);
-const mei = empresa.converter(
-  require("../../fixtures/brasilapi/mei-27960132000111.json"),
-);
+const jsonAtiva = require("../../fixtures/brasilapi/ativa-26546841000192.json");
+const jsonBaixada = require("../../fixtures/brasilapi/baixada-67112284000189.json");
+const jsonMei = require("../../fixtures/brasilapi/mei-27960132000111.json");
+
+let ativa;
+let baixada;
+let mei;
+
+beforeAll(async () => {
+  ativa = await empresaDaReceita(jsonAtiva);
+  baixada = await empresaDaReceita(jsonBaixada);
+  mei = await empresaDaReceita(jsonMei);
+});
 
 const MAPA = require("../../../config/cnaes.json");
 

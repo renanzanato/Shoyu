@@ -42,6 +42,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+// A empresa no formato do Shoyu, pela consulta pública (a fonte simulada
+// devolve o JSON da Receita).
+async function daFonte(dados) {
+  simularFonte(dados);
+  return empresa.consultar(dados.cnpj);
+}
+
 describe("validarCnpj", () => {
   test.each([
     ["26546841000192", "26546841000192"],
@@ -86,8 +93,8 @@ describe("validarCnpj", () => {
 });
 
 describe("converter", () => {
-  test("empresa ativa no formato do Shoyu", () => {
-    expect(empresa.converter(ativa)).toEqual({
+  test("empresa ativa no formato do Shoyu", async () => {
+    expect(await daFonte(ativa)).toEqual({
       cnpj: "26546841000192",
       razaoSocial: "REI ASSISTENCIA LTDA",
       nomeFantasia: "REI ASSISTENCIA",
@@ -106,11 +113,11 @@ describe("converter", () => {
       porteNome: "EMPRESA DE PEQUENO PORTE",
       podeLicitar: true,
     });
-    expect(empresa.converter(ativa).cnaesSecundarios).toHaveLength(5);
+    expect((await daFonte(ativa)).cnaesSecundarios).toHaveLength(5);
   });
 
-  test("empresa baixada", () => {
-    const convertida = empresa.converter(baixada);
+  test("empresa baixada", async () => {
+    const convertida = await daFonte(baixada);
 
     expect(convertida.razaoSocial).toBe(
       "OBRACON COMERCIO DE MATERIAIS DE CONSTRUCAO LTDA",
@@ -121,8 +128,8 @@ describe("converter", () => {
     expect(convertida.porteNome).toBe("MICRO EMPRESA");
   });
 
-  test("MEI sem nome fantasia", () => {
-    const convertida = empresa.converter(mei);
+  test("MEI sem nome fantasia", async () => {
+    const convertida = await daFonte(mei);
 
     expect(convertida.nomeFantasia).toBeNull();
     expect(convertida.cnaePrincipalCodigo).toBe("4321500");
@@ -137,10 +144,10 @@ describe("converter", () => {
     ]);
   });
 
-  test("CNAE que começa com zero mantém os 7 dígitos", () => {
+  test("CNAE que começa com zero mantém os 7 dígitos", async () => {
     // A fonte manda o código como número e o zero da frente se perde:
     // 0600001 (extração de petróleo) chega como 600001.
-    const convertida = empresa.converter({
+    const convertida = await daFonte({
       ...ativa,
       cnae_fiscal: 600001,
       cnaes_secundarios: [{ codigo: 111301, descricao: "Cultivo de arroz" }],
@@ -150,10 +157,10 @@ describe("converter", () => {
     expect(convertida.cnaesSecundarios[0].codigo).toBe("0111301");
   });
 
-  test("CNAE 8888888 (atividade não informada) vira null", () => {
+  test("CNAE 8888888 (atividade não informada) vira null", async () => {
     // Código que a Receita usa em empresas antigas sem atividade registrada,
     // como a 51888394000105.
-    const convertida = empresa.converter({
+    const convertida = await daFonte({
       ...baixada,
       cnae_fiscal: 8888888,
       cnae_fiscal_descricao: "Atividade Econônica não informada",
@@ -165,8 +172,8 @@ describe("converter", () => {
     expect(convertida.cnaesSecundarios).toEqual([]);
   });
 
-  test("campo que a fonte não mandou vira null, e todo campo existe", () => {
-    const convertida = empresa.converter({ cnpj: "26546841000192" });
+  test("campo que a fonte não mandou vira null, e todo campo existe", async () => {
+    const convertida = await daFonte({ cnpj: "26546841000192" });
 
     expect(convertida).toEqual({
       cnpj: "26546841000192",
@@ -188,9 +195,9 @@ describe("converter", () => {
 });
 
 describe("estaAtiva", () => {
-  test("empresa ATIVA está ativa", () => {
-    expect(empresa.estaAtiva(empresa.converter(ativa))).toBe(true);
-    expect(empresa.estaAtiva(empresa.converter(mei))).toBe(true);
+  test("empresa ATIVA pode licitar", async () => {
+    expect((await daFonte(ativa)).podeLicitar).toBe(true);
+    expect((await daFonte(mei)).podeLicitar).toBe(true);
   });
 
   test.each([
@@ -199,35 +206,30 @@ describe("estaAtiva", () => {
     [4, "INAPTA"],
     [8, "BAIXADA"],
     [null, null],
-  ])("situação %p (%s) não está ativa", (codigo, descricao) => {
-    const convertida = empresa.converter({
+  ])("situação %p (%s) não pode licitar", async (codigo) => {
+    const convertida = await daFonte({
       ...ativa,
       situacao_cadastral: codigo,
-      descricao_situacao_cadastral: descricao,
+      descricao_situacao_cadastral: "ATIVA",
     });
 
-    expect(empresa.estaAtiva(convertida)).toBe(false);
     expect(convertida.podeLicitar).toBe(false);
   });
 
-  test("decide pelo código, não pelo texto", () => {
-    const convertida = empresa.converter({
+  test("decide pelo código, não pelo texto", async () => {
+    const convertida = await daFonte({
       ...baixada,
       situacao_cadastral: 8,
       descricao_situacao_cadastral: "ATIVA",
     });
 
-    expect(empresa.estaAtiva(convertida)).toBe(false);
-  });
-
-  test("ativa pode licitar", () => {
-    expect(empresa.converter(ativa).podeLicitar).toBe(true);
+    expect(convertida.podeLicitar).toBe(false);
   });
 });
 
 describe("LGPD", () => {
-  test("o converter não leva o quadro de sócios", () => {
-    const convertida = empresa.converter(ativa);
+  test("o converter não leva o quadro de sócios", async () => {
+    const convertida = await daFonte(ativa);
     const texto = JSON.stringify(convertida);
 
     expect(ativa.qsa.length).toBeGreaterThan(0);
@@ -244,9 +246,11 @@ describe("consultar", () => {
   test("valida, busca na fonte e converte", async () => {
     simularFonte(ativa);
 
-    expect(await empresa.consultar("26.546.841/0001-92")).toEqual(
-      empresa.converter(ativa),
-    );
+    expect(await empresa.consultar("26.546.841/0001-92")).toMatchObject({
+      cnpj: "26546841000192",
+      razaoSocial: "REI ASSISTENCIA LTDA",
+      podeLicitar: true,
+    });
   });
 
   test("chama a fonte com o CNPJ sem pontuação", async () => {
@@ -298,7 +302,7 @@ describe("consultar", () => {
 
     const convertida = await empresa.consultar("67112284000189");
 
-    expect(empresa.estaAtiva(convertida)).toBe(false);
+    expect(convertida.podeLicitar).toBe(false);
     expect(convertida.situacaoCadastralNome).toBe("BAIXADA");
   });
 });
