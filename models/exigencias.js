@@ -12,7 +12,6 @@ const {
   CATEGORIAS,
   DOCUMENTOS,
   VERSAO_DAS_EXIGENCIAS: VERSAO,
-  exigenciasParaLista: paraLista,
 } = require("./prontidao.js");
 
 const FORMATO_DE_UUID =
@@ -534,11 +533,9 @@ async function ler(editalId) {
   return final;
 }
 
-exports.paraLista = paraLista;
 exports.VERSAO = VERSAO;
 exports.CATEGORIAS = CATEGORIAS;
 exports.INSTRUCOES = INSTRUCOES;
 exports.validarResposta = validarResposta;
-exports.entradaDoDocumento = entradaDoDocumento;
 exports.semPlanilhas = semPlanilhas;
 exports.ler = ler;

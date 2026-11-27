@@ -124,5 +124,4 @@ async function baixar(url, { agora = () => new Date() } = {}) {
   return { html: corpo, urlFinal: resposta.url || url };
 }
 
-exports.ErroDaOrigem = ErroDaOrigem;
 exports.baixar = baixar;

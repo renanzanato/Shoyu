@@ -149,9 +149,9 @@ describe("consultarSancoes", () => {
     delete process.env.TRANSPARENCIA_API_KEY;
     const fetchSimulado = simularPortal({});
 
-    await expect(transparencia.consultarSancoes(CNPJ)).rejects.toBeInstanceOf(
-      transparencia.ErroTransparenciaNaoConfigurada,
-    );
+    await expect(transparencia.consultarSancoes(CNPJ)).rejects.toMatchObject({
+      name: "ErroTransparenciaNaoConfigurada",
+    });
     expect(fetchSimulado).not.toHaveBeenCalled();
   });
 

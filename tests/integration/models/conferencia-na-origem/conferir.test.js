@@ -110,7 +110,7 @@ function simularPaginas(porLink) {
 }
 
 function falha(motivo, mensagem = `falhou: ${motivo}`) {
-  return new origem.ErroDaOrigem(motivo, mensagem);
+  return Object.assign(new Error(mensagem), { name: "ErroDaOrigem", motivo });
 }
 
 function conferir(numeros, opcoes = {}) {

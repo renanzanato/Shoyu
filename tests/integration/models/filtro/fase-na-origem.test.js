@@ -182,7 +182,12 @@ describe("divergência: o PNCP diz divulgada e prazo no futuro, a BLL já passou
       "limite_de_consulta",
       "link_indisponivel",
     ]) {
-      simularPaginas({ [link]: new origem.ErroDaOrigem(motivo, motivo) });
+      simularPaginas({
+        [link]: Object.assign(new Error(motivo), {
+          name: "ErroDaOrigem",
+          motivo,
+        }),
+      });
       await voltarNoTempo(numero, "2 hours");
       await conferir([numero]);
 
@@ -310,7 +315,7 @@ test("Compras.gov.br: sem integração, aparece pelo PNCP e o detalhe diz que a 
 
 test("o status conta a divergência e os motivos de não confirmação, por plataforma", async () => {
   const daBll = async () =>
-    (await monitoramento.confirmacoesNaOrigem()).find(
+    (await monitoramento.indicadoresDoFeed()).origem.find(
       (linha) => linha.plataforma === "bll",
     ) ?? { divergencias: 0, naoAceitando: 0, motivos24h: {} };
   const antes = await daBll();
@@ -320,7 +325,10 @@ test("o status conta a divergência e os motivos de não confirmação, por plat
   const fora = await criar("contagem-timeout", { fixture: "bll-homologado" });
   simularPaginas({
     [linkDa("contagem-divergente")]: pagina("bll-habilitacao"),
-    [linkDa("contagem-timeout")]: new origem.ErroDaOrigem("timeout", "timeout"),
+    [linkDa("contagem-timeout")]: Object.assign(new Error("timeout"), {
+      name: "ErroDaOrigem",
+      motivo: "timeout",
+    }),
   });
 
   await conferir([divergente, fora]);

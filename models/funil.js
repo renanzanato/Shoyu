@@ -121,7 +121,6 @@ async function remover(usuarioId, editalId) {
 }
 
 exports.ETAPAS = ETAPAS;
-exports.DESCARTADO = DESCARTADO;
 exports.ErroEtapaInvalida = ErroEtapaInvalida;
 exports.listar = listar;
 exports.mover = mover;
