@@ -85,6 +85,14 @@ function totalDoItem(item, precoDigitado) {
   return preco * quantidade;
 }
 
+// "1.234" vira "R$ 1.234,00" ao sair do campo (e assim sai no PDF). O que
+// não dá para ler como valor fica como foi digitado.
+function precoFormatado(texto) {
+  const valor = lerValor(texto);
+
+  return valor === null ? texto : formatarValor(valor);
+}
+
 // Campo que a pessoa preenche. Na impressão, vira texto.
 function Campo({ rotulo, largo = false }) {
   return (
@@ -236,6 +244,12 @@ function PropostaDePreco({ edital, empresa, hoje }) {
                           setPrecos((atuais) => ({
                             ...atuais,
                             [item.id]: evento.target.value,
+                          }))
+                        }
+                        onBlur={(evento) =>
+                          setPrecos((atuais) => ({
+                            ...atuais,
+                            [item.id]: precoFormatado(evento.target.value),
                           }))
                         }
                       />
