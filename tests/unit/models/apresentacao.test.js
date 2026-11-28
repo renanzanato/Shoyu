@@ -81,6 +81,13 @@ describe("lerValor", () => {
   ])("%p vira %p", (texto, valor) => {
     expect(lerValor(texto)).toBe(valor);
   });
+
+  test.each([1234, 1234.5, 0.99, 1234567.89])(
+    "lê de volta o próprio formatarValor (%p)",
+    (valor) => {
+      expect(lerValor(formatarValor(valor))).toBe(valor);
+    },
+  );
 });
 
 describe("valorCurto", () => {
