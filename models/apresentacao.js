@@ -71,6 +71,27 @@ export function formatarCnpj(valor) {
     .join("");
 }
 
+// O valor que a pessoa digitou, em reais: "1.234,56", "1.234", "1234.56" e
+// "R$ 25" valem. Ponto seguido de grupos de 3 dígitos, sem vírgula, é
+// milhar ("1.234" é mil duzentos e trinta e quatro). Vazio ou inválido, null.
+export function lerValor(texto) {
+  const limpo = String(texto ?? "").replace(/[^\d,.]/g, "");
+
+  if (limpo === "") return null;
+
+  let normalizado = limpo;
+
+  if (limpo.includes(",")) {
+    normalizado = limpo.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) {
+    normalizado = limpo.replace(/\./g, "");
+  }
+
+  if (!/^\d+(\.\d+)?$/.test(normalizado)) return null;
+
+  return Number(normalizado);
+}
+
 export function formatarValor(valor) {
   if (valor === null || valor === undefined) return "não informado";
 

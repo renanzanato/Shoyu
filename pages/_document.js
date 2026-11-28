@@ -10,6 +10,7 @@ export const ESTILOS_DAS_PAGINAS = {
   "/app": "app",
   "/documentos/como-obter/[tipo]": "guia",
   "/editais/[id]": "edital",
+  "/editais/[id]/proposta": "edital",
   // O edital inexistente cai aqui: mesma folha da página do edital.
   "/404": "edital",
 };
