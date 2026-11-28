@@ -90,6 +90,7 @@ export async function getServerSideProps({ params, query, req = {} }) {
   return {
     props: {
       volta: logado ? VOLTA_DO_PAINEL : VOLTA_DA_BUSCA,
+      logado,
       empresa: daEmpresa,
       cnpjDesconhecido,
       // Quem abriu o checklist quer saber o que falta: a página já lê as
@@ -354,6 +355,7 @@ function DetalheDoEdital({
   cnpjDesconhecido,
   lerSozinho = false,
   volta = VOLTA_DA_BUSCA,
+  logado = false,
 }) {
   // As exigências lidas valem para a seção delas e para o checklist: ler no
   // botão já atualiza os dois.
@@ -431,6 +433,22 @@ function DetalheDoEdital({
         </section>
 
         <ComoParticipar edital={edital} />
+
+        {logado && !encerrado && (
+          <section className="bloco" aria-label="Montar proposta">
+            <h2>Montar proposta</h2>
+            <p>
+              A proposta de preço e as declarações já preenchidas com os dados
+              da empresa, prontas para salvar em PDF, e os documentos da empresa
+              num ZIP só.
+            </p>
+            <p className="acoes">
+              <a className="btn b2" href={`/editais/${edital.id}/proposta`}>
+                Montar proposta e declarações
+              </a>
+            </p>
+          </section>
+        )}
 
         <Exigencias
           edital={edital}

@@ -57,11 +57,37 @@ const LIDAS = {
   versao: exigencias.VERSAO,
 };
 
+// Os itens do edital já lido, em andamento (sem resultado, para não tirar
+// o edital das Oportunidades): a tabela de preços da proposta e a seção
+// Itens do edital aparecem nas fotos.
+const ITENS = [
+  {
+    numeroItem: 1,
+    descricao: "LUVA DE PROCEDIMENTO E2E",
+    quantidade: 100,
+    unidadeMedida: "CX",
+    valorUnitarioEstimado: 25,
+    valorTotal: 2500,
+    situacaoCompraItem: 1,
+    temResultado: false,
+  },
+  {
+    numeroItem: 2,
+    descricao: "MASCARA CIRURGICA E2E",
+    quantidade: 50,
+    unidadeMedida: "CX",
+    valorUnitarioEstimado: 18.5,
+    valorTotal: 925,
+    situacaoCompraItem: 1,
+    temResultado: false,
+  },
+];
+
 function daquiADias(dias) {
   return new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString();
 }
 
-async function salvarEdital(nome, objeto, prazoEmDias) {
+async function salvarEdital(nome, objeto, prazoEmDias, { itens } = {}) {
   const { id } = await semear(
     {
       numeroControlePNCP: PREFIXO + nome,
@@ -74,7 +100,7 @@ async function salvarEdital(nome, objeto, prazoEmDias) {
       orgaoEntidade: { cnpj: "46374500000194", razaoSocial: "ÓRGÃO E2E" },
       unidadeOrgao: { ufSigla: "SP", municipioNome: "Campinas" },
     },
-    { ramos: [RAMO], detalhesColetados: true },
+    { ramos: [RAMO], detalhesColetados: true, itens },
   );
 
   return id;
@@ -114,7 +140,9 @@ async function preparar({ outros = 0 } = {}) {
   // cai, e o edital desce na lista. Ache o cartão pelo id
   // (pagina.cartao), não pela posição.
   const semLeitura = await salvarEdital("sem-leitura", OBJETOS.semLeitura, 10);
-  const jaLido = await salvarEdital("ja-lido", OBJETOS.jaLido, 20);
+  const jaLido = await salvarEdital("ja-lido", OBJETOS.jaLido, 20, {
+    itens: ITENS,
+  });
 
   await database.query({
     text: "UPDATE editais SET exigencias = $2 WHERE id = $1;",

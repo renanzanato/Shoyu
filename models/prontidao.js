@@ -314,6 +314,11 @@ const CERTIDOES_AUTOMATICAS = DOCUMENTOS_DA_EMPRESA.filter(
 const ORDEM_DAS_CATEGORIAS = Object.keys(CATEGORIAS);
 const ORDEM_DOS_DOCUMENTOS = Object.keys(DOCUMENTOS);
 
+// A empresa é ME ou EPP na Receita (porte 1 ou 3).
+function ehMeEpp(empresa) {
+  return PORTES_ME_EPP.has(empresa.porte_id);
+}
+
 function buscarDocumentoDaEmpresa(tipo) {
   return DA_EMPRESA_POR_TIPO.get(tipo) ?? null;
 }
@@ -785,7 +790,7 @@ function verificarMeEpp(empresa, edital) {
 
   if (comBeneficio === 0) return null;
 
-  if (PORTES_ME_EPP.has(empresa.porte_id)) {
+  if (ehMeEpp(empresa)) {
     return {
       situacao: "ok",
       texto:
@@ -833,6 +838,7 @@ exports.buscarDocumentoDaEmpresa = buscarDocumentoDaEmpresa;
 exports.dataBrasileira = dataBrasileira;
 exports.dataEmBrasilia = dataEmBrasilia;
 exports.dataValida = dataValida;
+exports.ehMeEpp = ehMeEpp;
 exports.exigenciasParaLista = exigenciasParaLista;
 exports.montarChecklist = montarChecklist;
 exports.montarDocumentoDaEmpresa = montarDocumentoDaEmpresa;

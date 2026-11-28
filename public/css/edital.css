@@ -365,3 +365,122 @@ body a.b3,
     padding: 16px;
   }
 }
+
+/* Montar proposta (/editais/[id]/proposta). */
+.campo {
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #fff;
+  color: var(--mata);
+  max-width: 100%;
+}
+
+.campo-largo {
+  width: 320px;
+}
+
+.campo-preco {
+  width: 120px;
+  text-align: right;
+}
+
+.tabela-proposta .campo {
+  display: block;
+  margin-top: 6px;
+}
+
+.tabela-rola {
+  overflow-x: auto;
+  margin: 16px 0;
+}
+
+.tabela-proposta {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tabela-proposta th,
+.tabela-proposta td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabela-proposta th {
+  font-family: var(--fm);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tabela-proposta tfoot td {
+  font-weight: 600;
+}
+
+.condicoes {
+  padding-left: 20px;
+}
+
+.assinatura {
+  margin-top: 28px;
+}
+
+.linha-de-assinatura {
+  margin-top: 48px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mata);
+  max-width: 360px;
+  text-align: center;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+
+  .topo,
+  .eyebrow,
+  .edital > h1,
+  .so-na-tela {
+    display: none;
+  }
+
+  .edital {
+    padding: 0;
+    max-width: none;
+  }
+
+  .folha {
+    border: 0;
+    padding: 0;
+    break-after: page;
+  }
+
+  /* A última folha não abre uma página em branco no fim. */
+  .folha:last-child {
+    break-after: auto;
+  }
+
+  .campo {
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .campo:placeholder-shown {
+    border-bottom: 1px solid #999;
+  }
+
+  .campo::placeholder {
+    color: transparent;
+  }
+
+  .tabela-rola {
+    overflow: visible;
+  }
+}
