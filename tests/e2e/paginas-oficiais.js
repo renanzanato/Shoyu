@@ -21,6 +21,12 @@ const PAGINAS_OFICIAIS = [
     url: "/editais/{jaLido}?cnpj={cnpj}",
   },
   {
+    nome: "proposta",
+    rota: "/editais/[id]/proposta",
+    url: "/editais/{jaLido}/proposta",
+    logado: true,
+  },
+  {
     nome: "guia",
     rota: "/documentos/como-obter/[tipo]",
     url: "/documentos/como-obter/certidao_federal",

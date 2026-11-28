@@ -1,3 +1,4 @@
+import { cabecalhoDoDownload } from "infra/download.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
 import { TAMANHO_MAXIMO_DO_PDF } from "models/prontidao.js";
 import sessao from "models/sessao.js";
@@ -24,22 +25,6 @@ const STATUS_DO_ERRO_DE_DOCUMENTO = {
   nao_eh_pdf: 415,
   validade_invalida: 400,
 };
-
-// O Content-Disposition do download: o nome em ASCII para os navegadores
-// antigos e o nome inteiro em UTF-8 (RFC 6266).
-function cabecalhoDoDownload(nomeArquivo) {
-  const ascii = nomeArquivo
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\x20-\x7e]/g, "_")
-    .replace(/["\\]/g, "_");
-  const utf8 = encodeURIComponent(nomeArquivo).replace(
-    /['()*!]/g,
-    (caractere) => `%${caractere.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`;
-}
 
 // O corpo, ou null se passar do limite (para de ler na hora).
 async function lerCorpo(request) {

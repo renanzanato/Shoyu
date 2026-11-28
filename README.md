@@ -578,6 +578,22 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
     "Exigências do edital com IA").
   - **Checklist da empresa** (com `?cnpj=`, pelo botão "Ver o que falta"
     dos cards): ver "Checklist da empresa".
+  - **Montar proposta** (só para quem entrou, com o prazo aberto): leva a
+    `/editais/<id>/proposta`.
+
+- `/editais/<id>/proposta`: a proposta de preço e as declarações padrão da
+  Lei 14.133 (a de ME/EPP só para ME e EPP), já com os dados da empresa de
+  quem entrou, o órgão e os itens do PNCP. A pessoa digita os preços (o
+  total soma na hora) e os campos em branco (endereço, representante,
+  dados bancários, que não ficam guardados) e salva em PDF pela impressão
+  do navegador, uma folha por documento. O botão "Baixar documentos da
+  empresa (ZIP)" chama `GET /api/v1/minha-empresa/kit`: os PDFs enviados na
+  aba Documentos e, para as certidões sem PDF enviado, o comprovante da
+  certidão automática enquanto a Infosimples guarda (7 dias), numerados na
+  ordem da lista (`arquivosDoKit` em `models/empresa-do-usuario.js`). Sem
+  sessão vai para `/entrar`; sem empresa, para `/app#inicio`.
+- `/documentos/como-obter/<tipo>`: o passo a passo para tirar cada
+  documento, aberto a todos (botão "Como obter" da aba Documentos).
 
 - `/entrar` e `/cadastro`, no visual do Shoyu (`public/css/`,
   `public/assets/`), usam o login de verdade (Google e WhatsApp, sem senha;
@@ -594,7 +610,9 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   ainda funciona) lista os editais da empresa; "Quero participar" e "Não me
   interessa" vão para o **Funil** (`GET /api/v1/minha-empresa/funil` e
   `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`); a aba
-  **Documentos** mostra os documentos da empresa.
+  **Documentos** mostra os documentos da empresa (`GET
+/api/v1/minha-empresa/documentos`) e guarda ou baixa o PDF de cada um
+  (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`).
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor de
 teste (`localhost:3001`), então o `npm run dev:teste` precisa estar no ar.

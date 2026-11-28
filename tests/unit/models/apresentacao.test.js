@@ -6,6 +6,7 @@ import {
   formatarPrazo,
   formatarQuantidade,
   formatarValor,
+  lerValor,
   prazoCurto,
   valorCurto,
 } from "models/apresentacao.js";
@@ -60,6 +61,25 @@ describe("formatarValor", () => {
   ])("%p vira %p", (valor, texto) => {
     // O Intl separa "R$" do número com um espaço que não quebra a linha.
     expect(formatarValor(valor).replace(/\s/g, " ")).toBe(texto);
+  });
+});
+
+describe("lerValor", () => {
+  test.each([
+    ["1.234,56", 1234.56],
+    ["1.234", 1234],
+    ["1.234.567", 1234567],
+    ["1234.56", 1234.56],
+    ["12.5", 12.5],
+    ["25", 25],
+    ["R$ 25,00", 25],
+    ["0,99", 0.99],
+    ["", null],
+    [undefined, null],
+    ["abc", null],
+    ["1,2,3", null],
+  ])("%p vira %p", (texto, valor) => {
+    expect(lerValor(texto)).toBe(valor);
   });
 });
 

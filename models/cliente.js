@@ -324,6 +324,21 @@ export function linkDoDocumento(tipo) {
   return `/api/v1/minha-empresa/documentos/${encodeURIComponent(tipo)}`;
 }
 
+// O ZIP com os documentos da empresa (GET /api/v1/minha-empresa/kit), como
+// Blob. Lança ErroDaApi com a explicação (ex.: nenhum documento guardado).
+export async function baixarKit({ fetch = globalThis.fetch } = {}) {
+  const resposta = await fetch("/api/v1/minha-empresa/kit");
+
+  if (!resposta.ok) {
+    throw new ErroDaApi(
+      resposta.status,
+      await resposta.json().catch(() => null),
+    );
+  }
+
+  return resposta.blob();
+}
+
 export function sair(opcoes = {}) {
   return chamar("/api/v1/sessao", { ...opcoes, metodo: "DELETE" });
 }
