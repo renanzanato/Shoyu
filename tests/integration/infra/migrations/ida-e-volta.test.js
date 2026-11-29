@@ -131,6 +131,13 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
 
   expect(await colunas("coletas")).toContain("qualidade");
   expect(await colunas("editais")).toContain("arquivos_coletados_em");
+  expect(await colunas("editais")).toContain("detalhes_falhou_em");
+
+  // Desfaz a da falha nos detalhes: só a coluna sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(comLogin);
+  expect(await colunas("editais")).not.toContain("detalhes_falhou_em");
+  expect(await colunas("editais")).toContain("arquivos_coletados_em");
 
   // Desfaz a da separação de arquivos: só a coluna sai.
   migrar("down", "1");

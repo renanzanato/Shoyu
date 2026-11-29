@@ -123,6 +123,50 @@ test("busca até a última página informada em totalPaginas", async () => {
   });
 });
 
+test("depois da primeira página, pede várias ao mesmo tempo e grava na ordem das páginas", async () => {
+  let emAndamento = 0;
+  let maximoEmAndamento = 0;
+  const totalPaginas = 12;
+
+  jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+    const pagina = Number(new URL(url).searchParams.get("pagina"));
+
+    emAndamento++;
+    maximoEmAndamento = Math.max(maximoEmAndamento, emAndamento);
+    // As páginas mais altas respondem antes: a ordem de chegada se inverte.
+    for (let volta = 0; volta < 20 - pagina; volta++) {
+      await new Promise((resolver) => setImmediate(resolver));
+    }
+    emAndamento--;
+
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: [{ numeroControlePNCP: `edital-da-pagina-${pagina}` }],
+        totalPaginas,
+        numeroPagina: pagina,
+      }),
+    };
+  });
+
+  const { resumo, editais } = await coletar();
+
+  expect(maximoEmAndamento).toBeGreaterThan(1);
+  expect(editais).toEqual(
+    Array.from(
+      { length: totalPaginas },
+      (_, indice) => `edital-da-pagina-${indice + 1}`,
+    ),
+  );
+  expect(resumo).toMatchObject({
+    totalPaginas,
+    paginasColetadas: totalPaginas,
+    paginasComErro: [],
+    proximaPagina: null,
+  });
+});
+
 test("pede 50 editais por página por padrão e repassa o filtro", async () => {
   const busca = simularPncp({ totalPaginas: 1 });
 
@@ -237,7 +281,10 @@ test("página que falha nas 3 repetições é pulada e a coleta continua", async
 
   const { resumo, editais } = await coletar();
 
-  expect(paginasPedidas(busca)).toEqual([1, 2, 2, 2, 2, 3]);
+  // A página 3 sai junto com a 2: a ordem dos pedidos não importa.
+  expect(paginasPedidas(busca).sort((a, b) => a - b)).toEqual([
+    1, 2, 2, 2, 2, 3,
+  ]);
   expect(editais).toEqual(["edital-da-pagina-1", "edital-da-pagina-3"]);
   expect(resumo).toEqual({
     totalPaginas: 3,
@@ -362,11 +409,21 @@ test("tempoMaximoMs: passado o tempo do lote, não começa outra página", async
   const busca = simularPncp({ totalPaginas: 500 });
   const relogio = relogioQueAndaPorPagina(1000);
 
-  const { resumo } = await coletar({ ...relogio, tempoMaximoMs: 2500 });
+  const { resumo, editais } = await coletar({
+    ...relogio,
+    tempoMaximoMs: 2500,
+  });
 
-  // Depois da 3ª página já se passaram 3s, mais que os 2,5s do lote.
-  expect(paginasPedidas(busca)).toEqual([1, 2, 3]);
+  // Depois da 3ª página gravada já se passaram 3s, mais que os 2,5s do lote.
+  expect(editais).toEqual([
+    "edital-da-pagina-1",
+    "edital-da-pagina-2",
+    "edital-da-pagina-3",
+  ]);
   expect(resumo).toMatchObject({ paginasColetadas: 3, proximaPagina: 4 });
+  // Páginas pedidas junto com as gravadas e não gravadas voltam no próximo
+  // lote: no máximo uma leva a mais.
+  expect(Math.max(...paginasPedidas(busca))).toBeLessThanOrEqual(5);
 });
 
 test("tempoMaximoMs: o lote coleta pelo menos uma página", async () => {
@@ -397,10 +454,11 @@ test("por padrão o lote para de pegar páginas depois de 2 minutos", async () =
   // Node (e pela hospedagem). O lote precisa terminar bem antes disso.
   const busca = simularPncp({ totalPaginas: 500 });
 
-  const { resumo } = await coletar(relogioQueAndaPorPagina(60_000));
+  const { resumo, editais } = await coletar(relogioQueAndaPorPagina(60_000));
 
-  expect(paginasPedidas(busca)).toEqual([1, 2]);
+  expect(editais).toEqual(["edital-da-pagina-1", "edital-da-pagina-2"]);
   expect(resumo.proximaPagina).toBe(3);
+  expect(Math.max(...paginasPedidas(busca))).toBeLessThanOrEqual(4);
 });
 
 test("grava os editais recebidos e devolve o lote", async () => {

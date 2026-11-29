@@ -282,9 +282,14 @@ test("faz pausa entre as consultas de detalhes na Onda 2 e acelera após respost
     },
   });
 
-  // 6 chamadas na base de contratações (3 editais x itens/arquivos): a 1ª não
-  // espera; a partir do 3º edital o ritmo adaptativo já acelerou (250 -> 187).
-  expect(esperas).toEqual([250, 250, 250, 187, 187]);
+  // 6 chamadas na base de contratações (3 editais x itens/arquivos, vários
+  // editais ao mesmo tempo): a 1ª não espera, as seguintes respeitam a
+  // pausa, e depois de respostas rápidas o ritmo adaptativo acelera
+  // (250 -> 187). A ordem exata depende de quem termina antes.
+  expect(esperas).toHaveLength(5);
+  expect(esperas[0]).toBe(250);
+  expect(esperas.at(-1)).toBe(187);
+  expect(esperas.every((ms) => ms === 250 || ms === 187)).toBe(true);
 });
 
 test("repete a consulta de itens que falhou na Onda 2, com espera crescente", async () => {

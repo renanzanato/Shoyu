@@ -49,17 +49,29 @@ async function coletarPropostasAbertas({
   });
 }
 
+// Quantas páginas a coleta pede de uma vez, depois da primeira. É o teto da
+// base de consulta no cliente do PNCP (infra/pncp.js): quantas saem de fato
+// ao mesmo tempo quem decide é o ritmo adaptativo do cliente.
+const PAGINAS_SIMULTANEAS = 3;
+
 // Percorre as páginas que buscarPagina(pagina) traz do PNCP, com os limites
 // descritos em coletarPropostasAbertas. Repetição, tratamento de 429, ritmo e
 // métricas ficam encapsulados no cliente do PNCP. Também aceita:
 // - inicio: quando o lote começou (padrão: agora), para o tempo do lote
 //   valer para várias chamadas seguidas.
+// - paginasSimultaneas: quantas páginas pedir de uma vez depois da primeira
+//   (a primeira vai sozinha: é ela que diz o totalPaginas).
+//
+// As páginas pedidas juntas são entregues a aoReceberPagina na ordem das
+// páginas, uma depois da outra: o banco recebe na mesma ordem de antes e
+// proximaPagina continua sendo a primeira página ainda não entregue.
 async function percorrerPaginas({
   buscarPagina,
   paginaInicial = 1,
   limiteDePaginas = Infinity,
   maximoDeFalhasSeguidas = 5,
   tempoMaximoMs = TEMPO_MAXIMO_DO_LOTE_MS,
+  paginasSimultaneas = PAGINAS_SIMULTANEAS,
   aoReceberPagina = async () => {},
   agora = Date.now,
   inicio = agora(),
@@ -77,34 +89,74 @@ async function percorrerPaginas({
   const passouDaUltima = (pagina) =>
     resumo.totalPaginas !== null && pagina > resumo.totalPaginas;
 
+  const fim = paginaInicial + limiteDePaginas;
   let falhasSeguidas = 0;
   let pagina = paginaInicial;
 
-  for (; pagina < paginaInicial + limiteDePaginas; pagina++) {
-    if (passouDaUltima(pagina)) break;
+  // Quantas páginas pedir agora: uma só enquanto o total não é conhecido,
+  // e nunca além do limite do lote nem da última página.
+  const tamanhoDaLeva = () => {
+    if (resumo.totalPaginas === null) return 1;
 
+    return Math.max(
+      1,
+      Math.min(
+        paginasSimultaneas,
+        fim - pagina,
+        resumo.totalPaginas - pagina + 1,
+      ),
+    );
+  };
+
+  percurso: while (pagina < fim && !passouDaUltima(pagina)) {
     if (pagina > paginaInicial && agora() - inicio >= tempoMaximoMs) break;
 
-    try {
-      const resposta = await buscarPagina(pagina);
+    const leva = Array.from(
+      { length: tamanhoDaLeva() },
+      (_, indice) => pagina + indice,
+    );
+    const respostas = await Promise.allSettled(
+      leva.map((numero) => buscarPagina(numero)),
+    );
 
-      // A resposta vazia (204) não traz totalPaginas: não há o que percorrer.
-      resumo.totalPaginas = resposta.totalPaginas ?? 0;
+    for (const [indice, numero] of leva.entries()) {
+      pagina = numero;
 
-      await aoReceberPagina(resposta.data, pagina);
+      // O total pode ter diminuído no meio da leva.
+      if (passouDaUltima(pagina)) break percurso;
 
-      resumo.paginasColetadas++;
-      resumo.totalEditais += resposta.data.length;
-      falhasSeguidas = 0;
-    } catch (erro) {
-      resumo.paginasComErro.push({ pagina, erro: erro.message });
-      falhasSeguidas++;
+      // Gravar uma página com muitos editais novos leva mais de 1 minuto: o
+      // tempo do lote vale antes de cada página, não só antes de cada leva.
+      // A página pedida e não gravada volta como proximaPagina.
+      if (pagina > paginaInicial && agora() - inicio >= tempoMaximoMs) {
+        break percurso;
+      }
 
-      if (falhasSeguidas >= maximoDeFalhasSeguidas) {
-        resumo.interrompida = true;
-        break;
+      try {
+        const resposta = respostas[indice];
+
+        if (resposta.status === "rejected") throw resposta.reason;
+
+        // A resposta vazia (204) não traz totalPaginas: não há o que percorrer.
+        resumo.totalPaginas = resposta.value.totalPaginas ?? 0;
+
+        await aoReceberPagina(resposta.value.data, pagina);
+
+        resumo.paginasColetadas++;
+        resumo.totalEditais += resposta.value.data.length;
+        falhasSeguidas = 0;
+      } catch (erro) {
+        resumo.paginasComErro.push({ pagina, erro: erro.message });
+        falhasSeguidas++;
+
+        if (falhasSeguidas >= maximoDeFalhasSeguidas) {
+          resumo.interrompida = true;
+          break percurso;
+        }
       }
     }
+
+    pagina++;
   }
 
   if (!resumo.interrompida && !passouDaUltima(pagina)) {
@@ -215,15 +267,22 @@ function janelaIncremental(inicioDaUltimaColeta, hoje = new Date()) {
 }
 
 // Quando começou a última coleta que terminou sem ser interrompida e sem
-// erro. A que terminou com erro não serve de ponto de partida: alguma
-// página ou edital pode não ter vindo, e a janela seguinte cobre o mesmo
-// período de novo.
+// erro. A que terminou com erro não serve de ponto de partida enquanto
+// houver uma íntegra antes dela: alguma página ou edital pode não ter
+// vindo, e a janela seguinte cobre o mesmo período de novo.
+//
+// Sem nenhuma íntegra (a primeira carga do catálogo, com o PNCP instável),
+// parte da última que terminou mesmo com erro, em vez de exigir outra
+// completa de horas que também pode ter erro. A renovação em bloco da
+// incremental só alcança o conferido desde o começo da janela, que ela
+// mesma cobre; o edital da página que falhou, conferido antes, envelhece e
+// fica para a revalidação.
 async function inicioDaUltimaColetaTerminada() {
   const resultado = await database.query(`
     SELECT iniciada_em
     FROM coletas
-    WHERE finalizada_em IS NOT NULL AND NOT interrompida AND erros = 0
-    ORDER BY iniciada_em DESC
+    WHERE finalizada_em IS NOT NULL AND NOT interrompida
+    ORDER BY (erros = 0) DESC, iniciada_em DESC
     LIMIT 1;
   `);
 
@@ -959,14 +1018,22 @@ async function ultimaRevalidacao() {
   };
 }
 
+// Quantos editais a Onda 2 hidrata de uma vez. É o teto da base de detalhes
+// (contratações) no cliente do PNCP (infra/pncp.js).
+const EDITAIS_SIMULTANEOS = 5;
+
 // Onda 2 da Leitura: drena em lotes a fila priorizada de editais elegíveis
 // ainda sem itens coletados (catalogo.filaDeDetalhes), ignorando editais
 // condenados pelo cabeçalho ou com ato da compra ativo. Busca arquivos
 // imediatamente nos pregões do Compras.gov.br e na fila prioritária; nos
 // demais, adia a busca de arquivos até a hidratação sob demanda no detalhe.
+//
+// O edital que falha vai para o fim da fila (edital.registrarFalhaNosDetalhes)
+// e é tentado de novo depois dos outros.
 async function hidratarDetalhesPendentes({
   limite = 25,
   tempoMaximoMs = TEMPO_MAXIMO_DO_LOTE_MS,
+  editaisSimultaneos = EDITAIS_SIMULTANEOS,
   ...opcoes
 } = {}) {
   const inicio = Date.now();
@@ -985,9 +1052,7 @@ async function hidratarDetalhesPendentes({
   };
   const detalhesDosErros = [];
 
-  for (const [indice, candidato] of candidatos.entries()) {
-    if (indice > 0 && agora() - inicioDoLote >= tempoMaximoMs) break;
-
+  async function hidratar(candidato) {
     contagem.candidatos++;
 
     try {
@@ -1004,8 +1069,32 @@ async function hidratarDetalhesPendentes({
         numeroControlePNCP: candidato.numeroControlePNCP,
         erro: `Itens e arquivos: ${erro.message}`,
       });
+      // Vai para o fim da fila: não ocupa o começo do próximo lote.
+      await edital.registrarFalhaNosDetalhes(candidato.numeroControlePNCP);
     }
   }
+
+  // Vários editais ao mesmo tempo; quantas chamadas saem de fato juntas
+  // quem decide é o ritmo adaptativo do cliente do PNCP. Passado o tempo do
+  // lote, nenhum edital novo começa (o primeiro sempre começa).
+  let proximoIndice = 0;
+
+  async function trabalhar() {
+    while (proximoIndice < candidatos.length) {
+      const indice = proximoIndice++;
+
+      if (indice > 0 && agora() - inicioDoLote >= tempoMaximoMs) return;
+
+      await hidratar(candidatos[indice]);
+    }
+  }
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(editaisSimultaneos, candidatos.length) },
+      trabalhar,
+    ),
+  );
 
   const restantes =
     candidatos.length === 0 ? 0 : await catalogo.contarFilaDeDetalhes();

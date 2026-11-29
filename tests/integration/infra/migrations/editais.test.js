@@ -62,6 +62,7 @@ test("tem uma coluna para cada campo do converter, mais as de controle", async (
     "atualizado_em",
     "detalhes_coletados_em",
     "arquivos_coletados_em",
+    "detalhes_falhou_em",
     "busca",
     "ramos",
     "resumo",
@@ -105,6 +106,7 @@ test("as colunas têm os tipos certos", async () => {
     atualizado_em: "timestamp with time zone",
     detalhes_coletados_em: "timestamp with time zone",
     arquivos_coletados_em: "timestamp with time zone",
+    detalhes_falhou_em: "timestamp with time zone",
   });
 });
 

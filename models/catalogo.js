@@ -2024,6 +2024,9 @@ async function filaDeDetalhes({ limite = 25 } = {}) {
       CROSS JOIN ramos_prioritarios
       WHERE ${PENDENTE_NA_FILA_DE_DETALHES}
       ORDER BY
+        -- O que já falhou vai para o fim (o que falhou há mais tempo antes):
+        -- um edital que o PNCP sempre recusa não ocupa o começo de todo lote.
+        editais.detalhes_falhou_em ASC NULLS FIRST,
         prioritario DESC,
         editais.data_encerramento_proposta ASC NULLS LAST,
         (editais.modalidade_id = ANY($2::int[])) DESC NULLS LAST,

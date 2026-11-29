@@ -205,6 +205,40 @@ describe("janela", () => {
     });
   });
 
+  test("sem nenhuma coleta íntegra, parte da última que terminou, mesmo com erro", async () => {
+    // A primeira carga do catálogo com o PNCP instável: a completa termina
+    // com uma página falhando e nunca houve coleta íntegra antes.
+    await database.query({
+      text: "DELETE FROM coletas WHERE id = ANY($1);",
+      values: [idsDasColetasDeTeste],
+    });
+    idsDasColetasDeTeste.length = 0;
+    await inserirColeta({
+      iniciada_em: new Date("2030-05-09T12:00:00Z"),
+      finalizada_em: new Date("2030-05-09T18:00:00Z"),
+      erros: 1,
+    });
+    await inserirColeta({
+      iniciada_em: new Date("2030-05-11T12:00:00Z"),
+      finalizada_em: new Date("2030-05-11T18:00:00Z"),
+      erros: 1,
+    });
+    // Cortada no meio: não serve, mesmo sendo a mais recente.
+    await inserirColeta({
+      iniciada_em: new Date("2030-05-12T08:00:00Z"),
+      finalizada_em: new Date("2030-05-12T09:00:00Z"),
+      interrompida: true,
+    });
+    simularPncp({});
+
+    const resultado = await executar();
+
+    expect(await registro(resultado.coleta_id)).toMatchObject({
+      janela_inicial: "20300511",
+      janela_final: "20300512",
+    });
+  });
+
   test("sem nenhuma coleta terminada antes, não há de onde partir", async () => {
     await database.query({
       text: "DELETE FROM coletas WHERE id = ANY($1);",

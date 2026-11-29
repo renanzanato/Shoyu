@@ -161,9 +161,12 @@ tempos_esgotados FROM coletas ORDER BY iniciada_em DESC LIMIT 1;`
    Diminua `PAGINAS_POR_CHAMADA` e não rode coletas em paralelo (o PNCP
    devolve 429 com mais de 2 chamadas ao mesmo tempo).
 3. Editais com erro (`numeroControlePNCP` no detalhe): itens e arquivos
-   ficam pendentes (`detalhes_coletados_em` null) e a próxima coleta tenta
-   de novo. Se o mesmo edital falha sempre, abra um caso com o JSON cru
-   (`docs/qualidade-do-feed/baixar-do-pncp.mjs`).
+   ficam pendentes (`detalhes_coletados_em` null), o edital ganha
+   `detalhes_falhou_em` e vai para o fim da fila de detalhes: a próxima
+   Onda 2 tenta de novo depois dos outros. Se o mesmo edital falha sempre,
+   abra um caso com o JSON cru (`docs/qualidade-do-feed/baixar-do-pncp.mjs`).
+   Para ver quais: `SELECT numero_controle_pncp, detalhes_falhou_em FROM
+editais WHERE detalhes_falhou_em IS NOT NULL;`
 4. Uma incremental não íntegra não renova as conferências em bloco: os
    editais que ela não trouxe envelhecem. Rode a revalidação
    (`MODO_DA_COLETA=revalidacao`) para não esvaziar o feed.

@@ -339,9 +339,11 @@ async function gravarCabecalhoNaTransacao(tx, itemPncp) {
       ON CONFLICT (numero_controle_pncp) DO UPDATE
       SET ${atualizacoes.join(", ")},
           atualizado_em = now(),
-          -- O edital mudou: os itens e arquivos precisam ser buscados de novo.
+          -- O edital mudou: os itens e arquivos precisam ser buscados de novo,
+          -- e uma falha antiga não vale para a versão nova.
           detalhes_coletados_em = NULL,
-          arquivos_coletados_em = NULL
+          arquivos_coletados_em = NULL,
+          detalhes_falhou_em = NULL
       WHERE (editais.data_atualizacao_global IS NULL
           AND EXCLUDED.data_atualizacao_global IS NOT NULL)
         OR EXCLUDED.data_atualizacao_global > editais.data_atualizacao_global
@@ -518,7 +520,7 @@ async function atualizarRamosEBuscaNaTransacao(
 
   const clausulaDetalhes =
     detalhesColetados === true
-      ? ", detalhes_coletados_em = now()"
+      ? ", detalhes_coletados_em = now(), detalhes_falhou_em = NULL"
       : detalhesColetados === false
         ? ", detalhes_coletados_em = NULL"
         : "";
@@ -660,6 +662,20 @@ async function hidratarDetalhes(numeroControlePncp, { itens, arquivos } = {}) {
     });
 
     return { itens: itensSalvos, arquivos: arquivosSalvos, ramos };
+  });
+}
+
+// Anota que a busca de itens e arquivos do edital falhou agora. O edital
+// continua pendente de detalhes, mas vai para o fim da fila
+// (catalogo.filaDeDetalhes) até ser hidratado ou mudar no PNCP.
+async function registrarFalhaNosDetalhes(numeroControlePncp) {
+  await database.query({
+    text: `
+      UPDATE editais
+      SET detalhes_falhou_em = now()
+      WHERE numero_controle_pncp = $1;
+    `,
+    values: [numeroControlePncp],
   });
 }
 
@@ -967,5 +983,6 @@ exports.contarAbertos = contarAbertos;
 exports.contarComGarantia = contarComGarantia;
 exports.salvar = salvar;
 exports.hidratarDetalhes = hidratarDetalhes;
+exports.registrarFalhaNosDetalhes = registrarFalhaNosDetalhes;
 exports.hidratarSobDemanda = hidratarSobDemanda;
 exports.situacaoDoPrazo = situacaoDoPrazo;

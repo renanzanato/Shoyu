@@ -206,7 +206,10 @@ encerrado, ou o contrário) e o que mudou em cada um; a última aparece em
   `proxima_modalidade` na incremental); o seguinte passa esses valores e
   soma ao mesmo registro. Repetir um lote é seguro: o edital é único pelo
   `numeroControlePNCP` e o repetido conta como inalterado. Coleta com erro
-  não vira ponto de partida da incremental seguinte.
+  não vira ponto de partida da incremental seguinte enquanto houver uma
+  íntegra antes dela; sem nenhuma íntegra (a primeira carga, com o PNCP
+  instável), a incremental parte da última que terminou sem ser
+  interrompida, em vez de pedir outra completa.
 - **Atraso de atualização.** A coleta registra `atraso_total_s` e
   `atraso_maximo_s`: o tempo entre o PNCP atualizar o edital e a coleta
   trazer a mudança (só dos atualizados). O status mostra `atrasoMedioS` e

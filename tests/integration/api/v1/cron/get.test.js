@@ -2696,3 +2696,152 @@ describe("duas ondas e fila priorizada de detalhes (?modo=detalhes)", () => {
     expect(estadoDispensaCompras.total_arquivos).toBe(0);
   });
 });
+
+describe("edital que falha na Onda 2 e ritmo da drenagem (?modo=detalhes)", () => {
+  function daquiADias(dias) {
+    return new Date(Date.now() + dias * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 19);
+  }
+
+  function elegivel(nome, sequencialCompra, dias, campos = {}) {
+    return itemPncp(nome, {
+      sequencialCompra,
+      modalidadeId: 6,
+      situacaoCompraId: 1,
+      dataEncerramentoProposta: daquiADias(dias),
+      ...campos,
+    });
+  }
+
+  async function detalhes(limite) {
+    const resposta = await chamarCron({
+      ...comSegredo(),
+      consulta: { modo: "detalhes", limite: String(limite) },
+    });
+
+    expect(resposta.status).toBe(200);
+
+    return resposta.corpo;
+  }
+
+  test("o edital que o PNCP recusa vai para o fim da fila e não trava os outros", async () => {
+    // O A encerra antes: sem falha, seria sempre o primeiro da fila.
+    const sempreFalha = elegivel("falha-sempre", 301, 2);
+    const segundo = elegivel("falha-segundo", 302, 5);
+    const terceiro = elegivel("falha-terceiro", 303, 8);
+
+    const simulado = simularPncp([[sempreFalha, segundo, terceiro]], {
+      itens: ({ sequencial }) =>
+        sequencial === 301
+          ? { status: 404 }
+          : [{ numeroItem: 1, descricao: `Item do ${sequencial}` }],
+    });
+
+    expect((await chamarCron(comSegredo())).corpo.novos).toBe(3);
+
+    // 1º lote: só o A, que falha. O lote não hidratou nada e para.
+    expect(await detalhes(1)).toMatchObject({
+      candidatos: 1,
+      hidratados: 0,
+      erros: 1,
+      restantes: 3,
+      proximo: null,
+    });
+
+    // 2º lote: o A foi para o fim da fila; agora vem o próximo.
+    expect(await detalhes(1)).toMatchObject({
+      candidatos: 1,
+      hidratados: 1,
+      erros: 0,
+      restantes: 2,
+    });
+
+    // 3º lote: o terceiro antes, o A por último (e falha de novo). Ainda
+    // hidratou alguém, então pede outro lote.
+    const terceiroLote = await detalhes(10);
+    expect(terceiroLote).toMatchObject({
+      candidatos: 2,
+      hidratados: 1,
+      erros: 1,
+      restantes: 1,
+    });
+    expect(terceiroLote.proximo).not.toBeNull();
+
+    // 4º lote: só sobrou o que falha. Nada hidratado: a Onda 2 para aqui,
+    // no fim da fila, e não no meio dela.
+    expect(await detalhes(10)).toMatchObject({
+      candidatos: 1,
+      hidratados: 0,
+      erros: 1,
+      restantes: 1,
+      proximo: null,
+    });
+
+    const pedidos = simulado.porRota.itens.map((p) => p.sequencial);
+    expect(pedidos.slice(0, 2)).toEqual([301, 302]);
+    // No 3º lote saem juntos: o 303 começa antes do 301.
+    expect(pedidos.slice(2, 4)).toEqual([303, 301]);
+    expect(pedidos.slice(4)).toEqual([301]);
+  });
+
+  test("o edital que falhou volta ao seu lugar na fila quando muda no PNCP", async () => {
+    const mudou = elegivel("volta-mudou", 311, 2);
+    const outro = elegivel("volta-outro", 312, 5);
+    const pagina = [mudou, outro];
+    let falhar = true;
+
+    const simulado = simularPncp([pagina], {
+      itens: ({ sequencial }) =>
+        sequencial === 311 && falhar
+          ? { status: 500 }
+          : [{ numeroItem: 1, descricao: `Item do ${sequencial}` }],
+    });
+
+    await chamarCron(comSegredo());
+    expect(await detalhes(1)).toMatchObject({ hidratados: 0, erros: 1 });
+
+    // O PNCP publica uma versão nova do edital e para de falhar.
+    falhar = false;
+    pagina[0] = { ...mudou, dataAtualizacaoGlobal: "2026-10-30T10:00:00" };
+    expect((await chamarCron(comSegredo())).corpo.atualizados).toBe(1);
+
+    // Volta a ser o primeiro: encerra antes e não tem mais falha marcada.
+    expect(await detalhes(1)).toMatchObject({ hidratados: 1, erros: 0 });
+    // O 500 é repetido pelo cliente: só o 311 foi pedido, nunca o 312.
+    expect(new Set(simulado.porRota.itens.map((p) => p.sequencial))).toEqual(
+      new Set([311]),
+    );
+  });
+
+  test("hidrata vários editais do lote ao mesmo tempo", async () => {
+    const editais = Array.from({ length: 10 }, (_, indice) =>
+      elegivel(`paralelo-${indice}`, 400 + indice, 3 + indice),
+    );
+    let emAndamento = 0;
+    let maximoEmAndamento = 0;
+
+    simularPncp([editais], {
+      itens: async ({ sequencial }) => {
+        emAndamento++;
+        maximoEmAndamento = Math.max(maximoEmAndamento, emAndamento);
+        for (let volta = 0; volta < 10; volta++) {
+          await new Promise((resolver) => setImmediate(resolver));
+        }
+        emAndamento--;
+
+        return [{ numeroItem: 1, descricao: `Item do ${sequencial}` }];
+      },
+    });
+
+    await chamarCron(comSegredo());
+
+    expect(await detalhes(10)).toMatchObject({
+      candidatos: 10,
+      hidratados: 10,
+      erros: 0,
+      restantes: 0,
+    });
+    expect(maximoEmAndamento).toBeGreaterThan(1);
+  });
+});
