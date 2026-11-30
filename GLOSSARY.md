@@ -2,11 +2,17 @@
 
 Termos de negócio do Shoyu (sem detalhe de implementação).
 
+**Usuário** — A pessoa que acompanha uma Empresa no Shoyu, pelo WhatsApp ou pela web. Cada Empresa tem um só Usuário.
+_Evitar_: Contato, cliente
+
 **Oportunidades** — O conjunto de editais elegíveis recomendados para uma empresa a partir do seu CNPJ.
 _Evitar_: Pipeline
 
 **Funil** — O acompanhamento por etapas (_Analisando_, _Documentos_, _Proposta enviada_, _Resultado_) dos editais que a empresa escolheu perseguir, além dos _Descartados_.
 _Evitar_: Pipeline
+
+**Proposta** — Os preços da empresa para os itens que ela cota num edital, junto com as declarações exigidas. O Shoyu monta; quem envia na plataforma de origem é a empresa.
+_Evitar_: Lance (é a disputa depois da abertura), aplicação
 
 **Prontidão** — A condição da empresa para participar de um edital específico, considerando situação cadastral, ausência de sanções (CEIS/CNEP), porte/ramo e certidões e documentos exigidos.
 _Evitar_: Aptidão (quando considera apenas documentos)
