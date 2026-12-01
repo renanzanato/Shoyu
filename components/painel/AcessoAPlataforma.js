@@ -167,7 +167,15 @@ const SEGUNDOS_ENTRE_CONFERENCIAS = 5;
 function SessaoNaPlataforma({ sessao, entrar }) {
   const { erro, ocupado, rodar } = useAcao();
   const estado = sessao?.estado ?? null;
-  const esperando = estado === "aguardando_aprovacao" || estado === "entrando";
+  // Esperando a pessoa (no celular ou na tela ao vivo): o painel pergunta de
+  // novo, e o Shoyu continua quando a tela andar. Com a tela parada, ele
+  // não mexe em nada.
+  const esperando = [
+    "entrando",
+    "aguardando_aprovacao",
+    "aguardando_codigo",
+    "aguardando_pessoa",
+  ].includes(estado);
 
   // A função muda a cada desenho do painel; o relógio não recomeça por isso.
   const entrarAgora = useRef(entrar);
@@ -238,6 +246,11 @@ function SessaoNaPlataforma({ sessao, entrar }) {
             Continuar
           </button>
         </form>
+      ) : estado === "aguardando_pessoa" ? (
+        <p>
+          <b>O Shoyu parou e precisa de você.</b> {sessao.motivo} Quando você
+          resolver, ele continua de onde parou, sem repetir nada.
+        </p>
       ) : estado === "pronta" ? (
         <p>
           O Shoyu entrou no Compras.gov.br como a sua empresa em{" "}
@@ -249,7 +262,8 @@ function SessaoNaPlataforma({ sessao, entrar }) {
           <b>O Shoyu parou.</b> {sessao.motivo}
         </p>
       )}
-      {estado === "aguardando_codigo" || esperando ? null : (
+      <TelaAoVivo sessao={sessao} />
+      {esperando ? null : (
         <button
           className="btn b2"
           type="button"
@@ -265,6 +279,33 @@ function SessaoNaPlataforma({ sessao, entrar }) {
       )}
       <Erro texto={erro} />
     </div>
+  );
+}
+
+// A tela ao vivo do navegador do Shoyu (issue #98): a pessoa resolve o
+// captcha ou o código ali mesmo. Só existe com o navegador na nuvem.
+function TelaAoVivo({ sessao }) {
+  if (!["aguardando_pessoa", "aguardando_codigo"].includes(sessao?.estado)) {
+    return null;
+  }
+
+  if (!sessao.tela_ao_vivo) {
+    return sessao.estado === "aguardando_pessoa" ? (
+      <p>
+        A tela ao vivo não está disponível agora. A espera acaba sozinha em
+        alguns minutos, e aí você pode tentar de novo.
+      </p>
+    ) : null;
+  }
+
+  return (
+    <iframe
+      className="tela-ao-vivo"
+      title="A tela do navegador do Shoyu, ao vivo"
+      src={sessao.tela_ao_vivo}
+      sandbox="allow-same-origin allow-scripts"
+      allow="clipboard-read; clipboard-write"
+    />
   );
 }
 

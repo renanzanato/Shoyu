@@ -18,6 +18,7 @@ import {
   NOMES_DOS_RESULTADOS,
   textoDoResultado,
 } from "models/textos-do-resultado.js";
+import { LINK_DO_ACESSO, textoDaSessao } from "models/textos-da-sessao.js";
 
 // A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
 const NOTA_ALTA = 70;
@@ -274,8 +275,23 @@ export function itemDoFunil(item) {
 }
 
 // Um aviso do Shoyu (GET /api/v1/minha-empresa/avisos) como a aba Avisos
-// mostra. Hoje, só o resultado de um edital do Funil.
+// mostra: o resultado de um edital do Funil, ou a Sessão na plataforma que
+// parou ou precisa da pessoa (issue #98). `link` e `textoDoLink`: para onde
+// o aviso leva (a fonte, ou a aba Acesso); `fora`: abre noutra aba.
 export function avisoParaTela(aviso) {
+  if (aviso.tipo === "sessao") {
+    return {
+      id: aviso.id,
+      lido: aviso.lido,
+      ...textoDaSessao(aviso),
+      edital: "Acesso à plataforma",
+      link: LINK_DO_ACESSO,
+      textoDoLink: "Abrir o acesso",
+      fora: false,
+      quando: diaEHora(aviso.criado_em),
+    };
+  }
+
   const orgao = aviso.orgao_razao_social
     ? ` · ${aviso.orgao_razao_social}`
     : "";
@@ -285,7 +301,9 @@ export function avisoParaTela(aviso) {
     lido: aviso.lido,
     ...textoDoResultado(aviso),
     edital: `${tituloDoEdital(aviso, 80)}${orgao}`,
-    fonte: aviso.fonte,
+    link: aviso.fonte,
+    textoDoLink: "Ver a fonte",
+    fora: true,
     quando: diaEHora(aviso.criado_em),
   };
 }

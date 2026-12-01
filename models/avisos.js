@@ -1,10 +1,12 @@
 const database = require("../infra/database.js");
 const email = require("../infra/email.js");
 const { textoDoResultado } = require("./textos-do-resultado.js");
+const { textoDaSessao } = require("./textos-da-sessao.js");
 
 // O que o Shoyu avisa à empresa por conta própria (ADR 0003): só eventos com
-// prazo ou resultado, nunca marketing. O primeiro é o resultado de um edital
-// do Funil (models/resultado-no-pncp.js). Cada aviso aparece no painel e vai
+// prazo ou resultado, nunca marketing: o resultado de um edital do Funil
+// (models/resultado-no-pncp.js) e a Sessão na plataforma que parou ou
+// precisa da pessoa (models/sessao-na-plataforma.js, issue #98). Cada aviso aparece no painel e vai
 // por e-mail para o Usuário que tem e-mail (o que entrou pelo Google).
 //
 // A chave é o evento: o mesmo evento nunca gera um segundo aviso, nem um
@@ -45,19 +47,57 @@ async function registrarResultado({
   return gravado.rowCount > 0;
 }
 
+// Guarda o aviso de que a Sessão na plataforma parou ou precisa da pessoa
+// (issue #98). O evento é a mudança de estado (`chamouEm`, quando a sessão
+// passou a esse estado): as conferências seguintes do painel não geram
+// outro. `motivo` já vem escrito para a pessoa. Devolve true se ele é novo.
+async function registrarSessao({
+  usuarioId,
+  empresaId,
+  sessaoId,
+  chamouEm,
+  estado,
+  motivo,
+}) {
+  const gravado = await database.query({
+    text: `
+      INSERT INTO avisos (usuario_id, empresa_id, tipo, chave, dados)
+      VALUES ($1, $2, 'sessao', $3, $4)
+      ON CONFLICT (usuario_id, empresa_id, chave) DO NOTHING
+      RETURNING id;
+    `,
+    values: [
+      usuarioId,
+      empresaId,
+      `sessao:${sessaoId}:${new Date(chamouEm).toISOString()}`,
+      JSON.stringify({ estado, motivo }),
+    ],
+  });
+
+  return gravado.rowCount > 0;
+}
+
 // O aviso como o painel e o e-mail mostram.
 function paraResposta(linha) {
-  return {
+  const comum = {
     id: linha.id,
     tipo: linha.tipo,
+    criado_em: linha.criado_em,
+    lido: linha.lido_em !== null,
+  };
+
+  if (linha.tipo === "sessao") {
+    return { ...comum, estado: linha.dados.estado, motivo: linha.dados.motivo };
+  }
+
+  return {
+    ...comum,
     edital_id: linha.edital_id,
     objeto_compra: linha.objeto_compra,
     orgao_razao_social: linha.orgao_razao_social,
     resultado: linha.dados.resultado,
     fonte: linha.dados.fonte,
     movido: Boolean(linha.dados.movido),
-    criado_em: linha.criado_em,
-    lido: linha.lido_em !== null,
   };
 }
 
@@ -125,6 +165,21 @@ function linkDoAviso(id) {
   return new URL(`/app#aviso-${id}`, process.env.SHOYU_URL).href;
 }
 
+function mensagemDaSessao(aviso) {
+  const { titulo, detalhe } = textoDaSessao(aviso);
+
+  return {
+    assunto: titulo,
+    texto: [detalhe, `Ver no painel: ${linkDoAviso(aviso.id)}`].join("\n\n"),
+  };
+}
+
+function mensagemDoAviso(aviso) {
+  return aviso.tipo === "sessao"
+    ? mensagemDaSessao(aviso)
+    : mensagemDoResultado(aviso);
+}
+
 function mensagemDoResultado(aviso) {
   const edital = aviso.objeto_compra ?? "um edital do seu Funil";
   const orgao = aviso.orgao_razao_social
@@ -183,7 +238,7 @@ async function enviarEmails({ limite = 50, fetch } = {}) {
 
   for (const linha of pendentes.rows) {
     const aviso = paraResposta(linha);
-    const { assunto, texto } = mensagemDoResultado(aviso);
+    const { assunto, texto } = mensagemDoAviso(aviso);
 
     try {
       await email.enviar(
@@ -230,6 +285,7 @@ async function enviarEmails({ limite = 50, fetch } = {}) {
 }
 
 exports.registrarResultado = registrarResultado;
+exports.registrarSessao = registrarSessao;
 exports.listar = listar;
 exports.marcarLido = marcarLido;
 exports.enviarEmails = enviarEmails;

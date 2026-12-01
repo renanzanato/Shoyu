@@ -158,6 +158,23 @@ const BROWSERBASE = {
     }
   },
 
+  // A tela ao vivo (Live View): a pessoa vê e mexe no navegador do Shoyu
+  // pelo painel, num iframe. O endereço dá o controle do navegador logado:
+  // só vai para quem entregou a credencial, nunca para o banco.
+  async telaAoVivo(navegadorId) {
+    const depuracao = await browserbase(`/sessions/${navegadorId}/debug`);
+    const endereco =
+      depuracao.pages?.[0]?.debuggerFullscreenUrl ??
+      depuracao.debuggerFullscreenUrl;
+
+    if (!endereco) return null;
+
+    const url = new URL(endereco);
+    url.searchParams.set("navbar", "false");
+
+    return url.href;
+  },
+
   async apagarPerfil(perfilId) {
     try {
       await browserbase(`/contexts/${perfilId}`, { metodo: "DELETE" });
@@ -227,6 +244,11 @@ const LOCAL = {
   async apagarPerfil(perfilId) {
     await fs.rm(pastaDoPerfil(perfilId), { recursive: true, force: true });
   },
+
+  // O Chromium local não tem tela ao vivo.
+  async telaAoVivo() {
+    return null;
+  },
 };
 
 function implementacao() {
@@ -263,6 +285,12 @@ async function apagarPerfil(perfilId) {
   return implementacao().apagarPerfil(perfilId);
 }
 
+// O endereço da tela ao vivo do navegador ligado, para a pessoa resolver o
+// que o Shoyu não resolve (captcha, código). null onde não existe (local).
+async function telaAoVivo(navegadorId) {
+  return implementacao().telaAoVivo(navegadorId);
+}
+
 module.exports = {
   configurado,
   criarPerfil,
@@ -270,5 +298,6 @@ module.exports = {
   conectar,
   encerrar,
   apagarPerfil,
+  telaAoVivo,
   ErroDoNavegador,
 };

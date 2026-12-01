@@ -657,7 +657,10 @@ ganhou ou perdeu os editais que ela segue no Funil.
   `{ avisos, nao_lidos }` da empresa de quem entrou, e
   `PATCH /api/v1/minha-empresa/avisos/<aviso_id>` com `{ "lido": true }`
   marca como lido. É o primeiro aviso que o Shoyu manda por conta própria:
-  só eventos com prazo ou resultado, nunca marketing.
+  só eventos com prazo ou resultado, nunca marketing. O outro tipo é o da
+  Sessão na plataforma que parou ou precisa da pessoa (`tipo: "sessao"`,
+  com `estado` e `motivo`, ver "Sessão na plataforma"), que leva à aba
+  Acesso.
 - **E-mail**: `/api/v1/cron?modo=avisos` manda cada aviso por e-mail ao
   Usuário que tem e-mail (o que entrou pelo Google), com o link
   `<SHOYU_URL>/app#aviso-<id>`. O provedor é o Resend (`infra/email.js`),
@@ -708,9 +711,19 @@ atualizada_em }`. Estados: `entrando`, `aguardando_aprovacao`,
   pedir de novo neste navegador", e o perfil do navegador da empresa vira
   dispositivo confiável. Com o login caído, a mesma chamada entra de novo
   sozinha, sem o celular.
-- Para, sem repetir nem adivinhar, com captcha (nunca contorna), CPF ou
-  senha recusados, código recusado, CPF que não representa a empresa no
-  Compras.gov.br, tela desconhecida ou espera de mais de 9 minutos.
+- **Parar e chamar a pessoa** (issue #98): com CPF ou senha recusados,
+  código recusado, CPF que não representa a empresa no Compras.gov.br, tela
+  desconhecida, navegador fora do ar ou espera de mais de 9 minutos, o
+  Shoyu para, desliga o navegador e não repete nada sozinho. Com o captcha
+  (nunca contornado) ou o código pedido de novo, o navegador fica ligado
+  (`aguardando_pessoa`, `aguardando_codigo`): a resposta traz
+  `tela_ao_vivo`, o endereço da tela ao vivo do Browserbase, e a aba Acesso
+  mostra o navegador num iframe para a pessoa resolver. Enquanto o desafio
+  está na tela, o Shoyu não mexe em nada; quando a tela anda, ele continua
+  de onde a pessoa deixou. Cada vez que a sessão para ou passa a precisar
+  da pessoa, sai um Aviso (`tipo: "sessao"`), no painel e por e-mail. Esperar
+  a aprovação no celular, na primeira entrada, não avisa: a pessoa está no
+  painel. No Chromium local não há tela ao vivo (`tela_ao_vivo: null`).
 - O navegador (`infra/navegador.js`) roda no Browserbase
   (`NAVEGADOR_PROVEDOR=browserbase`), ou num Chromium local só no
   desenvolvimento e nos testes. O caminho do login, tela a tela, fica em

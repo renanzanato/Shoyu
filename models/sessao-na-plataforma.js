@@ -3,6 +3,7 @@ const { cifrar, decifrar } = require("../infra/cofre.js");
 const navegador = require("../infra/navegador.js");
 const comprasGov = require("../infra/compras-gov.js");
 const acoesNaPlataforma = require("./acoes-na-plataforma.js");
+const avisos = require("./avisos.js");
 const cofre = require("./cofre.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 
@@ -24,8 +25,14 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 // O navegador só fica ligado no meio do login, esperando a pessoa. Entrou
 // ou parou: desliga, e o perfil fica salvo.
 //
-// Estados: entrando, aguardando_aprovacao, aguardando_codigo, pronta (o
-// perfil está logado como a empresa) e parou (com o motivo, para a pessoa).
+// - Parar e chamar a pessoa (issue #98): quando a tela foge do esperado, o
+//   Shoyu para, não repete nada e manda um Aviso (painel e e-mail). Com
+//   captcha ou código, o navegador fica ligado e a pessoa resolve pela tela
+//   ao vivo; o Shoyu continua de onde ela deixou.
+//
+// Estados: entrando, aguardando_aprovacao, aguardando_codigo,
+// aguardando_pessoa (captcha), pronta (o perfil está logado como a
+// empresa) e parou (com o motivo, para a pessoa).
 
 // O navegador desliga sozinho em 10 minutos (infra/navegador.js); a espera
 // acaba um pouco antes.
@@ -35,7 +42,7 @@ const SEGUNDOS_OCUPADA = 120;
 
 const MOTIVOS = {
   captcha:
-    "O gov.br mostrou o desafio anti-robô. O Shoyu não contorna: tente de novo daqui a pouco.",
+    "O gov.br mostrou o desafio anti-robô. O Shoyu não contorna: resolva você na tela ao vivo.",
   credencial_recusada:
     "O gov.br não aceitou o CPF ou a senha guardados. Confira e guarde a credencial de novo.",
   codigo_recusado:
@@ -49,6 +56,13 @@ const MOTIVOS = {
     "A espera pela aprovação passou do tempo. Tente de novo e aprove no app gov.br.",
   navegador: "O navegador do Shoyu não respondeu. Tente de novo daqui a pouco.",
 };
+
+// Os estados em que o Shoyu chama a pessoa com um Aviso (issue #98).
+// Esperar a aprovação no celular não chama: é a primeira entrada, e a
+// pessoa está no painel.
+const CHAMAM_A_PESSOA = ["parou", "aguardando_pessoa", "aguardando_codigo"];
+// Os estados com a tela ao vivo, para a pessoa resolver no navegador.
+const COM_TELA_AO_VIVO = ["aguardando_pessoa", "aguardando_codigo"];
 
 class ErroDaSessao extends Error {
   constructor(message) {
@@ -64,15 +78,50 @@ class ErroSemNavegador extends Error {
   }
 }
 
-function paraResposta(linha) {
+function motivoParaPessoa(motivo) {
+  return motivo ? (MOTIVOS[motivo] ?? null) : null;
+}
+
+// A situação para o painel. `tela_ao_vivo`: o endereço da tela ao vivo do
+// navegador, quando a pessoa precisa resolver algo nele; só vai para quem
+// entregou a credencial, nunca para o banco.
+async function paraResposta(linha) {
   if (!linha) return null;
+
+  let telaAoVivo = null;
+
+  if (COM_TELA_AO_VIVO.includes(linha.estado) && linha.navegador_id) {
+    try {
+      telaAoVivo = await navegador.telaAoVivo(linha.navegador_id);
+    } catch (erro) {
+      console.error(`Sem a tela ao vivo agora: ${erro.message}`);
+    }
+  }
 
   return {
     estado: linha.estado,
-    motivo: linha.motivo ? (MOTIVOS[linha.motivo] ?? null) : null,
+    motivo: motivoParaPessoa(linha.motivo),
     pronta_em: linha.pronta_em,
     atualizada_em: linha.atualizada_em,
+    tela_ao_vivo: telaAoVivo,
   };
+}
+
+// Chama a pessoa quando a sessão passa a parar ou a precisar dela. Esperar
+// de novo no mesmo estado (o painel pergunta a cada tantos segundos) não
+// chama outra vez; parar de novo, depois de tentar, chama.
+async function chamarAPessoa(antes, depois) {
+  if (!depois || !CHAMAM_A_PESSOA.includes(depois.estado)) return;
+  if (antes.estado === depois.estado && depois.estado !== "parou") return;
+
+  await avisos.registrarSessao({
+    usuarioId: depois.usuario_id,
+    empresaId: depois.empresa_id,
+    sessaoId: depois.id,
+    chamouEm: depois.atualizada_em,
+    estado: depois.estado,
+    motivo: motivoParaPessoa(depois.motivo),
+  });
 }
 
 // O endereço do navegador ligado só existe cifrado, preso à linha.
@@ -184,8 +233,13 @@ function esperaVencida(linha) {
 async function andar(linha, { credencial, cnpj, codigo }) {
   if (linha.navegador_id && esperaVencida(linha)) {
     await desligar(linha.navegador_id);
+    const depois = await gravar(linha.id, {
+      estado: "parou",
+      motivo: "tempo_esgotado",
+    });
+    await chamarAPessoa(linha, depois);
 
-    return gravar(linha.id, { estado: "parou", motivo: "tempo_esgotado" });
+    return depois;
   }
 
   let ligado = null;
@@ -217,12 +271,7 @@ async function andar(linha, { credencial, cnpj, codigo }) {
             usuarioId: linha.usuario_id,
             empresaId: linha.empresa_id,
           },
-          {
-            acao,
-            detalhe: motivo ? (MOTIVOS[motivo] ?? null) : null,
-            endereco,
-            tela,
-          },
+          { acao, detalhe: motivoParaPessoa(motivo), endereco, tela },
         ),
     });
   } catch (erro) {
@@ -234,20 +283,40 @@ async function andar(linha, { credencial, cnpj, codigo }) {
       }`,
     );
     resultado = { estado: "parou", motivo: "navegador" };
+    // No histórico também, sem a tela: o navegador não respondeu.
+    await acoesNaPlataforma
+      .registrar(
+        {
+          sessaoId: linha.id,
+          usuarioId: linha.usuario_id,
+          empresaId: linha.empresa_id,
+        },
+        { acao: "parou", detalhe: motivoParaPessoa("navegador") },
+      )
+      .catch(() => {});
   } finally {
     await conexao?.desconectar().catch(() => {});
   }
 
+  let depois;
+
   if (resultado.estado.startsWith("aguardando_")) {
-    return gravar(linha.id, { estado: resultado.estado, ligado });
+    depois = await gravar(linha.id, {
+      estado: resultado.estado,
+      motivo: resultado.motivo ?? null,
+      ligado,
+    });
+  } else {
+    if (ligado) await desligar(ligado.id);
+    depois = await gravar(linha.id, {
+      estado: resultado.estado === "logada" ? "pronta" : "parou",
+      motivo: resultado.motivo,
+    });
   }
 
-  if (ligado) await desligar(ligado.id);
+  await chamarAPessoa(linha, depois);
 
-  return gravar(linha.id, {
-    estado: resultado.estado === "logada" ? "pronta" : "parou",
-    motivo: resultado.motivo,
-  });
+  return depois;
 }
 
 // A Sessão na plataforma da empresa que o Usuário acompanha, para o painel,
