@@ -8,11 +8,20 @@ _Evitar_: Contato, cliente
 **Oportunidades** — O conjunto de editais elegíveis recomendados para uma empresa a partir do seu CNPJ.
 _Evitar_: Pipeline
 
-**Funil** — O acompanhamento por etapas (_Analisando_, _Documentos_, _Proposta enviada_, _Resultado_) dos editais que a empresa escolheu perseguir, além dos _Descartados_.
+**Funil** — O acompanhamento por etapas (_Analisando_, _Documentos_, _Proposta enviada_, _Disputa_, _Habilitação_, _Resultado_) dos editais que a empresa escolheu perseguir, além dos _Descartados_. Anda quando a pessoa diz ou quando o Shoyu confere a mudança no PNCP ou na plataforma de origem, logado como a empresa; a pessoa pode corrigir.
 _Evitar_: Pipeline
 
-**Proposta** — Os preços da empresa para os itens que ela cota num edital, junto com as declarações exigidas. O Shoyu monta; quem envia na plataforma de origem é a empresa.
+**Proposta** — Os preços da empresa para os itens que ela cota num edital, junto com as declarações exigidas. O Shoyu monta e pode enviá-la na plataforma de origem, mas só a versão que a empresa aprovou.
 _Evitar_: Lance (é a disputa depois da abertura), aplicação
+
+**Aprovação** — O "aprovo" da empresa a uma versão da Proposta, que autoriza o Shoyu a enviá-la. O conteúdo continua sendo responsabilidade da empresa.
+_Evitar_: Autorização, consentimento
+
+**Lance** — Um novo preço dado por um item durante a disputa, depois da abertura da sessão.
+_Evitar_: Proposta
+
+**Piso** — O menor preço que a empresa aceita por um item, definido por ela. O Shoyu nunca dá Lance abaixo dele.
+_Evitar_: Preço mínimo, limite
 
 **Prontidão** — A condição da empresa para participar de um edital específico, considerando situação cadastral, ausência de sanções (CEIS/CNEP), porte/ramo e certidões e documentos exigidos.
 _Evitar_: Aptidão (quando considera apenas documentos)
