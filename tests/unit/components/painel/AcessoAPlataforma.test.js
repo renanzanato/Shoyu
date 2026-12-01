@@ -88,3 +88,66 @@ test("se o cofre não abre, mostra o problema e ainda deixa apagar", () => {
   expect(pagina).toMatch(/Apagar a credencial/);
   expect(pagina).not.toContain("<form");
 });
+
+// A Sessão na plataforma (issue #96): com a credencial guardada, a pessoa
+// vê se o Shoyu já entrou no Compras.gov.br e o que falta da parte dela.
+describe("Sessão no Compras.gov.br", () => {
+  function comSessao(sessao) {
+    return html({ credencial: GUARDADA, sessao, entrar: async () => {} });
+  }
+
+  test("antes da primeira entrada, avisa do celular e oferece entrar", () => {
+    const pagina = comSessao(null);
+
+    expect(pagina).toMatch(/app gov\.br por perto/);
+    expect(pagina).toMatch(/Entrar no Compras\.gov\.br/);
+  });
+
+  test("esperando a aprovação, pede para aprovar no app e não mostra botão", () => {
+    const pagina = comSessao({ estado: "aguardando_aprovacao" });
+
+    expect(pagina).toMatch(/aprove a entrada/i);
+    expect(pagina).not.toMatch(/Entrar no Compras\.gov\.br|Tentar de novo/);
+  });
+
+  test("com o gov.br pedindo o código, pede o código do app e diz que não guarda", () => {
+    const pagina = comSessao({ estado: "aguardando_codigo" });
+
+    expect(pagina).toMatch(/name="codigo"/);
+    expect(pagina).toMatch(
+      /autoComplete="one-time-code"|autocomplete="one-time-code"/,
+    );
+    expect(pagina).toMatch(/não\s+guarda/);
+  });
+
+  test("pronta, diz que entra de novo sozinho", () => {
+    const pagina = comSessao({
+      estado: "pronta",
+      pronta_em: "2026-12-01T15:00:00.000Z",
+    });
+
+    expect(pagina).toMatch(/como a sua empresa/);
+    expect(pagina).toMatch(/sozinho, sem o celular/);
+    expect(pagina).toMatch(/Conferir a entrada agora/);
+  });
+
+  test("parou, mostra o motivo e deixa tentar de novo", () => {
+    const pagina = comSessao({
+      estado: "parou",
+      motivo: "O gov.br mostrou o desafio anti-robô.",
+    });
+
+    expect(pagina).toContain("O gov.br mostrou o desafio anti-robô.");
+    expect(pagina).toMatch(/Tentar de novo/);
+  });
+
+  test("com o cofre sem abrir, não oferece entrar", () => {
+    const pagina = html({
+      credencial: { erro: "O cofre está fora do ar agora." },
+      sessao: null,
+      entrar: async () => {},
+    });
+
+    expect(pagina).not.toMatch(/Entrar no Compras\.gov\.br/);
+  });
+});

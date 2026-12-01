@@ -618,8 +618,9 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   **Documentos** mostra os documentos da empresa (`GET
 /api/v1/minha-empresa/documentos`) e guarda ou baixa o PDF de cada um
   (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`); a aba **Acesso**
-  (`#acesso`) guarda e apaga a credencial do Compras.gov.br no cofre (ver
-  "Credencial no cofre").
+  (`#acesso`) guarda e apaga a credencial do Compras.gov.br no cofre e
+  mostra a Sessão na plataforma (ver "Credencial no cofre" e "Sessão na
+  plataforma").
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor de
 teste (`localhost:3001`), então o `npm run dev:teste` precisa estar no ar.
@@ -670,8 +671,8 @@ antes da conferência na origem (`infra/scripts/agendar-coletas.js`).
 ## Credencial no cofre
 
 Primeira parte do Shoyu operar no Compras.gov.br em nome da empresa (issue
-#69, ADR 0003). Por enquanto, o Shoyu só guarda a credencial: a sessão na
-plataforma vem depois. Detalhes em `docs/cofre.md`.
+#69, ADR 0003): o Shoyu guarda a credencial, e a Sessão na plataforma (a
+seguir) entra com ela. Detalhes em `docs/cofre.md`.
 
 - `GET /api/v1/minha-empresa/credencial` devolve `{ credencial }`: `null`,
   ou o tipo, o CPF mascarado (`***.982.247-**`) e as datas. A senha nunca
@@ -681,12 +682,44 @@ plataforma vem depois. Detalhes em `docs/cofre.md`.
   ou troca. Sem aceitar o aviso de acesso, não guarda (400). O padrão é o
   gov.br do próprio Usuário. O CPF colaborador da empresa, que só abre o
   CNPJ, é a opção mais segura. Nunca o CPF de alguém da equipe do Shoyu.
-- `DELETE /api/v1/minha-empresa/credencial` revoga: o cofre esquece na hora.
-  Deixar de acompanhar a empresa, ou trocar de empresa, também apaga.
+- `DELETE /api/v1/minha-empresa/credencial` revoga: o cofre esquece na hora,
+  e a Sessão na plataforma acaba junto. Deixar de acompanhar a empresa, ou
+  trocar de empresa, também apaga. Trocar a credencial apaga a sessão da
+  anterior.
 - O CPF e a senha só existem cifrados (AES-256-GCM, `infra/cofre.js`), com
   a chave em `COFRE_CHAVE`, fora do banco. Sem a chave, nada se guarda
   (503). A credencial é de quem a entregou, para a empresa que ele
   acompanha.
+
+## Sessão na plataforma
+
+O Shoyu logado no Compras.gov.br como a empresa, com a credencial do cofre
+(issue #96, ADR 0003). Detalhes em `docs/cofre.md`, "A sessão".
+
+- `GET /api/v1/minha-empresa/sessao-na-plataforma` devolve `{ sessao }`:
+  `null` antes da primeira entrada, ou `{ estado, motivo, pronta_em,
+atualizada_em }`. Estados: `entrando`, `aguardando_aprovacao`,
+  `aguardando_codigo`, `pronta` e `parou` (com o motivo para a pessoa).
+- `POST /api/v1/minha-empresa/sessao-na-plataforma` entra, ou continua a
+  entrada. Na primeira vez, o gov.br pede o segundo fator: a aba Acesso pede
+  para aprovar no app gov.br e pergunta de novo a cada 5 segundos, ou, se o
+  gov.br pede o código do app, a pessoa digita e o painel manda
+  `{ codigo: "123456" }` (usado uma vez, nunca guardado). O Shoyu marca "não
+  pedir de novo neste navegador", e o perfil do navegador da empresa vira
+  dispositivo confiável. Com o login caído, a mesma chamada entra de novo
+  sozinha, sem o celular.
+- Para, sem repetir nem adivinhar, com captcha (nunca contorna), CPF ou
+  senha recusados, código recusado, CPF que não representa a empresa no
+  Compras.gov.br, tela desconhecida ou espera de mais de 9 minutos.
+- O navegador (`infra/navegador.js`) roda no Browserbase
+  (`NAVEGADOR_PROVEDOR=browserbase`), ou num Chromium local só no
+  desenvolvimento e nos testes. O caminho do login, tela a tela, fica em
+  `infra/compras-gov.js`. Sem navegador configurado, responde 503.
+- `/api/v1/cron?modo=perfis` apaga no provedor os perfis revogados que ele
+  recusou na hora (provedor fora do ar).
+
+Os testes rodam num Chromium de verdade contra um gov.br e um
+Compras.gov.br de mentira (`tests/integration/plataforma-simulada.js`).
 
 ## Login
 

@@ -110,6 +110,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "resultados_dos_itens",
       "avisos",
       "credenciais",
+      "sessoes_na_plataforma",
     ]),
   );
   expect(await colunas("funil")).toEqual(
@@ -122,10 +123,18 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   );
   expect(await colunas("editais")).toContain("resultados_completos_em");
 
-  // Desfaz a do cofre: só a tabela das credenciais sai.
+  // Desfaz a da Sessão na plataforma: só a tabela dela sai.
   migrar("down", "1");
   expect(await tabelas()).toEqual(
-    todas.filter((tabela) => tabela !== "credenciais"),
+    todas.filter((tabela) => tabela !== "sessoes_na_plataforma"),
+  );
+
+  // Desfaz a do cofre: a tabela das credenciais sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    todas.filter(
+      (tabela) => !["credenciais", "sessoes_na_plataforma"].includes(tabela),
+    ),
   );
 
   // Desfaz a do resultado no Funil: as tabelas de resultados e avisos saem,
@@ -135,7 +144,12 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(comLogin).toEqual(
     todas.filter(
       (tabela) =>
-        !["resultados_dos_itens", "avisos", "credenciais"].includes(tabela),
+        ![
+          "resultados_dos_itens",
+          "avisos",
+          "credenciais",
+          "sessoes_na_plataforma",
+        ].includes(tabela),
     ),
   );
   expect(await colunas("funil")).not.toContain("movido_por");

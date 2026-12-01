@@ -4,6 +4,7 @@ import conferenciaNaOrigem from "models/conferencia-na-origem.js";
 import atosDaCompra from "models/atos-da-compra.js";
 import avisos from "models/avisos.js";
 import monitoramento from "models/monitoramento.js";
+import perfisDoNavegador from "models/perfis-do-navegador.js";
 import resultadoNoPncp from "models/resultado-no-pncp.js";
 
 // Só quem conhece o CRON_SECRET pode disparar a coleta. O segredo vem no
@@ -171,6 +172,13 @@ const MODOS = {
     parametros: ["modo", "limite", "proximo"],
     validarProximo: validarProximoDeFila,
     executar: (opcoes) => avisos.enviarEmails(opcoes),
+  },
+  // Apaga no provedor do navegador os perfis das Sessões na plataforma
+  // revogadas que o provedor recusou na hora (sem navegador, não faz nada).
+  perfis: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => perfisDoNavegador.apagarRevogados(opcoes),
   },
   // Confere a fase dos editais nas plataformas de origem integradas.
   origem: {

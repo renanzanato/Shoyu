@@ -122,6 +122,7 @@ export default function Painel({
   const [avisoEmFoco, setAvisoEmFoco] = useState(null);
   const [documentos, setDocumentos] = useState(null);
   const [credencial, setCredencial] = useState(undefined);
+  const [sessaoNaPlataforma, setSessaoNaPlataforma] = useState(undefined);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
   const [editalEmDetalhe, setEditalEmDetalhe] = useState(null);
   const [detalheAberto, setDetalheAberto] = useState(false);
@@ -188,6 +189,7 @@ export default function Painel({
       setAvisos(AVISOS_VAZIOS);
       setDocumentos(null);
       setCredencial(undefined);
+      setSessaoNaPlataforma(undefined);
       setCertidoes(CERTIDOES_PARADAS);
       return;
     }
@@ -244,6 +246,12 @@ export default function Painel({
             erro: erro.explicacao ?? "Não deu para abrir o cofre agora.",
           }),
       );
+
+    setSessaoNaPlataforma(undefined);
+    cliente
+      .buscarSessaoNaPlataforma({ fetch })
+      .then((corpo) => ativo && setSessaoNaPlataforma(corpo.sessao))
+      .catch(() => ativo && setSessaoNaPlataforma(undefined));
 
     // A situação muda com o dia: quem deixa a aba aberta e volta para ela
     // vê a de hoje.
@@ -545,6 +553,8 @@ export default function Painel({
       "Não deu para guardar. Tente de novo.",
     );
     setCredencial(corpo.credencial);
+    // Credencial nova começa de novo: a entrada anterior foi apagada.
+    setSessaoNaPlataforma(null);
     avisar("Credencial guardada no cofre");
   }
 
@@ -554,7 +564,19 @@ export default function Painel({
       "Não deu para apagar. Tente de novo.",
     );
     setCredencial(null);
+    // A Sessão na plataforma acaba junto (issue #96).
+    setSessaoNaPlataforma(null);
     avisar("Credencial apagada: o Shoyu não tem mais o acesso");
+  }
+
+  // Entra no Compras.gov.br, ou continua a entrada (a aprovação no app
+  // gov.br, ou o código dele).
+  async function entrarNaPlataforma(dados) {
+    const corpo = await noCofre(
+      () => cliente.entrarNaPlataforma(dados, { fetch }),
+      "Não deu para entrar no Compras.gov.br. Tente de novo.",
+    );
+    setSessaoNaPlataforma(corpo.sessao);
   }
 
   const itemEmDetalhe =
@@ -637,6 +659,8 @@ export default function Painel({
               credencial={credencial}
               guardar={guardarCredencial}
               apagar={apagarCredencial}
+              sessao={sessaoNaPlataforma}
+              entrar={entrarNaPlataforma}
             />
           </Tela>
         </main>

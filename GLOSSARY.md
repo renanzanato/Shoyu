@@ -31,6 +31,9 @@ _Evitar_: Preço mínimo, limite
 **Credencial** — O acesso que o Usuário entrega para o Shoyu entrar no Compras.gov.br como a empresa: o gov.br dele (padrão, abre o gov.br inteiro) ou um CPF colaborador da empresa (só abre as licitações). Fica no cofre, e o Usuário apaga quando quiser. Nunca o CPF de alguém da equipe do Shoyu.
 _Evitar_: Login, senha (quando se fala do conjunto)
 
+**Sessão na plataforma** — O Shoyu logado no Compras.gov.br como a Empresa, com a Credencial, num navegador próprio dela. A primeira entrada pede a aprovação do Usuário no app gov.br; depois, o navegador do Shoyu é um dispositivo confiável e entra sozinho. Acaba quando a Credencial sai do cofre.
+_Evitar_: Login, sessão (sozinho: confunde com a sessão pública da disputa e com a do Shoyu)
+
 **Prontidão** — A condição da empresa para participar de um edital específico, considerando situação cadastral, ausência de sanções (CEIS/CNEP), porte/ramo e certidões e documentos exigidos.
 _Evitar_: Aptidão (quando considera apenas documentos)
 

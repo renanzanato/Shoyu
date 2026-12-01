@@ -337,6 +337,20 @@ export function apagarCredencial(opcoes = {}) {
   });
 }
 
+export function buscarSessaoNaPlataforma(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/sessao-na-plataforma", opcoes);
+}
+
+// Entra no Compras.gov.br, ou continua a entrada. dados: {} ou { codigo }
+// (o do app gov.br, quando o gov.br pede).
+export function entrarNaPlataforma(dados, opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/sessao-na-plataforma", {
+    ...opcoes,
+    metodo: "POST",
+    corpo: dados,
+  });
+}
+
 export function buscarDocumentos(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/documentos", opcoes);
 }
