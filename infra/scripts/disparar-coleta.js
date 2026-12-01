@@ -36,6 +36,8 @@ const LIMITE_PADRAO_POR_MODO = {
   "atos-antigos": 20,
   origem: 100,
   revalidacao: 50,
+  resultados: 20,
+  avisos: 50,
 };
 
 // Campos de controle/metadados ou métricas do PNCP tratados à parte na soma.

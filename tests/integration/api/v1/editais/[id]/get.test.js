@@ -116,6 +116,8 @@ test("devolve o edital com itens, arquivos, ramos e link do original", async () 
     tipo_beneficio_nome: itensDaDispensa[0].tipoBeneficioNome,
     catalogo_codigo_item: null,
     ncm_nbs_codigo: null,
+    // Fora de qualquer Funil, o Shoyu não busca o resultado no PNCP.
+    resultados: [],
   });
   // Na ordem do número do item.
   expect(resposta.corpo.itens.map((umItem) => umItem.numero_item)).toEqual(

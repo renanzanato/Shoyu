@@ -107,7 +107,41 @@ export async function getServerSideProps({ params, query, req = {} }) {
   };
 }
 
-function Item({ item }) {
+// Quem o PNCP diz que ganhou o item (só dos editais que estão em algum
+// Funil: models/resultado-no-pncp.js). Cancelado aparece como cancelado.
+function ResultadoDoItem({ resultados, fonte }) {
+  if (!resultados?.length) return null;
+
+  return (
+    <div className="resultado-do-item">
+      <p className="fraco">
+        Resultado no{" "}
+        <a href={fonte} target="_blank" rel="noopener noreferrer">
+          PNCP
+        </a>
+      </p>
+      <ul>
+        {resultados.map((resultado, indice) => (
+          <li
+            key={indice}
+            className={resultado.situacao === "cancelado" ? "cancelado" : null}
+          >
+            <b>{resultado.fornecedor ?? "Fornecedor não informado"}</b>
+            {" · "}
+            {formatarValor(resultado.valor_unitario_homologado)} por unidade
+            {" · "}
+            {formatarValor(resultado.valor_total_homologado)} no total
+            {resultado.situacao === "cancelado" && (
+              <span className="selo-cancelado"> Cancelado</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Item({ item, fonte }) {
   return (
     <li className="item">
       <h3>
@@ -123,6 +157,7 @@ function Item({ item }) {
         </Dado>
         <Dado nome="Valor total">{formatarValor(item.valor_total)}</Dado>
       </dl>
+      <ResultadoDoItem resultados={item.resultados} fonte={fonte} />
     </li>
   );
 }
@@ -473,7 +508,7 @@ function DetalheDoEdital({
           {edital.itens.length > 0 ? (
             <ul className="itens">
               {edital.itens.map((item) => (
-                <Item item={item} key={item.id} />
+                <Item item={item} fonte={edital.link_pncp} key={item.id} />
               ))}
             </ul>
           ) : (

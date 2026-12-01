@@ -62,6 +62,8 @@ test("tem uma coluna para cada campo do converter, mais as de controle", async (
     "atualizado_em",
     "detalhes_coletados_em",
     "arquivos_coletados_em",
+    "resultados_conferidos_em",
+    "resultados_completos_em",
     "busca",
     "ramos",
     "resumo",

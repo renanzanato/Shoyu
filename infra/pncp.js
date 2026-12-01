@@ -570,6 +570,16 @@ function criarCliente({
     return Array.isArray(corpo) ? corpo : (corpo.data ?? []);
   }
 
+  // Quem ganhou o item: um registro por fornecedor (o registro de preços
+  // pode ter mais de um), cancelados inclusive. Sem resultado, o PNCP
+  // responde 204: lista vazia.
+  async function buscarResultadosDoItem({ cnpj, ano, sequencial, numeroItem }) {
+    const url = `${URL_BASE_DAS_CONTRATACOES}/orgaos/${cnpj}/compras/${ano}/${sequencial}/itens/${numeroItem}/resultados`;
+    const corpo = await requisitar("contratacoes", url, { em204: () => [] });
+
+    return Array.isArray(corpo) ? corpo : [];
+  }
+
   function medidas() {
     return { ...contadores };
   }
@@ -599,6 +609,7 @@ function criarCliente({
     buscarAtasAtualizadas,
     buscarContratosDoOrgao,
     buscarAtasDaCompra,
+    buscarResultadosDoItem,
     medidas,
     ritmo,
   };
@@ -609,6 +620,7 @@ const METODOS_DIRETOS = [
   "buscarAtasAtualizadas",
   "buscarContratosDoOrgao",
   "buscarAtasDaCompra",
+  "buscarResultadosDoItem",
   "buscarCompra",
   "buscarPropostasAbertas",
   "buscarAtualizadas",

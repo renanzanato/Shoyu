@@ -303,6 +303,19 @@ export function tirarDoFunil(editalId, opcoes = {}) {
   });
 }
 
+// { avisos, nao_lidos } do Shoyu para a empresa.
+export function buscarAvisos(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/avisos", opcoes);
+}
+
+export function marcarAvisoLido(avisoId, opcoes = {}) {
+  return chamar(`/api/v1/minha-empresa/avisos/${encodeURIComponent(avisoId)}`, {
+    ...opcoes,
+    metodo: "PATCH",
+    corpo: { lido: true },
+  });
+}
+
 export function buscarDocumentos(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/documentos", opcoes);
 }

@@ -23,6 +23,10 @@ delete process.env.WHATSAPP_APP_SECRET;
 delete process.env.WHATSAPP_VERIFY_TOKEN;
 delete process.env.WHATSAPP_TOKEN;
 delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+// E o e-mail dos avisos: nenhum teste manda e-mail de verdade. O teste que
+// precisa do provedor simula o fetch e define as variáveis ele mesmo.
+delete process.env.RESEND_API_KEY;
+delete process.env.EMAIL_REMETENTE;
 // Hidratação sob demanda no PNCP: fica offline por padrão nos testes até o
 // teste simular o fetch e habilitar explicitamente.
 delete process.env.SHOYU_PNCP_SOB_DEMANDA;

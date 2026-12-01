@@ -140,12 +140,16 @@ async function rodar(
   }
 
   // Depois da coleta de presença: contratos e atas, revalidação, Onda 2 de
-  // hidratação de detalhes e conferência na origem.
+  // hidratação de detalhes, o resultado dos editais do Funil no PNCP (depois
+  // dos contratos, que também dizem quem ganhou), o e-mail dos avisos e a
+  // conferência na origem.
   const etapas = [
     ["atos", "Contratos e atas"],
     ["atos-antigos", "Contratos e atas antigos"],
     ["revalidacao", "Revalidação do estoque"],
     ["detalhes", "Hidratação de detalhes"],
+    ["resultados", "Resultados dos editais do Funil"],
+    ["avisos", "E-mails dos avisos"],
   ];
 
   for (const [etapa, nome] of etapas) {

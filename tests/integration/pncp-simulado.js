@@ -89,6 +89,25 @@ function interpretarUrlDoPncp(urlTexto) {
     };
   }
 
+  const resultados = pathname.match(
+    /^\/api\/pncp\/v1\/orgaos\/([^/]+)\/compras\/(\d+)\/(\d+)\/itens\/(\d+)\/resultados$/,
+  );
+
+  if (resultados) {
+    const [, cnpj, ano, sequencial, numeroItem] = resultados;
+
+    return {
+      rota: "resultadosDoItem",
+      parametros: {
+        cnpj,
+        ano: Number(ano),
+        sequencial: Number(sequencial),
+        numeroItem: Number(numeroItem),
+        url: urlTexto,
+      },
+    };
+  }
+
   const detalhe = pathname.match(
     /^\/api\/pncp\/v1\/orgaos\/([^/]+)\/compras\/(\d+)\/(\d+)\/(itens|arquivos|atas)$/,
   );
@@ -155,6 +174,7 @@ function simularFetchDoPncp(rotas = {}) {
     itens: [],
     arquivos: [],
     atasDaCompra: [],
+    resultadosDoItem: [],
   };
 
   const spy = jest
@@ -184,6 +204,11 @@ function simularFetchDoPncp(rotas = {}) {
 
         if (rota === "compra") {
           return paraRespostaHttp(null, rota);
+        }
+
+        // Item sem resultado: o PNCP responde 204, sem corpo.
+        if (rota === "resultadosDoItem") {
+          return paraRespostaHttp({ status: 204 }, rota);
         }
 
         throw new Error(

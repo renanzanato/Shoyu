@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
 import { AcoesDoFunil, Funil } from "components/painel/Acompanhamento.js";
-import BarraLateral, { abaDoHash } from "components/painel/BarraLateral.js";
+import Avisos from "components/painel/Avisos.js";
+import BarraLateral, {
+  abaDoHash,
+  avisoDoHash,
+} from "components/painel/BarraLateral.js";
 import Documentos from "components/painel/Documentos.js";
 import Editais, { DetalheDoEdital } from "components/painel/Editais.js";
 import Inicio from "components/painel/Inicio.js";
@@ -80,6 +84,20 @@ const CERTIDOES_PARADAS = {
 
 const FUNIL_VAZIO = { etapas: [], itens: [], descartados: [] };
 
+const AVISOS_VAZIOS = { avisos: [], nao_lidos: 0 };
+
+// Marca (ou desmarca) um aviso como lido na lista, mantendo a contagem.
+function comLido(estado, avisoId, lido) {
+  const avisos = estado.avisos.map((aviso) =>
+    aviso.id === avisoId ? { ...aviso, lido } : aviso,
+  );
+
+  return {
+    avisos,
+    nao_lidos: avisos.filter((aviso) => !aviso.lido).length,
+  };
+}
+
 // Os documentos da empresa, já como linhas da tabela (situação de hoje).
 async function buscarLinhasDosDocumentos() {
   const corpo = await cliente.buscarDocumentos({ fetch });
@@ -99,6 +117,8 @@ export default function Painel({
   const [editais, setEditais] = useState(EDITAIS_VAZIOS);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [funil, setFunil] = useState(FUNIL_VAZIO);
+  const [avisos, setAvisos] = useState(AVISOS_VAZIOS);
+  const [avisoEmFoco, setAvisoEmFoco] = useState(null);
   const [documentos, setDocumentos] = useState(null);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
   const [editalEmDetalhe, setEditalEmDetalhe] = useState(null);
@@ -118,6 +138,7 @@ export default function Painel({
   useEffect(() => {
     function lerAba() {
       setAba(abaDoHash(window.location.hash));
+      setAvisoEmFoco(avisoDoHash(window.location.hash));
     }
     lerAba();
     window.addEventListener("hashchange", lerAba);
@@ -162,6 +183,7 @@ export default function Painel({
     if (!empresa) {
       setEditais(EDITAIS_VAZIOS);
       setFunil(FUNIL_VAZIO);
+      setAvisos(AVISOS_VAZIOS);
       setDocumentos(null);
       setCertidoes(CERTIDOES_PARADAS);
       return;
@@ -196,6 +218,11 @@ export default function Painel({
     cliente
       .buscarFunil({ fetch })
       .then((corpo) => ativo && setFunil(corpo))
+      .catch(() => {});
+
+    cliente
+      .buscarAvisos({ fetch })
+      .then((corpo) => ativo && setAvisos(corpo))
       .catch(() => {});
 
     buscarLinhasDosDocumentos()
@@ -424,8 +451,14 @@ export default function Painel({
 
     return gravarNoFunil(
       item.edital_id,
+      // Movido à mão: quem moveu passa a ser a pessoa.
       (atual) =>
-        moverNoFunil(atual, existente ? { ...existente, etapa } : item),
+        moverNoFunil(
+          atual,
+          existente
+            ? { ...existente, etapa, movido_por: "pessoa", fonte: null }
+            : item,
+        ),
       () => cliente.moverNoFunil(item.edital_id, etapa, { fetch }),
       textoDoAviso,
     );
@@ -467,6 +500,19 @@ export default function Painel({
     tirar(editalId, "Restaurado: o edital voltou para Oportunidades");
   }
 
+  // Some com a contagem na hora; se a gravação falhar, só este aviso volta
+  // a não lido.
+  async function marcarAvisoLido(avisoId) {
+    setAvisos((atual) => comLido(atual, avisoId, true));
+
+    try {
+      await cliente.marcarAvisoLido(avisoId, { fetch });
+    } catch {
+      setAvisos((atual) => comLido(atual, avisoId, false));
+      avisar("Não deu para salvar. Tente de novo.");
+    }
+  }
+
   const itemEmDetalhe =
     editalEmDetalhe &&
     funil.itens.find(({ edital_id }) => edital_id === editalEmDetalhe.id);
@@ -474,6 +520,7 @@ export default function Painel({
   const contagem = {
     oportunidades: empresa ? cartoes.length : null,
     funil: empresa ? funil.itens.length : null,
+    avisos: empresa ? avisos.nao_lidos || null : null,
     documentos: documentos ? documentosComPendencia(documentos) || null : null,
   };
 
@@ -523,6 +570,14 @@ export default function Painel({
               mover={moverNoKanban}
               remover={remover}
               restaurar={restaurar}
+            />
+          </Tela>
+          <Tela nome="avisos" atual={aba}>
+            <Avisos
+              empresa={empresa}
+              avisos={avisos.avisos}
+              emFoco={avisoEmFoco}
+              marcarLido={marcarAvisoLido}
             />
           </Tela>
           <Tela nome="documentos" atual={aba}>

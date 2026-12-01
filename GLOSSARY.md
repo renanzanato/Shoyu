@@ -11,6 +11,11 @@ _Evitar_: Pipeline
 **Funil** — O acompanhamento por etapas (_Analisando_, _Documentos_, _Proposta enviada_, _Disputa_, _Habilitação_, _Resultado_) dos editais que a empresa escolheu perseguir, além dos _Descartados_. Anda quando a pessoa diz ou quando o Shoyu confere a mudança no PNCP ou na plataforma de origem, logado como a empresa; a pessoa pode corrigir.
 _Evitar_: Pipeline
 
+**Aviso** — Mensagem que o Shoyu manda à empresa por conta própria, no painel e por e-mail, só em evento com prazo ou resultado (hoje, o resultado de um edital do Funil). O mesmo evento nunca gera dois avisos. Não confundir com o aviso publicado pelo órgão no PNCP.
+_Evitar_: Notificação, alerta
+
+**Divergência no Funil** — O Shoyu achou o resultado no PNCP, mas a pessoa deixou o edital em outra etapa. O Shoyu não sobrescreve: mostra o resultado com a fonte, e a pessoa decide.
+
 **Proposta** — Os preços da empresa para os itens que ela cota num edital, junto com as declarações exigidas. O Shoyu monta e pode enviá-la na plataforma de origem, mas só a versão que a empresa aprovou.
 _Evitar_: Lance (é a disputa depois da abertura), aplicação
 

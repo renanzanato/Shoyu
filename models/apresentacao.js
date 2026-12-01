@@ -130,6 +130,13 @@ export function prazoCurto(prazo) {
   return prazo ? DIA_E_MES_EM_BRASILIA.format(new Date(prazo)) : "sem prazo";
 }
 
+// "30/11 às 10:05", em Brasília: quando algo aconteceu, curto.
+export function diaEHora(data) {
+  const instante = new Date(data);
+
+  return `${DIA_E_MES_EM_BRASILIA.format(instante)} às ${HORA_EM_BRASILIA.format(instante)}`;
+}
+
 // Dias de calendário (em Brasília) até o prazo; null sem prazo.
 export function diasAte(prazo, agora = new Date()) {
   if (!prazo) return null;

@@ -6,6 +6,7 @@
 
 import {
   cidadeUf,
+  diaEHora,
   diasAte,
   formatarPrazo,
   formatarValor,
@@ -13,6 +14,10 @@ import {
   valorCurto,
 } from "models/apresentacao.js";
 import prontidaoCatalogo from "models/prontidao.js";
+import {
+  NOMES_DOS_RESULTADOS,
+  textoDoResultado,
+} from "models/textos-do-resultado.js";
 
 // A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
 const NOTA_ALTA = 70;
@@ -239,9 +244,13 @@ export function semOsDoFunil(cartoes, funil) {
   return cartoes.filter(({ id }) => !fora.has(id));
 }
 
-// Um item do funil (da API) no formato do cartão do kanban.
+// Um item do funil (da API) no formato do cartão do kanban: quem moveu por
+// último (a pessoa ou o Shoyu, com a fonte) e o resultado que o Shoyu achou
+// no PNCP. Resultado com o edital fora de Resultado é a divergência: a
+// pessoa escolheu outra etapa, e o cartão mostra a fonte para ela decidir.
 export function itemDoFunil(item) {
   const orgao = item.orgao_razao_social ? ` · ${item.orgao_razao_social}` : "";
+  const peloShoyu = item.movido_por === "shoyu";
 
   return {
     id: item.edital_id,
@@ -250,6 +259,34 @@ export function itemDoFunil(item) {
     resumo: `${valorCurto(item.valor_total_estimado)} · até ${prazoCurto(
       item.data_encerramento_proposta,
     )}`,
+    movidoPor: {
+      texto: peloShoyu ? "Movido pelo Shoyu" : "Movido por você",
+      fonte: peloShoyu ? (item.fonte ?? null) : null,
+    },
+    resultado: item.resultado
+      ? {
+          texto: NOMES_DOS_RESULTADOS[item.resultado],
+          fonte: item.resultado_fonte ?? null,
+          divergente: item.etapa !== "resultado",
+        }
+      : null,
+  };
+}
+
+// Um aviso do Shoyu (GET /api/v1/minha-empresa/avisos) como a aba Avisos
+// mostra. Hoje, só o resultado de um edital do Funil.
+export function avisoParaTela(aviso) {
+  const orgao = aviso.orgao_razao_social
+    ? ` · ${aviso.orgao_razao_social}`
+    : "";
+
+  return {
+    id: aviso.id,
+    lido: aviso.lido,
+    ...textoDoResultado(aviso),
+    edital: `${tituloDoEdital(aviso, 80)}${orgao}`,
+    fonte: aviso.fonte,
+    quando: diaEHora(aviso.criado_em),
   };
 }
 
