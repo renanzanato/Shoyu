@@ -1742,7 +1742,29 @@ async function buscarPorId(id) {
                 'tipo_beneficio', itens.tipo_beneficio,
                 'tipo_beneficio_nome', itens.tipo_beneficio_nome,
                 'catalogo_codigo_item', itens.catalogo_codigo_item,
-                'ncm_nbs_codigo', itens.ncm_nbs_codigo
+                'ncm_nbs_codigo', itens.ncm_nbs_codigo,
+                -- Quem o PNCP diz que ganhou o item, só dos editais que
+                -- estão em algum Funil (models/resultado-no-pncp.js).
+                'resultados', (
+                  SELECT coalesce(
+                    jsonb_agg(
+                      jsonb_build_object(
+                        'fornecedor', resultados.nome_fornecedor,
+                        'ni_fornecedor', resultados.ni_fornecedor,
+                        'quantidade_homologada', resultados.quantidade_homologada,
+                        'valor_unitario_homologado', resultados.valor_unitario_homologado,
+                        'valor_total_homologado', resultados.valor_total_homologado,
+                        'situacao', resultados.situacao,
+                        'data_resultado', resultados.data_resultado
+                      )
+                      ORDER BY resultados.sequencial_resultado
+                    ),
+                    '[]'::jsonb
+                  )
+                  FROM resultados_dos_itens AS resultados
+                  WHERE resultados.edital_id = itens.edital_id
+                    AND resultados.numero_item = itens.numero_item
+                )
               )
               ORDER BY itens.numero_item
             ),
@@ -2066,6 +2088,8 @@ exports.buscar = buscar;
 exports.candidatosParaEmpresa = candidatosParaEmpresa;
 exports.hidratarPagina = hidratarPagina;
 exports.buscarPorId = buscarPorId;
+exports.linkNoPncp = linkNoPncp;
+exports.linkDoAto = linkDoAto;
 exports.consultaDosAbertosPeloPrazo = consultaDosAbertosPeloPrazo;
 exports.exclusoesECobertura = exclusoesECobertura;
 exports.confirmacoesNaOrigem = confirmacoesNaOrigem;

@@ -67,6 +67,36 @@ async function abrir(id, { cookie } = {}) {
   return { status: resposta.status, html };
 }
 
+test("mostra quem ganhou cada item no PNCP, e o resultado cancelado como cancelado", async () => {
+  const id = await salvarEdital("com-resultado");
+  // Como o modo "resultados" do cron grava (models/resultado-no-pncp.js),
+  // com a resposta real do item 1 e o item 2 cancelado.
+  await database.query({
+    text: `
+      INSERT INTO resultados_dos_itens (
+        edital_id, numero_item, sequencial_resultado, ni_fornecedor,
+        nome_fornecedor, valor_unitario_homologado, valor_total_homologado,
+        situacao, dados_pncp
+      ) VALUES
+        ($1, 1, 1, '18975503000148', 'SELT SERV.ESTRUTURAS E LOCACOES TEMP.LTDA', 144, 8064, 'informado', '{}'),
+        ($1, 2, 1, '18975503000148', 'SELT SERV.ESTRUTURAS E LOCACOES TEMP.LTDA', 239, 3824, 'cancelado', '{}');
+    `,
+    values: [id],
+  });
+
+  const { html } = await abrir(id);
+
+  expect(html).toContain("SELT SERV.ESTRUTURAS E LOCACOES TEMP.LTDA");
+  // O valor vem com espaço inseparável depois do R$.
+  expect(html).toMatch(/R\$\s144,00 por unidade/);
+  expect(html).toMatch(
+    /<li class="cancelado">.*R\$\s3\.824,00 no total<span class="selo-cancelado"> Cancelado/,
+  );
+  expect(html).toContain(
+    'href="https://pncp.gov.br/app/editais/46634044000174/2024/166"',
+  );
+});
+
 test("mostra o edital completo", async () => {
   const id = await salvarEdital("aberto", {
     dataEncerramentoProposta: daquiADias(10),

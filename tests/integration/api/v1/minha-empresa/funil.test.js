@@ -97,6 +97,8 @@ test("quero participar, avançar e não me interessa", async () => {
     "analisando",
     "documentos",
     "proposta_enviada",
+    "disputa",
+    "habilitacao",
     "resultado",
   ]);
   expect(vazio.corpo.itens).toEqual([]);
@@ -126,6 +128,34 @@ test("quero participar, avançar e não me interessa", async () => {
       objeto_compra: "Objeto do teste-funil-2/2026",
     }),
   ]);
+});
+
+test("Disputa e Habilitação são escolhidas à mão, e o item diz que foi a pessoa", async () => {
+  const [editalId] = await criarEditais();
+  const { cookies } = await entrar();
+
+  const naDisputa = await mover(cookies, editalId, "disputa");
+  expect(naDisputa.status).toBe(200);
+  expect(naDisputa.corpo).toMatchObject({
+    etapa: "disputa",
+    movido_por: "pessoa",
+    fonte: null,
+    resultado: null,
+  });
+
+  await mover(cookies, editalId, "habilitacao");
+
+  const lista = await chamar(rotaDoFunil, { cookies });
+  expect(lista.corpo.etapas.find(({ id }) => id === "habilitacao")).toEqual({
+    id: "habilitacao",
+    nome: "Habilitação",
+  });
+  expect(lista.corpo.itens[0]).toMatchObject({
+    etapa: "habilitacao",
+    movido_por: "pessoa",
+    fonte: null,
+    divergente: false,
+  });
 });
 
 test("tirar do funil devolve o edital para a lista", async () => {

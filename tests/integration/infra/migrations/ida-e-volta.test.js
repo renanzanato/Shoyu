@@ -87,9 +87,9 @@ afterAll(() => apagarBancoDeTeste(BANCO));
 
 test("as migrations rodam para cima, para baixo e para cima de novo", async () => {
   migrar("up");
-  const comLogin = await tabelas();
+  const todas = await tabelas();
 
-  expect(comLogin).toEqual(
+  expect(todas).toEqual(
     expect.arrayContaining([
       "editais",
       "empresas",
@@ -107,8 +107,32 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "cargas_de_atos",
       "funil",
       "revalidacoes",
+      "resultados_dos_itens",
+      "avisos",
     ]),
   );
+  expect(await colunas("funil")).toEqual(
+    expect.arrayContaining([
+      "movido_por",
+      "fonte",
+      "resultado",
+      "resultado_fonte",
+    ]),
+  );
+  expect(await colunas("editais")).toContain("resultados_completos_em");
+
+  // Desfaz a do resultado no Funil: as tabelas de resultados e avisos saem,
+  // e as colunas novas também.
+  migrar("down", "1");
+  const comLogin = await tabelas();
+  expect(comLogin).toEqual(
+    todas.filter(
+      (tabela) => !["resultados_dos_itens", "avisos"].includes(tabela),
+    ),
+  );
+  expect(await colunas("funil")).not.toContain("movido_por");
+  expect(await colunas("funil")).not.toContain("resultado");
+  expect(await colunas("editais")).not.toContain("resultados_conferidos_em");
 
   expect(await colunas("editais")).toContain("resumo");
   expect(await colunas("editais")).toContain("exigencias");
@@ -347,5 +371,5 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await tabelas()).toEqual([]);
 
   migrar("up");
-  expect(await tabelas()).toEqual(comLogin);
+  expect(await tabelas()).toEqual(todas);
 }, 120000);

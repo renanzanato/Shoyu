@@ -20,6 +20,7 @@ import {
   comoEstava,
   cartaoDoDetalhe,
   cartaoDoItem,
+  avisoParaTela,
 } from "models/painel.js";
 
 import { VERSAO_DAS_EXIGENCIAS } from "models/prontidao.js";
@@ -416,6 +417,47 @@ describe("indicadores", () => {
   });
 });
 
+describe("avisos", () => {
+  const aviso = {
+    id: "a1",
+    tipo: "resultado",
+    edital_id: "e1",
+    objeto_compra: "Locação de banheiros químicos",
+    orgao_razao_social: "Prefeitura",
+    resultado: "ganhou",
+    fonte: "https://pncp.gov.br/app/editais/00000000000191/2026/1",
+    movido: true,
+    criado_em: "2026-11-30T13:05:00Z",
+    lido: false,
+  };
+
+  test("o resultado que o Shoyu levou ao Funil", () => {
+    expect(avisoParaTela(aviso)).toEqual({
+      id: "a1",
+      lido: false,
+      titulo: "A sua empresa ganhou",
+      edital: "Locação de banheiros químicos · Prefeitura",
+      detalhe:
+        "Saiu no PNCP. O Shoyu moveu o edital para Resultado no seu Funil.",
+      fonte: aviso.fonte,
+      quando: "30/11 às 10:05",
+    });
+  });
+
+  test("o resultado de um edital que a pessoa já tinha posto em Resultado", () => {
+    const tela = avisoParaTela({
+      ...aviso,
+      resultado: "perdeu",
+      movido: false,
+    });
+
+    expect(tela.titulo).toBe("A sua empresa perdeu");
+    expect(tela.detalhe).toBe(
+      "Saiu no PNCP. O edital já estava em Resultado no seu Funil e agora tem a marcação e a fonte.",
+    );
+  });
+});
+
 describe("funil", () => {
   const etapas = [
     { id: "analisando", nome: "Analisando" },
@@ -450,11 +492,64 @@ describe("funil", () => {
         etapa: "analisando",
         titulo: "Papel · Prefeitura",
         resumo: "R$ 22 mil · até 30/11",
+        movidoPor: { texto: "Movido por você", fonte: null },
+        resultado: null,
       },
     ]);
     expect(colunas.documentos).toEqual([]);
     expect(proximaEtapa(etapas, "analisando")).toEqual(etapas[1]);
     expect(proximaEtapa(etapas, "documentos")).toBeNull();
+  });
+
+  test("o cartão diz quem moveu e, se foi o Shoyu, a fonte; o resultado vem com a fonte", () => {
+    const fonte = "https://pncp.gov.br/app/editais/00000000000191/2026/1";
+    const [cartao] = colunasDoFunil(
+      [{ id: "resultado", nome: "Resultado" }],
+      [
+        {
+          ...item,
+          etapa: "resultado",
+          movido_por: "shoyu",
+          fonte,
+          resultado: "perdeu",
+          resultado_fonte: fonte,
+        },
+      ],
+    ).resultado;
+
+    expect(cartao.movidoPor).toEqual({ texto: "Movido pelo Shoyu", fonte });
+    expect(cartao.resultado).toEqual({
+      texto: "Perdeu",
+      fonte,
+      divergente: false,
+    });
+  });
+
+  test("resultado do Shoyu com o edital em outra etapa: divergência, para a pessoa decidir", () => {
+    const fonte = "https://pncp.gov.br/app/editais/00000000000191/2026/1";
+    const [cartao] = colunasDoFunil(
+      [{ id: "habilitacao", nome: "Habilitação" }],
+      [
+        {
+          ...item,
+          etapa: "habilitacao",
+          movido_por: "pessoa",
+          fonte: null,
+          resultado: "ganhou",
+          resultado_fonte: fonte,
+        },
+      ],
+    ).habilitacao;
+
+    expect(cartao.movidoPor).toEqual({
+      texto: "Movido por você",
+      fonte: null,
+    });
+    expect(cartao.resultado).toEqual({
+      texto: "Ganhou",
+      fonte,
+      divergente: true,
+    });
   });
 
   test("mover troca de etapa e descartar leva o item para os descartados", () => {

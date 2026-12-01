@@ -72,6 +72,8 @@ describe("uma rodada", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade", { coletaId: "coleta-inc-1" }],
     ]);
@@ -128,6 +130,8 @@ describe("uma rodada", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
     ]);
     expect(avisos.join("\n")).toMatch(/qualidade.*ignorado/i);
@@ -148,6 +152,8 @@ describe("uma rodada", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade", { coletaId: "coleta-interrompida-1" }],
     ]);
@@ -183,6 +189,8 @@ describe("uma rodada", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade", { coletaId: "coleta-atos-erro" }],
     ]);
@@ -197,6 +205,8 @@ describe("uma rodada", () => {
       .mockResolvedValueOnce({ orgaos: 0 })
       .mockResolvedValueOnce({ restantes: 0 })
       .mockResolvedValueOnce({ hidratados: 10, restantes: 0 })
+      .mockResolvedValueOnce({ conferidos: 0, restantes: 0 })
+      .mockResolvedValueOnce({ enviados: 0, restantes: 0 })
       .mockRejectedValueOnce(erroDoCron(502))
       .mockResolvedValueOnce({ restantes: 0 });
 
@@ -251,6 +261,8 @@ describe("uma rodada", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade", { coletaId: "coleta-completa-409" }],
     ]);
@@ -273,6 +285,8 @@ describe("uma rodada", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
     ]);
     expect(avisos.join("\n")).toMatch(/status 500/);
@@ -308,6 +322,8 @@ describe("uma rodada", () => {
       ["revalidacao"],
       ["detalhes"],
       ["incremental"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade", { coletaId: "coleta-completa-longa" }],
     ]);
@@ -333,6 +349,8 @@ describe("a rodada da hora (workflow)", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade"],
     ]);
@@ -353,6 +371,8 @@ describe("a rodada da hora (workflow)", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade"],
     ]);
@@ -395,6 +415,8 @@ describe("o agendamento", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade"],
       ["incremental"],
@@ -402,6 +424,8 @@ describe("o agendamento", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade"],
       ["completa"],
@@ -409,6 +433,8 @@ describe("o agendamento", () => {
       ["atos-antigos"],
       ["revalidacao"],
       ["detalhes"],
+      ["resultados"],
+      ["avisos"],
       ["origem"],
       ["qualidade"],
     ]);

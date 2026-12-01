@@ -609,13 +609,61 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   `resumoDoInicio`). A aba **Oportunidades** (`#oportunidades`; `#editais`
   ainda funciona) lista os editais da empresa; "Quero participar" e "Não me
   interessa" vão para o **Funil** (`GET /api/v1/minha-empresa/funil` e
-  `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`); a aba
+  `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`), com as etapas
+  Analisando, Documentos, Proposta enviada, Disputa, Habilitação e Resultado.
+  Cada cartão diz quem o moveu por último (a pessoa ou o Shoyu, com a fonte)
+  e o resultado que o Shoyu achou no PNCP (ver "Resultado pelo PNCP e
+  avisos"); a aba **Avisos** (`#avisos`, ou `#aviso-<id>` pelo link do
+  e-mail) mostra os avisos do Shoyu, com a contagem de não lidos; a aba
   **Documentos** mostra os documentos da empresa (`GET
 /api/v1/minha-empresa/documentos`) e guarda ou baixa o PDF de cada um
   (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`).
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor de
 teste (`localhost:3001`), então o `npm run dev:teste` precisa estar no ar.
+
+## Resultado pelo PNCP e avisos
+
+Grátis e sem credencial (ADR 0003): o Shoyu descobre sozinho se a empresa
+ganhou ou perdeu os editais que ela segue no Funil.
+
+- **Quais editais**: só os que estão no Funil de alguma empresa fora de
+  Analisando e Descartados. Edital fora do Funil não gera chamada nova ao
+  PNCP. `/api/v1/cron?modo=resultados&limite=20` pede ao PNCP os itens da
+  compra e, dos que têm resultado, quem ganhou (`/itens/{n}/resultados`),
+  pelo mesmo cliente do PNCP da coleta (ritmo, repetição e 429). Guarda em
+  `resultados_dos_itens`; a página `/editais/<id>` mostra o fornecedor e os
+  valores de cada item, com o link do PNCP, e o resultado cancelado como
+  cancelado. Cada edital é consultado uma vez por rodada, até o resultado
+  ficar completo (`models/resultado-no-pncp.js`).
+- **Completo**: todo item tem um resultado informado ou acabou cancelado,
+  deserto ou fracassado, e algum item tem vencedor. Resultado parcial não
+  move nada. "Ganhou" se o fornecedor de algum item é o CNPJ da empresa,
+  senão "perdeu". Um contrato publicado no PNCP com o CNPJ da empresa
+  (`atos_da_compra`) também é "ganhou", com o link do contrato. As atas não
+  trazem o fornecedor, então não decidem.
+- **No Funil**: o edital vai para Resultado, marcado como ganhou ou perdeu,
+  com quem moveu = o Shoyu e a fonte. Se a pessoa já tinha posto em
+  Resultado, ele só ganha a marcação. O resultado move o edital uma vez só:
+  se a pessoa tirar o edital de Resultado (um recurso, por exemplo), ele
+  fica onde ela pôs, e o cartão mostra a divergência com a fonte e o botão
+  "Ir para Resultado". As etapas Disputa e Habilitação, por enquanto, só
+  se escolhem à mão.
+- **Avisos**: cada resultado gera um aviso, uma vez só por edital
+  (`models/avisos.js`). `GET /api/v1/minha-empresa/avisos` devolve
+  `{ avisos, nao_lidos }` da empresa de quem entrou, e
+  `PATCH /api/v1/minha-empresa/avisos/<aviso_id>` com `{ "lido": true }`
+  marca como lido. É o primeiro aviso que o Shoyu manda por conta própria:
+  só eventos com prazo ou resultado, nunca marketing.
+- **E-mail**: `/api/v1/cron?modo=avisos` manda cada aviso por e-mail ao
+  Usuário que tem e-mail (o que entrou pelo Google), com o link
+  `<SHOYU_URL>/app#aviso-<id>`. O provedor é o Resend (`infra/email.js`),
+  com `RESEND_API_KEY` e `EMAIL_REMETENTE`; sem eles, nada sai e o aviso
+  fica no painel. A falha é tentada de novo na rodada seguinte (até 5
+  vezes), com o id do aviso como chave de idempotência, para não duplicar.
+
+O agendador roda `resultados` e `avisos` depois da hidratação de detalhes e
+antes da conferência na origem (`infra/scripts/agendar-coletas.js`).
 
 ## Login
 

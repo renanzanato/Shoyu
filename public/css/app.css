@@ -689,8 +689,10 @@ h4 {
 /* kanban */
 .kanban {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 1fr);
   gap: 14px;
+  overflow-x: auto;
 }
 
 .col {
@@ -756,6 +758,67 @@ h4 {
 
 .kc .mv.remover {
   color: var(--muted);
+}
+
+/* Quem moveu o cartão e o resultado que o Shoyu achou no PNCP. */
+.kc .quem-moveu {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--fm);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kc .resultado-no-funil {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kc .resultado-no-funil.ganhou {
+  color: var(--verde);
+}
+
+.kc .divergencia {
+  margin-top: 8px;
+  padding: 8px;
+  border-left: 3px solid var(--amarelo);
+  font-size: 13px;
+}
+
+/* Aba Avisos (components/painel/Avisos.js). */
+.avisos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.aviso-do-shoyu {
+  background: var(--papel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+}
+
+.aviso-do-shoyu.nao-lido {
+  border-left: 4px solid var(--azul7);
+}
+
+.aviso-do-shoyu.em-foco {
+  outline: 2px solid var(--azul7);
+}
+
+.aviso-do-shoyu b {
+  font-family: var(--fd);
+  font-weight: 600;
+  font-size: 15px;
+  display: block;
+  margin-bottom: 4px;
 }
 
 .descartados-do-funil,
@@ -1100,6 +1163,7 @@ tr:last-child td {
   }
   .kpis,
   .kanban {
+    grid-auto-flow: row;
     grid-template-columns: 1fr;
   }
   .hello {
