@@ -617,7 +617,9 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   e-mail) mostra os avisos do Shoyu, com a contagem de não lidos; a aba
   **Documentos** mostra os documentos da empresa (`GET
 /api/v1/minha-empresa/documentos`) e guarda ou baixa o PDF de cada um
-  (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`).
+  (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`); a aba **Acesso**
+  (`#acesso`) guarda e apaga a credencial do Compras.gov.br no cofre (ver
+  "Credencial no cofre").
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor de
 teste (`localhost:3001`), então o `npm run dev:teste` precisa estar no ar.
@@ -664,6 +666,27 @@ ganhou ou perdeu os editais que ela segue no Funil.
 
 O agendador roda `resultados` e `avisos` depois da hidratação de detalhes e
 antes da conferência na origem (`infra/scripts/agendar-coletas.js`).
+
+## Credencial no cofre
+
+Primeira parte do Shoyu operar no Compras.gov.br em nome da empresa (issue
+#69, ADR 0003). Por enquanto, o Shoyu só guarda a credencial: a sessão na
+plataforma vem depois. Detalhes em `docs/cofre.md`.
+
+- `GET /api/v1/minha-empresa/credencial` devolve `{ credencial }`: `null`,
+  ou o tipo, o CPF mascarado (`***.982.247-**`) e as datas. A senha nunca
+  volta.
+- `PUT /api/v1/minha-empresa/credencial` com
+  `{ tipo: "govbr" | "colaborador", cpf, senha, aviso_aceito: true }` guarda
+  ou troca. Sem aceitar o aviso de acesso, não guarda (400). O padrão é o
+  gov.br do próprio Usuário. O CPF colaborador da empresa, que só abre o
+  CNPJ, é a opção mais segura. Nunca o CPF de alguém da equipe do Shoyu.
+- `DELETE /api/v1/minha-empresa/credencial` revoga: o cofre esquece na hora.
+  Deixar de acompanhar a empresa, ou trocar de empresa, também apaga.
+- O CPF e a senha só existem cifrados (AES-256-GCM, `infra/cofre.js`), com
+  a chave em `COFRE_CHAVE`, fora do banco. Sem a chave, nada se guarda
+  (503). A credencial é de quem a entregou, para a empresa que ele
+  acompanha.
 
 ## Login
 

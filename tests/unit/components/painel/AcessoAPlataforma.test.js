@@ -1,0 +1,90 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import AcessoAPlataforma from "components/painel/AcessoAPlataforma.js";
+
+// A aba Acesso do painel (/app#acesso): a credencial do Compras.gov.br no
+// cofre (issue #69). O Usuário vê o aviso de acesso antes de entregar a
+// credencial, e como cortar esse acesso.
+const EMPRESA = { cnpj: "26546841000192" };
+
+const GUARDADA = {
+  tipo: "govbr",
+  cpf: "***.982.247-**",
+  guardada_em: "2026-12-01T15:00:00.000Z",
+  aviso_aceito_em: "2026-12-01T15:00:00.000Z",
+};
+
+function html(props = {}) {
+  return renderToStaticMarkup(
+    <AcessoAPlataforma
+      empresa={EMPRESA}
+      credencial={null}
+      guardar={async () => {}}
+      apagar={async () => {}}
+      {...props}
+    />,
+  ).replace(/<!-- -->/g, "");
+}
+
+test("sem empresa, pede para escolher antes", () => {
+  const pagina = html({ empresa: null });
+
+  expect(pagina).not.toContain("<form");
+  expect(pagina).toMatch(/empresa/i);
+});
+
+test("antes de guardar, o aviso diz que o gov.br inteiro fica aberto ao Shoyu", () => {
+  const pagina = html();
+
+  expect(pagina).toContain("<form");
+  expect(pagina).toMatch(/INSS/);
+  expect(pagina).toMatch(/Receita Federal/);
+  expect(pagina).toMatch(/imposto de renda/);
+});
+
+test("o aviso diz como cortar o acesso", () => {
+  const pagina = html();
+
+  expect(pagina).toMatch(/apague a credencial aqui/i);
+  expect(pagina).toMatch(/troque a senha do gov\.br/i);
+});
+
+test("oferece o CPF colaborador como opção mais segura", () => {
+  const pagina = html();
+
+  expect(pagina).toMatch(/value="colaborador"/);
+  expect(pagina).toMatch(/mais segur/i);
+});
+
+test("guardar só depois de marcar que leu o aviso", () => {
+  const pagina = html();
+
+  expect(pagina).toMatch(/type="checkbox"[^>]*name="aviso_aceito"/);
+  expect(pagina).toMatch(/type="password"/);
+});
+
+test("com a credencial guardada, mostra o CPF mascarado e o botão de apagar", () => {
+  const pagina = html({ credencial: GUARDADA });
+
+  expect(pagina).toContain("***.982.247-**");
+  expect(pagina).toMatch(/Apagar a credencial/);
+  expect(pagina).toMatch(/troque a senha do gov\.br/i);
+  expect(pagina).not.toMatch(/type="password"/);
+});
+
+test("enquanto carrega, não mostra o formulário", () => {
+  const pagina = html({ credencial: undefined });
+
+  expect(pagina).not.toContain("<form");
+});
+
+// O cofre não abriu (chave trocada, fora do ar): a pessoa sabe que algo
+// ficou guardado e continua podendo apagar.
+test("se o cofre não abre, mostra o problema e ainda deixa apagar", () => {
+  const pagina = html({
+    credencial: { erro: "O cofre está fora do ar agora." },
+  });
+
+  expect(pagina).toContain("O cofre está fora do ar agora.");
+  expect(pagina).toMatch(/Apagar a credencial/);
+  expect(pagina).not.toContain("<form");
+});
