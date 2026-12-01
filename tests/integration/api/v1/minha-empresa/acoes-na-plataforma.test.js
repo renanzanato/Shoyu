@@ -129,16 +129,29 @@ test("o código do app sai coberto na tela", async () => {
   expect(await pixelsDaCor(bruto, VERDE)).toBe(0);
 });
 
-test("parou: o histórico diz o motivo", async () => {
+test("chamou a pessoa: o histórico diz o motivo, com a tela", async () => {
   sim.plataforma.estado.captcha = true;
   const { cookies } = await sim.entrarNoShoyu();
+  await sim.entrar(cookies);
+
+  const chamou = await acao(cookies, "chamou_voce");
+
+  expect(chamou.descricao).toBe(
+    "Parou e chamou você para resolver na tela ao vivo",
+  );
+  expect(chamou.detalhe).toMatch(/anti-robô/);
+  expect(chamou.tem_tela).toBe(true);
+});
+
+test("parou: o histórico diz o motivo", async () => {
+  const { cookies } = await sim.entrarNoShoyu();
+  sim.plataforma.estado.senha = "outra-senha";
   await sim.entrar(cookies);
 
   const parou = await acao(cookies, "parou");
 
   expect(parou.descricao).toBe("Parou e chamou você");
-  expect(parou.detalhe).toMatch(/anti-robô/);
-  expect(parou.tem_tela).toBe(true);
+  expect(parou.detalhe).toMatch(/CPF ou a senha/);
 });
 
 test("o endereço da tela vai sem a consulta (tíquetes do login)", async () => {

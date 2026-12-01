@@ -10,6 +10,10 @@ const crypto = require("node:crypto");
 // - cpf, senha: a credencial que o gov.br aceita.
 // - segundoFator: "aprovacao" (aprovar no app) ou "codigo"; codigo é o do app.
 // - captcha: true mostra o desafio anti-robô no lugar do CPF.
+// - resolverCaptcha(): a pessoa resolve o desafio (pela tela ao vivo); a
+//   tela anda sozinha para o CPF, como o widget de verdade.
+// - telaEstranha: true troca a tela depois da senha por uma que o Shoyu não
+//   conhece.
 // - cnpjs: as empresas que o CPF representa no Compras.gov.br.
 // - aprovar(): a pessoa aprova no celular.
 // - derrubarSessoes(): o Compras.gov.br derruba todos os logins.
@@ -87,6 +91,7 @@ async function criarPlataformaSimulada() {
     segundoFator: "aprovacao",
     codigo: "123456",
     captcha: false,
+    telaEstranha: false,
     cnpjs: [],
     pedidosDeSegundoFator: 0,
     dispositivosConfiaveis: 0,
@@ -106,7 +111,13 @@ async function criarPlataformaSimulada() {
     if (estado.captcha) {
       return html(
         "gov.br",
-        `<h1>Confirme que você não é um robô</h1><iframe title="desafio" src="${urlDoGovbr}/hcaptcha.com/desafio"></iframe>`,
+        `<h1>Confirme que você não é um robô</h1><iframe title="desafio" src="${urlDoGovbr}/hcaptcha.com/desafio"></iframe>
+        <script>
+          setInterval(async () => {
+            const r = await fetch("/captcha-resolvido");
+            if ((await r.text()) === "sim") location.reload();
+          }, 300);
+        </script>`,
       );
     }
 
@@ -173,6 +184,10 @@ async function criarPlataformaSimulada() {
 
     if (url.pathname === "/login") return responder(response, 200, telaDoCpf());
 
+    if (url.pathname === "/captcha-resolvido") {
+      return responder(response, 200, estado.captcha ? "nao" : "sim");
+    }
+
     if (url.pathname.startsWith("/hcaptcha.com")) {
       return responder(response, 200, html("desafio", "<p>desafio</p>"));
     }
@@ -201,6 +216,14 @@ async function criarPlataformaSimulada() {
           response,
           200,
           telaDaSenha(cpf, "<p>Usuário e/ou senha inválidos.</p>"),
+        );
+      }
+
+      if (estado.telaEstranha) {
+        return responder(
+          response,
+          200,
+          html("gov.br", "<h1>Atualize os seus dados cadastrais</h1>"),
         );
       }
 
@@ -360,6 +383,9 @@ async function criarPlataformaSimulada() {
     // A pessoa aprova no celular todos os pedidos abertos.
     aprovar() {
       for (const pedido of estado.pedidos) estado.aprovadas.add(pedido);
+    },
+    resolverCaptcha() {
+      estado.captcha = false;
     },
     derrubarSessoes() {
       estado.sessoes.clear();

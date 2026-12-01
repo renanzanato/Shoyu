@@ -140,3 +140,36 @@ test("o erro do provedor não leva a chave", async () => {
   expect(erro.message).toMatch(/500/);
   expect(erro.message).not.toContain(CHAVE);
 });
+
+// Issue #98: a pessoa resolve o captcha ou o código pela tela ao vivo.
+test("a tela ao vivo é a da aba aberta, sem a barra do Browserbase", async () => {
+  simularBrowserbase([
+    {
+      corpo: {
+        debuggerFullscreenUrl: "https://www.browserbase.com/devtools/geral",
+        pages: [
+          {
+            debuggerFullscreenUrl:
+              "https://www.browserbase.com/devtools/inspector.html?wss=aba-1",
+          },
+        ],
+      },
+    },
+  ]);
+
+  const endereco = await navegador.telaAoVivo("sessao-1");
+
+  expect(pedidos[0]).toMatchObject({
+    url: "https://api.browserbase.com/v1/sessions/sessao-1/debug",
+    metodo: "GET",
+  });
+  expect(endereco).toBe(
+    "https://www.browserbase.com/devtools/inspector.html?wss=aba-1&navbar=false",
+  );
+});
+
+test("o navegador local não tem tela ao vivo", async () => {
+  process.env.NAVEGADOR_PROVEDOR = "local";
+
+  expect(await navegador.telaAoVivo("qualquer")).toBeNull();
+});

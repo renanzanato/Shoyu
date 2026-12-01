@@ -141,6 +141,41 @@ describe("Sessão no Compras.gov.br", () => {
     expect(pagina).toMatch(/Tentar de novo/);
   });
 
+  // Issue #98: a pessoa resolve no navegador do Shoyu, pela tela ao vivo.
+  test("com o captcha, mostra a tela ao vivo e não oferece tentar de novo", () => {
+    const pagina = comSessao({
+      estado: "aguardando_pessoa",
+      motivo: "O gov.br mostrou o desafio anti-robô.",
+      tela_ao_vivo: "https://www.browserbase.com/devtools/inspector.html?x=1",
+    });
+
+    expect(pagina).toContain("O gov.br mostrou o desafio anti-robô.");
+    expect(pagina).toMatch(/<iframe[^>]*class="tela-ao-vivo"/);
+    expect(pagina).toMatch(/sandbox="allow-same-origin allow-scripts"/);
+    expect(pagina).not.toMatch(/Tentar de novo/);
+  });
+
+  test("com o código, mostra o campo e a tela ao vivo", () => {
+    const pagina = comSessao({
+      estado: "aguardando_codigo",
+      tela_ao_vivo: "https://www.browserbase.com/devtools/inspector.html?x=1",
+    });
+
+    expect(pagina).toMatch(/name="codigo"/);
+    expect(pagina).toMatch(/<iframe/);
+  });
+
+  test("sem a tela ao vivo, diz que a espera acaba sozinha", () => {
+    const pagina = comSessao({
+      estado: "aguardando_pessoa",
+      motivo: "O gov.br mostrou o desafio anti-robô.",
+      tela_ao_vivo: null,
+    });
+
+    expect(pagina).not.toMatch(/<iframe/);
+    expect(pagina).toMatch(/não está disponível agora/);
+  });
+
   test("com o cofre sem abrir, não oferece entrar", () => {
     const pagina = html({
       credencial: { erro: "O cofre está fora do ar agora." },

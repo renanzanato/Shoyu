@@ -180,9 +180,11 @@ async function fotografar(pagina, cpf) {
 // usa uma vez e não guarda. `registrar({ acao, motivo, endereco, tela })`
 // recebe cada passo, com a foto da tela (issue #97).
 //
-// Devolve { estado }: "logada", "aguardando_aprovacao", "aguardando_codigo"
-// ou "parou" (com `motivo`: captcha, credencial_recusada, codigo_recusado,
-// sem_acesso_a_empresa, tela_desconhecida, tela_parada).
+// Devolve { estado }: "logada", "aguardando_aprovacao", "aguardando_codigo",
+// "aguardando_pessoa" (com `motivo`: captcha; a pessoa resolve pela tela ao
+// vivo e a próxima chamada continua de onde ela deixou) ou "parou" (com
+// `motivo`: credencial_recusada, codigo_recusado, sem_acesso_a_empresa,
+// tela_desconhecida, tela_parada).
 async function avancar(
   pagina,
   { cpf, senha, cnpj, codigo, comecar, registrar = async () => {} },
@@ -201,6 +203,7 @@ async function avancar(
       logada: "entrou_como_empresa",
       aguardando_aprovacao: "pediu_aprovacao",
       aguardando_codigo: "pediu_codigo",
+      aguardando_pessoa: "chamou_voce",
       parou: "parou",
     };
     await registrarTela(acoes[resultado.estado], resultado.motivo);
@@ -225,7 +228,11 @@ async function avancar(
     anterior = tela;
 
     if (tela === "logada") return terminar({ estado: "logada" });
-    if (tela === "captcha") return terminar(parou("captcha"));
+    // O Shoyu nunca contorna o captcha (ADR 0003): a pessoa resolve pela
+    // tela ao vivo, e enquanto ele está na tela, o Shoyu não mexe em nada.
+    if (tela === "captcha") {
+      return terminar({ estado: "aguardando_pessoa", motivo: "captcha" });
+    }
     if (tela === "outra_empresa") {
       return terminar(parou("sem_acesso_a_empresa"));
     }

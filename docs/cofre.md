@@ -74,11 +74,20 @@ Shoyu logado no Compras.gov.br como a empresa.
 - **Como a empresa**: depois do gov.br, o Shoyu escolhe o CNPJ da empresa,
   se o CPF representa mais de uma, e só conta como logado se a tela mostra
   esse CNPJ. Logado como outra empresa, ele para.
-- **Para, sem adivinhar** (ADR 0003): captcha, CPF ou senha recusados,
-  código recusado, tela desconhecida ou que não anda. Cada tentativa
-  preenche cada campo uma vez só. O captcha nunca é contornado: no
-  Browserbase, o resolvedor automático fica desligado
-  (`solveCaptchas: false`).
+- **Para e chama a pessoa** (ADR 0003, issue #98): CPF ou senha
+  recusados, código recusado, tela desconhecida ou que não anda, navegador
+  fora do ar ou espera vencida. O Shoyu desliga o navegador, não repete
+  nada e manda um Aviso (painel e e-mail). Cada tentativa preenche cada
+  campo uma vez só, e só a pessoa começa outra.
+- **Captcha e código, pela tela ao vivo**: o captcha nunca é contornado (no
+  Browserbase, o resolvedor automático fica desligado,
+  `solveCaptchas: false`). Com o captcha ou o código pedido de novo, o
+  navegador fica ligado, o Shoyu avisa, e a pessoa resolve na tela ao vivo
+  do Browserbase (Live View), num iframe da aba Acesso. Enquanto o desafio
+  está na tela, o Shoyu não mexe em nada; quando a tela anda, ele continua
+  de onde ela deixou. O endereço da tela ao vivo controla um navegador
+  logado: vem na hora do Browserbase, só para quem entregou a credencial, e
+  nunca vai para o banco.
 - **Revogar**: apagar ou trocar a credencial, trocar de empresa ou deixar de
   acompanhar marca a sessão como revogada, desliga o navegador e apaga o
   perfil no provedor na hora (`models/perfis-do-navegador.js`). Se o

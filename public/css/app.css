@@ -529,6 +529,17 @@ h1 {
   border-radius: 14px;
 }
 
+/* tela ao vivo do navegador do Shoyu (aba Acesso) */
+.tela-ao-vivo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--papel);
+}
+
 /* histórico do Shoyu na plataforma (aba Acesso) */
 .historico {
   list-style: none;

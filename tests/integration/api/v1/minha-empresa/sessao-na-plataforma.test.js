@@ -63,6 +63,7 @@ describe("primeira entrada", () => {
       motivo: null,
       pronta_em: expect.any(String),
       atualizada_em: expect.any(String),
+      tela_ao_vivo: null,
     });
     // Marcou "não pedir de novo neste navegador": dispositivo confiável.
     expect(sim.plataforma.estado.dispositivosConfiaveis).toBe(1);
@@ -121,15 +122,47 @@ describe("primeira entrada", () => {
     ).toHaveLength(1);
   });
 
-  test("captcha: para e não contorna", async () => {
+  test("captcha: espera a pessoa, sem contornar nem mexer na tela", async () => {
     sim.plataforma.estado.captcha = true;
     const { cookies } = await entrarNoShoyu();
 
     const resposta = await entrar(cookies);
 
-    expect(resposta.corpo.sessao.estado).toBe("parou");
+    expect(resposta.corpo.sessao.estado).toBe("aguardando_pessoa");
     expect(resposta.corpo.sessao.motivo).toMatch(/anti-robô/);
+    // O navegador fica ligado para a pessoa resolver.
+    expect((await linha()).navegador_id).not.toBeNull();
+
+    // O painel pergunta de novo: com o desafio na tela, nada acontece.
+    const deNovo = await entrar(cookies);
+    expect(deNovo.corpo.sessao.estado).toBe("aguardando_pessoa");
     expect(sim.plataforma.estado.preenchimentos).toEqual([]);
+  });
+
+  test("a pessoa resolve o captcha e o Shoyu continua de onde parou", async () => {
+    sim.plataforma.estado.captcha = true;
+    const { cookies } = await entrarNoShoyu();
+    await entrar(cookies);
+
+    sim.plataforma.resolverCaptcha();
+    const continuou = await sim.esperarSair(cookies, "aguardando_pessoa");
+
+    expect(continuou.corpo.sessao.estado).toBe("aguardando_aprovacao");
+    expect(sim.plataforma.estado.preenchimentos).toEqual(["cpf", "senha"]);
+  });
+
+  test("tela desconhecida: para, desliga e não repete nada", async () => {
+    sim.plataforma.estado.telaEstranha = true;
+    const { cookies } = await entrarNoShoyu();
+
+    const resposta = await entrar(cookies);
+
+    expect(resposta.corpo.sessao.estado).toBe("parou");
+    expect(resposta.corpo.sessao.motivo).toMatch(/tela que não conhece/);
+    expect((await linha()).navegador_id).toBeNull();
+    // Olhar de novo não mexe em nada.
+    await chamar(sessaoNaPlataforma, { cookies });
+    expect(sim.plataforma.estado.preenchimentos).toEqual(["cpf", "senha"]);
   });
 
   test("o CPF representa várias empresas: escolhe a do Usuário", async () => {

@@ -18,8 +18,8 @@ export default function Avisos({ empresa, avisos, emFoco, marcarLido }) {
       <p className="eyebrow">o que o Shoyu viu por você</p>
       <h1>Avisos</h1>
       <p className="lead">
-        Quando sai o resultado de um edital do seu Funil, o Shoyu avisa aqui e
-        por e-mail, com a fonte.
+        Quando sai o resultado de um edital do seu Funil, ou quando o Shoyu para
+        no Compras.gov.br e precisa de você, ele avisa aqui e por e-mail.
       </p>
       {!empresa ? (
         <SemEmpresa oQue="receber avisos" />
@@ -46,9 +46,17 @@ export default function Avisos({ empresa, avisos, emFoco, marcarLido }) {
               </span>
               <p>
                 {aviso.detalhe}{" "}
-                <a href={aviso.fonte} target="_blank" rel="noopener noreferrer">
-                  Ver a fonte
-                </a>
+                {aviso.fora ? (
+                  <a
+                    href={aviso.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {aviso.textoDoLink}
+                  </a>
+                ) : (
+                  <a href={aviso.link}>{aviso.textoDoLink}</a>
+                )}
               </p>
               {!aviso.lido && (
                 <button

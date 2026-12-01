@@ -20,6 +20,7 @@ const DESCRICOES = {
   digitou_o_codigo: "Digitou o código que você mandou",
   escolheu_a_empresa: "Escolheu a sua empresa",
   entrou_como_empresa: "Entrou no Compras.gov.br como a sua empresa",
+  chamou_voce: "Parou e chamou você para resolver na tela ao vivo",
   parou: "Parou e chamou você",
 };
 

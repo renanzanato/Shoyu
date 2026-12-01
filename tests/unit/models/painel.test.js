@@ -439,9 +439,65 @@ describe("avisos", () => {
       edital: "Locação de banheiros químicos · Prefeitura",
       detalhe:
         "Saiu no PNCP. O Shoyu moveu o edital para Resultado no seu Funil.",
-      fonte: aviso.fonte,
+      link: aviso.fonte,
+      textoDoLink: "Ver a fonte",
+      fora: true,
       quando: "30/11 às 10:05",
     });
+  });
+
+  // Issue #98: a Sessão na plataforma parou ou precisa da pessoa.
+  test("a sessão que parou leva para a aba Acesso, na mesma aba", () => {
+    expect(
+      avisoParaTela({
+        id: "a2",
+        tipo: "sessao",
+        estado: "parou",
+        motivo:
+          "O Shoyu encontrou uma tela que não conhece e parou, sem adivinhar.",
+        criado_em: "2026-11-30T13:05:00Z",
+        lido: false,
+      }),
+    ).toEqual({
+      id: "a2",
+      lido: false,
+      titulo: "O Shoyu parou no Compras.gov.br",
+      detalhe:
+        "O Shoyu encontrou uma tela que não conhece e parou, sem adivinhar. Ele não repete nada sozinho: veja na aba Acesso.",
+      edital: "Acesso à plataforma",
+      link: "/app#acesso",
+      textoDoLink: "Abrir o acesso",
+      fora: false,
+      quando: "30/11 às 10:05",
+    });
+  });
+
+  test("o captcha pede a pessoa na tela ao vivo", () => {
+    const tela = avisoParaTela({
+      id: "a3",
+      tipo: "sessao",
+      estado: "aguardando_pessoa",
+      motivo: "O gov.br mostrou o desafio anti-robô.",
+      criado_em: "2026-11-30T13:05:00Z",
+      lido: true,
+    });
+
+    expect(tela.titulo).toBe("O Shoyu precisa de você no Compras.gov.br");
+    expect(tela.detalhe).toMatch(/tela ao vivo/);
+  });
+
+  test("o código pedido de novo diz o que mandar", () => {
+    const tela = avisoParaTela({
+      id: "a4",
+      tipo: "sessao",
+      estado: "aguardando_codigo",
+      motivo: null,
+      criado_em: "2026-11-30T13:05:00Z",
+      lido: false,
+    });
+
+    expect(tela.titulo).toBe("O gov.br pediu o código do app gov.br");
+    expect(tela.detalhe).toMatch(/código que aparece no app/);
   });
 
   test("o resultado de um edital que a pessoa já tinha posto em Resultado", () => {

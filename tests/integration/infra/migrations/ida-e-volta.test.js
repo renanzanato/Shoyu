@@ -124,6 +124,11 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   );
   expect(await colunas("editais")).toContain("resultados_completos_em");
 
+  // Desfaz a de parar e chamar a pessoa: só troca restrições, nenhuma
+  // tabela sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(todas);
+
   // Desfaz a do histórico na plataforma: só a tabela dele sai.
   migrar("down", "1");
   expect(await tabelas()).toEqual(
