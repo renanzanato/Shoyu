@@ -15,7 +15,7 @@ Compras.gov.br em nome da empresa (issue #69, ADR 0003).
 
 O segundo fator **não** fica no cofre. O código do gov.br só sai do
 aplicativo oficial, no celular do Usuário: não há semente TOTP para
-guardar. Por isso a sessão (próxima entrega) entra uma vez com a aprovação
+guardar. Por isso a sessão (ver "A sessão") entra uma vez com a aprovação
 no celular e marca o navegador do Shoyu como **dispositivo confiável** do
 gov.br. Daí em diante, ela reloga sozinha com o CPF e a senha do cofre. Se
 o gov.br pedir o código de novo ou mostrar o desafio anti-robô, o Shoyu
@@ -47,10 +47,62 @@ sem cópia), sem precisar abrir o cofre: apaga mesmo com a chave trocada.
 Deixar de acompanhar a empresa, ou trocar por outra, também apaga a
 credencial da anterior (`models/empresa-do-usuario.js`): senão ela ficaria
 no cofre sem como apagar pelo painel. Se o cofre não abre, o painel mostra
-o problema e o botão de apagar. Quando a sessão na plataforma existir, ela acaba junto. A tela
+o problema e o botão de apagar. A sessão na plataforma acaba junto (ver "A
+sessão"). A tela
 lembra os passos de fora do Shoyu: trocar a senha do gov.br e tirar o
 navegador do Shoyu dos dispositivos confiáveis no aplicativo gov.br, ou
 tirar o colaborador no Compras.gov.br.
+
+## A sessão
+
+A Sessão na plataforma (issue #96, `models/sessao-na-plataforma.js`) é o
+Shoyu logado no Compras.gov.br como a empresa.
+
+- **Perfil por empresa**: cada Usuário e empresa tem um perfil próprio de
+  navegador (`infra/navegador.js`), isolado dos outros. No Browserbase, é um
+  Context. Os cookies e o dispositivo confiável do gov.br ficam nele.
+- **O navegador só fica ligado no login**: enquanto espera a aprovação no
+  celular ou o código, no máximo 9 minutos. Entrou ou parou: desliga, e o
+  perfil fica salvo. Da próxima vez, liga de novo com o perfil.
+- **Primeiro login**: o CPF e a senha do cofre. O gov.br pede o segundo
+  fator, e o Shoyu espera a pessoa: ela aprova no app gov.br, ou digita no
+  painel o código que o app mostra (o código passa pelo navegador uma vez e
+  não fica guardado). O Shoyu marca "não pedir de novo neste navegador".
+- **Relogin**: com o login caído, o Shoyu entra sozinho, com o cofre e o
+  perfil confiável. Se o gov.br pedir o segundo fator de novo, a sessão
+  para e espera a pessoa.
+- **Como a empresa**: depois do gov.br, o Shoyu escolhe o CNPJ da empresa,
+  se o CPF representa mais de uma, e só conta como logado se a tela mostra
+  esse CNPJ. Logado como outra empresa, ele para.
+- **Para, sem adivinhar** (ADR 0003): captcha, CPF ou senha recusados,
+  código recusado, tela desconhecida ou que não anda. Cada tentativa
+  preenche cada campo uma vez só. O captcha nunca é contornado: no
+  Browserbase, o resolvedor automático fica desligado
+  (`solveCaptchas: false`).
+- **Revogar**: apagar ou trocar a credencial, trocar de empresa ou deixar de
+  acompanhar marca a sessão como revogada, desliga o navegador e apaga o
+  perfil no provedor na hora (`models/perfis-do-navegador.js`). Se o
+  provedor falhar, a credencial sai mesmo assim e o cron (`modo=perfis`)
+  apaga o perfil depois. A tabela não tem chave estrangeira para o Usuário:
+  apagar a pessoa não pode sumir com a linha antes de o perfil sair do
+  provedor.
+- **O que fica no banco** (`sessoes_na_plataforma`): o id do perfil, o
+  estado e, só no meio do login, o id do navegador e o endereço dele. O
+  endereço dá o controle de um navegador logado: fica cifrado com a mesma
+  chave do cofre.
+- **No Browserbase**, a gravação e o log da sessão ficam desligados
+  (`recordSession` e `logSession`), porque a senha passa pelo navegador. O
+  histórico com a tela, com a senha mascarada, é a #97.
+
+### O que ainda falta conferir no site de verdade
+
+Nenhuma plataforma documenta as telas do login. Os seletores de
+`infra/compras-gov.js` (`TELAS`) seguem o que se sabe do gov.br, e os
+testes usam uma plataforma simulada com essas mesmas telas. O primeiro
+login de verdade, com uma credencial real e o celular, confirma ou ajusta:
+os campos do gov.br, a tela da aprovação no app, a caixa "não pedir de
+novo", a página de entrada do fornecedor (`COMPRAS_GOV_ENTRADA`) e a
+escolha da empresa.
 
 ## Nunca vaza
 
@@ -61,7 +113,8 @@ tirar o colaborador no Compras.gov.br.
 - Os testes usam CPF e senha de mentira e uma chave nova a cada teste.
   `tests/sem-ia-de-verdade.js` apaga a `COFRE_CHAVE` do desenvolvimento.
   O teste da rota confere que nem o CPF nem a senha aparecem no banco ou
-  no log.
+  no log; o da sessão confere o mesmo, e o código do app, depois de um
+  login inteiro.
 
 ## Antes de abrir para clientes
 

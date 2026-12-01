@@ -6,6 +6,7 @@
 const database = require("../infra/database.js");
 const certidoes = require("./certidoes.js");
 const empresaModel = require("./empresa.js");
+const perfisDoNavegador = require("./perfis-do-navegador.js");
 const prontidao = require("./prontidao.js");
 
 const TAMANHO_MAXIMO_DO_NOME = 200;
@@ -192,6 +193,10 @@ async function confirmar(usuarioId, cnpj) {
     `,
     values: [usuarioId, escolhida.cnpj],
   });
+  // E a Sessão na plataforma dela (models/perfis-do-navegador.js).
+  await perfisDoNavegador.revogarJa(usuarioId, {
+    excetoEmpresaId: escolhida.id,
+  });
   await database.query({
     text: `
       UPDATE usuarios
@@ -213,11 +218,13 @@ async function confirmar(usuarioId, cnpj) {
 
 // Deixa de acompanhar a empresa atual e limpa as marcações manuais.
 async function sair(usuarioId) {
-  // E a credencial do Compras.gov.br dela (models/cofre.js).
+  // E a credencial do Compras.gov.br dela, com a Sessão na plataforma
+  // (models/cofre.js).
   await database.query({
     text: "DELETE FROM credenciais WHERE usuario_id = $1;",
     values: [usuarioId],
   });
+  await perfisDoNavegador.revogarJa(usuarioId);
   await database.query({
     text: `
       UPDATE usuarios

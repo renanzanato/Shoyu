@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
 
 // A aba Acesso do painel (/app#acesso): a credencial com que o Shoyu entra
@@ -9,6 +9,11 @@ import { SemEmpresa } from "components/painel/Acompanhamento.js";
 //   { erro } se o cofre não abriu, ou { tipo, cpf (mascarado), guardada_em }.
 // guardar({ tipo, cpf, senha, aviso_aceito }) e apagar() devolvem promessas;
 // lançam Error com a mensagem para a pessoa.
+//
+// Com a credencial guardada, a Sessão na plataforma (issue #96): sessao é
+// undefined enquanto carrega, null antes da primeira entrada, ou
+// { estado, motivo, pronta_em }. entrar({ codigo }) devolve uma promessa e
+// lança Error com a mensagem para a pessoa.
 
 const APAGAR_AQUI =
   "Para cortar o acesso, apague a credencial aqui: o Shoyu esquece na hora.";
@@ -59,6 +64,7 @@ function useAcao() {
       await acao();
     } catch (falha) {
       setErro(falha.message);
+    } finally {
       setOcupado(false);
     }
   }
@@ -149,9 +155,118 @@ function Formulario({ guardar }) {
   );
 }
 
+// Enquanto o gov.br espera a aprovação no celular, o painel pergunta de
+// novo a cada tantos segundos: o Shoyu continua sozinho quando a pessoa
+// aprova.
+const SEGUNDOS_ENTRE_CONFERENCIAS = 5;
+
+function SessaoNaPlataforma({ sessao, entrar }) {
+  const { erro, ocupado, rodar } = useAcao();
+  const estado = sessao?.estado ?? null;
+  const esperando = estado === "aguardando_aprovacao" || estado === "entrando";
+
+  // A função muda a cada desenho do painel; o relógio não recomeça por isso.
+  const entrarAgora = useRef(entrar);
+  useEffect(() => {
+    entrarAgora.current = entrar;
+  });
+
+  // Cada resposta nova (sessao), ou cada falha, marca a próxima
+  // conferência: a espera não trava num erro de rede.
+  const [falhas, setFalhas] = useState(0);
+  useEffect(() => {
+    if (!esperando) return undefined;
+
+    const espera = setTimeout(
+      () => entrarAgora.current({}).catch(() => setFalhas((n) => n + 1)),
+      SEGUNDOS_ENTRE_CONFERENCIAS * 1000,
+    );
+
+    return () => clearTimeout(espera);
+  }, [esperando, sessao, falhas]);
+
+  if (sessao === undefined) return null;
+
+  function aoMandarCodigo(evento) {
+    evento.preventDefault();
+    const codigo = evento.currentTarget.elements.codigo.value.trim();
+
+    return rodar(() => entrar({ codigo }));
+  }
+
+  return (
+    <div className="note" aria-live="polite">
+      <p>
+        <b>Sessão no Compras.gov.br</b>
+      </p>
+      {estado === null ? (
+        <p>
+          O Shoyu ainda não entrou. Tenha o celular com o app gov.br por perto:
+          na primeira vez, o gov.br pede a sua aprovação. Depois, o navegador do
+          Shoyu fica como dispositivo confiável, e ele entra sozinho.
+        </p>
+      ) : estado === "entrando" ? (
+        <p>O Shoyu está entrando no Compras.gov.br…</p>
+      ) : estado === "aguardando_aprovacao" ? (
+        <p>
+          <b>Abra o app gov.br no celular e aprove a entrada.</b> O Shoyu espera
+          aqui e continua sozinho quando você aprovar.
+        </p>
+      ) : estado === "aguardando_codigo" ? (
+        <form onSubmit={aoMandarCodigo} noValidate>
+          <p>
+            O gov.br pediu o código do app gov.br. Abra o app no celular e
+            digite aqui o código que aparece nele. O Shoyu usa uma vez e não
+            guarda.
+          </p>
+          <div className="fld">
+            <label htmlFor="sessao-codigo">Código do app gov.br</label>
+            <input
+              id="sessao-codigo"
+              name="codigo"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+            />
+          </div>
+          <button className="btn b1" type="submit" disabled={ocupado}>
+            Continuar
+          </button>
+        </form>
+      ) : estado === "pronta" ? (
+        <p>
+          O Shoyu entrou no Compras.gov.br como a sua empresa em{" "}
+          {new Date(sessao.pronta_em).toLocaleString("pt-BR")}. Quando o login
+          cair, ele entra de novo sozinho, sem o celular.
+        </p>
+      ) : (
+        <p>
+          <b>O Shoyu parou.</b> {sessao.motivo}
+        </p>
+      )}
+      {estado === "aguardando_codigo" || esperando ? null : (
+        <button
+          className="btn b2"
+          type="button"
+          onClick={() => rodar(() => entrar({}))}
+          disabled={ocupado}
+        >
+          {estado === null
+            ? "Entrar no Compras.gov.br"
+            : estado === "pronta"
+              ? "Conferir a entrada agora"
+              : "Tentar de novo"}
+        </button>
+      )}
+      <Erro texto={erro} />
+    </div>
+  );
+}
+
 // A credencial guardada, ou o cofre que não abriu: nos dois casos, a pessoa
 // pode apagar.
-function Guardada({ credencial, apagar }) {
+function Guardada({ credencial, apagar, sessao, entrar }) {
   const { erro, ocupado, rodar } = useAcao();
   const tipo = TIPOS[credencial.tipo];
 
@@ -180,6 +295,9 @@ function Guardada({ credencial, apagar }) {
         Apagar a credencial
       </button>
       <Erro texto={erro} />
+      {credencial.erro ? null : (
+        <SessaoNaPlataforma sessao={sessao} entrar={entrar} />
+      )}
     </div>
   );
 }
@@ -189,6 +307,8 @@ export default function AcessoAPlataforma({
   credencial,
   guardar,
   apagar,
+  sessao,
+  entrar,
 }) {
   return (
     <>
@@ -204,7 +324,12 @@ export default function AcessoAPlataforma({
       ) : credencial === undefined ? (
         <div className="empty">Carregando…</div>
       ) : credencial ? (
-        <Guardada credencial={credencial} apagar={apagar} />
+        <Guardada
+          credencial={credencial}
+          apagar={apagar}
+          sessao={sessao}
+          entrar={entrar}
+        />
       ) : (
         <Formulario guardar={guardar} />
       )}
