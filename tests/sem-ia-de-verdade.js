@@ -30,3 +30,6 @@ delete process.env.EMAIL_REMETENTE;
 // Hidratação sob demanda no PNCP: fica offline por padrão nos testes até o
 // teste simular o fetch e habilitar explicitamente.
 delete process.env.SHOYU_PNCP_SOB_DEMANDA;
+// E a chave do cofre de credenciais: o teste do cofre cria a dele, para
+// nenhum teste abrir uma credencial guardada no desenvolvimento.
+delete process.env.COFRE_CHAVE;

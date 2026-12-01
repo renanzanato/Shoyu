@@ -316,6 +316,27 @@ export function marcarAvisoLido(avisoId, opcoes = {}) {
   });
 }
 
+// { credencial } do Compras.gov.br no cofre: null, ou tipo e CPF mascarado.
+export function buscarCredencial(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/credencial", opcoes);
+}
+
+// dados: { tipo, cpf, senha, aviso_aceito }.
+export function guardarCredencial(dados, opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/credencial", {
+    ...opcoes,
+    metodo: "PUT",
+    corpo: dados,
+  });
+}
+
+export function apagarCredencial(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/credencial", {
+    ...opcoes,
+    metodo: "DELETE",
+  });
+}
+
 export function buscarDocumentos(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/documentos", opcoes);
 }

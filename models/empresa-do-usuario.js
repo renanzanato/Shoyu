@@ -180,6 +180,18 @@ async function consultar(usuarioId) {
 async function confirmar(usuarioId, cnpj) {
   const escolhida = await cadastrada(cnpj);
 
+  // A credencial do Compras.gov.br é da empresa que se deixa: some junto,
+  // senão fica no cofre sem como apagar pelo painel (models/cofre.js).
+  await database.query({
+    text: `
+      DELETE FROM credenciais
+      USING empresas
+      WHERE credenciais.usuario_id = $1
+        AND empresas.cnpj = $2
+        AND credenciais.empresa_id <> empresas.id;
+    `,
+    values: [usuarioId, escolhida.cnpj],
+  });
   await database.query({
     text: `
       UPDATE usuarios
@@ -201,6 +213,11 @@ async function confirmar(usuarioId, cnpj) {
 
 // Deixa de acompanhar a empresa atual e limpa as marcações manuais.
 async function sair(usuarioId) {
+  // E a credencial do Compras.gov.br dela (models/cofre.js).
+  await database.query({
+    text: "DELETE FROM credenciais WHERE usuario_id = $1;",
+    values: [usuarioId],
+  });
   await database.query({
     text: `
       UPDATE usuarios
@@ -326,6 +343,7 @@ async function buscarArquivo(usuarioId, tipo) {
 exports.ErroSemEmpresaAcompanhada = ErroSemEmpresaAcompanhada;
 exports.ErroDocumentoInvalido = ErroDocumentoInvalido;
 exports.ErroMarcadosInvalidos = prontidao.ErroMarcadosInvalidos;
+exports.exigirEmpresa = exigirEmpresa;
 exports.consultar = consultar;
 exports.confirmar = confirmar;
 exports.sair = sair;

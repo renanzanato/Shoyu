@@ -28,6 +28,9 @@ _Evitar_: Proposta
 **Piso** — O menor preço que a empresa aceita por um item, definido por ela. O Shoyu nunca dá Lance abaixo dele.
 _Evitar_: Preço mínimo, limite
 
+**Credencial** — O acesso que o Usuário entrega para o Shoyu entrar no Compras.gov.br como a empresa: o gov.br dele (padrão, abre o gov.br inteiro) ou um CPF colaborador da empresa (só abre as licitações). Fica no cofre, e o Usuário apaga quando quiser. Nunca o CPF de alguém da equipe do Shoyu.
+_Evitar_: Login, senha (quando se fala do conjunto)
+
 **Prontidão** — A condição da empresa para participar de um edital específico, considerando situação cadastral, ausência de sanções (CEIS/CNEP), porte/ramo e certidões e documentos exigidos.
 _Evitar_: Aptidão (quando considera apenas documentos)
 

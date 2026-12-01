@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
 import { AcoesDoFunil, Funil } from "components/painel/Acompanhamento.js";
+import AcessoAPlataforma from "components/painel/AcessoAPlataforma.js";
 import Avisos from "components/painel/Avisos.js";
 import BarraLateral, {
   abaDoHash,
@@ -120,6 +121,7 @@ export default function Painel({
   const [avisos, setAvisos] = useState(AVISOS_VAZIOS);
   const [avisoEmFoco, setAvisoEmFoco] = useState(null);
   const [documentos, setDocumentos] = useState(null);
+  const [credencial, setCredencial] = useState(undefined);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
   const [editalEmDetalhe, setEditalEmDetalhe] = useState(null);
   const [detalheAberto, setDetalheAberto] = useState(false);
@@ -185,6 +187,7 @@ export default function Painel({
       setFunil(FUNIL_VAZIO);
       setAvisos(AVISOS_VAZIOS);
       setDocumentos(null);
+      setCredencial(undefined);
       setCertidoes(CERTIDOES_PARADAS);
       return;
     }
@@ -228,6 +231,19 @@ export default function Painel({
     buscarLinhasDosDocumentos()
       .then((linhas) => ativo && setDocumentos(linhas))
       .catch(() => ativo && setDocumentos([]));
+
+    setCredencial(undefined);
+    cliente
+      .buscarCredencial({ fetch })
+      .then((corpo) => ativo && setCredencial(corpo.credencial))
+      // O cofre não abriu: algo pode estar guardado, e a pessoa ainda apaga.
+      .catch(
+        (erro) =>
+          ativo &&
+          setCredencial({
+            erro: erro.explicacao ?? "Não deu para abrir o cofre agora.",
+          }),
+      );
 
     // A situação muda com o dia: quem deixa a aba aberta e volta para ela
     // vê a de hoje.
@@ -513,6 +529,34 @@ export default function Painel({
     }
   }
 
+  // A credencial do Compras.gov.br: guardar e apagar trocam a aba na hora.
+  // O erro vai para a tela com a explicação da API.
+  async function noCofre(acao, falhou) {
+    try {
+      return await acao();
+    } catch (erro) {
+      throw new Error(erro.explicacao ?? falhou);
+    }
+  }
+
+  async function guardarCredencial(dados) {
+    const corpo = await noCofre(
+      () => cliente.guardarCredencial(dados, { fetch }),
+      "Não deu para guardar. Tente de novo.",
+    );
+    setCredencial(corpo.credencial);
+    avisar("Credencial guardada no cofre");
+  }
+
+  async function apagarCredencial() {
+    await noCofre(
+      () => cliente.apagarCredencial({ fetch }),
+      "Não deu para apagar. Tente de novo.",
+    );
+    setCredencial(null);
+    avisar("Credencial apagada: o Shoyu não tem mais o acesso");
+  }
+
   const itemEmDetalhe =
     editalEmDetalhe &&
     funil.itens.find(({ edital_id }) => edital_id === editalEmDetalhe.id);
@@ -585,6 +629,14 @@ export default function Painel({
               empresa={empresa}
               documentos={documentos}
               enviar={enviarDocumento}
+            />
+          </Tela>
+          <Tela nome="acesso" atual={aba}>
+            <AcessoAPlataforma
+              empresa={empresa}
+              credencial={credencial}
+              guardar={guardarCredencial}
+              apagar={apagarCredencial}
             />
           </Tela>
         </main>

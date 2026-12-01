@@ -18,7 +18,8 @@ O Shoyu passa a enviar a Proposta, a acompanhar a disputa e a habilitação e a 
   3. o envio da Proposta;
   4. o lance.
 - **Compras.gov.br primeiro.** BLL e BNC vêm depois.
-- **Credencial**: por padrão, o gov.br do próprio Usuário, com o segundo fator no cofre, para o Shoyu logar de novo sem depender do celular dele.
+- **Credencial**: por padrão, o gov.br do próprio Usuário, guardado num cofre, para o Shoyu logar de novo sem depender do celular dele.
+  - O código do segundo fator só sai do aplicativo gov.br: não há o que guardar. O Shoyu aprova o primeiro login no celular do Usuário e o navegador dele vira dispositivo confiável; se o gov.br pedir o código de novo ou mostrar captcha, o Shoyu para e chama a pessoa (atualização de 01/12/2026, issue #69, `docs/cofre.md`).
   - Como opção mais segura, a empresa pode cadastrar como colaborador do CNPJ um CPF que só abre as licitações.
   - O Usuário recebe um aviso claro do acesso que está concedendo.
   - Nunca entra o CPF de alguém da equipe do Shoyu.
