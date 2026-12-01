@@ -343,7 +343,7 @@ test("resultado cancelado no PNCP não conta como vencedor", async () => {
   });
 });
 
-test("contrato publicado com o CNPJ da empresa: ganhou, com o link do contrato, mesmo com itens sem resultado", async () => {
+test("contrato com o CNPJ da empresa só conta com o resultado completo: parcial não move", async () => {
   const editalId = await criarEdital();
   const { cookies } = await entrar();
   await mover(cookies, editalId, "habilitacao");
@@ -358,8 +358,27 @@ test("contrato publicado com o CNPJ da empresa: ganhou, com o link do contrato, 
       JSON.stringify({ niFornecedor: EMPRESA }),
     ],
   });
-  simularPncp([item(1, { situacaoCompraItem: 1, temResultado: false })], {});
+  simularPncp(
+    [item(1), item(2, { situacaoCompraItem: 1, temResultado: false })],
+    { 1: [resultado(1, CONCORRENTE)] },
+  );
 
+  await rodarCron();
+
+  expect(await itemNoFunil(cookies, editalId)).toMatchObject({
+    etapa: "habilitacao",
+    resultado: null,
+  });
+
+  // Na rodada seguinte, o resultado fica completo: o contrato decide.
+  await database.query({
+    text: "UPDATE editais SET resultados_conferidos_em = now() - interval '1 hour' WHERE id = $1;",
+    values: [editalId],
+  });
+  simularPncp([item(1), item(2)], {
+    1: [resultado(1, CONCORRENTE)],
+    2: [resultado(2, CONCORRENTE)],
+  });
   await rodarCron();
 
   expect(await itemNoFunil(cookies, editalId)).toMatchObject({

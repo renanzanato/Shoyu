@@ -639,9 +639,9 @@ ganhou ou perdeu os editais que ela segue no Funil.
 - **Completo**: todo item tem um resultado informado ou acabou cancelado,
   deserto ou fracassado, e algum item tem vencedor. Resultado parcial não
   move nada. "Ganhou" se o fornecedor de algum item é o CNPJ da empresa,
-  senão "perdeu". Um contrato publicado no PNCP com o CNPJ da empresa
-  (`atos_da_compra`) também é "ganhou", com o link do contrato. As atas não
-  trazem o fornecedor, então não decidem.
+  ou se há um contrato publicado no PNCP com o CNPJ dela (`atos_da_compra`,
+  com o link do contrato); senão, "perdeu". Com o resultado parcial, o edital não se move, nem com o contrato. As atas não trazem o
+  fornecedor, então não decidem.
 - **No Funil**: o edital vai para Resultado, marcado como ganhou ou perdeu,
   com quem moveu = o Shoyu e a fonte. Se a pessoa já tinha posto em
   Resultado, ele só ganha a marcação. O resultado move o edital uma vez só:

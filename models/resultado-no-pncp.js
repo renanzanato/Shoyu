@@ -15,10 +15,10 @@ const funil = require("./funil.js");
 // O resultado está completo quando todo item foi resolvido (tem um
 // resultado informado, ou foi cancelado, deserto ou fracassado) e algum item
 // tem vencedor. Aí, para cada empresa que acompanha o edital: "ganhou" se o
-// fornecedor de algum item é o CNPJ dela, senão "perdeu". Um contrato
-// publicado no PNCP com o CNPJ da empresa (atos_da_compra, coletados de hora
-// em hora em models/atos-da-compra.js) também é "ganhou", mesmo com itens
-// ainda sem resultado. Resultado só parcial não move nada.
+// fornecedor de algum item é o CNPJ dela, ou se há um contrato publicado no
+// PNCP com o CNPJ dela (atos_da_compra, coletados de hora em hora em
+// models/atos-da-compra.js); senão, "perdeu". Resultado só parcial não move
+// nada, nem com o contrato.
 //
 // Um resultado guardado move o edital para Resultado no Funil
 // (funil.registrarResultado) e gera um aviso (models/avisos.js).
@@ -217,11 +217,10 @@ async function resultadoParaEmpresa(editalId, cnpjDaEmpresa) {
   });
   const linha = consulta.rows[0];
 
-  if (!linha) return null;
-  if (linha.contrato) {
+  if (!linha?.completo) return null;
+  if (!linha.ganhou_item && linha.contrato) {
     return { resultado: "ganhou", fonte: catalogo.linkDoAto(linha.contrato) };
   }
-  if (!linha.completo) return null;
 
   return {
     resultado: linha.ganhou_item ? "ganhou" : "perdeu",
