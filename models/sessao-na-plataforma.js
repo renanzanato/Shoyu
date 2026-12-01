@@ -2,6 +2,7 @@ const database = require("../infra/database.js");
 const { cifrar, decifrar } = require("../infra/cofre.js");
 const navegador = require("../infra/navegador.js");
 const comprasGov = require("../infra/compras-gov.js");
+const acoesNaPlataforma = require("./acoes-na-plataforma.js");
 const cofre = require("./cofre.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 
@@ -17,6 +18,8 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 //   o perfil confiável, sem o celular.
 // - Revogar (apagar ou trocar a credencial, trocar de empresa) apaga o
 //   perfil e desliga o navegador (models/perfis-do-navegador.js).
+// - Cada passo vai para o histórico, com a foto da tela
+//   (models/acoes-na-plataforma.js, issue #97).
 //
 // O navegador só fica ligado no meio do login, esperando a pessoa. Entrou
 // ou parou: desliga, e o perfil fica salvo.
@@ -207,6 +210,20 @@ async function andar(linha, { credencial, cnpj, codigo }) {
       cnpj,
       codigo,
       comecar: !linha.navegador_id,
+      registrar: ({ acao, motivo, endereco, tela }) =>
+        acoesNaPlataforma.registrar(
+          {
+            sessaoId: linha.id,
+            usuarioId: linha.usuario_id,
+            empresaId: linha.empresa_id,
+          },
+          {
+            acao,
+            detalhe: motivo ? (MOTIVOS[motivo] ?? null) : null,
+            endereco,
+            tela,
+          },
+        ),
     });
   } catch (erro) {
     // Só o tipo e, do navegador, a mensagem: nenhuma das duas leva a

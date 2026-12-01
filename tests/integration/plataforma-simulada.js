@@ -17,8 +17,21 @@ const crypto = require("node:crypto");
 // - pedidosDeSegundoFator, dispositivosConfiaveis, preenchimentos (cada
 //   tela que recebeu um campo).
 
+// Cores para o teste da foto da tela (issue #97): os campos de credencial e
+// o CPF escrito na tela são verdes; o bloco de controle, azul. Na foto, o
+// azul aparece (a foto é de verdade) e o verde não (a credencial saiu
+// coberta).
+const ESTILO = `<style>
+  body { margin: 0; font: 16px sans-serif; }
+  #controle { width: 120px; height: 60px; background: #0000ff; }
+  input[type="password"], #accountId, #otpInput, .cpf-na-tela {
+    display: block; width: 240px; height: 40px; background: #00ff00;
+    color: #00ff00; border: 0;
+  }
+</style>`;
+
 function html(titulo, corpo) {
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${titulo}</title></head><body>${corpo}</body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${titulo}</title>${ESTILO}</head><body><div id="controle"></div>${corpo}</body></html>`;
 }
 
 function formatar(cnpj) {
@@ -26,6 +39,10 @@ function formatar(cnpj) {
     /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
     "$1.$2.$3/$4-$5",
   );
+}
+
+function formatarCpf(cpf) {
+  return cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
 }
 
 async function lerFormulario(request) {
@@ -104,7 +121,7 @@ async function criarPlataformaSimulada() {
   function telaDaSenha(cpf, erro = "") {
     return html(
       "gov.br",
-      `<h1>Digite sua senha</h1>${erro}<form method="post" action="/senha">
+      `<h1>Digite sua senha</h1><p class="cpf-na-tela">${formatarCpf(cpf)}</p>${erro}<form method="post" action="/senha">
         <input type="hidden" name="cpf" value="${cpf}">
         <label for="password">Senha</label><input id="password" name="senha" type="password">
         <button id="submit-button" type="submit">Entrar</button></form>`,

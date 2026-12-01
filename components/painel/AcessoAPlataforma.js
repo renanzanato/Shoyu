@@ -14,6 +14,10 @@ import { SemEmpresa } from "components/painel/Acompanhamento.js";
 // undefined enquanto carrega, null antes da primeira entrada, ou
 // { estado, motivo, pronta_em }. entrar({ codigo }) devolve uma promessa e
 // lança Error com a mensagem para a pessoa.
+//
+// acoes: o histórico do Shoyu na plataforma (issue #97), undefined enquanto
+// carrega, ou a lista de { id, descricao, detalhe, endereco, tem_tela,
+// feita_em }, da mais nova para a mais velha.
 
 const APAGAR_AQUI =
   "Para cortar o acesso, apague a credencial aqui: o Shoyu esquece na hora.";
@@ -302,6 +306,52 @@ function Guardada({ credencial, apagar, sessao, entrar }) {
   );
 }
 
+// O que o Shoyu fez na plataforma, com a tela de cada passo. A foto vem só
+// quando a pessoa abre: são dezenas de imagens.
+function Historico({ acoes }) {
+  if (acoes === undefined) return null;
+
+  return (
+    <section aria-labelledby="historico-na-plataforma">
+      <h2 id="historico-na-plataforma">O que o Shoyu fez na plataforma</h2>
+      {acoes.length === 0 ? (
+        <div className="empty">O Shoyu ainda não fez nada na plataforma.</div>
+      ) : (
+        <ol className="historico">
+          {acoes.map((acao) => (
+            <li key={acao.id}>
+              <p>
+                <time dateTime={acao.feita_em}>
+                  {new Date(acao.feita_em).toLocaleString("pt-BR")}
+                </time>{" "}
+                <b>{acao.descricao}</b>
+                {acao.detalhe ? <> {acao.detalhe}</> : null}
+              </p>
+              {acao.endereco ? <p className="fonte">{acao.endereco}</p> : null}
+              {acao.tem_tela ? (
+                <details>
+                  <summary>Ver a tela</summary>
+                  {/* next/image não serve: o otimizador busca a foto sem o
+                      cookie de quem entrou, e a rota só entrega a quem
+                      entregou a credencial. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/v1/minha-empresa/acoes-na-plataforma/${acao.id}`}
+                    alt={`A tela quando o Shoyu: ${acao.descricao}`}
+                    loading="lazy"
+                  />
+                </details>
+              ) : (
+                <p className="fonte">Sem a foto desta tela.</p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 export default function AcessoAPlataforma({
   empresa,
   credencial,
@@ -309,6 +359,7 @@ export default function AcessoAPlataforma({
   apagar,
   sessao,
   entrar,
+  acoes,
 }) {
   return (
     <>
@@ -333,6 +384,7 @@ export default function AcessoAPlataforma({
       ) : (
         <Formulario guardar={guardar} />
       )}
+      {empresa ? <Historico acoes={acoes} /> : null}
     </>
   );
 }

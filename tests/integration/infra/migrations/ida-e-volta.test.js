@@ -111,6 +111,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "avisos",
       "credenciais",
       "sessoes_na_plataforma",
+      "acoes_na_plataforma",
     ]),
   );
   expect(await colunas("funil")).toEqual(
@@ -123,17 +124,31 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   );
   expect(await colunas("editais")).toContain("resultados_completos_em");
 
-  // Desfaz a da Sessão na plataforma: só a tabela dela sai.
+  // Desfaz a do histórico na plataforma: só a tabela dele sai.
   migrar("down", "1");
   expect(await tabelas()).toEqual(
-    todas.filter((tabela) => tabela !== "sessoes_na_plataforma"),
+    todas.filter((tabela) => tabela !== "acoes_na_plataforma"),
+  );
+
+  // Desfaz a da Sessão na plataforma: a tabela dela sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    todas.filter(
+      (tabela) =>
+        !["sessoes_na_plataforma", "acoes_na_plataforma"].includes(tabela),
+    ),
   );
 
   // Desfaz a do cofre: a tabela das credenciais sai.
   migrar("down", "1");
   expect(await tabelas()).toEqual(
     todas.filter(
-      (tabela) => !["credenciais", "sessoes_na_plataforma"].includes(tabela),
+      (tabela) =>
+        ![
+          "credenciais",
+          "sessoes_na_plataforma",
+          "acoes_na_plataforma",
+        ].includes(tabela),
     ),
   );
 
@@ -149,6 +164,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
           "avisos",
           "credenciais",
           "sessoes_na_plataforma",
+          "acoes_na_plataforma",
         ].includes(tabela),
     ),
   );

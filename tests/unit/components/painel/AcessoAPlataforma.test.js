@@ -151,3 +151,73 @@ describe("Sessão no Compras.gov.br", () => {
     expect(pagina).not.toMatch(/Entrar no Compras\.gov\.br/);
   });
 });
+
+// O histórico do Shoyu na plataforma (issue #97).
+describe("O que o Shoyu fez na plataforma", () => {
+  const ACAO = {
+    id: "8f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+    acao: "preencheu_a_senha",
+    descricao: "Preencheu a senha e entrou",
+    detalhe: null,
+    endereco: "https://sso.acesso.gov.br/login",
+    tem_tela: true,
+    feita_em: "2026-12-01T15:00:00.000Z",
+  };
+
+  test("lista cada ação com a tela, que só carrega quando a pessoa abre", () => {
+    const pagina = html({ credencial: GUARDADA, acoes: [ACAO] });
+
+    expect(pagina).toContain("Preencheu a senha e entrou");
+    expect(pagina).toContain("https://sso.acesso.gov.br/login");
+    expect(pagina).toMatch(/<details><summary>Ver a tela<\/summary>/);
+    expect(pagina).toContain(
+      `src="/api/v1/minha-empresa/acoes-na-plataforma/${ACAO.id}"`,
+    );
+    expect(pagina).toMatch(/loading="lazy"/);
+  });
+
+  test("ação sem foto diz que não tem", () => {
+    const pagina = html({
+      credencial: GUARDADA,
+      acoes: [{ ...ACAO, tem_tela: false }],
+    });
+
+    expect(pagina).toMatch(/Sem a foto desta tela/);
+    expect(pagina).not.toContain("<img");
+  });
+
+  test("parou: mostra o motivo", () => {
+    const pagina = html({
+      credencial: GUARDADA,
+      acoes: [
+        {
+          ...ACAO,
+          acao: "parou",
+          descricao: "Parou e chamou você",
+          detalhe: "O gov.br mostrou o desafio anti-robô.",
+        },
+      ],
+    });
+
+    expect(pagina).toContain("Parou e chamou você");
+    expect(pagina).toContain("O gov.br mostrou o desafio anti-robô.");
+  });
+
+  test("sem nenhuma ação, diz que o Shoyu ainda não fez nada", () => {
+    expect(html({ credencial: GUARDADA, acoes: [] })).toMatch(
+      /ainda não fez nada na plataforma/,
+    );
+  });
+
+  test("continua visível depois de apagar a credencial", () => {
+    expect(html({ credencial: null, acoes: [ACAO] })).toContain(
+      "Preencheu a senha e entrou",
+    );
+  });
+
+  test("sem empresa, não mostra histórico", () => {
+    expect(html({ empresa: null, acoes: [ACAO] })).not.toContain(
+      "Preencheu a senha",
+    );
+  });
+});
