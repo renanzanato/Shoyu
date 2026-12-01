@@ -718,8 +718,23 @@ atualizada_em }`. Estados: `entrando`, `aguardando_aprovacao`,
 - `/api/v1/cron?modo=perfis` apaga no provedor os perfis revogados que ele
   recusou na hora (provedor fora do ar).
 
+- **Histórico** (issue #97): cada passo do Shoyu na plataforma fica
+  registrado com a foto da tela (`models/acoes-na-plataforma.js`). A foto
+  sai com os campos de senha, CPF e código e o texto do CPF cobertos, e o
+  endereço sem a consulta. `GET /api/v1/minha-empresa/acoes-na-plataforma`
+  devolve `{ acoes }`, as 50 mais novas (`{ id, acao, descricao, detalhe,
+endereco, tem_tela, feita_em }`), e
+  `GET /api/v1/minha-empresa/acoes-na-plataforma/<acao_id>` devolve a foto
+  (JPEG). Só quem entregou a credencial vê; de outro Usuário, 404. A aba
+  Acesso mostra a lista, e a foto só carrega quando a pessoa abre. Ficam as
+  200 mais novas por Usuário e empresa. O histórico fica depois de apagar a
+  credencial e sai quando o Usuário troca de empresa ou deixa de acompanhar.
+
 Os testes rodam num Chromium de verdade contra um gov.br e um
-Compras.gov.br de mentira (`tests/integration/plataforma-simulada.js`).
+Compras.gov.br de mentira (`tests/integration/plataforma-simulada.js`,
+preparados por `tests/integration/sessao-simulada.js`). Na foto da tela, os
+campos de credencial da simulação são verdes, e o teste confere que nenhum
+verde sobra.
 
 ## Login
 

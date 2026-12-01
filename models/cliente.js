@@ -351,6 +351,11 @@ export function entrarNaPlataforma(dados, opcoes = {}) {
   });
 }
 
+// O histórico das ações do Shoyu na plataforma (issue #97).
+export function buscarAcoesNaPlataforma(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/acoes-na-plataforma", opcoes);
+}
+
 export function buscarDocumentos(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/documentos", opcoes);
 }

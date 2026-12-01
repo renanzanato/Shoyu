@@ -15,6 +15,9 @@
 // - GOVBR_SSO_URL: o login único do gov.br (padrão https://sso.acesso.gov.br).
 //
 // A credencial só passa por `fill`: nenhum erro ou retorno daqui a leva.
+//
+// Cada passo vai para o histórico (issue #97) com a foto da tela, tirada
+// com os campos de senha, CPF e código e o texto do CPF cobertos.
 
 const TELAS = {
   captcha:
@@ -131,19 +134,86 @@ function parou(motivo) {
   return { estado: "parou", motivo };
 }
 
+// A cor que cobre a credencial na foto da tela.
+const COR_DA_COBERTURA = "#202020";
+const QUALIDADE_DA_FOTO = 60;
+
+// O endereço da tela, sem a consulta nem o fragmento: o gov.br e o
+// Compras.gov.br passam tíquetes por ali.
+function semConsulta(endereco) {
+  const url = new URL(endereco);
+
+  return `${url.origin}${url.pathname}`;
+}
+
+// A foto da tela, com a credencial coberta: os campos de senha, de CPF e de
+// código, e qualquer texto com o CPF (com ou sem pontuação). Sem foto se o
+// navegador não deixar: o passo vai para o histórico mesmo assim.
+async function fotografar(pagina, cpf) {
+  const cpfComPontos = cpf.replace(
+    /^(\d{3})(\d{3})(\d{3})(\d{2})$/,
+    "$1.$2.$3-$4",
+  );
+
+  try {
+    return await pagina.screenshot({
+      type: "jpeg",
+      quality: QUALIDADE_DA_FOTO,
+      animations: "disabled",
+      timeout: ESPERA_DA_TELA_MS,
+      maskColor: COR_DA_COBERTURA,
+      mask: [
+        pagina.locator(TELAS.senha),
+        pagina.locator(TELAS.cpf),
+        pagina.locator(TELAS.codigo),
+        pagina.getByText(cpf),
+        pagina.getByText(cpfComPontos),
+      ],
+    });
+  } catch {
+    return null;
+  }
+}
+
 // Anda no login a partir da tela atual. `comecar` abre a entrada do
 // Compras.gov.br antes. `codigo` é o do app gov.br, digitado pela pessoa:
-// usa uma vez e não guarda.
+// usa uma vez e não guarda. `registrar({ acao, motivo, endereco, tela })`
+// recebe cada passo, com a foto da tela (issue #97).
 //
 // Devolve { estado }: "logada", "aguardando_aprovacao", "aguardando_codigo"
 // ou "parou" (com `motivo`: captcha, credencial_recusada, codigo_recusado,
 // sem_acesso_a_empresa, tela_desconhecida, tela_parada).
-async function avancar(pagina, { cpf, senha, cnpj, codigo, comecar }) {
+async function avancar(
+  pagina,
+  { cpf, senha, cnpj, codigo, comecar, registrar = async () => {} },
+) {
+  async function registrarTela(acao, motivo = null) {
+    await registrar({
+      acao,
+      motivo,
+      endereco: semConsulta(pagina.url()),
+      tela: await fotografar(pagina, cpf),
+    });
+  }
+
+  async function terminar(resultado) {
+    const acoes = {
+      logada: "entrou_como_empresa",
+      aguardando_aprovacao: "pediu_aprovacao",
+      aguardando_codigo: "pediu_codigo",
+      parou: "parou",
+    };
+    await registrarTela(acoes[resultado.estado], resultado.motivo);
+
+    return resultado;
+  }
+
   if (comecar) {
     await pagina.goto(entrada(), {
       waitUntil: "load",
       timeout: ESPERA_DA_TELA_MS * 3,
     });
+    await registrarTela("abriu_a_entrada");
   }
 
   let anterior = null;
@@ -154,40 +224,47 @@ async function avancar(pagina, { cpf, senha, cnpj, codigo, comecar }) {
     const repetida = tela === anterior;
     anterior = tela;
 
-    if (tela === "logada") return { estado: "logada" };
-    if (tela === "captcha") return parou("captcha");
-    if (tela === "outra_empresa") return parou("sem_acesso_a_empresa");
+    if (tela === "logada") return terminar({ estado: "logada" });
+    if (tela === "captcha") return terminar(parou("captcha"));
+    if (tela === "outra_empresa") {
+      return terminar(parou("sem_acesso_a_empresa"));
+    }
 
     if (tela === "entrada") {
-      if (repetida) return parou("tela_parada");
+      if (repetida) return terminar(parou("tela_parada"));
+      await registrarTela("entrou_com_govbr");
       await botaoDoGovbr(pagina).first().click();
     } else if (tela === "cpf") {
-      if (repetida) return parou("credencial_recusada");
+      if (repetida) return terminar(parou("credencial_recusada"));
       await pagina.locator(TELAS.cpf).fill(cpf);
+      await registrarTela("preencheu_o_cpf");
       await pagina.locator(TELAS.continuarDoCpf).click();
     } else if (tela === "senha") {
-      if (repetida) return parou("credencial_recusada");
+      if (repetida) return terminar(parou("credencial_recusada"));
       await pagina.locator(TELAS.senha).first().fill(senha);
+      await registrarTela("preencheu_a_senha");
       await pagina.locator(TELAS.entrarComSenha).click();
     } else if (tela === "aprovacao") {
       // A pessoa aprova no celular; o gov.br anda sozinho depois.
       await confiarNesteNavegador(pagina);
 
-      return { estado: "aguardando_aprovacao" };
+      return terminar({ estado: "aguardando_aprovacao" });
     } else if (tela === "codigo") {
-      if (repetida) return parou("codigo_recusado");
-      if (!codigoDaPessoa) return { estado: "aguardando_codigo" };
+      if (repetida) return terminar(parou("codigo_recusado"));
+      if (!codigoDaPessoa) return terminar({ estado: "aguardando_codigo" });
       await confiarNesteNavegador(pagina);
       await pagina.locator(TELAS.codigo).first().fill(codigoDaPessoa);
       codigoDaPessoa = null;
+      await registrarTela("digitou_o_codigo");
       await pagina.locator(TELAS.codigo).first().press("Enter");
     } else if (tela === "escolher_empresa") {
-      if (repetida) return parou("tela_parada");
+      if (repetida) return terminar(parou("tela_parada"));
+      await registrarTela("escolheu_a_empresa");
       await opcaoDaEmpresa(pagina, cnpj).first().click();
     } else {
       // Uma tela no meio de um redirecionamento: espera um pouco e olha de
       // novo. Se continuar estranha, para.
-      if (repetida) return parou("tela_desconhecida");
+      if (repetida) return terminar(parou("tela_desconhecida"));
       await pagina.waitForTimeout(ESPERA_CURTA_MS);
       continue;
     }
@@ -195,7 +272,7 @@ async function avancar(pagina, { cpf, senha, cnpj, codigo, comecar }) {
     await esperarMudar(pagina);
   }
 
-  return parou("tela_parada");
+  return terminar(parou("tela_parada"));
 }
 
 module.exports = { configurado, avancar };

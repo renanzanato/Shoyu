@@ -193,6 +193,17 @@ async function confirmar(usuarioId, cnpj) {
     `,
     values: [usuarioId, escolhida.cnpj],
   });
+  // E o histórico do Shoyu na plataforma dela (models/acoes-na-plataforma.js).
+  await database.query({
+    text: `
+      DELETE FROM acoes_na_plataforma
+      USING empresas
+      WHERE acoes_na_plataforma.usuario_id = $1
+        AND empresas.cnpj = $2
+        AND acoes_na_plataforma.empresa_id <> empresas.id;
+    `,
+    values: [usuarioId, escolhida.cnpj],
+  });
   // E a Sessão na plataforma dela (models/perfis-do-navegador.js).
   await perfisDoNavegador.revogarJa(usuarioId, {
     excetoEmpresaId: escolhida.id,
@@ -219,12 +230,16 @@ async function confirmar(usuarioId, cnpj) {
 // Deixa de acompanhar a empresa atual e limpa as marcações manuais.
 async function sair(usuarioId) {
   // E a credencial do Compras.gov.br dela, com a Sessão na plataforma
-  // (models/cofre.js).
+  // (models/cofre.js) e o histórico (models/acoes-na-plataforma.js).
   await database.query({
     text: "DELETE FROM credenciais WHERE usuario_id = $1;",
     values: [usuarioId],
   });
   await perfisDoNavegador.revogarJa(usuarioId);
+  await database.query({
+    text: "DELETE FROM acoes_na_plataforma WHERE usuario_id = $1;",
+    values: [usuarioId],
+  });
   await database.query({
     text: `
       UPDATE usuarios

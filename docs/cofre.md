@@ -92,7 +92,25 @@ Shoyu logado no Compras.gov.br como a empresa.
   chave do cofre.
 - **No Browserbase**, a gravação e o log da sessão ficam desligados
   (`recordSession` e `logSession`), porque a senha passa pelo navegador. O
-  histórico com a tela, com a senha mascarada, é a #97.
+  registro do que o Shoyu fez é o histórico, a seguir.
+
+## O histórico
+
+Cada passo da Sessão na plataforma fica gravado com a foto da tela (issue
+#97, ADR 0003, "Tudo fica gravado"), em `acoes_na_plataforma`.
+
+- **A foto não mostra a credencial**: antes de fotografar, o navegador
+  cobre os campos de senha, de CPF e de código e qualquer texto com o CPF,
+  com ou sem pontuação (`fotografar` em `infra/compras-gov.js`). O endereço
+  vai sem a consulta, por onde o gov.br passa tíquetes.
+- **De quem é**: de quem entregou a credencial, para a empresa que ele
+  acompanha. Outro Usuário que escolha o mesmo CNPJ não vê a lista nem as
+  fotos (404).
+- **Quanto fica**: as 200 ações mais novas por Usuário e empresa. Apagar a
+  credencial não apaga o histórico: é o registro do que o Shoyu fez em nome
+  da empresa. Trocar de empresa ou deixar de acompanhar apaga.
+- **Sem repetir**: enquanto o painel pergunta pela aprovação no celular, a
+  mesma ação seguida, na mesma sessão, entra uma vez só.
 
 ### O que ainda falta conferir no site de verdade
 

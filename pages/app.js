@@ -123,6 +123,7 @@ export default function Painel({
   const [documentos, setDocumentos] = useState(null);
   const [credencial, setCredencial] = useState(undefined);
   const [sessaoNaPlataforma, setSessaoNaPlataforma] = useState(undefined);
+  const [acoesNaPlataforma, setAcoesNaPlataforma] = useState(undefined);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
   const [editalEmDetalhe, setEditalEmDetalhe] = useState(null);
   const [detalheAberto, setDetalheAberto] = useState(false);
@@ -190,6 +191,7 @@ export default function Painel({
       setDocumentos(null);
       setCredencial(undefined);
       setSessaoNaPlataforma(undefined);
+      setAcoesNaPlataforma(undefined);
       setCertidoes(CERTIDOES_PARADAS);
       return;
     }
@@ -252,6 +254,12 @@ export default function Painel({
       .buscarSessaoNaPlataforma({ fetch })
       .then((corpo) => ativo && setSessaoNaPlataforma(corpo.sessao))
       .catch(() => ativo && setSessaoNaPlataforma(undefined));
+
+    setAcoesNaPlataforma(undefined);
+    cliente
+      .buscarAcoesNaPlataforma({ fetch })
+      .then((corpo) => ativo && setAcoesNaPlataforma(corpo.acoes))
+      .catch(() => ativo && setAcoesNaPlataforma(undefined));
 
     // A situação muda com o dia: quem deixa a aba aberta e volta para ela
     // vê a de hoje.
@@ -577,6 +585,11 @@ export default function Painel({
       "Não deu para entrar no Compras.gov.br. Tente de novo.",
     );
     setSessaoNaPlataforma(corpo.sessao);
+    // Cada entrada deixa passos novos no histórico (issue #97).
+    cliente
+      .buscarAcoesNaPlataforma({ fetch })
+      .then((historico) => setAcoesNaPlataforma(historico.acoes))
+      .catch(() => {});
   }
 
   const itemEmDetalhe =
@@ -661,6 +674,7 @@ export default function Painel({
               apagar={apagarCredencial}
               sessao={sessaoNaPlataforma}
               entrar={entrarNaPlataforma}
+              acoes={acoesNaPlataforma}
             />
           </Tela>
         </main>
