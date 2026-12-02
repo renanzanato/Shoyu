@@ -329,6 +329,12 @@ function participacoes() {
   return process.env.COMPRAS_GOV_PARTICIPACOES || null;
 }
 
+// A leitura da sessão pública só roda com a página das participações
+// configurada.
+function sessaoPublicaConfigurada() {
+  return configurado() && Boolean(participacoes());
+}
+
 // O número da compra no Compras.gov.br a partir do link do sistema de
 // origem do PNCP (`...acompanhamento-compra?compra=15800105900012026`), ou
 // null.
@@ -462,12 +468,6 @@ async function lerSessaoPublica(
   pagina,
   { compras, cnpj, cpf, registrar = async () => {} },
 ) {
-  if (!participacoes()) {
-    throw new ErroDaTela(
-      "A página das participações não está configurada: COMPRAS_GOV_PARTICIPACOES.",
-    );
-  }
-
   await irPara(pagina, participacoes());
   await registrar({
     acao: "abriu_as_participacoes",
@@ -617,6 +617,7 @@ module.exports = {
   configurado,
   avancar,
   compraDoLink,
+  sessaoPublicaConfigurada,
   lerSessaoPublica,
   anexar,
   registrarIntencaoDeRecurso,

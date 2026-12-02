@@ -39,6 +39,10 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 const MINUTOS_DE_ESPERA = 9;
 // Uma chamada por vez em cada sessão: duas no mesmo navegador se atropelam.
 const SEGUNDOS_OCUPADA = 120;
+// Ler a sessão pública ou enviar algo nela leva mais: login, as
+// participações e uma tela por compra. Fica ocupada pelo tempo máximo do
+// navegador ligado (infra/navegador.js).
+const SEGUNDOS_OPERANDO = 600;
 
 const MOTIVOS = {
   captcha:
@@ -163,7 +167,7 @@ async function criar(usuarioId, empresaId) {
   return viva(usuarioId, empresaId);
 }
 
-async function ocupar(sessaoId) {
+async function ocupar(sessaoId, segundos = SEGUNDOS_OCUPADA) {
   const resultado = await database.query({
     text: `
       UPDATE sessoes_na_plataforma
@@ -172,7 +176,7 @@ async function ocupar(sessaoId) {
         AND (ocupada_ate IS NULL OR ocupada_ate < now())
       RETURNING *;
     `,
-    values: [sessaoId, SEGUNDOS_OCUPADA],
+    values: [sessaoId, segundos],
   });
 
   return resultado.rows[0] ?? null;
@@ -233,11 +237,11 @@ function esperaVencida(linha) {
 //
 // `tarefa(pagina, registrar, { cpf })`, se vier, roda no navegador logado como a
 // empresa, antes de desligar (models/sessao-publica.js). O que ela devolve
-// vai para `aoTerminar`. Se a tela fugir do esperado (ErroDaTela), a sessão
+// fica em `execucao` ({ comecou, feito, retorno }). Se a tela fugir do esperado (ErroDaTela), a sessão
 // para e chama a pessoa, como no login.
 async function andar(
   linha,
-  { credencial, cnpj, codigo, tarefa, aoTerminar = () => {} },
+  { credencial, cnpj, codigo, tarefa, execucao = {} },
 ) {
   if (linha.navegador_id && esperaVencida(linha)) {
     await desligar(linha.navegador_id);
@@ -288,20 +292,20 @@ async function andar(
 
     if (resultado.estado === "logada" && tarefa) {
       try {
-        aoTerminar(
-          await tarefa(
-            conexao.pagina,
-            ({ acao, detalhe, endereco, tela }) =>
-              acoesNaPlataforma.registrar(daSessao, {
-                acao,
-                detalhe,
-                endereco,
-                tela,
-              }),
-            // Para cobrir o CPF nas fotos da tela.
-            { cpf: credencial.cpf },
-          ),
+        execucao.comecou = true;
+        execucao.retorno = await tarefa(
+          conexao.pagina,
+          ({ acao, detalhe, endereco, tela }) =>
+            acoesNaPlataforma.registrar(daSessao, {
+              acao,
+              detalhe,
+              endereco,
+              tela,
+            }),
+          // Para cobrir o CPF nas fotos da tela.
+          { cpf: credencial.cpf },
         );
+        execucao.feito = true;
       } catch (erro) {
         if (!(erro instanceof comprasGov.ErroDaTela)) throw erro;
 
@@ -421,9 +425,10 @@ async function entrar(usuarioId, { codigo } = {}) {
 // ou ela parou) nem se outra chamada está nela.
 //
 // Devolve { feito: true, retorno } quando a tarefa rodou até o fim, ou
-// { feito: false, motivo }: "sem_sessao", "ocupada", ou "parou" (a sessão
-// parou no meio e já chamou a pessoa; o que a tarefa fez até ali está no
-// histórico).
+// { feito: false, motivo }: "sem_sessao", "ocupada", "nao_comecou" (o
+// login parou antes da tarefa e já chamou a pessoa: nada da tarefa chegou
+// à plataforma) ou "parou" (a tarefa começou e a sessão parou no meio; o
+// que ela fez até ali está no histórico).
 async function operar({ usuarioId, empresaId, cnpj }, tarefa) {
   const atual = await viva(usuarioId, empresaId);
 
@@ -435,25 +440,21 @@ async function operar({ usuarioId, empresaId, cnpj }, tarefa) {
 
   if (!credencial) return { feito: false, motivo: "sem_sessao" };
 
-  const ocupada = await ocupar(atual.id);
+  const ocupada = await ocupar(atual.id, SEGUNDOS_OPERANDO);
 
   if (!ocupada) return { feito: false, motivo: "ocupada" };
 
-  let feito = false;
-  let retorno;
-  const depois = await andar(ocupada, {
-    credencial,
-    cnpj,
-    tarefa,
-    aoTerminar: (valor) => {
-      feito = true;
-      retorno = valor;
-    },
-  });
+  const execucao = { comecou: false, feito: false, retorno: undefined };
+  const depois = await andar(ocupada, { credencial, cnpj, tarefa, execucao });
 
-  if (feito && depois?.estado === "pronta") return { feito: true, retorno };
+  if (execucao.feito && depois?.estado === "pronta") {
+    return { feito: true, retorno: execucao.retorno };
+  }
 
-  return { feito: false, motivo: "parou" };
+  return {
+    feito: false,
+    motivo: execucao.comecou ? "parou" : "nao_comecou",
+  };
 }
 
 module.exports = {

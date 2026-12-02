@@ -229,12 +229,16 @@ function mensagemDaSessaoPublica(aviso) {
   const orgao = aviso.orgao_razao_social
     ? ` (${aviso.orgao_razao_social})`
     : "";
-  const { titulo, prazo, detalhe } = textoDaSessaoPublica(aviso);
+  const { titulo, prazo, restante, detalhe } = textoDaSessaoPublica(aviso);
 
   return {
     assunto: prazo ? `${titulo}: até ${prazo}` : titulo,
     texto: [
-      prazo ? `PRAZO: ${prazo} (horário de Brasília)` : null,
+      prazo
+        ? [`PRAZO: ${prazo} (horário de Brasília)`, restante]
+            .filter(Boolean)
+            .join(" ")
+        : null,
       `${titulo}: ${edital}${orgao}.`,
       detalhe,
       `Ver e aprovar no painel: ${linkDoAviso(aviso.id)}`,

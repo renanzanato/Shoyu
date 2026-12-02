@@ -178,6 +178,14 @@ async function consultar(usuarioId) {
 // Confirma o acompanhamento da empresa do CNPJ (cadastrando via Receita se
 // necessário). Trocar de empresa zera as marcações manuais; escolher a mesma
 // mantém. Devolve sempre o estado unificado de marcações manuais e PDFs.
+// O que o Shoyu fez e leu na plataforma em nome de uma empresa: sai quando
+// o Usuário troca de empresa ou deixa de acompanhar.
+const TABELAS_DA_PLATAFORMA = [
+  "acoes_na_plataforma",
+  "mensagens_na_sessao",
+  "pendencias_na_sessao",
+];
+
 async function confirmar(usuarioId, cnpj) {
   const escolhida = await cadastrada(cnpj);
 
@@ -193,17 +201,20 @@ async function confirmar(usuarioId, cnpj) {
     `,
     values: [usuarioId, escolhida.cnpj],
   });
-  // E o histórico do Shoyu na plataforma dela (models/acoes-na-plataforma.js).
-  await database.query({
-    text: `
-      DELETE FROM acoes_na_plataforma
-      USING empresas
-      WHERE acoes_na_plataforma.usuario_id = $1
-        AND empresas.cnpj = $2
-        AND acoes_na_plataforma.empresa_id <> empresas.id;
-    `,
-    values: [usuarioId, escolhida.cnpj],
-  });
+  // E o histórico do Shoyu na plataforma dela (models/acoes-na-plataforma.js),
+  // com o que ele leu na sessão pública (models/sessao-publica.js).
+  for (const tabela of TABELAS_DA_PLATAFORMA) {
+    await database.query({
+      text: `
+        DELETE FROM ${tabela}
+        USING empresas
+        WHERE ${tabela}.usuario_id = $1
+          AND empresas.cnpj = $2
+          AND ${tabela}.empresa_id <> empresas.id;
+      `,
+      values: [usuarioId, escolhida.cnpj],
+    });
+  }
   // E a Sessão na plataforma dela (models/perfis-do-navegador.js).
   await perfisDoNavegador.revogarJa(usuarioId, {
     excetoEmpresaId: escolhida.id,
@@ -236,10 +247,12 @@ async function sair(usuarioId) {
     values: [usuarioId],
   });
   await perfisDoNavegador.revogarJa(usuarioId);
-  await database.query({
-    text: "DELETE FROM acoes_na_plataforma WHERE usuario_id = $1;",
-    values: [usuarioId],
-  });
+  for (const tabela of TABELAS_DA_PLATAFORMA) {
+    await database.query({
+      text: `DELETE FROM ${tabela} WHERE usuario_id = $1;`,
+      values: [usuarioId],
+    });
+  }
   await database.query({
     text: `
       UPDATE usuarios

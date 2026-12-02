@@ -108,3 +108,16 @@ test("o prazo vencido avisa sem pedir ordem", () => {
   expect(pagina).toContain("O prazo da convocação acabou sem o anexo");
   expect(pagina).not.toContain("Aprovo");
 });
+
+test("a janela de recurso mostra o tempo que falta", () => {
+  const pagina = html([
+    {
+      ...RECURSO,
+      prazo: new Date(Date.now() + 8 * 60_000 + 1_000).toISOString(),
+    },
+  ]);
+
+  expect(pagina).toContain(
+    '<p class="restante-do-aviso">Faltam 9 minutos.</p>',
+  );
+});

@@ -758,8 +758,10 @@ verde sobra.
 ## Sessão pública
 
 Logado como a empresa, o Shoyu acompanha a sessão pública de cada edital do
-Funil em Proposta enviada, Disputa ou Habilitação, no Compras.gov.br (issue
-#70, ADR 0003). Vale também para a proposta que a empresa mandou à mão. O
+Funil antes do Resultado (fora os Descartados) em que ela participa no
+Compras.gov.br (issue #70, ADR 0003). Vale também para a proposta que a
+empresa mandou à mão, com o edital ainda em Analisando ou Documentos: só as
+compras que aparecem nas participações dela são abertas. O
 código fica em `models/sessao-publica.js`, e as telas em
 `infra/compras-gov.js`. Detalhes em `docs/cofre.md`, "A sessão pública".
 
@@ -771,7 +773,8 @@ código fica em `models/sessao-publica.js`, e as telas em
   para o histórico, com a foto. Roda a cada 5 minutos
   (`.github/workflows/sessao-publica.yaml`), porque a janela de recurso
   pode durar só 10 minutos (IN 73/2022, art. 40). A mesma empresa não é
-  lida de novo em menos de 3 minutos.
+  lida de novo em menos de 3 minutos. Sem `COMPRAS_GOV_PARTICIPACOES`, a
+  rodada não lê nada e avisa no log do servidor.
 - **Funil**: a fase de disputa leva o edital a Disputa, e a de julgamento,
   habilitação ou recurso o leva a Habilitação, com quem moveu = o Shoyu e a
   fonte (o link do edital no Compras.gov.br). Como no Resultado, cada fase
@@ -787,8 +790,9 @@ código fica em `models/sessao-publica.js`, e as telas em
   convocação de anexo, com o prazo que a tela mostra e os documentos
   pedidos que a empresa tem em dia no Shoyu (`emDiaParaAnexar` em
   `models/kit.js`), o que falta aparecendo como faltando; a janela de
-  intenção de recurso, com o prazo; a inabilitação; e o prazo que venceu
-  sem envio. O painel e o e-mail põem o prazo em destaque. Se a plataforma
+  intenção de recurso, com o prazo e o tempo que falta; a inabilitação; e
+  o prazo que venceu sem envio, inclusive a janela que abriu e fechou entre
+  duas leituras. O painel e o e-mail põem o prazo em destaque. Se a plataforma
   prorrogar o prazo, a pendência reabre e sai outro aviso.
 - **Só com a ordem da pessoa**: `POST
 /api/v1/minha-empresa/pendencias/<pendencia_id>` com
@@ -797,8 +801,8 @@ código fica em `models/sessao-publica.js`, e as telas em
   intenção de recurso com o motivo escrito pela pessoa. Cada envio sai uma
   vez só e entra no histórico com a tela. Prazo vencido (no Shoyu ou na
   plataforma) bloqueia o envio e avisa (409). Sem a Sessão na plataforma
-  pronta, nada é tentado e a pessoa pode aprovar de novo depois de entrar
-  (409). Se a tela fugir do esperado no meio, a sessão para e chama a
+  pronta, ou se o relogin parar antes do envio (captcha, código), nada sai e
+  a pessoa pode aprovar de novo depois de resolver na aba Acesso (409). Se a tela fugir do esperado no meio, a sessão para e chama a
   pessoa, e a pendência fica `falhou`: o Shoyu não repete no escuro.
 
 As telas da sessão pública do lado do fornecedor não estão em nenhum

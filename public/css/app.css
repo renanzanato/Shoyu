@@ -880,6 +880,11 @@ h4 {
   font-size: 15px;
 }
 
+.restante-do-aviso {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
 .ordem-da-pessoa {
   margin: 8px 0;
   display: grid;

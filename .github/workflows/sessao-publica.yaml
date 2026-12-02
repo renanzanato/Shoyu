@@ -6,8 +6,8 @@ name: Sessão pública
 # o mínimo do GitHub, que às vezes atrasa o início. Depois de ler, manda os
 # avisos por e-mail na hora, sem esperar a coleta da hora cheia.
 #
-# Só lê as empresas com a Sessão na plataforma pronta e edital em Proposta
-# enviada, Disputa ou Habilitação: sem nenhuma, a rodada não liga navegador.
+# Só lê as empresas com a Sessão na plataforma pronta e edital no Funil
+# antes do Resultado: sem nenhuma, a rodada não liga navegador.
 on:
   schedule:
     - cron: "*/5 * * * *"

@@ -139,6 +139,26 @@ describe("a fase da sessão move o Funil (#84)", () => {
     });
   });
 
+  test("disputa encerrada e em julgamento leva a Habilitação", async () => {
+    const { cookies, editalId, compra } = await preparar({ etapa: "disputa" });
+    compra.fase = "Disputa encerrada - em julgamento";
+
+    await lerASessaoPublica();
+
+    expect((await itemNoFunil(cookies, editalId)).etapa).toBe("habilitacao");
+  });
+
+  test("a proposta mandada à mão, com o edital ainda em Documentos, também anda", async () => {
+    const { cookies, editalId, compra } = await preparar({
+      etapa: "documentos",
+    });
+    compra.fase = "Em disputa";
+
+    await lerASessaoPublica();
+
+    expect((await itemNoFunil(cookies, editalId)).etapa).toBe("disputa");
+  });
+
   test("antes da disputa, o edital fica onde está", async () => {
     const { cookies, editalId } = await preparar();
 
@@ -500,6 +520,30 @@ describe("a convocação (#86)", () => {
     ]);
   });
 
+  test("depois da prorrogação, vencer de novo avisa de novo", async () => {
+    const { cookies, compra } = await preparar();
+    convocar(compra);
+    await lerASessaoPublica();
+    await database.query(
+      "UPDATE pendencias_na_sessao SET prazo = now() - interval '1 minute';",
+    );
+    await lerASessaoPublica();
+    compra.convocacao.prazo = new Date(
+      Date.now() + 4 * 3_600_000,
+    ).toISOString();
+    await esperarAProximaRodada();
+    await lerASessaoPublica();
+    await database.query(
+      "UPDATE pendencias_na_sessao SET prazo = now() - interval '1 minute';",
+    );
+
+    await lerASessaoPublica();
+
+    expect(
+      (await avisosDaSessaoPublica(cookies)).map((item) => item.evento),
+    ).toEqual(["prazo_vencido", "convocacao", "prazo_vencido", "convocacao"]);
+  });
+
   test("o aviso vai por e-mail, com o prazo em destaque", async () => {
     const { conta, cookies, compra } = await preparar();
     await database.query({
@@ -626,6 +670,20 @@ describe("a janela de recurso (#87)", () => {
     });
   });
 
+  test("a janela que fechou entre duas rodadas avisa, sem nada a aprovar", async () => {
+    const { cookies, compra } = await preparar({ etapa: "habilitacao" });
+    abrirJanelaDeRecurso(compra, { minutos: -1 });
+
+    await lerASessaoPublica();
+
+    expect(await avisosDaSessaoPublica(cookies)).toEqual([
+      expect.objectContaining({
+        evento: "prazo_vencido",
+        tipo_da_pendencia: "recurso",
+      }),
+    ]);
+  });
+
   test("a inabilitação vira aviso, uma vez só", async () => {
     const { cookies, compra } = await preparar({ etapa: "habilitacao" });
     compra.fase = "Em habilitação";
@@ -662,6 +720,44 @@ describe("falha no meio (ADR 0003)", () => {
     await esperarAProximaRodada();
     await lerASessaoPublica();
     expect(sim.plataforma.estado.leituras).toEqual([]);
+  });
+
+  test("o relogin para antes do anexo: nada sai, e dá para aprovar de novo", async () => {
+    const { conta, cookies, compra } = await preparar();
+    await guardarDocumento(conta.id, "certidao_trabalhista");
+    convocar(compra);
+    await lerASessaoPublica();
+    const [aviso] = await avisosDaSessaoPublica(cookies);
+    // O login caiu, e o gov.br mostra o desafio anti-robô no relogin.
+    sim.plataforma.derrubarSessoes();
+    sim.plataforma.estado.confiaveis.clear();
+    sim.plataforma.estado.captcha = true;
+
+    const resposta = await aprovar(cookies, aviso.pendencia_id, {
+      documentos: ["certidao_trabalhista"],
+    });
+
+    expect(resposta.status).toBe(409);
+    expect(resposta.corpo.erro).toMatch(/nada foi enviado/);
+    expect(sim.plataforma.estado.anexos).toEqual([]);
+    const { corpo } = await chamar(sessaoPublicaDoEdital, {
+      cookies,
+      query: { edital_id: aviso.edital_id },
+    });
+    expect(corpo.pendencias[0]).toMatchObject({ estado: "aberta" });
+  });
+
+  test("sem a página das participações configurada, não lê nem para a sessão", async () => {
+    const { cookies, compra } = await preparar();
+    compra.fase = "Em disputa";
+    delete process.env.COMPRAS_GOV_PARTICIPACOES;
+
+    await lerASessaoPublica();
+
+    expect(sim.plataforma.estado.leituras).toEqual([]);
+    const situacao = await chamar(sessaoNaPlataforma, { cookies });
+    expect(situacao.corpo.sessao.estado).toBe("pronta");
+    expect(sim.logs.join("\n")).toMatch(/COMPRAS_GOV_PARTICIPACOES/);
   });
 
   test("sem a sessão pronta, o aprovo não envia nada e pode ser tentado de novo", async () => {

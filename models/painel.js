@@ -19,7 +19,10 @@ import {
   textoDoResultado,
 } from "models/textos-do-resultado.js";
 import { LINK_DO_ACESSO, textoDaSessao } from "models/textos-da-sessao.js";
-import { textoDaSessaoPublica } from "models/textos-da-sessao-publica.js";
+import {
+  aprovaveis as documentosAprovaveis,
+  textoDaSessaoPublica,
+} from "models/textos-da-sessao-publica.js";
 
 // A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
 const NOTA_ALTA = 70;
@@ -279,7 +282,7 @@ export function itemDoFunil(item) {
 // mostra: o resultado de um edital do Funil, ou a Sessão na plataforma que
 // parou ou precisa da pessoa (issue #98). `link` e `textoDoLink`: para onde
 // o aviso leva (a fonte, ou a aba Acesso); `fora`: abre noutra aba.
-export function avisoParaTela(aviso) {
+export function avisoParaTela(aviso, agora = new Date()) {
   if (aviso.tipo === "sessao") {
     return {
       id: aviso.id,
@@ -298,8 +301,11 @@ export function avisoParaTela(aviso) {
     : "";
 
   if (aviso.tipo === "sessao_publica") {
-    const { titulo, prazo, detalhe } = textoDaSessaoPublica(aviso);
-    const aprovaveis = aviso.documentos.filter((documento) => documento.tem);
+    const { titulo, prazo, restante, detalhe } = textoDaSessaoPublica(
+      aviso,
+      agora,
+    );
+    const aprovaveis = documentosAprovaveis(aviso.documentos);
     const pedeOrdem =
       aviso.pendencia_id &&
       (aviso.evento === "recurso" ||
@@ -310,6 +316,7 @@ export function avisoParaTela(aviso) {
       lido: aviso.lido,
       titulo,
       prazo,
+      restante,
       detalhe,
       edital: `${tituloDoEdital(aviso, 80)}${orgao}`,
       link: `/editais/${aviso.edital_id}`,
