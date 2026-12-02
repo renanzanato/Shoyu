@@ -1,0 +1,24 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'a'>;
+
+const { href, class: className, ...props } = Astro.props;
+// Ativo quando o primeiro trecho do caminho bate: /blog/post/ acende "Blog".
+const firstSegment = (path: string) => path.split('/').filter(Boolean)[0] ?? '';
+const isActive = firstSegment(String(href)) === firstSegment(Astro.url.pathname);
+---
+
+<a href={href} class:list={[className, { active: isActive }]} {...props}>
+	<slot />
+</a>
+<style>
+	a {
+		display: inline-block;
+		text-decoration: none;
+	}
+	a.active {
+		font-weight: bolder;
+		text-decoration: underline;
+	}
+</style>

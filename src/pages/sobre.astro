@@ -1,0 +1,16 @@
+---
+import { DEFAULT_AUTHOR } from '../consts';
+import Page from '../layouts/Page.astro';
+---
+
+<!-- TODO: bio real de quem escreve. O byline de cada post e o author.url do JSON-LD apontam para cá. -->
+<Page
+	title="Sobre"
+	description="Quem escreve o blog do Shoyu e por que entende de licitações públicas: experiência, formação e como checamos o que publicamos."
+>
+	<h1>Sobre</h1>
+	<p>
+		O blog é escrito pela {DEFAULT_AUTHOR}. Esta página precisa da bio real: quem escreve, há quanto
+		tempo trabalha com licitações e como checa o que publica.
+	</p>
+</Page>

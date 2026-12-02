@@ -1,0 +1,30 @@
+---
+import PostList from '../components/PostList.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import Page from '../layouts/Page.astro';
+import { getPublishedPosts } from '../lib/posts';
+
+const posts = (await getPublishedPosts()).slice(0, 7);
+
+// Liga o site à organização no Knowledge Graph do Google.
+const jsonLd = JSON.stringify({
+	'@context': 'https://schema.org',
+	'@type': 'WebSite',
+	name: SITE_TITLE,
+	url: new URL('/', Astro.site).href,
+}).replace(/</g, '\\u003c');
+---
+
+<Page title={SITE_TITLE} description={SITE_DESCRIPTION} wide>
+	<script slot="head" type="application/ld+json" set:html={jsonLd} />
+	<h1>{SITE_TITLE}</h1>
+	<p class="lead">{SITE_DESCRIPTION}</p>
+	<PostList posts={posts} />
+	{posts.length > 0 && <p><a href="/blog/">Ver todos os posts</a></p>}
+</Page>
+
+<style>
+	.lead {
+		color: rgb(var(--gray));
+	}
+</style>

@@ -1,0 +1,25 @@
+---
+// Layout das páginas que não são post (home, lista do blog, sobre, 404).
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE_LANG } from '../consts';
+
+type Props = Parameters<typeof BaseHead>[0] & { wide?: boolean };
+const { wide = false, ...props } = Astro.props;
+---
+
+<!doctype html>
+<html lang={SITE_LANG}>
+	<head>
+		<BaseHead {...props} />
+		<slot name="head" />
+	</head>
+	<body>
+		<Header />
+		<main class:list={{ wide }}>
+			<slot />
+		</main>
+		<Footer />
+	</body>
+</html>
