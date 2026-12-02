@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
+import { planoDa, precoPorMes } from "models/planos.js";
 
 // A aba Acesso do painel (/app#acesso): a credencial com que o Shoyu entra
 // no Compras.gov.br como a empresa (issue #69, ADR 0003). Antes de entregar,
@@ -359,8 +360,9 @@ const SITUACOES = {
   paused: "pausada",
 };
 
-// A Assinatura da empresa, paga no Stripe. O cartão é digitado na página
-// do Stripe, nunca aqui. assinatura: undefined enquanto carrega (ou se o
+// O Plano da empresa: o gratuito, ou o de R$ 90 por mês, com a Assinatura
+// paga no Stripe (models/planos.js). O cartão é digitado na página do
+// Stripe, nunca aqui. assinatura: undefined enquanto carrega (ou se o
 // Shoyu não conseguiu ler), null se nunca assinou, ou { situacao,
 // liberada, valida_ate }. assinar() e abrirPortal() levam a pessoa ao
 // Stripe; lançam Error com a mensagem para a pessoa.
@@ -369,14 +371,17 @@ function Assinatura({ assinatura, assinar, abrirPortal }) {
 
   if (assinatura === undefined) return null;
 
+  const pago = planoDa(assinatura) === "pago";
+  const preco = precoPorMes();
+
   return (
     <section aria-labelledby="assinatura">
-      <h2 id="assinatura">Assinatura</h2>
-      {assinatura ? (
+      <h2 id="assinatura">Plano</h2>
+      {pago ? (
         <p>
-          A assinatura da sua empresa está{" "}
+          A sua empresa está no <b>plano de {preco}</b>, com a assinatura{" "}
           <b>{SITUACOES[assinatura.situacao] ?? assinatura.situacao}</b>
-          {assinatura.liberada && assinatura.valida_ate ? (
+          {assinatura.valida_ate ? (
             <>
               , renovada em{" "}
               {new Date(assinatura.valida_ate).toLocaleDateString("pt-BR")}
@@ -385,13 +390,25 @@ function Assinatura({ assinatura, assinar, abrirPortal }) {
           .
         </p>
       ) : (
-        <p>
-          A sua empresa ainda não assinou o Shoyu. O pagamento é mensal, no
-          cartão, na página segura do Stripe: o Shoyu não vê nem guarda o número
-          do cartão.
-        </p>
+        <>
+          <p>
+            A sua empresa está no <b>plano gratuito</b>
+            {assinatura ? (
+              <>
+                {" "}
+                (a assinatura está{" "}
+                {SITUACOES[assinatura.situacao] ?? assinatura.situacao})
+              </>
+            ) : null}
+            .
+          </p>
+          <p>
+            O plano pago custa <b>{preco}</b>, no cartão, na página segura do
+            Stripe: o Shoyu não vê nem guarda o número do cartão.
+          </p>
+        </>
       )}
-      {assinatura?.liberada ? (
+      {pago ? (
         <button
           className="btn b3"
           type="button"
@@ -407,7 +424,7 @@ function Assinatura({ assinatura, assinar, abrirPortal }) {
           onClick={() => rodar(assinar)}
           disabled={ocupado}
         >
-          Assinar com cartão
+          Assinar por {preco}
         </button>
       )}
       <Erro texto={erro} />

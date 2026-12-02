@@ -33,6 +33,16 @@ async function limpar() {
 }
 
 let chamadasAoStripe;
+let precoNoStripe;
+
+// O preço do Plano pago como o Stripe devolve: R$ 90 por mês.
+const PRECO_DE_90 = {
+  id: "price_mensal_de_teste",
+  active: true,
+  currency: "brl",
+  unit_amount: 9000,
+  recurring: { interval: "month", interval_count: 1 },
+};
 
 beforeEach(async () => {
   process.env.STRIPE_SECRET_KEY = "sk_test_de_mentira";
@@ -40,13 +50,20 @@ beforeEach(async () => {
   process.env.STRIPE_PRECO = "price_mensal_de_teste";
   process.env.SHOYU_URL = "https://shoyu.teste";
   chamadasAoStripe = [];
+  precoNoStripe = PRECO_DE_90;
 
   jest.spyOn(global, "fetch").mockImplementation(async (url, opcoes) => {
     chamadasAoStripe.push({
       url,
+      metodo: opcoes.method,
       cabecalhos: opcoes.headers,
       campos: new URLSearchParams(opcoes.body),
     });
+
+    if (url.includes("/prices/")) {
+      return new Response(JSON.stringify(precoNoStripe), { status: 200 });
+    }
+
     const endereco = url.endsWith("/checkout/sessions")
       ? "https://checkout.stripe.com/c/pay/cs_test_1"
       : "https://billing.stripe.com/p/session/test_1";
@@ -137,6 +154,17 @@ async function situacao(cookies) {
   return resposta.corpo.assinatura;
 }
 
+async function plano(cookies) {
+  const resposta = await chamar(rotaDaAssinatura, { cookies });
+
+  return resposta.corpo.plano;
+}
+
+// As chamadas que criam algo no Stripe (a leitura do preço fica de fora).
+function criacoes() {
+  return chamadasAoStripe.filter((chamada) => chamada.metodo === "POST");
+}
+
 describe("GET /api/v1/minha-empresa/assinatura", () => {
   test("sem sessão, 401", async () => {
     const resposta = await chamar(rotaDaAssinatura);
@@ -151,10 +179,34 @@ describe("GET /api/v1/minha-empresa/assinatura", () => {
     expect(resposta.status).toBe(409);
   });
 
-  test("empresa que nunca assinou: null", async () => {
+  test("empresa que nunca assinou: plano gratuito, sem assinatura", async () => {
     const { cookies } = await entrar();
+    const resposta = await chamar(rotaDaAssinatura, { cookies });
 
-    expect(await situacao(cookies)).toBeNull();
+    expect(resposta.corpo).toEqual({ plano: "gratuito", assinatura: null });
+  });
+
+  test("assinatura em dia: plano pago; cancelada: volta ao gratuito", async () => {
+    const { cookies } = await entrar();
+    const empresaId = await idDaEmpresa();
+
+    await enviar(
+      evento(
+        "customer.subscription.created",
+        assinaturaNoStripe(empresaId, "active"),
+        { criado: 1_790_000_100 },
+      ),
+    );
+    expect(await plano(cookies)).toBe("pago");
+
+    await enviar(
+      evento(
+        "customer.subscription.deleted",
+        assinaturaNoStripe(empresaId, "canceled"),
+        { criado: 1_790_000_200 },
+      ),
+    );
+    expect(await plano(cookies)).toBe("gratuito");
   });
 });
 
@@ -171,8 +223,16 @@ describe("POST /api/v1/minha-empresa/assinatura", () => {
       endereco: "https://checkout.stripe.com/c/pay/cs_test_1",
     });
 
-    const [pedido] = chamadasAoStripe;
+    const [leitura] = chamadasAoStripe;
+    const [pedido] = criacoes();
     const empresaId = await idDaEmpresa();
+
+    expect(leitura).toEqual(
+      expect.objectContaining({
+        url: "https://api.stripe.com/v1/prices/price_mensal_de_teste",
+        metodo: "GET",
+      }),
+    );
 
     expect(pedido.url).toBe("https://api.stripe.com/v1/checkout/sessions");
     expect(pedido.cabecalhos.authorization).toBe("Bearer sk_test_de_mentira");
@@ -218,6 +278,31 @@ describe("POST /api/v1/minha-empresa/assinatura", () => {
     expect(chamadasAoStripe).toHaveLength(0);
   });
 
+  test.each([
+    ["outro valor", { unit_amount: 4900 }],
+    ["outra moeda", { currency: "usd" }],
+    ["anual", { recurring: { interval: "year", interval_count: 1 } }],
+    ["a cada 3 meses", { recurring: { interval: "month", interval_count: 3 } }],
+    ["arquivado", { active: false }],
+  ])(
+    "STRIPE_PRECO que não é R$ 90 por mês (%s): 503 e nenhum checkout",
+    async (_, troca) => {
+      precoNoStripe = { ...PRECO_DE_90, ...troca };
+      const log = jest.spyOn(console, "error").mockImplementation(() => {});
+      const { cookies } = await entrar();
+
+      const resposta = await chamar(rotaDaAssinatura, {
+        metodo: "POST",
+        cookies,
+      });
+
+      expect(resposta.status).toBe(503);
+      expect(resposta.corpo.erro).not.toMatch(/price_|STRIPE/);
+      expect(log.mock.calls.join(" ")).toMatch(/price_mensal_de_teste/);
+      expect(criacoes()).toHaveLength(0);
+    },
+  );
+
   test("quem já assinou e cancelou volta como o mesmo cliente", async () => {
     const { cookies } = await entrar();
     await enviar(
@@ -229,7 +314,7 @@ describe("POST /api/v1/minha-empresa/assinatura", () => {
 
     await chamar(rotaDaAssinatura, { metodo: "POST", cookies });
 
-    expect(chamadasAoStripe[0].campos.get("customer")).toBe("cus_1");
+    expect(criacoes()[0].campos.get("customer")).toBe("cus_1");
   });
 
   test("sem as chaves do Stripe, 503 com texto neutro e o detalhe no log", async () => {

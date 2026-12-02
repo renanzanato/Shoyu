@@ -1,9 +1,15 @@
 # Pagamento
 
-A Assinatura da empresa é paga no Stripe, por cartão, todo mês. Esta é só
-a parte do meio de pagamento. O plano, o preço e quais funções a Assinatura
-libera (a ADR 0003 diz que o resultado pelo PNCP é grátis, e o
-acompanhamento da disputa, o envio e o lance são pagos) vêm depois.
+Dois Planos (`models/planos.js`):
+
+| Plano    | Preço         | Como                                     |
+| -------- | ------------- | ---------------------------------------- |
+| Gratuito | R$ 0          | Toda empresa, sem Assinatura em dia      |
+| Pago     | R$ 90 por mês | Assinatura em dia, por cartão, no Stripe |
+
+O que cada Plano libera ainda não está separado (a ADR 0003 diz que o
+resultado pelo PNCP é grátis, e o acompanhamento da disputa, o envio e o
+lance são pagos).
 
 ## Como funciona
 
@@ -42,13 +48,19 @@ painel                         Shoyu                           Stripe
   acesso no meio de uma disputa por um cartão recusado uma vez. As
   tentativas e o que acontece no fim delas se configuram no Stripe
   (Billing → Revenue recovery).
+- **O preço mostrado é o cobrado.** O valor fica no Stripe
+  (`STRIPE_PRECO`), e o painel mostra o de `models/planos.js`. Antes de
+  abrir o checkout, o Shoyu lê o preço no Stripe e só segue se ele for
+  R$ 90,00, em BRL, mensal e ativo; senão, 503 e o detalhe no log. Mudar o
+  preço é mudar os dois: um preço novo no Stripe (preço no Stripe não se
+  edita) e `CENTAVOS_POR_MES`.
 - **Clique duplo.** O checkout leva uma chave de idempotência por empresa e
   minuto: dois cliques abrem o mesmo checkout.
 
 ## Configurar
 
 1. No painel do Stripe (comece pelo modo de teste), crie o produto e um
-   **preço recorrente mensal em BRL**. O id (`price_...`) vai em
+   **preço recorrente mensal de R$ 90,00 em BRL**. O id (`price_...`) vai em
    `STRIPE_PRECO`.
 2. Em **Developers → API keys**, crie uma **chave restrita** com escrita em
    Checkout Sessions e Customer Portal (e leitura no resto). Ela vai em
@@ -70,7 +82,6 @@ painel                         Shoyu                           Stripe
 - **Nota fiscal (NFS-e).** O Stripe não emite NFS-e. O `invoice.paid` já
   chega e fica anotado; falta escolher o emissor (NFE.io, Focus NFe...),
   conforme o município do CNPJ do Shoyu, e emitir a nota nele.
-- **Plano, preço e segregação** das funções pagas. A trava natural fica em
+- **Segregação** das funções pagas por Plano. A trava natural fica em
   `entrar` e `operar` de `models/sessao-na-plataforma.js`, por onde passam o
   acompanhamento, o envio e o lance.
-- **O botão no painel** (aba Acesso), chamando as rotas acima.

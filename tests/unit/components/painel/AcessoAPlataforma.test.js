@@ -257,22 +257,23 @@ describe("O que o Shoyu fez na plataforma", () => {
   });
 });
 
-describe("Assinatura", () => {
+describe("Plano", () => {
   test("enquanto carrega, a seção não aparece", () => {
-    expect(html({ assinatura: undefined })).not.toMatch(/Assinatura</);
+    expect(html({ assinatura: undefined })).not.toMatch(/>Plano</);
   });
 
-  test("sem assinatura: convida a assinar e diz que o cartão fica no Stripe", () => {
+  test("sem assinatura: plano gratuito, o preço do pago e o cartão no Stripe", () => {
     const pagina = html({ assinatura: null });
 
-    expect(pagina).toMatch(/ainda não assinou/);
-    expect(pagina).toMatch(/Stripe/);
+    expect(pagina).toMatch(/>Plano</);
+    expect(pagina).toMatch(/<b>plano gratuito<\/b>/);
+    expect(pagina).toMatch(/O plano pago custa <b>R\$ 90 por mês<\/b>/);
     expect(pagina).toMatch(/não vê nem guarda o\s+número do cartão/);
-    expect(pagina).toContain("Assinar com cartão");
+    expect(pagina).toContain("Assinar por R$ 90 por mês");
     expect(pagina).not.toContain("Cartão, faturas e cancelamento");
   });
 
-  test("em dia: mostra até quando e leva ao portal, sem assinar de novo", () => {
+  test("em dia: plano de R$ 90, até quando, e o portal em vez de assinar", () => {
     const pagina = html({
       assinatura: {
         situacao: "active",
@@ -281,22 +282,24 @@ describe("Assinatura", () => {
       },
     });
 
+    expect(pagina).toMatch(/<b>plano de R\$ 90 por mês<\/b>/);
     expect(pagina).toMatch(/<b>em dia<\/b>/);
     expect(pagina).toContain("02/01/2027");
     expect(pagina).toContain("Cartão, faturas e cancelamento");
-    expect(pagina).not.toContain("Assinar com cartão");
+    expect(pagina).not.toContain("Assinar por");
   });
 
-  test("cobrança recusada: ainda em dia, mas pede para conferir o cartão", () => {
+  test("cobrança recusada: continua no pago, mas pede para conferir o cartão", () => {
     const pagina = html({
       assinatura: { situacao: "past_due", liberada: true, valida_ate: null },
     });
 
+    expect(pagina).toMatch(/plano de R\$ 90 por mês/);
     expect(pagina).toMatch(/confira o cartão/);
     expect(pagina).toContain("Cartão, faturas e cancelamento");
   });
 
-  test("cancelada: oferece assinar de novo", () => {
+  test("cancelada: volta ao gratuito e oferece assinar de novo", () => {
     const pagina = html({
       assinatura: {
         situacao: "canceled",
@@ -305,8 +308,9 @@ describe("Assinatura", () => {
       },
     });
 
-    expect(pagina).toMatch(/<b>cancelada<\/b>/);
+    expect(pagina).toMatch(/<b>plano gratuito<\/b>/);
+    expect(pagina).toMatch(/a assinatura está cancelada/);
     expect(pagina).not.toContain("01/11/2026");
-    expect(pagina).toContain("Assinar com cartão");
+    expect(pagina).toContain("Assinar por R$ 90 por mês");
   });
 });

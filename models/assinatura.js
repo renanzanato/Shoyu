@@ -1,6 +1,7 @@
 const database = require("../infra/database.js");
 const stripe = require("../infra/stripe.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
+const planos = require("./planos.js");
 
 // A Assinatura da empresa: o pagamento mensal, por cartão, no Stripe
 // (infra/stripe.js). O Shoyu só sabe o que o webhook do Stripe contou: a
@@ -10,8 +11,9 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 // Uma por empresa. Quem assinou é o Usuário que acompanha a empresa; a
 // assinatura continua da empresa se ele sair.
 //
-// O que a Assinatura libera (o plano e a segregação das funções pagas) vem
-// depois; por enquanto ela só diz se está em dia (`liberada`).
+// Em dia, a empresa está no Plano pago (R$ 90 por mês); senão, no gratuito
+// (models/planos.js). O que cada Plano libera (a segregação das funções
+// pagas) vem depois.
 
 // As situações do Stripe em que a empresa está em dia. past_due é a fatura
 // que falhou e o Stripe ainda está tentando cobrar de novo: a empresa não
@@ -51,11 +53,13 @@ function paraResposta(linha) {
   };
 }
 
-// A Assinatura da empresa que o Usuário acompanha, para o painel, ou null.
+// O Plano e a Assinatura da empresa que o Usuário acompanha, para o
+// painel: { plano: "gratuito" | "pago", assinatura: null | {...} }.
 async function situacao(usuarioId) {
   const empresa = await empresaDoUsuario.exigirEmpresa(usuarioId);
+  const assinatura = paraResposta(await daEmpresa(empresa.id));
 
-  return paraResposta(await daEmpresa(empresa.id));
+  return { plano: planos.planoDa(assinatura), assinatura };
 }
 
 // O endereço do checkout do Stripe para assinar. Quem já está em dia não
@@ -68,6 +72,16 @@ async function assinar(usuarioId) {
     throw new ErroDaAssinatura(
       "A sua empresa já tem a assinatura em dia. Cuide dela pelo portal.",
       { conflito: true },
+    );
+  }
+
+  // O que o painel mostra é o que o cartão paga: um STRIPE_PRECO trocado
+  // (outro valor, outra moeda, anual) não abre o checkout.
+  const preco = await stripe.buscarPreco();
+
+  if (!planos.precoConfere(preco)) {
+    throw new stripe.ErroDoStripe(
+      `Stripe: o preço ${process.env.STRIPE_PRECO} não é o do Plano pago (${planos.precoPorMes()}, em BRL, ativo).`,
     );
   }
 

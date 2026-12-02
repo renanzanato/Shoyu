@@ -5,9 +5,13 @@ import sessao from "models/sessao.js";
 // no Stripe.
 //
 // GET  /api/v1/minha-empresa/assinatura
-//   { assinatura: null | { situacao, liberada, valida_ate } }
+//   { plano: "gratuito" | "pago",
+//     assinatura: null | { situacao, liberada, valida_ate } }
+//   Pago é o de R$ 90 por mês, com a Assinatura em dia.
 // POST /api/v1/minha-empresa/assinatura
 //   { endereco } do checkout do Stripe, para onde o painel manda a pessoa.
+//   Antes, o Shoyu confere que STRIPE_PRECO é R$ 90 por mês em BRL; se não
+//   for, 503 e o detalhe no log.
 //   O cartão é digitado lá e nunca passa pelo Shoyu. Quem já está em dia
 //   recebe 409 e cuida da assinatura pelo portal
 //   (/api/v1/minha-empresa/assinatura/portal).
@@ -40,9 +44,7 @@ async function rotaDaAssinatura(request, response) {
         .json({ endereco: await assinatura.assinar(quem.id) });
     }
 
-    return response
-      .status(200)
-      .json({ assinatura: await assinatura.situacao(quem.id) });
+    return response.status(200).json(await assinatura.situacao(quem.id));
   } catch (erro) {
     if (erro instanceof assinatura.ErroSemEmpresaAcompanhada) {
       return response.status(409).json({

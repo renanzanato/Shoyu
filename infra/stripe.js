@@ -59,6 +59,7 @@ function formulario(campos, prefixo = "", partes = new URLSearchParams()) {
 
 // `idempotencia`: a mesma chave no mesmo pedido devolve o mesmo resultado
 // em vez de criar outro (um clique duplo não abre dois checkouts).
+// Sem `campos`, é um GET (leitura).
 async function chamar(caminho, campos, idempotencia) {
   exigirConfiguracao();
 
@@ -66,13 +67,15 @@ async function chamar(caminho, campos, idempotencia) {
 
   try {
     resposta = await fetch(`${API}${caminho}`, {
-      method: "POST",
+      method: campos ? "POST" : "GET",
       headers: {
         authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
-        "content-type": "application/x-www-form-urlencoded",
+        ...(campos
+          ? { "content-type": "application/x-www-form-urlencoded" }
+          : {}),
         ...(idempotencia ? { "idempotency-key": idempotencia } : {}),
       },
-      body: formulario(campos).toString(),
+      ...(campos ? { body: formulario(campos).toString() } : {}),
       signal: AbortSignal.timeout(TEMPO_MAXIMO_DA_CHAMADA_MS),
     });
   } catch (erro) {
@@ -90,6 +93,14 @@ async function chamar(caminho, campos, idempotencia) {
   }
 
   return corpo;
+}
+
+// O preço de STRIPE_PRECO como o Stripe tem: { unit_amount, currency,
+// recurring: { interval, interval_count }, active }.
+async function buscarPreco() {
+  exigirConfiguracao();
+
+  return chamar(`/prices/${encodeURIComponent(process.env.STRIPE_PRECO)}`);
 }
 
 // O endereço do checkout da assinatura mensal, só cartão. A empresa vai
@@ -162,6 +173,7 @@ function assinaturaValida(corpoBruto, cabecalho, agora = Date.now()) {
 }
 
 exports.ErroDoStripe = ErroDoStripe;
+exports.buscarPreco = buscarPreco;
 exports.abrirCheckout = abrirCheckout;
 exports.abrirPortal = abrirPortal;
 exports.assinaturaValida = assinaturaValida;

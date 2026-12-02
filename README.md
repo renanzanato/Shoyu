@@ -812,18 +812,20 @@ As telas da sessão pública do lado do fornecedor não estão em nenhum
 manual: os seletores (`TELAS_DA_SESSAO`) seguem a plataforma simulada dos
 testes e precisam ser conferidos na primeira sessão de verdade.
 
-## Assinatura (pagamento)
+## Plano e Assinatura (pagamento)
 
-O pagamento mensal da empresa, por cartão, no Stripe. Por enquanto é só o
-meio de pagamento: o plano, o preço e quais funções a Assinatura libera
-vêm depois. Detalhes e como configurar em `docs/pagamento.md`.
+Dois Planos: o gratuito e o pago, de R$ 90 por mês, por cartão, no Stripe
+(`models/planos.js`). O que cada Plano libera ainda não está separado.
+Detalhes e como configurar em `docs/pagamento.md`.
 
-- `GET /api/v1/minha-empresa/assinatura` devolve `{ assinatura }`: `null`,
-  ou `{ situacao, liberada, valida_ate }`. `situacao` é a do Stripe
+- `GET /api/v1/minha-empresa/assinatura` devolve `{ plano, assinatura }`:
+  `plano` é `gratuito` ou `pago`; `assinatura` é `null`, ou
+  `{ situacao, liberada, valida_ate }`. `situacao` é a do Stripe
   (`active`, `past_due`, `canceled`...); `liberada` diz se está em dia.
 - `POST /api/v1/minha-empresa/assinatura` devolve `{ endereco }` do
   checkout do Stripe. O cartão é digitado lá e nunca passa pelo Shoyu.
-  Quem já está em dia recebe 409.
+  Antes, o Shoyu confere que `STRIPE_PRECO` é R$ 90 por mês em reais; se
+  não for, 503. Quem já está em dia recebe 409.
 - `POST /api/v1/minha-empresa/assinatura/portal` devolve `{ endereco }` do
   portal do Stripe: trocar o cartão, ver as faturas, cancelar.
 - `POST /api/v1/webhooks/stripe` recebe os eventos do Stripe, assinados
