@@ -53,13 +53,9 @@ async function arquivoDoDocumento(tipo, { enviados, automaticas, dia }) {
   return enviado ? { arquivo: enviado.arquivo, vencido: true } : null;
 }
 
-// { empresa, arquivos: [{ nome, arquivo (Buffer) }] } na ordem da lista da
-// empresa. Lança ErroSemEmpresaAcompanhada.
-async function montar(usuarioId, { hoje = new Date() } = {}) {
-  const { empresa } = await empresaDoUsuario.consultar(usuarioId);
-
-  if (!empresa) throw new empresaDoUsuario.ErroSemEmpresaAcompanhada();
-
+// Os PDFs enviados e as certidões automáticas da empresa, para escolher o
+// arquivo de cada documento.
+async function contextoDaEmpresa(usuarioId, empresa, hoje) {
   const resultado = await database.query({
     text: `
       SELECT tipo, arquivo, validade::text AS validade FROM documentos_empresa
@@ -67,11 +63,43 @@ async function montar(usuarioId, { hoje = new Date() } = {}) {
     `,
     values: [usuarioId, empresa.id],
   });
-  const contexto = {
+
+  return {
     enviados: new Map(resultado.rows.map((linha) => [linha.tipo, linha])),
     automaticas: await certidoes.daEmpresa(empresa.cnpj, { hoje }),
     dia: prontidao.dataEmBrasilia(hoje),
   };
+}
+
+// Os documentos da empresa que estão em dia, para anexar numa convocação
+// (models/sessao-publica.js): Map tipo -> { nome (do arquivo), arquivo }.
+// Vencido não entra: anexar documento vencido inabilita.
+async function emDiaParaAnexar(usuarioId, empresa, { hoje = new Date() } = {}) {
+  const contexto = await contextoDaEmpresa(usuarioId, empresa, hoje);
+  const emDiaPorTipo = new Map();
+
+  for (const doc of prontidao.DOCUMENTOS_DA_EMPRESA) {
+    const achado = await arquivoDoDocumento(doc.tipo, contexto);
+
+    if (achado && !achado.vencido) {
+      emDiaPorTipo.set(doc.tipo, {
+        nome: nomeNoKit(emDiaPorTipo.size + 1, doc, false),
+        arquivo: achado.arquivo,
+      });
+    }
+  }
+
+  return emDiaPorTipo;
+}
+
+// { empresa, arquivos: [{ nome, arquivo (Buffer) }] } na ordem da lista da
+// empresa. Lança ErroSemEmpresaAcompanhada.
+async function montar(usuarioId, { hoje = new Date() } = {}) {
+  const { empresa } = await empresaDoUsuario.consultar(usuarioId);
+
+  if (!empresa) throw new empresaDoUsuario.ErroSemEmpresaAcompanhada();
+
+  const contexto = await contextoDaEmpresa(usuarioId, empresa, hoje);
   const arquivos = [];
 
   for (const doc of prontidao.DOCUMENTOS_DA_EMPRESA) {
@@ -89,3 +117,4 @@ async function montar(usuarioId, { hoje = new Date() } = {}) {
 }
 
 exports.montar = montar;
+exports.emDiaParaAnexar = emDiaParaAnexar;

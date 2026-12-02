@@ -580,6 +580,9 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
     dos cards): ver "Checklist da empresa".
   - **Montar proposta** (só para quem entrou, com o prazo aberto): leva a
     `/editais/<id>/proposta`.
+  - **Sessão pública** (só para quem entrou, quando o Shoyu já leu algo):
+    o chat do pregoeiro e as convocações e janelas de recurso, com o
+    estado de cada uma (ver "Sessão pública").
 
 - `/editais/<id>/proposta`: a proposta de preço e as declarações padrão da
   Lei 14.133 (a de ME/EPP só para ME e EPP), já com os dados da empresa de
@@ -609,13 +612,215 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   `resumoDoInicio`). A aba **Oportunidades** (`#oportunidades`; `#editais`
   ainda funciona) lista os editais da empresa; "Quero participar" e "Não me
   interessa" vão para o **Funil** (`GET /api/v1/minha-empresa/funil` e
-  `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`); a aba
+  `PUT`/`DELETE /api/v1/minha-empresa/funil/<edital_id>`), com as etapas
+  Analisando, Documentos, Proposta enviada, Disputa, Habilitação e Resultado.
+  Cada cartão diz quem o moveu por último (a pessoa ou o Shoyu, com a fonte)
+  e o resultado que o Shoyu achou no PNCP (ver "Resultado pelo PNCP e
+  avisos"); a aba **Avisos** (`#avisos`, ou `#aviso-<id>` pelo link do
+  e-mail) mostra os avisos do Shoyu, com a contagem de não lidos, o prazo
+  em destaque e, na convocação e na janela de recurso, a ordem da pessoa
+  (ver "Sessão pública"); a aba
   **Documentos** mostra os documentos da empresa (`GET
 /api/v1/minha-empresa/documentos`) e guarda ou baixa o PDF de cada um
-  (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`).
+  (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`); a aba **Acesso**
+  (`#acesso`) guarda e apaga a credencial do Compras.gov.br no cofre e
+  mostra a Sessão na plataforma (ver "Credencial no cofre" e "Sessão na
+  plataforma").
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor de
 teste (`localhost:3001`), então o `npm run dev:teste` precisa estar no ar.
+
+## Resultado pelo PNCP e avisos
+
+Grátis e sem credencial (ADR 0003): o Shoyu descobre sozinho se a empresa
+ganhou ou perdeu os editais que ela segue no Funil.
+
+- **Quais editais**: só os que estão no Funil de alguma empresa fora de
+  Analisando e Descartados. Edital fora do Funil não gera chamada nova ao
+  PNCP. `/api/v1/cron?modo=resultados&limite=20` pede ao PNCP os itens da
+  compra e, dos que têm resultado, quem ganhou (`/itens/{n}/resultados`),
+  pelo mesmo cliente do PNCP da coleta (ritmo, repetição e 429). Guarda em
+  `resultados_dos_itens`; a página `/editais/<id>` mostra o fornecedor e os
+  valores de cada item, com o link do PNCP, e o resultado cancelado como
+  cancelado. Cada edital é consultado uma vez por rodada, até o resultado
+  ficar completo (`models/resultado-no-pncp.js`).
+- **Completo**: todo item tem um resultado informado ou acabou cancelado,
+  deserto ou fracassado, e algum item tem vencedor. Resultado parcial não
+  move nada. "Ganhou" se o fornecedor de algum item é o CNPJ da empresa,
+  ou se há um contrato publicado no PNCP com o CNPJ dela (`atos_da_compra`,
+  com o link do contrato); senão, "perdeu". Com o resultado parcial, o edital não se move, nem com o contrato. As atas não trazem o
+  fornecedor, então não decidem.
+- **No Funil**: o edital vai para Resultado, marcado como ganhou ou perdeu,
+  com quem moveu = o Shoyu e a fonte. Se a pessoa já tinha posto em
+  Resultado, ele só ganha a marcação. O resultado move o edital uma vez só:
+  se a pessoa tirar o edital de Resultado (um recurso, por exemplo), ele
+  fica onde ela pôs, e o cartão mostra a divergência com a fonte e o botão
+  "Ir para Resultado". As etapas Disputa e Habilitação andam sozinhas pela
+  sessão pública (ver "Sessão pública"), ou à mão.
+- **Avisos**: cada resultado gera um aviso, uma vez só por edital
+  (`models/avisos.js`). `GET /api/v1/minha-empresa/avisos` devolve
+  `{ avisos, nao_lidos }` da empresa de quem entrou, e
+  `PATCH /api/v1/minha-empresa/avisos/<aviso_id>` com `{ "lido": true }`
+  marca como lido. É o primeiro aviso que o Shoyu manda por conta própria:
+  só eventos com prazo ou resultado, nunca marketing. Os outros tipos são
+  o da Sessão na plataforma que parou ou precisa da pessoa (`tipo:
+"sessao"`, com `estado` e `motivo`, ver "Sessão na plataforma"), que leva
+  à aba Acesso, e o da sessão pública (`tipo: "sessao_publica"`, ver
+  "Sessão pública").
+- **E-mail**: `/api/v1/cron?modo=avisos` manda cada aviso por e-mail ao
+  Usuário que tem e-mail (o que entrou pelo Google), com o link
+  `<SHOYU_URL>/app#aviso-<id>`. O provedor é o Resend (`infra/email.js`),
+  com `RESEND_API_KEY` e `EMAIL_REMETENTE`; sem eles, nada sai e o aviso
+  fica no painel. A falha é tentada de novo na rodada seguinte (até 5
+  vezes), com o id do aviso como chave de idempotência, para não duplicar.
+
+O agendador roda `resultados` e `avisos` depois da hidratação de detalhes e
+antes da conferência na origem (`infra/scripts/agendar-coletas.js`).
+
+## Credencial no cofre
+
+Primeira parte do Shoyu operar no Compras.gov.br em nome da empresa (issue
+#69, ADR 0003): o Shoyu guarda a credencial, e a Sessão na plataforma (a
+seguir) entra com ela. Detalhes em `docs/cofre.md`.
+
+- `GET /api/v1/minha-empresa/credencial` devolve `{ credencial }`: `null`,
+  ou o tipo, o CPF mascarado (`***.982.247-**`) e as datas. A senha nunca
+  volta.
+- `PUT /api/v1/minha-empresa/credencial` com
+  `{ tipo: "govbr" | "colaborador", cpf, senha, aviso_aceito: true }` guarda
+  ou troca. Sem aceitar o aviso de acesso, não guarda (400). O padrão é o
+  gov.br do próprio Usuário. O CPF colaborador da empresa, que só abre o
+  CNPJ, é a opção mais segura. Nunca o CPF de alguém da equipe do Shoyu.
+- `DELETE /api/v1/minha-empresa/credencial` revoga: o cofre esquece na hora,
+  e a Sessão na plataforma acaba junto. Deixar de acompanhar a empresa, ou
+  trocar de empresa, também apaga. Trocar a credencial apaga a sessão da
+  anterior.
+- O CPF e a senha só existem cifrados (AES-256-GCM, `infra/cofre.js`), com
+  a chave em `COFRE_CHAVE`, fora do banco. Sem a chave, nada se guarda
+  (503). A credencial é de quem a entregou, para a empresa que ele
+  acompanha.
+
+## Sessão na plataforma
+
+O Shoyu logado no Compras.gov.br como a empresa, com a credencial do cofre
+(issue #96, ADR 0003). Detalhes em `docs/cofre.md`, "A sessão".
+
+- `GET /api/v1/minha-empresa/sessao-na-plataforma` devolve `{ sessao }`:
+  `null` antes da primeira entrada, ou `{ estado, motivo, pronta_em,
+atualizada_em }`. Estados: `entrando`, `aguardando_aprovacao`,
+  `aguardando_codigo`, `pronta` e `parou` (com o motivo para a pessoa).
+- `POST /api/v1/minha-empresa/sessao-na-plataforma` entra, ou continua a
+  entrada. Na primeira vez, o gov.br pede o segundo fator: a aba Acesso pede
+  para aprovar no app gov.br e pergunta de novo a cada 5 segundos, ou, se o
+  gov.br pede o código do app, a pessoa digita e o painel manda
+  `{ codigo: "123456" }` (usado uma vez, nunca guardado). O Shoyu marca "não
+  pedir de novo neste navegador", e o perfil do navegador da empresa vira
+  dispositivo confiável. Com o login caído, a mesma chamada entra de novo
+  sozinha, sem o celular.
+- **Parar e chamar a pessoa** (issue #98): com CPF ou senha recusados,
+  código recusado, CPF que não representa a empresa no Compras.gov.br, tela
+  desconhecida, navegador fora do ar ou espera de mais de 9 minutos, o
+  Shoyu para, desliga o navegador e não repete nada sozinho. Com o captcha
+  (nunca contornado) ou o código pedido de novo, o navegador fica ligado
+  (`aguardando_pessoa`, `aguardando_codigo`): a resposta traz
+  `tela_ao_vivo`, o endereço da tela ao vivo do Browserbase, e a aba Acesso
+  mostra o navegador num iframe para a pessoa resolver. Enquanto o desafio
+  está na tela, o Shoyu não mexe em nada; quando a tela anda, ele continua
+  de onde a pessoa deixou. Cada vez que a sessão para ou passa a precisar
+  da pessoa, sai um Aviso (`tipo: "sessao"`), no painel e por e-mail. Esperar
+  a aprovação no celular, na primeira entrada, não avisa: a pessoa está no
+  painel. No Chromium local não há tela ao vivo (`tela_ao_vivo: null`).
+- O navegador (`infra/navegador.js`) roda no Browserbase
+  (`NAVEGADOR_PROVEDOR=browserbase`), ou num Chromium local só no
+  desenvolvimento e nos testes. O caminho do login, tela a tela, fica em
+  `infra/compras-gov.js`. Sem navegador configurado, responde 503.
+- `/api/v1/cron?modo=perfis` apaga no provedor os perfis revogados que ele
+  recusou na hora (provedor fora do ar). Roda todo dia, depois dos e-mails
+  dos avisos (`infra/scripts/agendar-coletas.js`).
+
+- **Histórico** (issue #97): cada passo do Shoyu na plataforma fica
+  registrado com a foto da tela (`models/acoes-na-plataforma.js`). A foto
+  sai com os campos de senha, CPF e código e o texto do CPF cobertos, e o
+  endereço sem a consulta. `GET /api/v1/minha-empresa/acoes-na-plataforma`
+  devolve `{ acoes }`, as 50 mais novas e todas as feitas por ordem da
+  pessoa, como anexar ou registrar a intenção de recurso (`{ id, acao,
+descricao, detalhe, endereco, tem_tela, feita_em }`), e
+  `GET /api/v1/minha-empresa/acoes-na-plataforma/<acao_id>` devolve a foto
+  (JPEG). Só quem entregou a credencial vê; de outro Usuário, 404. A aba
+  Acesso mostra a lista, e a foto só carrega quando a pessoa abre. Ficam as
+  200 mais novas por Usuário e empresa, fora as feitas por ordem da pessoa,
+  que não saem. O histórico fica depois de apagar a
+  credencial e sai quando o Usuário troca de empresa ou deixa de acompanhar.
+
+Os testes rodam num Chromium de verdade contra um gov.br e um
+Compras.gov.br de mentira (`tests/integration/plataforma-simulada.js`,
+preparados por `tests/integration/sessao-simulada.js`). Na foto da tela, os
+campos de credencial da simulação são verdes, e o teste confere que nenhum
+verde sobra.
+
+## Sessão pública
+
+Logado como a empresa, o Shoyu acompanha a sessão pública de cada edital do
+Funil antes do Resultado (fora os Descartados) em que ela participa no
+Compras.gov.br (issue #70, ADR 0003). Vale também para a proposta que a
+empresa mandou à mão, com o edital ainda em Analisando ou Documentos: só as
+compras que aparecem nas participações dela são abertas. O
+código fica em `models/sessao-publica.js`, e as telas em
+`infra/compras-gov.js`. Detalhes em `docs/cofre.md`, "A sessão pública".
+
+- **Leitura**: `/api/v1/cron?modo=sessao-publica&limite=10` usa a Sessão
+  na plataforma pronta de cada empresa: abre as participações
+  (`COMPRAS_GOV_PARTICIPACOES`) e, das compras que batem com o `compra=`
+  do link do PNCP, a fase, a situação da empresa, o chat do pregoeiro, a
+  convocação de anexo e a janela de intenção de recurso. Cada tela vai
+  para o histórico, com a foto. Roda a cada 5 minutos
+  (`.github/workflows/sessao-publica.yaml`), porque a janela de recurso
+  pode durar só 10 minutos (IN 73/2022, art. 40). A mesma empresa não é
+  lida de novo em menos de 3 minutos. Sem `COMPRAS_GOV_PARTICIPACOES`, a
+  rodada não lê nada e avisa no log do servidor.
+- **Funil**: a fase de disputa leva o edital a Disputa, e a de julgamento,
+  habilitação ou recurso o leva a Habilitação, com quem moveu = o Shoyu e a
+  fonte (o link do edital no Compras.gov.br). Como no Resultado, cada fase
+  move o edital uma vez só: se a pessoa tirar de lá, ele fica onde ela pôs.
+  O Shoyu nunca volta etapa nem tira o edital de Resultado.
+- **Chat**: as mensagens do pregoeiro aparecem na página do edital
+  (`/editais/<id>`, para quem entrou), sem repetir, marcadas quando são
+  para a empresa. `GET /api/v1/minha-empresa/sessao-publica/<edital_id>`
+  devolve `{ mensagens, pendencias }`.
+- **Resposta ao pregoeiro** (#85): a mensagem nova do pregoeiro para a
+  empresa vira um aviso (`evento: "mensagem"`) com um rascunho de resposta
+  da IA (`models/resposta-ao-pregoeiro.js`), que recebe só o que é público:
+  a mensagem, o objeto e o órgão do edital e o nome da empresa. Sem a IA
+  configurada, o campo vem vazio. A mensagem para todos não vira aviso: o
+  fornecedor não responde a ela. O campo de resposta da plataforma só abre
+  enquanto o pregoeiro está com a empresa selecionada, nas fases de
+  aceitação, habilitação e admissibilidade
+  ([FAQ do Pregão Eletrônico, fornecedor](https://www.gov.br/compras/pt-br/acesso-a-informacao/perguntas-frequentes/perguntas-frequentes/pregao-eletronico-fornecedor)): se estiver fechado no
+  envio, nada sai (409), o histórico guarda a tela e o texto aprovado fica
+  no aviso para mandar de novo com um clique.
+- **Avisos com prazo** (`tipo: "sessao_publica"`, com `evento`): a
+  convocação de anexo, com o prazo que a tela mostra e os documentos
+  pedidos que a empresa tem em dia no Shoyu (`emDiaParaAnexar` em
+  `models/kit.js`), o que falta aparecendo como faltando; a janela de
+  intenção de recurso, com o prazo e o tempo que falta; a inabilitação; e
+  o prazo que venceu sem envio, inclusive a janela que abriu e fechou entre
+  duas leituras. O painel e o e-mail põem o prazo em destaque. Se a plataforma
+  prorrogar o prazo, a pendência reabre e sai outro aviso.
+- **Só com a ordem da pessoa**: `POST
+/api/v1/minha-empresa/pendencias/<pendencia_id>` com
+  `{ documentos: [tipos] }` anexa na convocação só os documentos aprovados
+  (o "aprovo" de um clique no aviso), com `{ motivo }` registra a
+  intenção de recurso com o motivo escrito pela pessoa, e com `{ texto }`
+  escreve no chat a resposta ao pregoeiro, exatamente o texto aprovado. Cada envio sai uma
+  vez só e entra no histórico com a tela. Prazo vencido (no Shoyu ou na
+  plataforma) bloqueia o envio e avisa (409). Sem a Sessão na plataforma
+  pronta, ou se o relogin parar antes do envio (captcha, código), nada sai e
+  a pessoa pode aprovar de novo depois de resolver na aba Acesso (409). Se a tela fugir do esperado no meio, a sessão para e chama a
+  pessoa, e a pendência fica `falhou`: o Shoyu não repete no escuro.
+
+As telas da sessão pública do lado do fornecedor não estão em nenhum
+manual: os seletores (`TELAS_DA_SESSAO`) seguem a plataforma simulada dos
+testes e precisam ser conferidos na primeira sessão de verdade.
 
 ## Login
 

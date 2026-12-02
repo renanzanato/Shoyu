@@ -155,7 +155,13 @@ test("avançar e voltar entre as etapas, e o que foi gravado fica ao recarregar"
     naPrimeira.getByRole("button", { name: "← voltar" }),
   ).toHaveCount(0);
 
-  for (const etapa of ["documentos", "proposta_enviada", "resultado"]) {
+  for (const etapa of [
+    "documentos",
+    "proposta_enviada",
+    "disputa",
+    "habilitacao",
+    "resultado",
+  ]) {
     await cartaoNoKanban(page, id)
       .getByRole("button", { name: "avançar →" })
       .click();
@@ -170,14 +176,17 @@ test("avançar e voltar entre as etapas, e o que foi gravado fica ao recarregar"
   await cartaoNaColuna(page, "resultado", id)
     .getByRole("button", { name: "← voltar" })
     .click();
-  await expect(cartaoNaColuna(page, "proposta_enviada", id)).toBeVisible();
+  await expect(cartaoNaColuna(page, "habilitacao", id)).toBeVisible();
+  await expect(cartaoNaColuna(page, "habilitacao", id)).toContainText(
+    "Movido por você",
+  );
 
   // Espera a gravação (a tela muda antes da resposta) e recarrega.
   await expect
     .poll(async () => (await funilModel.listar(usuarioId)).itens[0]?.etapa)
-    .toBe("proposta_enviada");
+    .toBe("habilitacao");
   await pagina.abrir(page, "/app#funil");
-  await expect(cartaoNaColuna(page, "proposta_enviada", id)).toBeVisible();
+  await expect(cartaoNaColuna(page, "habilitacao", id)).toBeVisible();
 });
 
 test("se a API falha ao avançar, o cartão volta para a etapa em que estava", async ({

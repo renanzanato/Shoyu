@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> Os trechos "o Shoyu só responde" e "o Shoyu monta e a empresa envia" foram substituídos pela [ADR 0003](0003-shoyu-opera-na-plataforma.md).
+
 # WhatsApp first
 
 O WhatsApp passa a ser o canal principal do Shoyu: pela conversa, a pessoa informa o CNPJ, vê as oportunidades, escolhe em quais participar, sabe o que falta de documento e recebe a Proposta montada, com os links e o caminho para enviar na plataforma de origem. A web (`/app`) continua no ar e completa para quem preferir. O motivo é deixar o produto simples o bastante para o momento aha (a Proposta pronta) chegar rápido, sem a pessoa precisar aprender um painel. Isto substitui o trecho da ADR 0001 que deixava "chat com IA/WhatsApp" escondido até a Camada 2.

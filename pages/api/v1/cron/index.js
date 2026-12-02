@@ -2,7 +2,11 @@ import { timingSafeEqual } from "node:crypto";
 import coleta from "models/coleta.js";
 import conferenciaNaOrigem from "models/conferencia-na-origem.js";
 import atosDaCompra from "models/atos-da-compra.js";
+import avisos from "models/avisos.js";
 import monitoramento from "models/monitoramento.js";
+import perfisDoNavegador from "models/perfis-do-navegador.js";
+import resultadoNoPncp from "models/resultado-no-pncp.js";
+import sessaoPublica from "models/sessao-publica.js";
 
 // Só quem conhece o CRON_SECRET pode disparar a coleta. O segredo vem no
 // cabeçalho "Authorization: Bearer <segredo>".
@@ -155,6 +159,36 @@ const MODOS = {
     parametros: ["modo", "limite", "proximo"],
     validarProximo: validarProximoDeFila,
     executar: (opcoes) => atosDaCompra.carregarOrgaos(opcoes),
+  },
+  // O resultado de cada item dos editais que estão no Funil de alguma
+  // empresa: move o Funil para Resultado e gera os avisos.
+  resultados: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => resultadoNoPncp.conferir(opcoes),
+  },
+  // Lê a sessão pública no Compras.gov.br, logado como cada empresa com a
+  // Sessão na plataforma pronta: move o Funil para Disputa e Habilitação,
+  // guarda o chat e avisa a convocação e a janela de recurso (issue #70).
+  // Roda a cada 5 minutos (.github/workflows/sessao-publica.yaml).
+  "sessao-publica": {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => sessaoPublica.acompanhar(opcoes),
+  },
+  // Manda por e-mail os avisos que ainda não foram (sem o provedor
+  // configurado, não faz nada).
+  avisos: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => avisos.enviarEmails(opcoes),
+  },
+  // Apaga no provedor do navegador os perfis das Sessões na plataforma
+  // revogadas que o provedor recusou na hora (sem navegador, não faz nada).
+  perfis: {
+    parametros: ["modo", "limite", "proximo"],
+    validarProximo: validarProximoDeFila,
+    executar: (opcoes) => perfisDoNavegador.apagarRevogados(opcoes),
   },
   // Confere a fase dos editais nas plataformas de origem integradas.
   origem: {

@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
 import { AcoesDoFunil, Funil } from "components/painel/Acompanhamento.js";
-import BarraLateral, { abaDoHash } from "components/painel/BarraLateral.js";
+import AcessoAPlataforma from "components/painel/AcessoAPlataforma.js";
+import Avisos from "components/painel/Avisos.js";
+import BarraLateral, {
+  abaDoHash,
+  avisoDoHash,
+} from "components/painel/BarraLateral.js";
 import Documentos from "components/painel/Documentos.js";
 import Editais, { DetalheDoEdital } from "components/painel/Editais.js";
 import Inicio from "components/painel/Inicio.js";
@@ -80,6 +85,20 @@ const CERTIDOES_PARADAS = {
 
 const FUNIL_VAZIO = { etapas: [], itens: [], descartados: [] };
 
+const AVISOS_VAZIOS = { avisos: [], nao_lidos: 0 };
+
+// Marca (ou desmarca) um aviso como lido na lista, mantendo a contagem.
+function comLido(estado, avisoId, lido) {
+  const avisos = estado.avisos.map((aviso) =>
+    aviso.id === avisoId ? { ...aviso, lido } : aviso,
+  );
+
+  return {
+    avisos,
+    nao_lidos: avisos.filter((aviso) => !aviso.lido).length,
+  };
+}
+
 // Os documentos da empresa, já como linhas da tabela (situação de hoje).
 async function buscarLinhasDosDocumentos() {
   const corpo = await cliente.buscarDocumentos({ fetch });
@@ -99,7 +118,12 @@ export default function Painel({
   const [editais, setEditais] = useState(EDITAIS_VAZIOS);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [funil, setFunil] = useState(FUNIL_VAZIO);
+  const [avisos, setAvisos] = useState(AVISOS_VAZIOS);
+  const [avisoEmFoco, setAvisoEmFoco] = useState(null);
   const [documentos, setDocumentos] = useState(null);
+  const [credencial, setCredencial] = useState(undefined);
+  const [sessaoNaPlataforma, setSessaoNaPlataforma] = useState(undefined);
+  const [acoesNaPlataforma, setAcoesNaPlataforma] = useState(undefined);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
   const [editalEmDetalhe, setEditalEmDetalhe] = useState(null);
   const [detalheAberto, setDetalheAberto] = useState(false);
@@ -118,6 +142,7 @@ export default function Painel({
   useEffect(() => {
     function lerAba() {
       setAba(abaDoHash(window.location.hash));
+      setAvisoEmFoco(avisoDoHash(window.location.hash));
     }
     lerAba();
     window.addEventListener("hashchange", lerAba);
@@ -162,7 +187,11 @@ export default function Painel({
     if (!empresa) {
       setEditais(EDITAIS_VAZIOS);
       setFunil(FUNIL_VAZIO);
+      setAvisos(AVISOS_VAZIOS);
       setDocumentos(null);
+      setCredencial(undefined);
+      setSessaoNaPlataforma(undefined);
+      setAcoesNaPlataforma(undefined);
       setCertidoes(CERTIDOES_PARADAS);
       return;
     }
@@ -198,9 +227,39 @@ export default function Painel({
       .then((corpo) => ativo && setFunil(corpo))
       .catch(() => {});
 
+    cliente
+      .buscarAvisos({ fetch })
+      .then((corpo) => ativo && setAvisos(corpo))
+      .catch(() => {});
+
     buscarLinhasDosDocumentos()
       .then((linhas) => ativo && setDocumentos(linhas))
       .catch(() => ativo && setDocumentos([]));
+
+    setCredencial(undefined);
+    cliente
+      .buscarCredencial({ fetch })
+      .then((corpo) => ativo && setCredencial(corpo.credencial))
+      // O cofre não abriu: algo pode estar guardado, e a pessoa ainda apaga.
+      .catch(
+        (erro) =>
+          ativo &&
+          setCredencial({
+            erro: erro.explicacao ?? "Não deu para abrir o cofre agora.",
+          }),
+      );
+
+    setSessaoNaPlataforma(undefined);
+    cliente
+      .buscarSessaoNaPlataforma({ fetch })
+      .then((corpo) => ativo && setSessaoNaPlataforma(corpo.sessao))
+      .catch(() => ativo && setSessaoNaPlataforma(undefined));
+
+    setAcoesNaPlataforma(undefined);
+    cliente
+      .buscarAcoesNaPlataforma({ fetch })
+      .then((corpo) => ativo && setAcoesNaPlataforma(corpo.acoes))
+      .catch(() => ativo && setAcoesNaPlataforma(undefined));
 
     // A situação muda com o dia: quem deixa a aba aberta e volta para ela
     // vê a de hoje.
@@ -424,8 +483,14 @@ export default function Painel({
 
     return gravarNoFunil(
       item.edital_id,
+      // Movido à mão: quem moveu passa a ser a pessoa.
       (atual) =>
-        moverNoFunil(atual, existente ? { ...existente, etapa } : item),
+        moverNoFunil(
+          atual,
+          existente
+            ? { ...existente, etapa, movido_por: "pessoa", fonte: null }
+            : item,
+        ),
       () => cliente.moverNoFunil(item.edital_id, etapa, { fetch }),
       textoDoAviso,
     );
@@ -467,6 +532,76 @@ export default function Painel({
     tirar(editalId, "Restaurado: o edital voltou para Oportunidades");
   }
 
+  // Some com a contagem na hora; se a gravação falhar, só este aviso volta
+  // a não lido.
+  async function marcarAvisoLido(avisoId) {
+    setAvisos((atual) => comLido(atual, avisoId, true));
+
+    try {
+      await cliente.marcarAvisoLido(avisoId, { fetch });
+    } catch {
+      setAvisos((atual) => comLido(atual, avisoId, false));
+      avisar("Não deu para salvar. Tente de novo.");
+    }
+  }
+
+  // O "aprovo" num aviso da sessão pública (issue #70). O erro vai para o
+  // aviso com a explicação da API (prazo vencido, sem sessão...).
+  async function aprovarPendencia(pendenciaId, corpo) {
+    try {
+      return await cliente.aprovarPendencia(pendenciaId, corpo, { fetch });
+    } catch (erro) {
+      throw new Error(erro.explicacao ?? "Não deu para enviar. Tente de novo.");
+    }
+  }
+
+  // A credencial do Compras.gov.br: guardar e apagar trocam a aba na hora.
+  // O erro vai para a tela com a explicação da API.
+  async function noCofre(acao, falhou) {
+    try {
+      return await acao();
+    } catch (erro) {
+      throw new Error(erro.explicacao ?? falhou);
+    }
+  }
+
+  async function guardarCredencial(dados) {
+    const corpo = await noCofre(
+      () => cliente.guardarCredencial(dados, { fetch }),
+      "Não deu para guardar. Tente de novo.",
+    );
+    setCredencial(corpo.credencial);
+    // Credencial nova começa de novo: a entrada anterior foi apagada.
+    setSessaoNaPlataforma(null);
+    avisar("Credencial guardada no cofre");
+  }
+
+  async function apagarCredencial() {
+    await noCofre(
+      () => cliente.apagarCredencial({ fetch }),
+      "Não deu para apagar. Tente de novo.",
+    );
+    setCredencial(null);
+    // A Sessão na plataforma acaba junto (issue #96).
+    setSessaoNaPlataforma(null);
+    avisar("Credencial apagada: o Shoyu não tem mais o acesso");
+  }
+
+  // Entra no Compras.gov.br, ou continua a entrada (a aprovação no app
+  // gov.br, ou o código dele).
+  async function entrarNaPlataforma(dados) {
+    const corpo = await noCofre(
+      () => cliente.entrarNaPlataforma(dados, { fetch }),
+      "Não deu para entrar no Compras.gov.br. Tente de novo.",
+    );
+    setSessaoNaPlataforma(corpo.sessao);
+    // Cada entrada deixa passos novos no histórico (issue #97).
+    cliente
+      .buscarAcoesNaPlataforma({ fetch })
+      .then((historico) => setAcoesNaPlataforma(historico.acoes))
+      .catch(() => {});
+  }
+
   const itemEmDetalhe =
     editalEmDetalhe &&
     funil.itens.find(({ edital_id }) => edital_id === editalEmDetalhe.id);
@@ -474,6 +609,7 @@ export default function Painel({
   const contagem = {
     oportunidades: empresa ? cartoes.length : null,
     funil: empresa ? funil.itens.length : null,
+    avisos: empresa ? avisos.nao_lidos || null : null,
     documentos: documentos ? documentosComPendencia(documentos) || null : null,
   };
 
@@ -525,11 +661,31 @@ export default function Painel({
               restaurar={restaurar}
             />
           </Tela>
+          <Tela nome="avisos" atual={aba}>
+            <Avisos
+              empresa={empresa}
+              avisos={avisos.avisos}
+              emFoco={avisoEmFoco}
+              marcarLido={marcarAvisoLido}
+              aprovarPendencia={aprovarPendencia}
+            />
+          </Tela>
           <Tela nome="documentos" atual={aba}>
             <Documentos
               empresa={empresa}
               documentos={documentos}
               enviar={enviarDocumento}
+            />
+          </Tela>
+          <Tela nome="acesso" atual={aba}>
+            <AcessoAPlataforma
+              empresa={empresa}
+              credencial={credencial}
+              guardar={guardarCredencial}
+              apagar={apagarCredencial}
+              sessao={sessaoNaPlataforma}
+              entrar={entrarNaPlataforma}
+              acoes={acoesNaPlataforma}
             />
           </Tela>
         </main>

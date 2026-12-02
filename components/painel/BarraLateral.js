@@ -31,6 +31,16 @@ const abas = [
     ),
   },
   {
+    id: "avisos",
+    titulo: "Avisos",
+    icone: (
+      <>
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10 21a2 2 0 0 0 4 0" />
+      </>
+    ),
+  },
+  {
     id: "documentos",
     titulo: "Documentos",
     icone: (
@@ -40,12 +50,31 @@ const abas = [
       </>
     ),
   },
+  {
+    id: "acesso",
+    titulo: "Acesso",
+    icone: (
+      <>
+        <rect x="4" y="11" width="16" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </>
+    ),
+  },
 ];
 
 // Links antigos para #editais abrem as Oportunidades.
 const APELIDOS = { editais: "oportunidades" };
 
+// O aviso que o link do e-mail abre (#aviso-<id>, models/avisos.js), ou
+// null.
+export function avisoDoHash(hash) {
+  return hash.startsWith("#aviso-") ? hash.slice("#aviso-".length) : null;
+}
+
+// O link do e-mail abre um aviso: #aviso-<id> é a aba Avisos.
 export function abaDoHash(hash) {
+  if (avisoDoHash(hash)) return "avisos";
+
   const id = APELIDOS[hash.slice(1)] ?? hash.slice(1);
   return abas.some((aba) => aba.id === id) ? id : "inicio";
 }

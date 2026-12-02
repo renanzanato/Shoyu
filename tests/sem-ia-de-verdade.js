@@ -23,6 +23,23 @@ delete process.env.WHATSAPP_APP_SECRET;
 delete process.env.WHATSAPP_VERIFY_TOKEN;
 delete process.env.WHATSAPP_TOKEN;
 delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+// E o e-mail dos avisos: nenhum teste manda e-mail de verdade. O teste que
+// precisa do provedor simula o fetch e define as variáveis ele mesmo.
+delete process.env.RESEND_API_KEY;
+delete process.env.EMAIL_REMETENTE;
 // Hidratação sob demanda no PNCP: fica offline por padrão nos testes até o
 // teste simular o fetch e habilitar explicitamente.
 delete process.env.SHOYU_PNCP_SOB_DEMANDA;
+// E a chave do cofre de credenciais: o teste do cofre cria a dele, para
+// nenhum teste abrir uma credencial guardada no desenvolvimento.
+delete process.env.COFRE_CHAVE;
+// E o navegador da Sessão na plataforma: nenhum teste abre o Browserbase
+// nem o Compras.gov.br de verdade. O teste da sessão liga o navegador local
+// contra a plataforma simulada (tests/integration/plataforma-simulada.js).
+delete process.env.NAVEGADOR_PROVEDOR;
+delete process.env.NAVEGADOR_PERFIS_DIR;
+delete process.env.BROWSERBASE_API_KEY;
+delete process.env.BROWSERBASE_PROJECT_ID;
+delete process.env.COMPRAS_GOV_ENTRADA;
+delete process.env.COMPRAS_GOV_PARTICIPACOES;
+delete process.env.GOVBR_SSO_URL;

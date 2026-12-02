@@ -87,9 +87,9 @@ afterAll(() => apagarBancoDeTeste(BANCO));
 
 test("as migrations rodam para cima, para baixo e para cima de novo", async () => {
   migrar("up");
-  const comLogin = await tabelas();
+  const todas = await tabelas();
 
-  expect(comLogin).toEqual(
+  expect(todas).toEqual(
     expect.arrayContaining([
       "editais",
       "empresas",
@@ -107,8 +107,100 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "cargas_de_atos",
       "funil",
       "revalidacoes",
+      "resultados_dos_itens",
+      "avisos",
+      "credenciais",
+      "sessoes_na_plataforma",
+      "acoes_na_plataforma",
     ]),
   );
+  expect(await colunas("funil")).toEqual(
+    expect.arrayContaining([
+      "movido_por",
+      "fonte",
+      "resultado",
+      "resultado_fonte",
+    ]),
+  );
+  expect(await colunas("editais")).toContain("resultados_completos_em");
+
+  expect(todas).toEqual(
+    expect.arrayContaining(["mensagens_na_sessao", "pendencias_na_sessao"]),
+  );
+  expect(await colunas("funil")).toContain("fase_na_sessao");
+  expect(await colunas("sessoes_na_plataforma")).toContain(
+    "sessao_publica_lida_em",
+  );
+
+  // Desfaz a da resposta ao pregoeiro: só troca a restrição do tipo da
+  // pendência, nenhuma tabela sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(todas);
+
+  // Desfaz a da sessão pública: as tabelas dela e as colunas novas saem.
+  migrar("down", "1");
+  const semASessaoPublica = todas.filter(
+    (tabela) =>
+      !["mensagens_na_sessao", "pendencias_na_sessao"].includes(tabela),
+  );
+  expect(await tabelas()).toEqual(semASessaoPublica);
+  expect(await colunas("funil")).not.toContain("fase_na_sessao");
+  expect(await colunas("sessoes_na_plataforma")).not.toContain(
+    "sessao_publica_lida_em",
+  );
+
+  // Desfaz a de parar e chamar a pessoa: só troca restrições, nenhuma
+  // tabela sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(semASessaoPublica);
+
+  // Desfaz a do histórico na plataforma: só a tabela dele sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    semASessaoPublica.filter((tabela) => tabela !== "acoes_na_plataforma"),
+  );
+
+  // Desfaz a da Sessão na plataforma: a tabela dela sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    semASessaoPublica.filter(
+      (tabela) =>
+        !["sessoes_na_plataforma", "acoes_na_plataforma"].includes(tabela),
+    ),
+  );
+
+  // Desfaz a do cofre: a tabela das credenciais sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    semASessaoPublica.filter(
+      (tabela) =>
+        ![
+          "credenciais",
+          "sessoes_na_plataforma",
+          "acoes_na_plataforma",
+        ].includes(tabela),
+    ),
+  );
+
+  // Desfaz a do resultado no Funil: as tabelas de resultados e avisos saem,
+  // e as colunas novas também.
+  migrar("down", "1");
+  const comLogin = await tabelas();
+  expect(comLogin).toEqual(
+    semASessaoPublica.filter(
+      (tabela) =>
+        ![
+          "resultados_dos_itens",
+          "avisos",
+          "credenciais",
+          "sessoes_na_plataforma",
+          "acoes_na_plataforma",
+        ].includes(tabela),
+    ),
+  );
+  expect(await colunas("funil")).not.toContain("movido_por");
+  expect(await colunas("funil")).not.toContain("resultado");
+  expect(await colunas("editais")).not.toContain("resultados_conferidos_em");
 
   expect(await colunas("editais")).toContain("resumo");
   expect(await colunas("editais")).toContain("exigencias");
@@ -347,5 +439,5 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await tabelas()).toEqual([]);
 
   migrar("up");
-  expect(await tabelas()).toEqual(comLogin);
+  expect(await tabelas()).toEqual(todas);
 }, 120000);

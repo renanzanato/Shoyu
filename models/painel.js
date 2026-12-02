@@ -6,6 +6,7 @@
 
 import {
   cidadeUf,
+  diaEHora,
   diasAte,
   formatarPrazo,
   formatarValor,
@@ -13,6 +14,15 @@ import {
   valorCurto,
 } from "models/apresentacao.js";
 import prontidaoCatalogo from "models/prontidao.js";
+import {
+  NOMES_DOS_RESULTADOS,
+  textoDoResultado,
+} from "models/textos-do-resultado.js";
+import { LINK_DO_ACESSO, textoDaSessao } from "models/textos-da-sessao.js";
+import {
+  aprovaveis as documentosAprovaveis,
+  textoDaSessaoPublica,
+} from "models/textos-da-sessao-publica.js";
 
 // A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
 const NOTA_ALTA = 70;
@@ -239,9 +249,13 @@ export function semOsDoFunil(cartoes, funil) {
   return cartoes.filter(({ id }) => !fora.has(id));
 }
 
-// Um item do funil (da API) no formato do cartão do kanban.
+// Um item do funil (da API) no formato do cartão do kanban: quem moveu por
+// último (a pessoa ou o Shoyu, com a fonte) e o resultado que o Shoyu achou
+// no PNCP. Resultado com o edital fora de Resultado é a divergência: a
+// pessoa escolheu outra etapa, e o cartão mostra a fonte para ela decidir.
 export function itemDoFunil(item) {
   const orgao = item.orgao_razao_social ? ` · ${item.orgao_razao_social}` : "";
+  const peloShoyu = item.movido_por === "shoyu";
 
   return {
     id: item.edital_id,
@@ -250,6 +264,92 @@ export function itemDoFunil(item) {
     resumo: `${valorCurto(item.valor_total_estimado)} · até ${prazoCurto(
       item.data_encerramento_proposta,
     )}`,
+    movidoPor: {
+      texto: peloShoyu ? "Movido pelo Shoyu" : "Movido por você",
+      fonte: peloShoyu ? (item.fonte ?? null) : null,
+    },
+    resultado: item.resultado
+      ? {
+          texto: NOMES_DOS_RESULTADOS[item.resultado],
+          fonte: item.resultado_fonte ?? null,
+          divergente: item.etapa !== "resultado",
+        }
+      : null,
+  };
+}
+
+// Um aviso do Shoyu (GET /api/v1/minha-empresa/avisos) como a aba Avisos
+// mostra: o resultado de um edital do Funil, ou a Sessão na plataforma que
+// parou ou precisa da pessoa (issue #98). `link` e `textoDoLink`: para onde
+// o aviso leva (a fonte, ou a aba Acesso); `fora`: abre noutra aba.
+export function avisoParaTela(aviso, agora = new Date()) {
+  if (aviso.tipo === "sessao") {
+    return {
+      id: aviso.id,
+      lido: aviso.lido,
+      ...textoDaSessao(aviso),
+      edital: "Acesso à plataforma",
+      link: LINK_DO_ACESSO,
+      textoDoLink: "Abrir o acesso",
+      fora: false,
+      quando: diaEHora(aviso.criado_em),
+    };
+  }
+
+  const orgao = aviso.orgao_razao_social
+    ? ` · ${aviso.orgao_razao_social}`
+    : "";
+
+  if (aviso.tipo === "sessao_publica") {
+    const { titulo, prazo, restante, detalhe } = textoDaSessaoPublica(
+      aviso,
+      agora,
+    );
+    const aprovaveis = documentosAprovaveis(aviso.documentos);
+    const pedeOrdem =
+      aviso.pendencia_id &&
+      (aviso.evento === "recurso" ||
+        aviso.evento === "mensagem" ||
+        (aviso.evento === "convocacao" && aprovaveis.length > 0));
+
+    return {
+      id: aviso.id,
+      lido: aviso.lido,
+      titulo,
+      prazo,
+      restante,
+      detalhe,
+      edital: `${tituloDoEdital(aviso, 80)}${orgao}`,
+      link: `/editais/${aviso.edital_id}`,
+      textoDoLink: "Abrir o edital",
+      fora: false,
+      quando: diaEHora(aviso.criado_em),
+      // O que a pessoa aprova aqui mesmo: na convocação, um clique anexa os
+      // documentos em dia; no recurso, ela escreve o motivo; na mensagem do
+      // pregoeiro, ela edita o rascunho e manda.
+      ordem: pedeOrdem
+        ? {
+            pendenciaId: aviso.pendencia_id,
+            tipo: aviso.tipo_da_pendencia ?? aviso.evento,
+            sugestao: aviso.sugestao ?? "",
+            documentos: aprovaveis.map(({ tipo, nome }) => ({ tipo, nome })),
+            faltando: aviso.documentos
+              .filter((documento) => !documento.tem)
+              .map(({ pedido }) => pedido),
+          }
+        : null,
+    };
+  }
+
+  return {
+    id: aviso.id,
+    lido: aviso.lido,
+    ...textoDoResultado(aviso),
+    edital: `${tituloDoEdital(aviso, 80)}${orgao}`,
+    link: aviso.fonte,
+    textoDoLink: "Ver a fonte",
+    fora: true,
+    quando: diaEHora(aviso.criado_em),
   };
 }
 

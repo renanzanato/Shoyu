@@ -529,6 +529,53 @@ h1 {
   border-radius: 14px;
 }
 
+/* tela ao vivo do navegador do Shoyu (aba Acesso) */
+.tela-ao-vivo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--papel);
+}
+
+/* histórico do Shoyu na plataforma (aba Acesso) */
+.historico {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.historico li {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+
+.historico p {
+  margin: 0 0 4px;
+}
+
+.historico time,
+.historico .fonte {
+  font-family: var(--fm);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.historico .fonte {
+  overflow-wrap: anywhere;
+}
+
+.historico img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
 /* detail */
 .overlay {
   position: fixed;
@@ -689,8 +736,10 @@ h4 {
 /* kanban */
 .kanban {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 1fr);
   gap: 14px;
+  overflow-x: auto;
 }
 
 .col {
@@ -756,6 +805,119 @@ h4 {
 
 .kc .mv.remover {
   color: var(--muted);
+}
+
+/* Quem moveu o cartão e o resultado que o Shoyu achou no PNCP. */
+.kc .quem-moveu {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--fm);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kc .resultado-no-funil {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kc .resultado-no-funil.ganhou {
+  color: var(--verde);
+}
+
+.kc .divergencia {
+  margin-top: 8px;
+  padding: 8px;
+  border-left: 3px solid var(--amarelo);
+  font-size: 13px;
+}
+
+/* Aba Avisos (components/painel/Avisos.js). */
+.avisos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.aviso-do-shoyu {
+  background: var(--papel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+}
+
+.aviso-do-shoyu.nao-lido {
+  border-left: 4px solid var(--azul7);
+}
+
+.aviso-do-shoyu.em-foco {
+  outline: 2px solid var(--azul7);
+}
+
+.aviso-do-shoyu b {
+  font-family: var(--fd);
+  font-weight: 600;
+  font-size: 15px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* O prazo e a ordem da pessoa nos avisos da sessão pública (issue #70). */
+.prazo-do-aviso {
+  display: inline-block;
+  margin: 4px 0 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--azul7);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.restante-do-aviso {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.ordem-da-pessoa {
+  margin: 8px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ordem-da-pessoa ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ordem-da-pessoa .faltando {
+  color: var(--muted);
+}
+
+.ordem-da-pessoa label {
+  display: grid;
+  gap: 4px;
+}
+
+.ordem-da-pessoa textarea {
+  min-height: 80px;
+  font: inherit;
+}
+
+.ordem-com-erro {
+  margin: 0;
+  color: var(--err);
+}
+
+.ordem-feita {
+  margin: 8px 0;
+  font-weight: 600;
 }
 
 .descartados-do-funil,
@@ -1100,6 +1262,7 @@ tr:last-child td {
   }
   .kpis,
   .kanban {
+    grid-auto-flow: row;
     grid-template-columns: 1fr;
   }
   .hello {

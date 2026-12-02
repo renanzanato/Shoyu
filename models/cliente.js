@@ -303,6 +303,69 @@ export function tirarDoFunil(editalId, opcoes = {}) {
   });
 }
 
+// { avisos, nao_lidos } do Shoyu para a empresa.
+export function buscarAvisos(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/avisos", opcoes);
+}
+
+export function marcarAvisoLido(avisoId, opcoes = {}) {
+  return chamar(`/api/v1/minha-empresa/avisos/${encodeURIComponent(avisoId)}`, {
+    ...opcoes,
+    metodo: "PATCH",
+    corpo: { lido: true },
+  });
+}
+
+// O "aprovo" a uma pendência da sessão pública (issue #70): corpo
+// { documentos: [tipos] } na convocação, { motivo } no recurso. Devolve
+// { pendencia }.
+export function aprovarPendencia(pendenciaId, corpo, opcoes = {}) {
+  return chamar(
+    `/api/v1/minha-empresa/pendencias/${encodeURIComponent(pendenciaId)}`,
+    { ...opcoes, metodo: "POST", corpo },
+  );
+}
+
+// { credencial } do Compras.gov.br no cofre: null, ou tipo e CPF mascarado.
+export function buscarCredencial(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/credencial", opcoes);
+}
+
+// dados: { tipo, cpf, senha, aviso_aceito }.
+export function guardarCredencial(dados, opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/credencial", {
+    ...opcoes,
+    metodo: "PUT",
+    corpo: dados,
+  });
+}
+
+export function apagarCredencial(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/credencial", {
+    ...opcoes,
+    metodo: "DELETE",
+  });
+}
+
+export function buscarSessaoNaPlataforma(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/sessao-na-plataforma", opcoes);
+}
+
+// Entra no Compras.gov.br, ou continua a entrada. dados: {} ou { codigo }
+// (o do app gov.br, quando o gov.br pede).
+export function entrarNaPlataforma(dados, opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/sessao-na-plataforma", {
+    ...opcoes,
+    metodo: "POST",
+    corpo: dados,
+  });
+}
+
+// O histórico das ações do Shoyu na plataforma (issue #97).
+export function buscarAcoesNaPlataforma(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/acoes-na-plataforma", opcoes);
+}
+
 export function buscarDocumentos(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/documentos", opcoes);
 }
