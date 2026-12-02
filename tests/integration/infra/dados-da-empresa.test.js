@@ -52,6 +52,47 @@ test("toda tabela da empresa tem decisão para a troca de empresa", async () => 
   ).toEqual([]);
 });
 
+// Dado pessoal ou segredo não fica (CODING_STANDARDS.md): o painel só
+// alcança a empresa atual, e a pessoa não teria como apagar. Cada pedaço do
+// nome da coluna, separado por "_", é comparado.
+const PEDACOS_SENSIVEIS = [
+  "cpf",
+  "cifrada",
+  "senha",
+  "token",
+  "conta",
+  "agencia",
+];
+
+async function colunasSensiveis(tabela) {
+  const resultado = await database.query({
+    text: `
+      SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = $1;
+    `,
+    values: [tabela],
+  });
+
+  return resultado.rows
+    .map(({ column_name }) => column_name)
+    .filter((coluna) =>
+      coluna.split("_").some((pedaco) => PEDACOS_SENSIVEIS.includes(pedaco)),
+    );
+}
+
+test("tabela com CPF, conta ou segredo não fica na troca de empresa", async () => {
+  // Falhou: apague a tabela em `confirmar` e `sair` e passe para APAGADAS.
+  const sensiveis = {};
+  for (const tabela of Object.keys(FICAM)) {
+    const colunas = await colunasSensiveis(tabela);
+    if (colunas.length > 0) sensiveis[tabela] = colunas;
+  }
+
+  expect(sensiveis).toEqual({});
+  // A regra pega o que deve: a credencial, que sai.
+  expect(await colunasSensiveis("credenciais")).toEqual(["cifrada"]);
+});
+
 test("as apagadas aparecem na troca de empresa, e as listas não têm sobra", async () => {
   const codigo = fs.readFileSync("models/empresa-do-usuario.js", "utf8");
 
