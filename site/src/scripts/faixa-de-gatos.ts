@@ -1,19 +1,15 @@
-// A faixa de gatos começa a andar (e os vídeos a tocar) na primeira rolagem.
+// A faixa de gatos anda (e os vídeos tocam) só enquanto aparece na tela.
 // Com "reduzir movimento", fica parada no pôster.
 export function ligarFaixaDeGatos() {
 	const faixa = document.querySelector<HTMLElement>('[data-faixa]');
-	if (!faixa || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	if (!faixa || !('IntersectionObserver' in window)) return;
+	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-	function aoRolar() {
-		if (window.scrollY <= 8) return;
-
-		faixa!.classList.add('on');
-		for (const video of faixa!.querySelectorAll('video')) {
-			video.play()?.catch(() => {});
+	new IntersectionObserver(([entrada]) => {
+		faixa.classList.toggle('on', entrada.isIntersecting);
+		for (const video of faixa.querySelectorAll('video')) {
+			if (entrada.isIntersecting) video.play()?.catch(() => {});
+			else video.pause();
 		}
-		window.removeEventListener('scroll', aoRolar);
-	}
-
-	window.addEventListener('scroll', aoRolar, { passive: true });
-	aoRolar();
+	}).observe(faixa);
 }

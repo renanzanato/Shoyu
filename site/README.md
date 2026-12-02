@@ -23,13 +23,17 @@ Pela linha de comando, de dentro de `site/`: `npx vercel login` (uma vez) e `npx
 
 ## A Home
 
-[src/pages/index.astro](src/pages/index.astro) é a Home que estava no Next (`components/Landing.js` na raiz), com a mesma marcação e o mesmo CSS ([src/styles/home/](src/styles/home/), cópia de `public/css/tokens.css` e `landing.css` da raiz).
+[src/pages/index.astro](src/pages/index.astro) é a landing do design em `OPAH Design/prototipos/shoyu-landing` (hero com a consulta, como funciona, o que faz, planos, comparativo, blog, dúvidas). O CSS fica em [src/styles/home/](src/styles/home/); os textos das seções, dos planos e do comparativo, em listas no topo da página.
+
+- **Planos**: só o Mensal por enquanto; o botão Mensal/Anual volta quando o preço anual for definido. O plano Empresas fica sem botão até haver um canal de contato.
+- **Comparativo**: as três tabelas vêm no HTML (o Google lê todas) e as abas só mostram uma ([src/scripts/landing.ts](src/scripts/landing.ts)). Os dados dos concorrentes são do site de cada um, consultados em dez/2026: revisar a cada trimestre.
+- **Dúvidas** saem também como JSON-LD `FAQPage`.
 
 - **Consulta de CNPJ**: [src/scripts/consulta-cnpj.ts](src/scripts/consulta-cnpj.ts) chama `POST /api/v1/previa` do aplicativo e desenha a empresa e até 3 Oportunidades. O aplicativo limita a 5 consultas por IP por dia; depois, a Home mostra o convite para criar a conta.
 - **CORS**: o aplicativo só responde às origens em `ORIGENS_DO_SITE` (`.env.development` da raiz). Em desenvolvimento, `http://localhost:4321`.
 - **Entrar e Criar conta** levam ao aplicativo. O site não sabe quem já entrou: o aplicativo manda essa pessoa para o painel.
 - **Fontes**: Fraunces, Source Serif 4 e Courier Prime, baixadas no build pela API de fontes do Astro (com o eixo de tamanho óptico, como no Shoyu) e servidas pelo próprio site.
-- **Vídeo dos gatos**: só carrega quando a pessoa rola a página (`preload="none"`).
+- **Vídeo dos gatos**: só carrega e anda enquanto a faixa aparece na tela (`preload="none"`); com "reduzir movimento", fica parada.
 
 ## Escrevendo um post
 
@@ -50,7 +54,7 @@ Copie [src/content/blog/modelo-de-post.md](src/content/blog/modelo-de-post.md). 
 
 - **URL canônica absoluta** em toda página, com barra no fim (`trailingSlash: 'always'`). A 404 leva `noindex` e não tem canonical.
 - **Open Graph e Twitter**: `og:type=article` nos posts, com datas e autor.
-- **JSON-LD `BlogPosting`** em cada post ([layout](src/layouts/BlogPost.astro)) e `Organization` + `WebSite` na Home.
+- **JSON-LD `BlogPosting`** em cada post ([layout](src/layouts/BlogPost.astro)) e `Organization`, `WebSite` e `FAQPage` na Home.
 - **Imagem de compartilhamento** gerada no build: `/og/<post>.png` para post sem capa e `/og-image.png` para as outras páginas ([src/lib/og.ts](src/lib/og.ts)).
 - **Sitemap** em `/sitemap-index.xml` com `lastmod` tirado das datas do post, sem `changefreq`/`priority` (o Google ignora).
 - **RSS** em `/rss.xml`.

@@ -142,21 +142,38 @@ export function ligarConsulta() {
 	const campo = form.querySelector('input')!;
 	const botao = form.querySelector('button')!;
 	const saida = consulta.querySelector<HTMLElement>('[data-saida]')!;
+	// A linha embaixo do campo: "Grátis e sem cadastro", ou o aviso de CNPJ incompleto.
+	const aviso = consulta.querySelector<HTMLElement>('[data-aviso]')!;
+	const textoDoAviso = aviso.textContent;
 	const api = consulta.dataset.api!;
 	const links = { entrar: consulta.dataset.entrar!, cadastro: consulta.dataset.cadastro! };
 	// Só a resposta da última busca entra na tela.
 	let ultimaBusca = 0;
 
+	function avisar(texto: string | null, erro = false) {
+		aviso.textContent = texto;
+		aviso.classList.toggle('erro', erro);
+	}
+
 	campo.addEventListener('input', () => {
 		campo.value = formatarCnpj(campo.value);
+		avisar(textoDoAviso);
 	});
 
 	form.addEventListener('submit', async (evento) => {
 		evento.preventDefault();
+
+		// Incompleto nem vai para a API: não gasta uma das consultas do dia.
+		if (campo.value.replace(/[^0-9A-Z]/g, '').length !== 14) {
+			avisar('Confira o CNPJ: são 14 caracteres.', true);
+			campo.focus();
+			return;
+		}
+
 		const busca = ++ultimaBusca;
 
 		botao.disabled = true;
-		saida.replaceChildren(el('p', { class: 'sub' }, 'Consultando a empresa e os editais...'));
+		saida.replaceChildren(el('p', { class: 'aguarde' }, 'Consultando a empresa e os editais...'));
 
 		let tela: Node[];
 		try {
