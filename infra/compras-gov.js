@@ -694,5 +694,6 @@ module.exports = {
   anexar,
   registrarIntencaoDeRecurso,
   responderAoPregoeiro,
+  fotografar,
   ErroDaTela,
 };

@@ -898,6 +898,12 @@ describe("falha no meio (ADR 0003)", () => {
     });
     const { corpo } = await chamar(rotaDosAvisos, { cookies });
     expect(corpo.avisos.map((aviso) => aviso.tipo)).toContain("sessao");
+    // O aviso leva à aba Acesso, onde a parada tem a última tela (#83).
+    const historico = await chamar(acoesNaPlataforma, { cookies });
+    expect(historico.corpo.acoes[0]).toMatchObject({
+      acao: "parou",
+      tem_tela: true,
+    });
 
     // Parada, a sessão não é usada de novo até a pessoa entrar outra vez.
     sim.plataforma.estado.leituras.length = 0;

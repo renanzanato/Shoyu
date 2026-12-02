@@ -309,12 +309,13 @@ async function andar(
       } catch (erro) {
         if (!(erro instanceof comprasGov.ErroDaTela)) throw erro;
 
-        // A mensagem da tela é do Shoyu, sem nada da credencial.
+        // A mensagem da tela é do Shoyu, sem nada da credencial. A foto é a
+        // tela onde parou, para a pessoa assumir dali (issue #83).
         await acoesNaPlataforma.registrar(daSessao, {
           acao: "parou",
           detalhe: `${MOTIVOS.tela_desconhecida} ${erro.message}`,
           endereco: null,
-          tela: null,
+          tela: await comprasGov.fotografar(conexao.pagina, credencial.cpf),
         });
         resultado = { estado: "parou", motivo: "tela_desconhecida" };
       }

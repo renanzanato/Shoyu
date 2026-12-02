@@ -1,10 +1,13 @@
 import database from "infra/database.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
+import empresaModel from "models/empresa.js";
 import credencial from "pages/api/v1/minha-empresa/credencial.js";
 import sessaoNaPlataforma from "pages/api/v1/minha-empresa/sessao-na-plataforma.js";
 import cron from "pages/api/v1/cron/index.js";
 import { chamar } from "tests/rota.js";
 import { usarSessaoSimulada } from "tests/integration/sessao-simulada.js";
+import { empresaDaReceita } from "tests/empresa-da-receita.js";
+import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
 
 // A Sessão na plataforma (issue #96, ADR 0003), num Chromium de verdade
 // contra um gov.br e um Compras.gov.br de mentira
@@ -12,7 +15,7 @@ import { usarSessaoSimulada } from "tests/integration/sessao-simulada.js";
 jest.setTimeout(60_000);
 
 const sim = usarSessaoSimulada({
-  telefones: ["+5500000000961"],
+  telefones: ["+5500000000961", "+5500000000962"],
   rotas: { credencial, sessaoNaPlataforma },
 });
 const { CNPJ, OUTRO_CNPJ, entrarNoShoyu, guardar, entrar, perfis, linha } = sim;
@@ -209,6 +212,47 @@ describe("depois da primeira entrada", () => {
 
     expect(resposta.corpo.sessao.estado).toBe("pronta");
     expect(sim.plataforma.estado.pedidosDeSegundoFator).toBe(1);
+  });
+});
+
+describe("empresas diferentes (#82)", () => {
+  afterEach(async () => {
+    await database.query({
+      text: "DELETE FROM empresas WHERE cnpj = $1;",
+      values: [OUTRO_CNPJ],
+    });
+  });
+
+  test("não dividem navegador, cookies nem disco", async () => {
+    // O mesmo CPF representa as duas empresas, como um contador.
+    sim.plataforma.estado.cnpjs = [CNPJ, OUTRO_CNPJ];
+    const umaEmpresa = await entrarNoShoyu();
+    await primeiraEntrada(umaEmpresa.cookies);
+    const outra = await entrarNoShoyu({
+      telefone: "+5500000000962",
+      guardarCredencial: false,
+    });
+    await empresaModel.salvar(
+      await empresaDaReceita({ ...ativa, cnpj: OUTRO_CNPJ }),
+    );
+    await empresaDoUsuario.confirmar(outra.conta.id, OUTRO_CNPJ);
+    await guardar(outra.cookies);
+
+    const entrou = await primeiraEntrada(outra.cookies);
+
+    expect(entrou.corpo.sessao.estado).toBe("pronta");
+    // Os cookies e o dispositivo confiável da primeira não valem na outra:
+    // ela passa pelo celular de novo.
+    expect(sim.plataforma.estado.pedidosDeSegundoFator).toBe(2);
+    expect(sim.plataforma.estado.dispositivosConfiaveis).toBe(2);
+    // Um perfil, numa pasta própria, para cada empresa.
+    const { rows } = await database.query(
+      "SELECT empresa_id, perfil_id FROM sessoes_na_plataforma;",
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0].empresa_id).not.toBe(rows[1].empresa_id);
+    expect(rows[0].perfil_id).not.toBe(rows[1].perfil_id);
+    expect(perfis().sort()).toEqual(rows.map((r) => r.perfil_id).sort());
   });
 });
 
