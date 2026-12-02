@@ -15,7 +15,8 @@ const URL_DA_EMPRESA = "/api/v1/minha-empresa";
 const URL_DOS_MARCADOS = "/api/v1/minha-empresa/marcados";
 const ANONIMO = { logado: false, empresa: null, aviso: null, marcados: {} };
 
-const MENSAGENS_DA_PREVIA = {
+// Também usadas pela rota da Home no Astro (models/previa-da-home.js).
+export const MENSAGENS_DA_PREVIA = {
   cnpjIncompleto: "CNPJ inválido. Confira os 14 caracteres.",
   naoEncontrada: "Não achamos esse CNPJ na Receita Federal.",
   semEditais:

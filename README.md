@@ -831,6 +831,32 @@ vêm depois. Detalhes e como configurar em `docs/pagamento.md`.
   onde a Assinatura muda: voltar do checkout não libera nada. Cada evento
   conta uma vez só, e um evento mais velho não sobrescreve o mais novo.
 
+## Prévia da Home no site em Astro
+
+A Home pública está mudando para um site em Astro, no repositório
+`shoyu-blog`, ao lado deste (ADR 0004). A Home do Next continua no ar até o
+site ser publicado. O site consulta o CNPJ por `POST /api/v1/previa` com
+`{ "cnpj": "12.345.678/0001-90" }` (`models/previa-da-home.js`): a resposta é
+a Prévia pronta para a tela, no mesmo formato de `consultarPrevia`
+(`models/cliente.js`): `estado` (`encontrou` ou `sem_editais`), `empresa`
+(`cnpj`, `nome`, `atividade`), `aviso`, `total` real e até 3
+`oportunidades`, cada uma com Encaixe e Elegibilidade com motivo e fonte.
+
+| Resposta | Quando                                                                                                            |
+| -------- | ----------------------------------------------------------------------------------------------------------------- |
+| 200      | A Prévia                                                                                                          |
+| 400      | CNPJ inválido (não conta no limite)                                                                               |
+| 404      | CNPJ que a Receita não conhece                                                                                    |
+| 429      | Passou de 5 consultas no dia (`PREVIAS_POR_DIA`); `Retry-After` diz quantos segundos até a meia-noite de Brasília |
+| 502, 503 | Consulta de CNPJ fora do ar ou no limite da fonte                                                                 |
+
+Os erros trazem `{ erro }` com o texto para a pessoa. O limite conta por IP e
+por dia de Brasília, na tabela `consultas_da_previa`, que guarda só o hash do
+IP. Atrás de um proxy, `CONFIAR_NO_PROXY=1` faz a rota ler o IP pelo
+`X-Forwarded-For`. O site chama de outro domínio, então a rota responde ao
+CORS das origens em `ORIGENS_DO_SITE` (a do `npm run dev` do site é
+`http://localhost:4321`).
+
 ## Login
 
 Sem cadastro e sem senha: `/entrar` tem "Continuar com Google" e
