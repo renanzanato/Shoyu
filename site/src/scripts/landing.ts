@@ -1,6 +1,6 @@
 // O que mexe na landing além da consulta e da faixa: o menu do celular, a
-// chamada final que volta ao campo de CNPJ, as abas do comparativo e as
-// dúvidas (uma aberta por vez).
+// chamada final que volta ao campo de CNPJ e as dúvidas (uma aberta por
+// vez).
 
 const reduzMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -33,31 +33,6 @@ function ligarChamadaFinal() {
 	});
 }
 
-// As três tabelas já vêm no HTML (o Google lê todas); a aba só mostra uma.
-function ligarComparativo() {
-	const abas = [...document.querySelectorAll<HTMLButtonElement>('.abas [role="tab"]')];
-
-	function escolher(escolhida: HTMLButtonElement) {
-		for (const aba of abas) {
-			const ativa = aba === escolhida;
-			aba.setAttribute('aria-selected', String(ativa));
-			aba.tabIndex = ativa ? 0 : -1;
-			document.getElementById(aba.getAttribute('aria-controls')!)!.hidden = !ativa;
-		}
-	}
-
-	abas.forEach((aba, i) => {
-		aba.addEventListener('click', () => escolher(aba));
-		aba.addEventListener('keydown', (e) => {
-			const passo = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-			if (!passo) return;
-			const proxima = abas[(i + passo + abas.length) % abas.length];
-			proxima.focus();
-			escolher(proxima);
-		});
-	});
-}
-
 function ligarDuvidas() {
 	const itens = [...document.querySelectorAll<HTMLElement>('.qa')];
 
@@ -79,6 +54,5 @@ function ligarDuvidas() {
 export function ligarLanding() {
 	ligarMenu();
 	ligarChamadaFinal();
-	ligarComparativo();
 	ligarDuvidas();
 }

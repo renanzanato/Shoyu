@@ -23,10 +23,9 @@ Pela linha de comando, de dentro de `site/`: `npx vercel login` (uma vez) e `npx
 
 ## A Home
 
-[src/pages/index.astro](src/pages/index.astro) é a landing do design em `OPAH Design/prototipos/shoyu-landing` (hero com a consulta, como funciona, o que faz, planos, comparativo, blog, dúvidas). O CSS fica em [src/styles/home/](src/styles/home/); os textos das seções, dos planos e do comparativo, em listas no topo da página.
+[src/pages/index.astro](src/pages/index.astro) é a landing do design em `OPAH Design/prototipos/shoyu-landing` (hero com a consulta, como funciona, o que faz, planos, blog, dúvidas). O CSS fica em [src/styles/home/](src/styles/home/); os textos das seções, e dos planos, em listas no topo da página.
 
 - **Planos**: só o Mensal por enquanto; o botão Mensal/Anual volta quando o preço anual for definido. O plano Empresas fica sem botão até haver um canal de contato.
-- **Comparativo**: as três tabelas vêm no HTML (o Google lê todas) e as abas só mostram uma ([src/scripts/landing.ts](src/scripts/landing.ts)). Os dados dos concorrentes são do site de cada um, consultados em dez/2026: revisar a cada trimestre.
 - **Dúvidas** saem também como JSON-LD `FAQPage`.
 
 - **Consulta de CNPJ**: [src/scripts/consulta-cnpj.ts](src/scripts/consulta-cnpj.ts) chama `POST /api/v1/previa` do aplicativo e desenha a empresa e até 3 Oportunidades. O aplicativo limita a 5 consultas por IP por dia; depois, a Home mostra o convite para criar a conta.
