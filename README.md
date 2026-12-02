@@ -812,6 +812,25 @@ As telas da sessão pública do lado do fornecedor não estão em nenhum
 manual: os seletores (`TELAS_DA_SESSAO`) seguem a plataforma simulada dos
 testes e precisam ser conferidos na primeira sessão de verdade.
 
+## Assinatura (pagamento)
+
+O pagamento mensal da empresa, por cartão, no Stripe. Por enquanto é só o
+meio de pagamento: o plano, o preço e quais funções a Assinatura libera
+vêm depois. Detalhes e como configurar em `docs/pagamento.md`.
+
+- `GET /api/v1/minha-empresa/assinatura` devolve `{ assinatura }`: `null`,
+  ou `{ situacao, liberada, valida_ate }`. `situacao` é a do Stripe
+  (`active`, `past_due`, `canceled`...); `liberada` diz se está em dia.
+- `POST /api/v1/minha-empresa/assinatura` devolve `{ endereco }` do
+  checkout do Stripe. O cartão é digitado lá e nunca passa pelo Shoyu.
+  Quem já está em dia recebe 409.
+- `POST /api/v1/minha-empresa/assinatura/portal` devolve `{ endereco }` do
+  portal do Stripe: trocar o cartão, ver as faturas, cancelar.
+- `POST /api/v1/webhooks/stripe` recebe os eventos do Stripe, assinados
+  (`Stripe-Signature`, com `STRIPE_WEBHOOK_SECRET`). É a única porta por
+  onde a Assinatura muda: voltar do checkout não libera nada. Cada evento
+  conta uma vez só, e um evento mais velho não sobrescreve o mais novo.
+
 ## Login
 
 Sem cadastro e sem senha: `/entrar` tem "Continuar com Google" e

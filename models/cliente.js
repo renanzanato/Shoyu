@@ -366,6 +366,27 @@ export function buscarAcoesNaPlataforma(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/acoes-na-plataforma", opcoes);
 }
 
+// { assinatura } da empresa: null, ou { situacao, liberada, valida_ate }.
+export function buscarAssinatura(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/assinatura", opcoes);
+}
+
+// { endereco } do checkout do Stripe, para onde o painel manda a pessoa.
+export function assinar(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/assinatura", {
+    ...opcoes,
+    metodo: "POST",
+  });
+}
+
+// { endereco } do portal do Stripe: cartão, faturas e cancelamento.
+export function abrirPortalDaAssinatura(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/assinatura/portal", {
+    ...opcoes,
+    metodo: "POST",
+  });
+}
+
 export function buscarDocumentos(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/documentos", opcoes);
 }

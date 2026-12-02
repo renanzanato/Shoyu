@@ -347,6 +347,74 @@ function Guardada({ credencial, apagar, sessao, entrar }) {
   );
 }
 
+const SITUACOES = {
+  active: "em dia",
+  trialing: "em dia (período de teste)",
+  past_due:
+    "com a última cobrança recusada. O Stripe tenta de novo; confira o cartão",
+  incomplete: "esperando a confirmação do pagamento",
+  incomplete_expired: "não concluída: o pagamento não foi confirmado",
+  unpaid: "suspensa por falta de pagamento",
+  canceled: "cancelada",
+  paused: "pausada",
+};
+
+// A Assinatura da empresa, paga no Stripe. O cartão é digitado na página
+// do Stripe, nunca aqui. assinatura: undefined enquanto carrega (ou se o
+// Shoyu não conseguiu ler), null se nunca assinou, ou { situacao,
+// liberada, valida_ate }. assinar() e abrirPortal() levam a pessoa ao
+// Stripe; lançam Error com a mensagem para a pessoa.
+function Assinatura({ assinatura, assinar, abrirPortal }) {
+  const { erro, ocupado, rodar } = useAcao();
+
+  if (assinatura === undefined) return null;
+
+  return (
+    <section aria-labelledby="assinatura">
+      <h2 id="assinatura">Assinatura</h2>
+      {assinatura ? (
+        <p>
+          A assinatura da sua empresa está{" "}
+          <b>{SITUACOES[assinatura.situacao] ?? assinatura.situacao}</b>
+          {assinatura.liberada && assinatura.valida_ate ? (
+            <>
+              , renovada em{" "}
+              {new Date(assinatura.valida_ate).toLocaleDateString("pt-BR")}
+            </>
+          ) : null}
+          .
+        </p>
+      ) : (
+        <p>
+          A sua empresa ainda não assinou o Shoyu. O pagamento é mensal, no
+          cartão, na página segura do Stripe: o Shoyu não vê nem guarda o número
+          do cartão.
+        </p>
+      )}
+      {assinatura?.liberada ? (
+        <button
+          className="btn b3"
+          type="button"
+          onClick={() => rodar(abrirPortal)}
+          disabled={ocupado}
+        >
+          Cartão, faturas e cancelamento
+        </button>
+      ) : (
+        <button
+          className="btn"
+          type="button"
+          onClick={() => rodar(assinar)}
+          disabled={ocupado}
+        >
+          Assinar com cartão
+        </button>
+      )}
+      <Erro texto={erro} />
+    </section>
+  );
+}
+
 // O que o Shoyu fez na plataforma, com a tela de cada passo. A foto vem só
 // quando a pessoa abre: são dezenas de imagens.
 function Historico({ acoes }) {
@@ -401,6 +469,9 @@ export default function AcessoAPlataforma({
   sessao,
   entrar,
   acoes,
+  assinatura,
+  assinar,
+  abrirPortal,
 }) {
   return (
     <>
@@ -425,6 +496,13 @@ export default function AcessoAPlataforma({
       ) : (
         <Formulario guardar={guardar} />
       )}
+      {empresa ? (
+        <Assinatura
+          assinatura={assinatura}
+          assinar={assinar}
+          abrirPortal={abrirPortal}
+        />
+      ) : null}
       {empresa ? <Historico acoes={acoes} /> : null}
     </>
   );

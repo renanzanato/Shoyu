@@ -43,3 +43,8 @@ delete process.env.BROWSERBASE_PROJECT_ID;
 delete process.env.COMPRAS_GOV_ENTRADA;
 delete process.env.COMPRAS_GOV_PARTICIPACOES;
 delete process.env.GOVBR_SSO_URL;
+// E o Stripe: nenhum teste cobra nem fala com o Stripe de verdade. O teste
+// do pagamento simula o fetch e assina os eventos com um segredo dele.
+delete process.env.STRIPE_SECRET_KEY;
+delete process.env.STRIPE_WEBHOOK_SECRET;
+delete process.env.STRIPE_PRECO;

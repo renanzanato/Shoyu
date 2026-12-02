@@ -5,6 +5,9 @@ Termos de negócio do Shoyu (sem detalhe de implementação).
 **Usuário** — A pessoa que acompanha uma Empresa no Shoyu, pelo WhatsApp ou pela web. Cada Empresa tem um só Usuário.
 _Evitar_: Contato, cliente
 
+**Assinatura** — O pagamento mensal da Empresa ao Shoyu, por cartão, no Stripe. Está **em dia** enquanto o Stripe a mantém ativa, inclusive enquanto ele tenta de novo uma cobrança recusada. É da Empresa, não do Usuário que assinou. Não confundir com a assinatura do webhook (a conferência de que o evento veio mesmo do Stripe).
+_Evitar_: Plano (é o que a Assinatura compra, ainda não definido), mensalidade
+
 **Oportunidades** — O conjunto de editais elegíveis recomendados para uma empresa a partir do seu CNPJ.
 _Evitar_: Pipeline
 

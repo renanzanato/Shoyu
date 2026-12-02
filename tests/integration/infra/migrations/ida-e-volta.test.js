@@ -132,9 +132,20 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  expect(todas).toEqual(
+    expect.arrayContaining(["assinaturas", "eventos_do_stripe"]),
+  );
+
+  // Desfaz a das assinaturas: as duas tabelas do pagamento saem.
+  migrar("down", "1");
+  const semAssinaturas = todas.filter(
+    (tabela) => !["assinaturas", "eventos_do_stripe"].includes(tabela),
+  );
+  expect(await tabelas()).toEqual(semAssinaturas);
+
   // Desfaz a da sessão pública: as tabelas dela e as colunas novas saem.
   migrar("down", "1");
-  const semASessaoPublica = todas.filter(
+  const semASessaoPublica = semAssinaturas.filter(
     (tabela) =>
       !["mensagens_na_sessao", "pendencias_na_sessao"].includes(tabela),
   );

@@ -256,3 +256,57 @@ describe("O que o Shoyu fez na plataforma", () => {
     );
   });
 });
+
+describe("Assinatura", () => {
+  test("enquanto carrega, a seção não aparece", () => {
+    expect(html({ assinatura: undefined })).not.toMatch(/Assinatura</);
+  });
+
+  test("sem assinatura: convida a assinar e diz que o cartão fica no Stripe", () => {
+    const pagina = html({ assinatura: null });
+
+    expect(pagina).toMatch(/ainda não assinou/);
+    expect(pagina).toMatch(/Stripe/);
+    expect(pagina).toMatch(/não vê nem guarda o\s+número do cartão/);
+    expect(pagina).toContain("Assinar com cartão");
+    expect(pagina).not.toContain("Cartão, faturas e cancelamento");
+  });
+
+  test("em dia: mostra até quando e leva ao portal, sem assinar de novo", () => {
+    const pagina = html({
+      assinatura: {
+        situacao: "active",
+        liberada: true,
+        valida_ate: "2027-01-02T12:00:00.000Z",
+      },
+    });
+
+    expect(pagina).toMatch(/<b>em dia<\/b>/);
+    expect(pagina).toContain("02/01/2027");
+    expect(pagina).toContain("Cartão, faturas e cancelamento");
+    expect(pagina).not.toContain("Assinar com cartão");
+  });
+
+  test("cobrança recusada: ainda em dia, mas pede para conferir o cartão", () => {
+    const pagina = html({
+      assinatura: { situacao: "past_due", liberada: true, valida_ate: null },
+    });
+
+    expect(pagina).toMatch(/confira o cartão/);
+    expect(pagina).toContain("Cartão, faturas e cancelamento");
+  });
+
+  test("cancelada: oferece assinar de novo", () => {
+    const pagina = html({
+      assinatura: {
+        situacao: "canceled",
+        liberada: false,
+        valida_ate: "2026-11-01T12:00:00.000Z",
+      },
+    });
+
+    expect(pagina).toMatch(/<b>cancelada<\/b>/);
+    expect(pagina).not.toContain("01/11/2026");
+    expect(pagina).toContain("Assinar com cartão");
+  });
+});

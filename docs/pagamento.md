@@ -1,0 +1,76 @@
+# Pagamento
+
+A Assinatura da empresa é paga no Stripe, por cartão, todo mês. Esta é só
+a parte do meio de pagamento. O plano, o preço e quais funções a Assinatura
+libera (a ADR 0003 diz que o resultado pelo PNCP é grátis, e o
+acompanhamento da disputa, o envio e o lance são pagos) vêm depois.
+
+## Como funciona
+
+```
+painel                         Shoyu                           Stripe
+  | POST /assinatura            |                                 |
+  |---------------------------->| cria o Checkout (só cartão,      |
+  |<-- { endereco }             |   empresa nos metadados) ------->|
+  | a pessoa paga na página do Stripe ---------------------------->|
+  |<-- volta para /app?assinatura=feita#acesso (não libera nada)    |
+  |                             |<---- POST /api/v1/webhooks/stripe
+  |                             | confere a Stripe-Signature,      |
+  |                             | grava a situação da Assinatura   |
+  | GET /assinatura             |                                 |
+  |---------------------------->| { situacao, liberada }          |
+```
+
+- **O cartão nunca passa pelo Shoyu.** Ele é digitado no Stripe Checkout,
+  e trocar cartão, ver as faturas e cancelar ficam no portal do Stripe
+  (`/api/v1/minha-empresa/assinatura/portal`). Assim o Shoyu fica no nível
+  mais leve do PCI DSS (SAQ A).
+- **Só o webhook muda a Assinatura.** A volta do checkout é um endereço que
+  qualquer um digita.
+- **Webhook assinado.** O Stripe assina `<t>.<corpo cru>` com HMAC-SHA256 e
+  o segredo do endpoint. O Shoyu confere em tempo constante e recusa
+  assinatura com mais de 5 minutos (reenvio gravado). Sem
+  `STRIPE_WEBHOOK_SECRET`, recusa tudo.
+- **Cada evento conta uma vez.** O id vai para `eventos_do_stripe` na mesma
+  transação que grava a Assinatura. Se a gravação falha, o Stripe reenvia, e
+  o evento volta a valer.
+- **Fora de ordem.** O Stripe não garante a ordem dos eventos. A Assinatura
+  guarda a hora do evento que a gravou, e um evento mais velho não
+  sobrescreve. O fim de uma assinatura antiga não derruba a nova em dia.
+- **Em dia** (`liberada`): `active`, `trialing` e `past_due`. `past_due` é a
+  cobrança recusada que o Stripe ainda está tentando: a empresa não perde o
+  acesso no meio de uma disputa por um cartão recusado uma vez. As
+  tentativas e o que acontece no fim delas se configuram no Stripe
+  (Billing → Revenue recovery).
+- **Clique duplo.** O checkout leva uma chave de idempotência por empresa e
+  minuto: dois cliques abrem o mesmo checkout.
+
+## Configurar
+
+1. No painel do Stripe (comece pelo modo de teste), crie o produto e um
+   **preço recorrente mensal em BRL**. O id (`price_...`) vai em
+   `STRIPE_PRECO`.
+2. Em **Developers → API keys**, crie uma **chave restrita** com escrita em
+   Checkout Sessions e Customer Portal (e leitura no resto). Ela vai em
+   `STRIPE_SECRET_KEY`.
+3. Em **Settings → Billing → Customer portal**, ative o portal: trocar
+   cartão, ver as faturas e cancelar.
+4. Em **Developers → Webhooks**, cadastre
+   `<SHOYU_URL>/api/v1/webhooks/stripe` com os eventos
+   `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted` e
+   `invoice.paid`. O segredo do endpoint (`whsec_...`) vai em
+   `STRIPE_WEBHOOK_SECRET`.
+5. No desenvolvimento, sem endereço público:
+   `stripe listen --forward-to localhost:3000/api/v1/webhooks/stripe`
+   mostra um `whsec_...` próprio para o `.env.development`.
+
+## Falta
+
+- **Nota fiscal (NFS-e).** O Stripe não emite NFS-e. O `invoice.paid` já
+  chega e fica anotado; falta escolher o emissor (NFE.io, Focus NFe...),
+  conforme o município do CNPJ do Shoyu, e emitir a nota nele.
+- **Plano, preço e segregação** das funções pagas. A trava natural fica em
+  `entrar` e `operar` de `models/sessao-na-plataforma.js`, por onde passam o
+  acompanhamento, o envio e o lance.
+- **O botão no painel** (aba Acesso), chamando as rotas acima.

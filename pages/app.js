@@ -124,6 +124,7 @@ export default function Painel({
   const [credencial, setCredencial] = useState(undefined);
   const [sessaoNaPlataforma, setSessaoNaPlataforma] = useState(undefined);
   const [acoesNaPlataforma, setAcoesNaPlataforma] = useState(undefined);
+  const [assinatura, setAssinatura] = useState(undefined);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
   const [editalEmDetalhe, setEditalEmDetalhe] = useState(null);
   const [detalheAberto, setDetalheAberto] = useState(false);
@@ -192,6 +193,7 @@ export default function Painel({
       setCredencial(undefined);
       setSessaoNaPlataforma(undefined);
       setAcoesNaPlataforma(undefined);
+      setAssinatura(undefined);
       setCertidoes(CERTIDOES_PARADAS);
       return;
     }
@@ -260,6 +262,12 @@ export default function Painel({
       .buscarAcoesNaPlataforma({ fetch })
       .then((corpo) => ativo && setAcoesNaPlataforma(corpo.acoes))
       .catch(() => ativo && setAcoesNaPlataforma(undefined));
+
+    setAssinatura(undefined);
+    cliente
+      .buscarAssinatura({ fetch })
+      .then((corpo) => ativo && setAssinatura(corpo.assinatura))
+      .catch(() => ativo && setAssinatura(undefined));
 
     // A situação muda com o dia: quem deixa a aba aberta e volta para ela
     // vê a de hoje.
@@ -587,6 +595,16 @@ export default function Painel({
     avisar("Credencial apagada: o Shoyu não tem mais o acesso");
   }
 
+  // A Assinatura: o pagamento é na página do Stripe, que volta para cá.
+  // A situação só muda quando o Stripe avisa o Shoyu (webhook).
+  async function irParaOStripe(abrir) {
+    const corpo = await noCofre(
+      () => abrir({ fetch }),
+      "Não deu para abrir o pagamento. Tente de novo.",
+    );
+    window.location.assign(corpo.endereco);
+  }
+
   // Entra no Compras.gov.br, ou continua a entrada (a aprovação no app
   // gov.br, ou o código dele).
   async function entrarNaPlataforma(dados) {
@@ -686,6 +704,9 @@ export default function Painel({
               sessao={sessaoNaPlataforma}
               entrar={entrarNaPlataforma}
               acoes={acoesNaPlataforma}
+              assinatura={assinatura}
+              assinar={() => irParaOStripe(cliente.assinar)}
+              abrirPortal={() => irParaOStripe(cliente.abrirPortalDaAssinatura)}
             />
           </Tela>
         </main>
