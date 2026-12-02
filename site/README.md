@@ -1,0 +1,66 @@
+# Site do Shoyu
+
+Site de conteúdo em [Astro](https://docs.astro.build) 7: a Home pública do Shoyu (`/`) e o blog (`/blog/`). Gera HTML estático; não tem servidor. O aplicativo (Entrar, Criar conta, painel e a API) fica no repositório `Shoyu`, em outro domínio (ADR 0004 de lá).
+
+A pesquisa que levou a estas escolhas está em [docs/pesquisa-seo-astro.md](docs/pesquisa-seo-astro.md).
+
+## Rodando
+
+Precisa de Node 22.23.4 ou mais novo. Copie o `.env.example` para `.env`: `PUBLIC_SHOYU_APP_URL` é o endereço do aplicativo (padrão `http://localhost:3000`).
+
+```bash
+npm install
+npm run dev       # http://localhost:4321 (mostra os rascunhos)
+npm run build     # confere tipos (astro check) e gera dist/
+npm run preview   # serve o dist/
+```
+
+## A Home
+
+[src/pages/index.astro](src/pages/index.astro) é a Home que estava no Next (`components/Landing.js` no Shoyu), com a mesma marcação e o mesmo CSS ([src/styles/home/](src/styles/home/), cópia de `public/css/tokens.css` e `landing.css` de lá).
+
+- **Consulta de CNPJ**: [src/scripts/consulta-cnpj.ts](src/scripts/consulta-cnpj.ts) chama `POST /api/v1/previa` do aplicativo e desenha a empresa e até 3 Oportunidades. O aplicativo limita a 5 consultas por IP por dia; depois, a Home mostra o convite para criar a conta.
+- **CORS**: o aplicativo só responde às origens em `ORIGENS_DO_SITE` (lá). Em desenvolvimento, `http://localhost:4321`.
+- **Entrar e Criar conta** levam ao aplicativo. O site não sabe quem já entrou: o aplicativo manda essa pessoa para o painel.
+- **Fontes**: Fraunces, Source Serif 4 e Courier Prime, baixadas no build pela API de fontes do Astro (com o eixo de tamanho óptico, como no Shoyu) e servidas pelo próprio site.
+- **Vídeo dos gatos**: só carrega quando a pessoa rola a página (`preload="none"`).
+
+## Escrevendo um post
+
+Copie [src/content/blog/modelo-de-post.md](src/content/blog/modelo-de-post.md). O nome do arquivo vira a URL (`/blog/<nome>/`), então use kebab-case e não renomeie depois de publicar.
+
+| Campo | Obrigatório | Para que serve |
+|---|---|---|
+| `title` | sim, até 70 caracteres | `<title>`, `og:title`, `headline` do JSON-LD e imagem de compartilhamento |
+| `description` | sim, 50 a 160 caracteres | meta description e texto do card ao compartilhar |
+| `pubDate` | sim | `datePublished` |
+| `updatedDate` | não | `dateModified` e `<lastmod>` do sitemap. Só mude quando o conteúdo mudar |
+| `heroImage` + `heroAlt` | não; se tiver capa, o alt é obrigatório | capa, `og:image` e `image` do JSON-LD. Mínimo de 1200x630, senão o build para |
+| `author` | não (padrão: `DEFAULT_AUTHOR`) | byline, `author` do JSON-LD |
+| `draft` | não | `true` aparece no `npm run dev` e fica fora do build, RSS e sitemap |
+| `canonical` | não | só para post republicado de outro site |
+
+## O que o site já faz para SEO
+
+- **URL canônica absoluta** em toda página, com barra no fim (`trailingSlash: 'always'`). A 404 leva `noindex` e não tem canonical.
+- **Open Graph e Twitter**: `og:type=article` nos posts, com datas e autor.
+- **JSON-LD `BlogPosting`** em cada post ([layout](src/layouts/BlogPost.astro)) e `Organization` + `WebSite` na Home.
+- **Imagem de compartilhamento** gerada no build: `/og/<post>.png` para post sem capa e `/og-image.png` para as outras páginas ([src/lib/og.ts](src/lib/og.ts)).
+- **Sitemap** em `/sitemap-index.xml` com `lastmod` tirado das datas do post, sem `changefreq`/`priority` (o Google ignora).
+- **RSS** em `/rss.xml`.
+- **robots.txt** gerado a partir do domínio, apontando o sitemap.
+- **Imagens responsivas** (`layout: 'constrained'`), com a capa do post carregada com prioridade.
+- **Página `/sobre/`** linkada no byline e no `author.url` (E-E-A-T).
+- Nenhum JavaScript no navegador.
+
+## Onde mexer
+
+- Domínio, nome do site e do blog, descrições e autor padrão: [src/consts.ts](src/consts.ts). O domínio só existe ali.
+- Endereço do aplicativo: [src/lib/app.ts](src/lib/app.ts), por `PUBLIC_SHOYU_APP_URL`.
+- `<head>`: [src/components/BaseHead.astro](src/components/BaseHead.astro).
+- Schema dos posts: [src/content.config.ts](src/content.config.ts).
+- Busca de posts publicados: sempre por `getPublishedPosts()` ([src/lib/posts.ts](src/lib/posts.ts)), nunca `getCollection('blog')` direto, para os rascunhos não vazarem.
+
+## Claude Code
+
+O [.mcp.json](.mcp.json) liga o MCP oficial da documentação do Astro (`astro-docs`).

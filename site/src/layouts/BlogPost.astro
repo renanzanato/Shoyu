@@ -1,0 +1,150 @@
+---
+import type { BlogPosting, WithContext } from 'schema-dts';
+import { Image } from 'astro:assets';
+import '../styles/global.css';
+import { Font } from 'astro:assets';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+import { AUTHOR_PAGE, SITE_LANG, SITE_TITLE } from '../consts';
+import { ogImagePath, type Post, postPath } from '../lib/posts';
+
+interface Props {
+	post: Post;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, heroAlt, author, canonical } =
+	post.data;
+
+// A capa vira og:image e image do JSON-LD. O Google pede imagem grande e o
+// otimizador não amplia, então capa pequena para o build aqui.
+if (heroImage && (heroImage.width < 1200 || heroImage.height < 630)) {
+	throw new Error(
+		`Capa de "${post.id}" tem ${heroImage.width}x${heroImage.height}; use ao menos 1200x630.`,
+	);
+}
+
+const canonicalURL = new URL(canonical ?? postPath(post), Astro.site);
+const authorURL = new URL(AUTHOR_PAGE, Astro.site);
+// Sem foto de capa, o compartilhamento usa a imagem gerada em /og/<id>.png.
+const shareImage = heroImage ?? ogImagePath(post);
+const shareImageURL = new URL(
+	typeof shareImage === 'string' ? shareImage : shareImage.src,
+	Astro.site,
+);
+
+// Dados estruturados que o Google lê para artigos: headline, datas, autor e imagem.
+// https://developers.google.com/search/docs/appearance/structured-data/article
+const jsonLd: WithContext<BlogPosting> = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	headline: title,
+	description,
+	datePublished: pubDate.toISOString(),
+	dateModified: (updatedDate ?? pubDate).toISOString(),
+	image: [shareImageURL.href],
+	author: [{ '@type': 'Person', name: author, url: authorURL.href }],
+	publisher: { '@type': 'Organization', name: SITE_TITLE, url: new URL('/', Astro.site).href },
+	mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalURL.href },
+	inLanguage: SITE_LANG,
+};
+// Troca `<` para que um `</script>` no texto não feche o bloco antes da hora.
+const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang={SITE_LANG}>
+	<head>
+		<BaseHead
+			title={title}
+			description={description}
+			image={shareImage}
+			imageAlt={heroAlt}
+			canonical={canonical}
+			article={{ publishedTime: pubDate, modifiedTime: updatedDate, author }}
+		>
+			<Font cssVariable="--font-atkinson" preload />
+		</BaseHead>
+		<script type="application/ld+json" set:html={jsonLdText} />
+		<style>
+			main {
+				width: calc(100% - 2em);
+				max-width: 100%;
+				margin: 0;
+			}
+			.hero-image {
+				width: 100%;
+			}
+			.hero-image img {
+				display: block;
+				margin: 0 auto;
+				border-radius: 12px;
+				box-shadow: var(--box-shadow);
+			}
+			.prose {
+				width: 720px;
+				max-width: calc(100% - 2em);
+				margin: auto;
+				padding: 1em;
+				color: rgb(var(--gray-dark));
+			}
+			.title {
+				margin-bottom: 1em;
+				padding: 1em 0;
+				text-align: center;
+				line-height: 1;
+			}
+			.title h1 {
+				margin: 0 0 0.5em 0;
+			}
+			.date {
+				margin-bottom: 0.5em;
+				color: rgb(var(--gray));
+			}
+			.last-updated-on {
+				font-style: italic;
+			}
+			.byline a {
+				color: inherit;
+			}
+		</style>
+	</head>
+
+	<body>
+		<Header />
+		<main>
+			<article>
+				<div class="hero-image">
+					{
+						heroImage && (
+							<Image width={1020} height={510} src={heroImage} alt={heroAlt ?? ''} priority />
+						)
+					}
+				</div>
+				<div class="prose">
+					<div class="title">
+						<div class="date">
+							<FormattedDate date={pubDate} />
+							{
+								updatedDate && (
+									<div class="last-updated-on">
+										Atualizado em <FormattedDate date={updatedDate} />
+									</div>
+								)
+							}
+						</div>
+						<h1>{title}</h1>
+						<p class="byline">
+							Por <a href={AUTHOR_PAGE} rel="author">{author}</a>
+						</p>
+						<hr />
+					</div>
+					<slot />
+				</div>
+			</article>
+		</main>
+		<Footer />
+	</body>
+</html>

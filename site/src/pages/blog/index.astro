@@ -1,0 +1,17 @@
+---
+import PostList from '../../components/PostList.astro';
+import Page from '../../layouts/Page.astro';
+import { getPublishedPosts } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<Page
+	wide
+	title="Todos os posts"
+	description="Todos os posts do blog do Shoyu sobre licitações públicas, editais e propostas, do mais recente ao mais antigo."
+>
+	<h1>Todos os posts</h1>
+	<PostList posts={posts} />
+</Page>
+

@@ -1,0 +1,262 @@
+---
+// A Home pública, migrada do Next (components/Landing.js no repositório
+// Shoyu; ADR 0004). A consulta de CNPJ é de verdade: o script
+// src/scripts/consulta-cnpj.ts chama POST /api/v1/previa do aplicativo.
+import '../styles/home/tokens.css';
+import '../styles/home/landing.css';
+import { Font } from 'astro:assets';
+import BaseHead from '../components/BaseHead.astro';
+import Logo from '../components/home/Logo.astro';
+import { SITE_LANG, SITE_TITLE } from '../consts';
+import { API_DA_PREVIA, CADASTRO, ENTRAR, TAMANHO_DA_PREVIA } from '../lib/app';
+
+const VIDEO_DOS_GATOS = '/assets/gatos-faixa-verde';
+const NUMERO_DE_VIDEOS = 6;
+
+const PERGUNTAS = [
+	{
+		pergunta: 'A consulta é grátis?',
+		resposta: `Sim. Aqui você vê até ${TAMANHO_DA_PREVIA} oportunidades do CNPJ. Para ver todas e acompanhar a empresa, crie a conta grátis e entre no painel.`,
+	},
+	{
+		pergunta: 'De onde vêm os editais?',
+		resposta:
+			'Do PNCP, o Portal Nacional de Contratações Públicas, cruzados com o ramo (CNAE) do seu CNPJ.',
+	},
+	{
+		pergunta: 'Como o Shoyu sabe se ainda dá para mandar proposta?',
+		resposta:
+			'Confere o prazo e a situação do edital no PNCP e, quando consegue, a fase na plataforma onde a proposta é enviada. Cada decisão vem com a fonte e o motivo.',
+	},
+	{
+		pergunta: 'Preciso instalar alguma coisa?',
+		resposta: 'Não. O Shoyu funciona no navegador, no computador ou no celular.',
+	},
+	{
+		pergunta: 'O que o Shoyu faz com o meu CNPJ?',
+		resposta:
+			'Usa os dados públicos da Receita Federal para identificar o ramo da empresa e buscar os editais que combinam com ela.',
+	},
+];
+
+const home = new URL('/', Astro.site).href;
+// Quem é o Shoyu e o site dele, para o Google ligar a marca ao endereço.
+const jsonLd = JSON.stringify([
+	{
+		'@context': 'https://schema.org',
+		'@type': 'Organization',
+		name: SITE_TITLE,
+		url: home,
+		logo: new URL('/assets/icone.svg', Astro.site).href,
+	},
+	{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_TITLE, url: home },
+]).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang={SITE_LANG}>
+	<head>
+		<BaseHead
+			title="Shoyu · sua empresa pronta para vender ao governo"
+			description="Digite o CNPJ e veja agora os editais abertos que combinam com a sua empresa."
+			titleSuffix={false}
+		>
+			<Font cssVariable="--font-fraunces" preload />
+			<Font cssVariable="--font-source-serif" preload />
+			<Font cssVariable="--font-courier-prime" />
+		</BaseHead>
+		<script type="application/ld+json" set:html={jsonLd} />
+	</head>
+	<body>
+		<header>
+			<div class="wrap">
+				<Logo />
+				<nav>
+					<a href="#como">Como funciona</a>
+					<a href="#recursos">O que faz</a>
+					<a href="#perguntas">Dúvidas</a>
+					<a href="/blog/">Blog</a>
+				</nav>
+				<a class="btn b3" href={ENTRAR}>Entrar</a>
+				<a class="btn b1" href={CADASTRO}>Criar conta grátis</a>
+			</div>
+		</header>
+
+		<main>
+			<section class="hero" id="consulta">
+				<div class="wrap">
+					<div>
+						<h1>Sua empresa sempre pronta para vender <em>ao governo.</em></h1>
+						<p class="lead">
+							O Shoyu acha os editais do seu ramo, explica em linguagem simples e mostra se ainda dá
+							para mandar proposta.
+						</p>
+						<div class="trust">
+							<span>Sem sistema para aprender</span>
+							<span>Feito para qualquer empresa</span>
+							<span>Editais do PNCP todo dia</span>
+						</div>
+					</div>
+
+					<section
+						class="tool"
+						aria-label="Consulta por CNPJ"
+						aria-live="polite"
+						data-consulta
+						data-api={API_DA_PREVIA}
+						data-entrar={ENTRAR}
+						data-cadastro={CADASTRO}
+					>
+						<span class="tape" aria-hidden="true"></span>
+						<h2>Veja as oportunidades do seu CNPJ</h2>
+						<p class="sub">
+							Digite o CNPJ, numérico ou alfanumérico, e veja na hora até {TAMANHO_DA_PREVIA} oportunidades
+							abertas que combinam com a empresa.
+						</p>
+						<form class="cnpj" novalidate>
+							<input
+								id="iCnpj"
+								name="cnpj"
+								type="text"
+								autocomplete="off"
+								autocapitalize="characters"
+								spellcheck="false"
+								placeholder="00.000.000/0001-00"
+								aria-label="CNPJ da empresa"
+								maxlength="18"
+							/>
+							<!-- Liga quando o script carrega: antes, o formulário iria sem a consulta. -->
+							<button class="btn b1" type="submit" disabled>Ver oportunidades</button>
+						</form>
+						<p class="free">Grátis e sem cadastro</p>
+						<div data-saida></div>
+					</section>
+				</div>
+			</section>
+
+			<div class="faixa" aria-hidden="true" data-faixa>
+				<div class="faixa-trilho">
+					{
+						Array.from({ length: NUMERO_DE_VIDEOS }, () => (
+							<video
+								poster={`${VIDEO_DOS_GATOS}.png`}
+								width="960"
+								height="182"
+								muted
+								loop
+								playsinline
+								preload="none"
+							>
+								<source src={`${VIDEO_DOS_GATOS}.webm`} type="video/webm" />
+								<source src={`${VIDEO_DOS_GATOS}.mp4`} type="video/mp4" />
+							</video>
+						))
+					}
+				</div>
+			</div>
+
+			<section class="s" id="como">
+				<div class="wrap">
+					<p class="eyebrow">como funciona</p>
+					<h2>Do CNPJ à proposta, <em>sem planilha.</em></h2>
+					<p class="lead">
+						O Shoyu lê os editais publicados no PNCP e mostra só o que combina com a sua empresa.
+					</p>
+					<div class="steps">
+						<div class="step">
+							<span class="num">1</span>
+							<h3>Digite o CNPJ</h3>O Shoyu confere a empresa na Receita Federal e entende o ramo pela
+							atividade (CNAE).
+						</div>
+						<div class="step">
+							<span class="num">2</span>
+							<h3>Veja as oportunidades</h3>
+							Os editais abertos que combinam com a empresa, com a nota de encaixe e se ainda dá para mandar
+							proposta.
+						</div>
+						<div class="step">
+							<span class="num">3</span>
+							<h3>Acompanhe no painel</h3>
+							Com a conta grátis, o funil, as certidões e os documentos da empresa ficam no mesmo lugar.
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="s blue" id="recursos">
+				<div class="wrap" style="position: relative">
+					<p class="eyebrow" style="color: #DCE3FA">o que o Shoyu faz</p>
+					<h2>Um departamento de licitação <em>no seu bolso.</em></h2>
+					<p class="lead">
+						Muita empresa perde contrato por falta de organização, não por falta de produto. O Shoyu cuida
+						disso.
+					</p>
+					<div class="feat">
+						<div class="f">
+							<span class="k">01 · encontra</span>
+							<h3>Os editais certos</h3>
+							<p>Busca todo dia no PNCP e cruza com o ramo do seu CNPJ.</p>
+						</div>
+						<div class="f">
+							<span class="k">02 · explica</span>
+							<h3>Em linguagem simples</h3>
+							<p>O que compram, quanto, até quando e onde. Sem juridiquês.</p>
+						</div>
+						<div class="f">
+							<span class="k">03 · confere</span>
+							<h3>Se ainda dá para participar</h3>
+							<p>Mostra se o edital aceita proposta nova, sempre com a fonte e o motivo.</p>
+						</div>
+						<div class="f">
+							<span class="k">04 · organiza</span>
+							<h3>Prazos e documentos</h3>
+							<p>
+								Funil de oportunidades, checklist de documentos e certidões consultadas automaticamente.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="s" id="perguntas" style="padding-top: 0">
+				<div class="wrap" style="max-width: 820px">
+					<div class="center">
+						<p class="eyebrow">dúvidas</p>
+						<h2>Perguntas frequentes</h2>
+					</div>
+					{
+						PERGUNTAS.map(({ pergunta, resposta }) => (
+							<details>
+								<summary>{pergunta}</summary>
+								<p>{resposta}</p>
+							</details>
+						))
+					}
+				</div>
+			</section>
+
+			<section class="s cta">
+				<div class="wrap center">
+					<h2>O governo compra todo dia. <em>Sua empresa está pronta?</em></h2>
+					<p class="lead" style="color: var(--limao2)">Digite o CNPJ e veja agora.</p>
+					<a class="btn b1" href="#consulta">Ver oportunidades do meu CNPJ</a>
+				</div>
+			</section>
+		</main>
+
+		<footer>
+			<div class="wrap">
+				<img src="/assets/nome.svg" alt="Shoyu" width="81" height="26" />
+				<span>© Shoyu</span>
+			</div>
+		</footer>
+
+		<script>
+			import { ligarConsulta } from '../scripts/consulta-cnpj';
+			import { ligarFaixaDeGatos } from '../scripts/faixa-de-gatos';
+
+			ligarConsulta();
+			ligarFaixaDeGatos();
+		</script>
+	</body>
+</html>
