@@ -703,7 +703,9 @@ seguir) entra com ela. Detalhes em `docs/cofre.md`.
 ## Sessão na plataforma
 
 O Shoyu logado no Compras.gov.br como a empresa, com a credencial do cofre
-(issue #96, ADR 0003). Detalhes em `docs/cofre.md`, "A sessão".
+(issue #96, ADR 0003). Detalhes em `docs/cofre.md`, "A sessão". Só no
+Plano pago: no gratuito, entrar responde 402, a sessão pública não é lida
+e o aprovo de uma Pendência não envia nada (ver "Plano e Assinatura").
 
 - `GET /api/v1/minha-empresa/sessao-na-plataforma` devolve `{ sessao }`:
   `null` antes da primeira entrada, ou `{ estado, motivo, pronta_em,
@@ -815,7 +817,9 @@ testes e precisam ser conferidos na primeira sessão de verdade.
 ## Plano e Assinatura (pagamento)
 
 Dois Planos: o gratuito e o pago, de R$ 90 por mês, por cartão, no Stripe
-(`models/planos.js`). O que cada Plano libera ainda não está separado.
+(`models/planos.js`). O pago libera o Shoyu operar na plataforma (ADR
+0003): entrar no Compras.gov.br, acompanhar a disputa, enviar a Proposta e
+dar Lance. Todo o resto, inclusive o resultado pelo PNCP, é do gratuito.
 Detalhes e como configurar em `docs/pagamento.md`.
 
 - `GET /api/v1/minha-empresa/assinatura` devolve `{ plano, assinatura }`:

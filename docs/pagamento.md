@@ -7,9 +7,24 @@ Dois Planos (`models/planos.js`):
 | Gratuito | R$ 0          | Toda empresa, sem Assinatura em dia      |
 | Pago     | R$ 90 por mês | Assinatura em dia, por cartão, no Stripe |
 
-O que cada Plano libera ainda não está separado (a ADR 0003 diz que o
-resultado pelo PNCP é grátis, e o acompanhamento da disputa, o envio e o
-lance são pagos).
+## O que cada Plano libera
+
+Como a ADR 0003 decidiu: o resultado pelo PNCP é grátis; o acompanhamento
+da disputa, o envio e o lance são pagos. Tudo o que é pago passa pelo Shoyu
+operando na plataforma, e a trava fica nas duas portas dela, em
+`models/sessao-na-plataforma.js`:
+
+- `entrar` recusa no gratuito (`ErroDoPlano`, 402 na rota) antes de abrir o
+  cofre ou o navegador.
+- `operar` não começa no gratuito (`plano_gratuito`): o aprovo de uma
+  Pendência responde 409 e a Pendência continua aberta, para aprovar de
+  novo depois de assinar.
+- O cron da sessão pública só escolhe empresas no pago
+  (`noPlanoPagoEmSql` em `models/assinatura.js`).
+
+Ver a sessão, guardar a credencial e o resto do painel continuam livres.
+Assinatura cancelada ou vencida volta ao gratuito na hora: a próxima
+leitura ou envio já não acontece.
 
 ## Como funciona
 
@@ -82,6 +97,3 @@ painel                         Shoyu                           Stripe
 - **Nota fiscal (NFS-e).** O Stripe não emite NFS-e. O `invoice.paid` já
   chega e fica anotado; falta escolher o emissor (NFE.io, Focus NFe...),
   conforme o município do CNPJ do Shoyu, e emitir a nota nele.
-- **Segregação** das funções pagas por Plano. A trava natural fica em
-  `entrar` e `operar` de `models/sessao-na-plataforma.js`, por onde passam o
-  acompanhamento, o envio e o lance.

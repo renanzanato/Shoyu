@@ -117,9 +117,30 @@ function usarSessaoSimulada({ telefones, rotas }) {
       },
     });
 
+  // A empresa no Plano pago, ou de volta ao gratuito (sem Assinatura).
+  sim.colocarNoPlano = async (plano) => {
+    await database.query({
+      text: "DELETE FROM assinaturas WHERE empresa_id = (SELECT id FROM empresas WHERE cnpj = $1);",
+      values: [CNPJ],
+    });
+
+    if (plano === "pago") {
+      await database.query({
+        text: `
+          INSERT INTO assinaturas (empresa_id, situacao, evento_em)
+          SELECT id, 'active', now() FROM empresas WHERE cnpj = $1;
+        `,
+        values: [CNPJ],
+      });
+    }
+  };
+
+  // Por padrão, a empresa está no Plano pago: só nele o Shoyu opera na
+  // plataforma (ADR 0003). `plano: "gratuito"` testa a trava.
   sim.entrarNoShoyu = async ({
     telefone = telefones[0],
     guardarCredencial = true,
+    plano = "pago",
   } = {}) => {
     const conta = await usuario.entrarComTelefone(telefone);
     const { token } = await sessao.criar(conta.id);
@@ -127,6 +148,7 @@ function usarSessaoSimulada({ telefones, rotas }) {
 
     await empresaModel.salvar(await empresaDaReceita(ativa));
     await empresaDoUsuario.confirmar(conta.id, CNPJ);
+    await sim.colocarNoPlano(plano);
 
     if (guardarCredencial) await sim.guardar(cookies);
 

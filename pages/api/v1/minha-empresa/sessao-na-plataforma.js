@@ -11,6 +11,8 @@ import sessao from "models/sessao.js";
 //   { codigo: "123456" } continua com o código do app, quando o gov.br pede.
 //   O código não fica guardado em lugar nenhum.
 //
+// Só no Plano pago: no gratuito, o POST responde 402 (models/planos.js).
+//
 // estado: entrando, aguardando_aprovacao, aguardando_codigo, pronta ou parou
 // (com o motivo para a pessoa). Revogar é apagar a credencial
 // (/api/v1/minha-empresa/credencial).
@@ -48,6 +50,11 @@ async function rotaDaSessaoNaPlataforma(request, response) {
       return response.status(409).json({
         erro: "Escolha a sua empresa antes de cuidar do acesso à plataforma.",
       });
+    }
+
+    // Plano gratuito: 402, com o preço e onde assinar.
+    if (erro instanceof sessaoNaPlataforma.ErroDoPlano) {
+      return response.status(402).json({ erro: erro.message });
     }
 
     if (erro instanceof sessaoNaPlataforma.ErroDaSessao) {

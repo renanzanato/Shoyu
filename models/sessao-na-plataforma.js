@@ -3,7 +3,9 @@ const { cifrar, decifrar } = require("../infra/cofre.js");
 const navegador = require("../infra/navegador.js");
 const comprasGov = require("../infra/compras-gov.js");
 const acoesNaPlataforma = require("./acoes-na-plataforma.js");
+const assinatura = require("./assinatura.js");
 const avisos = require("./avisos.js");
+const planos = require("./planos.js");
 const cofre = require("./cofre.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 
@@ -29,6 +31,12 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 //   Shoyu para, não repete nada e manda um Aviso (painel e e-mail). Com
 //   captcha ou código, o navegador fica ligado e a pessoa resolve pela tela
 //   ao vivo; o Shoyu continua de onde ela deixou.
+//
+// - Só no Plano pago (R$ 90 por mês, ADR 0003): entrar e operar são a
+//   única porta do Shoyu para a plataforma, e por elas passam o
+//   acompanhamento da disputa, o envio da Proposta e o Lance. No gratuito,
+//   entrar recusa (ErroDoPlano) e operar não começa ("plano_gratuito").
+//   Ver a situação e guardar a credencial continuam livres.
 //
 // Estados: entrando, aguardando_aprovacao, aguardando_codigo,
 // aguardando_pessoa (captcha), pronta (o perfil está logado como a
@@ -72,6 +80,15 @@ class ErroDaSessao extends Error {
   constructor(message) {
     super(message);
     this.name = "ErroDaSessao";
+  }
+}
+
+class ErroDoPlano extends Error {
+  constructor() {
+    super(
+      `O Shoyu só entra no Compras.gov.br, acompanha a disputa e envia a Proposta no plano de ${planos.precoPorMes()}. Assine na aba Acesso.`,
+    );
+    this.name = "ErroDoPlano";
   }
 }
 
@@ -388,6 +405,11 @@ async function entrar(usuarioId, { codigo } = {}) {
   }
 
   const empresa = await empresaDoUsuario.exigirEmpresa(usuarioId);
+
+  if ((await assinatura.planoDaEmpresa(empresa.id)) !== "pago") {
+    throw new ErroDoPlano();
+  }
+
   const credencial = await cofre.abrirParaEntrar(usuarioId, empresa.id);
 
   if (!credencial) {
@@ -425,11 +447,16 @@ async function entrar(usuarioId, { codigo } = {}) {
 // ou ela parou) nem se outra chamada está nela.
 //
 // Devolve { feito: true, retorno } quando a tarefa rodou até o fim, ou
-// { feito: false, motivo }: "sem_sessao", "ocupada", "nao_comecou" (o
+// { feito: false, motivo }: "plano_gratuito" (a empresa não está no Plano
+// pago: nada começa), "sem_sessao", "ocupada", "nao_comecou" (o
 // login parou antes da tarefa e já chamou a pessoa: nada da tarefa chegou
 // à plataforma) ou "parou" (a tarefa começou e a sessão parou no meio; o
 // que ela fez até ali está no histórico).
 async function operar({ usuarioId, empresaId, cnpj }, tarefa) {
+  if ((await assinatura.planoDaEmpresa(empresaId)) !== "pago") {
+    return { feito: false, motivo: "plano_gratuito" };
+  }
+
   const atual = await viva(usuarioId, empresaId);
 
   if (atual?.estado !== "pronta" || !navegador.configurado()) {
@@ -463,6 +490,7 @@ module.exports = {
   operar,
   ErroSemEmpresaAcompanhada: empresaDoUsuario.ErroSemEmpresaAcompanhada,
   ErroDaSessao,
+  ErroDoPlano,
   ErroSemNavegador,
   ErroDoCofre: cofre.ErroDoCofre,
 };

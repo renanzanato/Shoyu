@@ -874,6 +874,52 @@ describe("falha no meio (ADR 0003)", () => {
   });
 });
 
+describe("só no Plano pago (ADR 0003)", () => {
+  test("a assinatura cancelada tira a empresa da rodada: o Shoyu não lê a sessão", async () => {
+    const { cookies, editalId } = await preparar();
+    await sim.colocarNoPlano("gratuito");
+
+    const rodada = await lerASessaoPublica();
+
+    expect(rodada.empresas).toBe(0);
+    expect(rodada.restantes).toBe(0);
+    expect(sim.plataforma.estado.leituras).toEqual([]);
+    expect((await itemNoFunil(cookies, editalId)).etapa).toBe(
+      "proposta_enviada",
+    );
+
+    // Assinou de novo: volta para a rodada.
+    await sim.colocarNoPlano("pago");
+    expect((await lerASessaoPublica()).empresas).toBe(1);
+    expect(sim.plataforma.estado.leituras).toContain(COMPRA);
+  });
+
+  test("no Plano gratuito, o aprovo não anexa nada e pode ser tentado depois de assinar", async () => {
+    const { conta, cookies, compra } = await preparar();
+    await guardarDocumento(conta.id, "certidao_trabalhista");
+    convocar(compra);
+    await lerASessaoPublica();
+    const [aviso] = await avisosDaSessaoPublica(cookies);
+    await sim.colocarNoPlano("gratuito");
+
+    const resposta = await aprovar(cookies, aviso.pendencia_id, {
+      documentos: ["certidao_trabalhista"],
+    });
+
+    expect(resposta.status).toBe(409);
+    expect(resposta.corpo.erro).toMatch(/R\$ 90 por mês/);
+    expect(sim.plataforma.estado.anexos).toEqual([]);
+    const { corpo } = await chamar(sessaoPublicaDoEdital, {
+      cookies,
+      query: { edital_id: aviso.edital_id },
+    });
+    expect(corpo.pendencias[0]).toMatchObject({
+      estado: "aberta",
+      aprovado: null,
+    });
+  });
+});
+
 describe("a página do edital", () => {
   test("mostra o chat do pregoeiro e a convocação para quem entrou", async () => {
     const { cookies, editalId, compra } = await preparar();

@@ -1,10 +1,12 @@
 const crypto = require("node:crypto");
 const database = require("../infra/database.js");
 const comprasGov = require("../infra/compras-gov.js");
+const assinatura = require("./assinatura.js");
 const avisos = require("./avisos.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 const funil = require("./funil.js");
 const kit = require("./kit.js");
+const planos = require("./planos.js");
 const prontidao = require("./prontidao.js");
 const sessaoNaPlataforma = require("./sessao-na-plataforma.js");
 const {
@@ -341,8 +343,10 @@ async function aplicar(dono, leitura, { fonte, emDia }) {
   return contagem;
 }
 
+// Só as empresas no Plano pago: as do gratuito nem entram na rodada.
 const CONDICAO_DAS_EMPRESAS = `
   sessoes.estado = 'pronta'
+  AND ${assinatura.noPlanoPagoEmSql("sessoes.empresa_id")}
   AND (sessoes.sessao_publica_lida_em IS NULL
     OR sessoes.sessao_publica_lida_em < now() - interval '${INTERVALO_ENTRE_LEITURAS}')
   AND EXISTS (
@@ -572,6 +576,7 @@ const MENSAGENS_DO_ESTADO = {
 // Por que nada foi tentado na plataforma (models/sessao-na-plataforma.js,
 // operar).
 const MOTIVOS_SEM_ENVIO = {
+  plano_gratuito: `Anexar e registrar a intenção de recurso são do plano de ${planos.precoPorMes()}. Assine na aba Acesso e aprove de novo.`,
   ocupada:
     "O Shoyu está usando a plataforma agora. Aprove de novo em instantes.",
   sem_sessao:

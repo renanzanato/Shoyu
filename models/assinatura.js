@@ -12,8 +12,9 @@ const planos = require("./planos.js");
 // assinatura continua da empresa se ele sair.
 //
 // Em dia, a empresa está no Plano pago (R$ 90 por mês); senão, no gratuito
-// (models/planos.js). O que cada Plano libera (a segregação das funções
-// pagas) vem depois.
+// (models/planos.js). O pago libera o Shoyu operar na plataforma (ADR
+// 0003): acompanhar a disputa, enviar a Proposta e dar Lance. A trava fica
+// em models/sessao-na-plataforma.js; o resultado pelo PNCP é grátis.
 
 // As situações do Stripe em que a empresa está em dia. past_due é a fatura
 // que falhou e o Stripe ainda está tentando cobrar de novo: a empresa não
@@ -51,6 +52,24 @@ function paraResposta(linha) {
       ? new Date(linha.valida_ate).toISOString()
       : null,
   };
+}
+
+// O Plano da empresa: "pago" com a Assinatura em dia, senão "gratuito".
+async function planoDaEmpresa(empresaId) {
+  return planos.planoDa(paraResposta(await daEmpresa(empresaId)));
+}
+
+// A mesma regra, numa consulta: verdadeiro quando a empresa da coluna
+// `colunaDaEmpresa` está no Plano pago. As situações são as constantes de
+// EM_DIA, nunca entrada de fora.
+function noPlanoPagoEmSql(colunaDaEmpresa) {
+  const situacoes = EM_DIA.map((situacao) => `'${situacao}'`).join(", ");
+
+  return `EXISTS (
+    SELECT 1 FROM assinaturas
+    WHERE assinaturas.empresa_id = ${colunaDaEmpresa}
+      AND assinaturas.situacao IN (${situacoes})
+  )`;
 }
 
 // O Plano e a Assinatura da empresa que o Usuário acompanha, para o
@@ -237,6 +256,8 @@ async function receberEvento(evento) {
 }
 
 module.exports = {
+  planoDaEmpresa,
+  noPlanoPagoEmSql,
   situacao,
   assinar,
   abrirPortal,

@@ -43,6 +43,28 @@ describe("antes de entrar", () => {
     expect(resposta.corpo.erro).not.toMatch(/NAVEGADOR_PROVEDOR/);
   });
 
+  test("no Plano gratuito, não entra: 402 com o preço, sem abrir o navegador", async () => {
+    const { cookies } = await entrarNoShoyu({ plano: "gratuito" });
+
+    const resposta = await entrar(cookies);
+
+    expect(resposta.status).toBe(402);
+    expect(resposta.corpo.erro).toMatch(/R\$ 90 por mês/);
+    expect(resposta.corpo.erro).toMatch(/aba Acesso/);
+    expect(perfis()).toEqual([]);
+    expect(sim.plataforma.estado.preenchimentos).toEqual([]);
+    expect(await linha()).toBeNull();
+  });
+
+  test("no Plano gratuito, ver a sessão continua livre", async () => {
+    const { cookies } = await entrarNoShoyu({ plano: "gratuito" });
+
+    const resposta = await chamar(sessaoNaPlataforma, { cookies });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo).toEqual({ sessao: null });
+  });
+
   test("antes da primeira entrada, a sessão vem vazia", async () => {
     const { cookies } = await entrarNoShoyu();
 
