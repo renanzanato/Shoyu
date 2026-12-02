@@ -42,6 +42,11 @@ jobs:
       # das credenciais de `.env.development`, sem tocar no banco `shoyu`).
       - run: cp .env.development.example .env.development
       - run: npm run lint:check
+      # Antes do Jest: parte dele (a Sessão na plataforma, a sessão pública e
+      # o histórico) abre um Chromium de verdade contra o Compras.gov.br
+      # simulado (tests/integration/sessao-simulada.js), e o Playwright usa o
+      # mesmo navegador depois.
+      - run: npx playwright install --with-deps chromium
       - run: npm run lint:eslint
       # Parte dos testes chama o servidor de teste dedicado em localhost:3001
       # ("pelo servidor de verdade"): sobe o dev:teste e espera responder.
@@ -66,7 +71,6 @@ jobs:
       # Os testes de ponta a ponta (tests/e2e), a fronteira principal de
       # teste: um Chromium de verdade contra o mesmo next dev e o mesmo
       # Postgres. As rotas que custam são respondidas pelo próprio teste.
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Resultados do Playwright
         if: failure()

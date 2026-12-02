@@ -28,7 +28,8 @@ quando o Usuário troca de empresa ou deixa de acompanhar (`confirmar` e
 `sair` em `models/empresa-do-usuario.js`), ou o painel continua mostrando,
 para a pessoa poder apagar.
 `tests/integration/infra/dados-da-empresa.test.js` cobra uma decisão para
-toda tabela com `usuario_id` + `empresa_id`. Na revisão, confira se o
+toda tabela com `usuario_id` + `empresa_id`, e recusa que fique uma tabela
+com coluna de CPF, conta, agência, senha, token ou dado cifrado. Na revisão, confira se o
 motivo de uma tabela que fica é verdade: o painel e o e-mail só mostram a
 empresa atual.
 
