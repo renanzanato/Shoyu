@@ -41,4 +41,5 @@ delete process.env.NAVEGADOR_PERFIS_DIR;
 delete process.env.BROWSERBASE_API_KEY;
 delete process.env.BROWSERBASE_PROJECT_ID;
 delete process.env.COMPRAS_GOV_ENTRADA;
+delete process.env.COMPRAS_GOV_PARTICIPACOES;
 delete process.env.GOVBR_SSO_URL;

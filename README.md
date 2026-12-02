@@ -580,6 +580,9 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
     dos cards): ver "Checklist da empresa".
   - **Montar proposta** (só para quem entrou, com o prazo aberto): leva a
     `/editais/<id>/proposta`.
+  - **Sessão pública** (só para quem entrou, quando o Shoyu já leu algo):
+    o chat do pregoeiro e as convocações e janelas de recurso, com o
+    estado de cada uma (ver "Sessão pública").
 
 - `/editais/<id>/proposta`: a proposta de preço e as declarações padrão da
   Lei 14.133 (a de ME/EPP só para ME e EPP), já com os dados da empresa de
@@ -614,7 +617,9 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   Cada cartão diz quem o moveu por último (a pessoa ou o Shoyu, com a fonte)
   e o resultado que o Shoyu achou no PNCP (ver "Resultado pelo PNCP e
   avisos"); a aba **Avisos** (`#avisos`, ou `#aviso-<id>` pelo link do
-  e-mail) mostra os avisos do Shoyu, com a contagem de não lidos; a aba
+  e-mail) mostra os avisos do Shoyu, com a contagem de não lidos, o prazo
+  em destaque e, na convocação e na janela de recurso, a ordem da pessoa
+  (ver "Sessão pública"); a aba
   **Documentos** mostra os documentos da empresa (`GET
 /api/v1/minha-empresa/documentos`) e guarda ou baixa o PDF de cada um
   (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`); a aba **Acesso**
@@ -650,17 +655,18 @@ ganhou ou perdeu os editais que ela segue no Funil.
   Resultado, ele só ganha a marcação. O resultado move o edital uma vez só:
   se a pessoa tirar o edital de Resultado (um recurso, por exemplo), ele
   fica onde ela pôs, e o cartão mostra a divergência com a fonte e o botão
-  "Ir para Resultado". As etapas Disputa e Habilitação, por enquanto, só
-  se escolhem à mão.
+  "Ir para Resultado". As etapas Disputa e Habilitação andam sozinhas pela
+  sessão pública (ver "Sessão pública"), ou à mão.
 - **Avisos**: cada resultado gera um aviso, uma vez só por edital
   (`models/avisos.js`). `GET /api/v1/minha-empresa/avisos` devolve
   `{ avisos, nao_lidos }` da empresa de quem entrou, e
   `PATCH /api/v1/minha-empresa/avisos/<aviso_id>` com `{ "lido": true }`
   marca como lido. É o primeiro aviso que o Shoyu manda por conta própria:
-  só eventos com prazo ou resultado, nunca marketing. O outro tipo é o da
-  Sessão na plataforma que parou ou precisa da pessoa (`tipo: "sessao"`,
-  com `estado` e `motivo`, ver "Sessão na plataforma"), que leva à aba
-  Acesso.
+  só eventos com prazo ou resultado, nunca marketing. Os outros tipos são
+  o da Sessão na plataforma que parou ou precisa da pessoa (`tipo:
+"sessao"`, com `estado` e `motivo`, ver "Sessão na plataforma"), que leva
+  à aba Acesso, e o da sessão pública (`tipo: "sessao_publica"`, ver
+  "Sessão pública").
 - **E-mail**: `/api/v1/cron?modo=avisos` manda cada aviso por e-mail ao
   Usuário que tem e-mail (o que entrou pelo Google), com o link
   `<SHOYU_URL>/app#aviso-<id>`. O provedor é o Resend (`infra/email.js`),
@@ -748,6 +754,56 @@ Compras.gov.br de mentira (`tests/integration/plataforma-simulada.js`,
 preparados por `tests/integration/sessao-simulada.js`). Na foto da tela, os
 campos de credencial da simulação são verdes, e o teste confere que nenhum
 verde sobra.
+
+## Sessão pública
+
+Logado como a empresa, o Shoyu acompanha a sessão pública de cada edital do
+Funil em Proposta enviada, Disputa ou Habilitação, no Compras.gov.br (issue
+#70, ADR 0003). Vale também para a proposta que a empresa mandou à mão. O
+código fica em `models/sessao-publica.js`, e as telas em
+`infra/compras-gov.js`. Detalhes em `docs/cofre.md`, "A sessão pública".
+
+- **Leitura**: `/api/v1/cron?modo=sessao-publica&limite=10` usa a Sessão
+  na plataforma pronta de cada empresa: abre as participações
+  (`COMPRAS_GOV_PARTICIPACOES`) e, das compras que batem com o `compra=`
+  do link do PNCP, a fase, a situação da empresa, o chat do pregoeiro, a
+  convocação de anexo e a janela de intenção de recurso. Cada tela vai
+  para o histórico, com a foto. Roda a cada 5 minutos
+  (`.github/workflows/sessao-publica.yaml`), porque a janela de recurso
+  pode durar só 10 minutos (IN 73/2022, art. 40). A mesma empresa não é
+  lida de novo em menos de 3 minutos.
+- **Funil**: a fase de disputa leva o edital a Disputa, e a de julgamento,
+  habilitação ou recurso o leva a Habilitação, com quem moveu = o Shoyu e a
+  fonte (o link do edital no Compras.gov.br). Como no Resultado, cada fase
+  move o edital uma vez só: se a pessoa tirar de lá, ele fica onde ela pôs.
+  O Shoyu nunca volta etapa nem tira o edital de Resultado.
+- **Chat**: as mensagens do pregoeiro aparecem na página do edital
+  (`/editais/<id>`, para quem entrou), sem repetir, marcadas quando são
+  para a empresa. O fornecedor só lê o chat (Manual do Fornecedor do
+  Compras.gov.br, dez/2022, p. 36): responder ao pregoeiro ficou de fora
+  (#85). `GET /api/v1/minha-empresa/sessao-publica/<edital_id>` devolve
+  `{ mensagens, pendencias }`.
+- **Avisos com prazo** (`tipo: "sessao_publica"`, com `evento`): a
+  convocação de anexo, com o prazo que a tela mostra e os documentos
+  pedidos que a empresa tem em dia no Shoyu (`emDiaParaAnexar` em
+  `models/kit.js`), o que falta aparecendo como faltando; a janela de
+  intenção de recurso, com o prazo; a inabilitação; e o prazo que venceu
+  sem envio. O painel e o e-mail põem o prazo em destaque. Se a plataforma
+  prorrogar o prazo, a pendência reabre e sai outro aviso.
+- **Só com a ordem da pessoa**: `POST
+/api/v1/minha-empresa/pendencias/<pendencia_id>` com
+  `{ documentos: [tipos] }` anexa na convocação só os documentos aprovados
+  (o "aprovo" de um clique no aviso), e com `{ motivo }` registra a
+  intenção de recurso com o motivo escrito pela pessoa. Cada envio sai uma
+  vez só e entra no histórico com a tela. Prazo vencido (no Shoyu ou na
+  plataforma) bloqueia o envio e avisa (409). Sem a Sessão na plataforma
+  pronta, nada é tentado e a pessoa pode aprovar de novo depois de entrar
+  (409). Se a tela fugir do esperado no meio, a sessão para e chama a
+  pessoa, e a pendência fica `falhou`: o Shoyu não repete no escuro.
+
+As telas da sessão pública do lado do fornecedor não estão em nenhum
+manual: os seletores (`TELAS_DA_SESSAO`) seguem a plataforma simulada dos
+testes e precisam ser conferidos na primeira sessão de verdade.
 
 ## Login
 

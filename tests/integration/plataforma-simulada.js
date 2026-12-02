@@ -100,6 +100,12 @@ async function criarPlataformaSimulada() {
     aprovadas: new Set(),
     confiaveis: new Set(),
     sessoes: new Map(),
+    // A sessão pública (issue #70): as compras, pelo número de 17 dígitos
+    // do Compras.gov.br; e o que o Shoyu leu e fez nelas.
+    compras: new Map(),
+    leituras: [],
+    anexos: [],
+    intencoes: [],
   };
 
   let urlDoGovbr;
@@ -285,6 +291,157 @@ async function criarPlataformaSimulada() {
 
   // --- Compras.gov.br -------------------------------------------------------
 
+  // --- A sessão pública (issue #70) ---------------------------------------
+  //
+  // Cada compra: as empresas que participam, a fase, o chat, a convocação
+  // de anexo, a situação da empresa na habilitação e a janela de intenção de
+  // recurso. As horas aparecem como na tela de verdade: "dd/mm/aaaa hh:mm",
+  // no horário de Brasília.
+
+  const HORA_DE_BRASILIA = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  function hora(data) {
+    return HORA_DE_BRASILIA.format(new Date(data)).replace(",", "");
+  }
+
+  function escapar(texto) {
+    return String(texto)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+  }
+
+  function cabecalhoDoFornecedor(sessao) {
+    return `<p>Fornecedor: EMPRESA ${formatar(sessao.cnpj)}</p><a href="/sair">Sair</a>`;
+  }
+
+  function telaDasParticipacoes(sessao) {
+    const linhas = [...estado.compras]
+      .filter(([, compra]) => compra.participantes.includes(sessao.cnpj))
+      .map(
+        ([id, compra]) =>
+          `<li><a href="/sessao-publica/${id}">Pregão eletrônico ${compra.numero}</a></li>`,
+      )
+      .join("");
+
+    estado.leituras.push("participacoes");
+
+    return html(
+      "Compras.gov.br",
+      `<h1>Minhas participações</h1>${cabecalhoDoFornecedor(sessao)}<ul id="participacoes">${linhas}</ul>`,
+    );
+  }
+
+  function telaDaCompra(id, compra, sessao, resultado = "") {
+    estado.leituras.push(id);
+    const paraMim = (mensagem) =>
+      mensagem.para === null || mensagem.para === sessao.cnpj;
+    const mensagens = compra.mensagens
+      .filter(paraMim)
+      .map(
+        (mensagem) =>
+          `<li class="mensagem" data-id="${mensagem.id}">
+            <span class="autor">${escapar(mensagem.autor)}</span>
+            <span class="hora">${hora(mensagem.em)}</span>
+            ${mensagem.para ? `<span class="destino">Para: EMPRESA ${formatar(mensagem.para)}</span>` : ""}
+            <p class="texto">${escapar(mensagem.texto)}</p></li>`,
+      )
+      .join("");
+    const convocacao =
+      compra.convocacao?.para === sessao.cnpj
+        ? `<section id="convocacao" data-id="${compra.convocacao.id}">
+          <h2>Convocação de anexo: ${escapar(compra.convocacao.assunto)}</h2>
+          <p class="prazo">Prazo para envio: ${hora(compra.convocacao.prazo)}</p>
+          <ul class="pedidos">${compra.convocacao.pedidos.map((pedido) => `<li>${escapar(pedido)}</li>`).join("")}</ul>
+          <form method="post" action="/sessao-publica/${id}/anexos" enctype="multipart/form-data">
+            <label for="anexos">Anexos</label><input id="anexos" type="file" name="anexos" multiple>
+            <button type="submit">Enviar anexos</button></form></section>`
+        : "";
+    const recurso = compra.recurso
+      ? `<section id="recurso">
+          <h2>Intenção de recurso</h2>
+          <p class="prazo">Prazo para manifestação: ${hora(compra.recurso.ate)}</p>
+          <form method="post" action="/sessao-publica/${id}/intencao-de-recurso">
+            <label for="motivo">Motivo</label><textarea id="motivo" name="motivo"></textarea>
+            <button type="submit">Registrar intenção de recurso</button></form></section>`
+      : "";
+    const situacao = compra.situacao[sessao.cnpj]
+      ? `<dt>Situação do fornecedor</dt><dd id="situacao-do-fornecedor">${compra.situacao[sessao.cnpj]}</dd>`
+      : "";
+
+    return html(
+      "Compras.gov.br",
+      `<h1>Sessão pública: pregão eletrônico ${compra.numero}</h1>${cabecalhoDoFornecedor(sessao)}
+      ${resultado}
+      <dl><dt>Fase</dt><dd id="fase-da-compra">${compra.fase}</dd>${situacao}</dl>
+      ${convocacao}${recurso}
+      <section id="mensagens"><h2>Mensagens</h2><ol>${mensagens}</ol></section>`,
+    );
+  }
+
+  // Os arquivos de um formulário multipart: só os nomes e os tamanhos.
+  async function arquivosDoFormulario(request) {
+    const partes = [];
+    for await (const parte of request) partes.push(parte);
+    const corpo = Buffer.concat(partes).toString("latin1");
+
+    return [
+      ...corpo.matchAll(/filename="([^"]+)"[\s\S]*?\r\n\r\n([\s\S]*?)\r\n--/g),
+    ].map(([, nome, conteudo]) => ({ nome, tamanho: conteudo.length }));
+  }
+
+  function aviso(texto) {
+    return `<p class="resultado-da-acao" role="status">${escapar(texto)}</p>`;
+  }
+
+  async function agirNaCompra(request, response, id, compra, acao) {
+    const sessao = sessaoDe(request);
+    const agora = Date.now();
+    let resultado;
+
+    if (acao === "/anexos") {
+      const arquivos = await arquivosDoFormulario(request);
+      const convocacao = compra.convocacao;
+
+      if (!convocacao || convocacao.para !== sessao.cnpj) {
+        resultado = aviso("Não há convocação de anexo aberta.");
+      } else if (new Date(convocacao.prazo).getTime() < agora) {
+        resultado = aviso("Prazo encerrado para o envio de anexos.");
+      } else {
+        estado.anexos.push({ compra: id, cnpj: sessao.cnpj, arquivos });
+        resultado = aviso("Anexos enviados com sucesso.");
+      }
+    } else if (acao === "/intencao-de-recurso") {
+      const { motivo } = await lerFormulario(request);
+
+      if (!compra.recurso || new Date(compra.recurso.ate).getTime() < agora) {
+        resultado = aviso("Prazo encerrado para a intenção de recurso.");
+      } else {
+        estado.intencoes.push({ compra: id, cnpj: sessao.cnpj, motivo });
+        resultado = aviso("Intenção de recurso registrada com sucesso.");
+      }
+    } else {
+      return responder(
+        response,
+        404,
+        html("Compras.gov.br", "<p>Não achei.</p>"),
+      );
+    }
+
+    return responder(
+      response,
+      200,
+      telaDaCompra(id, compra, sessao, resultado),
+    );
+  }
+
   function sessaoDe(request) {
     const sessao = estado.sessoes.get(cookies(request).sessao_compras);
 
@@ -366,6 +523,39 @@ async function criarPlataformaSimulada() {
       );
     }
 
+    if (url.pathname.startsWith("/sessao-publica") && !sessao?.cnpj) {
+      return redirecionar(response, "/entrada");
+    }
+
+    if (url.pathname === "/sessao-publica/participacoes") {
+      return responder(response, 200, telaDasParticipacoes(sessao));
+    }
+
+    const daCompra = url.pathname.match(
+      /^\/sessao-publica\/(\d{17})(\/[a-z-]+)?$/,
+    );
+    const compra = daCompra && estado.compras.get(daCompra[1]);
+
+    if (compra && !compra.participantes.includes(sessao.cnpj)) {
+      return responder(
+        response,
+        403,
+        html("Compras.gov.br", "<p>Sem acesso.</p>"),
+      );
+    }
+
+    if (compra && !daCompra[2]) {
+      return responder(
+        response,
+        200,
+        telaDaCompra(daCompra[1], compra, sessao),
+      );
+    }
+
+    if (compra && request.method === "POST") {
+      return agirNaCompra(request, response, daCompra[1], compra, daCompra[2]);
+    }
+
     return responder(
       response,
       404,
@@ -380,6 +570,7 @@ async function criarPlataformaSimulada() {
     estado,
     govbr: urlDoGovbr,
     entrada: `${urlDoCompras}/entrada`,
+    participacoes: `${urlDoCompras}/sessao-publica/participacoes`,
     // A pessoa aprova no celular todos os pedidos abertos.
     aprovar() {
       for (const pedido of estado.pedidos) estado.aprovadas.add(pedido);
@@ -389,6 +580,35 @@ async function criarPlataformaSimulada() {
     },
     derrubarSessoes() {
       estado.sessoes.clear();
+    },
+    // Uma compra em que `participantes` mandaram proposta. A fase começa
+    // como "Divulgada"; o teste muda o resto direto no objeto devolvido:
+    // fase, situacao[cnpj], convocacao, recurso, ou com pregoeiroDiz.
+    abrirCompra(id, { participantes, numero = "90001/2026" }) {
+      const compra = {
+        numero,
+        participantes,
+        fase: "Divulgada",
+        situacao: {},
+        mensagens: [],
+        convocacao: null,
+        recurso: null,
+      };
+      estado.compras.set(id, compra);
+
+      return compra;
+    },
+    // O pregoeiro escreve no chat; `para` é o CNPJ (só ele vê), ou null
+    // para todos.
+    pregoeiroDiz(id, texto, { para = null, em = new Date() } = {}) {
+      const compra = estado.compras.get(id);
+      compra.mensagens.push({
+        id: `m${compra.mensagens.length + 1}`,
+        autor: "Pregoeiro",
+        texto,
+        em: new Date(em).toISOString(),
+        para,
+      });
     },
     fechar() {
       govbr.closeAllConnections();

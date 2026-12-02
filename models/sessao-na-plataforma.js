@@ -230,7 +230,15 @@ function esperaVencida(linha) {
 
 // Uma volta do login: liga o navegador (ou reconecta no que está esperando
 // a pessoa), anda pelas telas e grava onde parou.
-async function andar(linha, { credencial, cnpj, codigo }) {
+//
+// `tarefa(pagina, registrar, { cpf })`, se vier, roda no navegador logado como a
+// empresa, antes de desligar (models/sessao-publica.js). O que ela devolve
+// vai para `aoTerminar`. Se a tela fugir do esperado (ErroDaTela), a sessão
+// para e chama a pessoa, como no login.
+async function andar(
+  linha,
+  { credencial, cnpj, codigo, tarefa, aoTerminar = () => {} },
+) {
   if (linha.navegador_id && esperaVencida(linha)) {
     await desligar(linha.navegador_id);
     const depois = await gravar(linha.id, {
@@ -258,6 +266,11 @@ async function andar(linha, { credencial, cnpj, codigo }) {
     }
 
     conexao = await navegador.conectar(ligado);
+    const daSessao = {
+      sessaoId: linha.id,
+      usuarioId: linha.usuario_id,
+      empresaId: linha.empresa_id,
+    };
     resultado = await comprasGov.avancar(conexao.pagina, {
       cpf: credencial.cpf,
       senha: credencial.senha,
@@ -265,15 +278,43 @@ async function andar(linha, { credencial, cnpj, codigo }) {
       codigo,
       comecar: !linha.navegador_id,
       registrar: ({ acao, motivo, endereco, tela }) =>
-        acoesNaPlataforma.registrar(
-          {
-            sessaoId: linha.id,
-            usuarioId: linha.usuario_id,
-            empresaId: linha.empresa_id,
-          },
-          { acao, detalhe: motivoParaPessoa(motivo), endereco, tela },
-        ),
+        acoesNaPlataforma.registrar(daSessao, {
+          acao,
+          detalhe: motivoParaPessoa(motivo),
+          endereco,
+          tela,
+        }),
     });
+
+    if (resultado.estado === "logada" && tarefa) {
+      try {
+        aoTerminar(
+          await tarefa(
+            conexao.pagina,
+            ({ acao, detalhe, endereco, tela }) =>
+              acoesNaPlataforma.registrar(daSessao, {
+                acao,
+                detalhe,
+                endereco,
+                tela,
+              }),
+            // Para cobrir o CPF nas fotos da tela.
+            { cpf: credencial.cpf },
+          ),
+        );
+      } catch (erro) {
+        if (!(erro instanceof comprasGov.ErroDaTela)) throw erro;
+
+        // A mensagem da tela é do Shoyu, sem nada da credencial.
+        await acoesNaPlataforma.registrar(daSessao, {
+          acao: "parou",
+          detalhe: `${MOTIVOS.tela_desconhecida} ${erro.message}`,
+          endereco: null,
+          tela: null,
+        });
+        resultado = { estado: "parou", motivo: "tela_desconhecida" };
+      }
+    }
   } catch (erro) {
     // Só o tipo e, do navegador, a mensagem: nenhuma das duas leva a
     // credencial nem o endereço (infra/navegador.js, infra/compras-gov.js).
@@ -373,9 +414,52 @@ async function entrar(usuarioId, { codigo } = {}) {
   return paraResposta(linha ?? (await viva(usuarioId, empresa.id)));
 }
 
+// Usa a Sessão na plataforma pronta da empresa para uma `tarefa(pagina,
+// registrar, { cpf })` no navegador logado (issue #70): liga o navegador com o
+// perfil, reloga sozinho se o login caiu, roda a tarefa e desliga. Não
+// começa nada se a sessão não está pronta (a pessoa precisa entrar antes,
+// ou ela parou) nem se outra chamada está nela.
+//
+// Devolve { feito: true, retorno } quando a tarefa rodou até o fim, ou
+// { feito: false, motivo }: "sem_sessao", "ocupada", ou "parou" (a sessão
+// parou no meio e já chamou a pessoa; o que a tarefa fez até ali está no
+// histórico).
+async function operar({ usuarioId, empresaId, cnpj }, tarefa) {
+  const atual = await viva(usuarioId, empresaId);
+
+  if (atual?.estado !== "pronta" || !navegador.configurado()) {
+    return { feito: false, motivo: "sem_sessao" };
+  }
+
+  const credencial = await cofre.abrirParaEntrar(usuarioId, empresaId);
+
+  if (!credencial) return { feito: false, motivo: "sem_sessao" };
+
+  const ocupada = await ocupar(atual.id);
+
+  if (!ocupada) return { feito: false, motivo: "ocupada" };
+
+  let feito = false;
+  let retorno;
+  const depois = await andar(ocupada, {
+    credencial,
+    cnpj,
+    tarefa,
+    aoTerminar: (valor) => {
+      feito = true;
+      retorno = valor;
+    },
+  });
+
+  if (feito && depois?.estado === "pronta") return { feito: true, retorno };
+
+  return { feito: false, motivo: "parou" };
+}
+
 module.exports = {
   situacao,
   entrar,
+  operar,
   ErroSemEmpresaAcompanhada: empresaDoUsuario.ErroSemEmpresaAcompanhada,
   ErroDaSessao,
   ErroSemNavegador,

@@ -131,6 +131,32 @@ os campos do gov.br, a tela da aprovação no app, a caixa "não pedir de
 novo", a página de entrada do fornecedor (`COMPRAS_GOV_ENTRADA`) e a
 escolha da empresa.
 
+## A sessão pública
+
+Com a sessão pronta, o Shoyu também lê a sessão pública das compras em que
+a empresa participa e, só com a ordem da pessoa, anexa documentos numa
+convocação e registra a intenção de recurso (issue #70,
+`models/sessao-publica.js`, README "Sessão pública").
+
+- **Mesmo navegador, mesma regra**: cada leitura ou envio liga o navegador
+  com o perfil da empresa, reloga sozinho se o login caiu e desliga no fim
+  (`operar` em `models/sessao-na-plataforma.js`). Só roda com a sessão
+  pronta: parada, espera a pessoa entrar de novo pela aba Acesso.
+- **Tela fora do esperado**: a fase que não aparece, a convocação sem
+  prazo, a ação que a plataforma não confirma. O Shoyu para a sessão,
+  chama a pessoa com um Aviso, e o que ia enviar fica `falhou`, sem
+  repetir.
+- **A foto** de cada tela da sessão pública passa pela mesma cobertura do
+  CPF que a do login.
+- **O que ficou de fora**: responder ao pregoeiro (#85). O Manual do
+  Fornecedor (dez/2022, p. 36) diz que o fornecedor só lê o chat.
+- **A conferir no site de verdade**: nenhum manual mostra as telas do
+  fornecedor depois dos lances (a convocação de anexo, a habilitação, a
+  intenção de recurso). `TELAS_DA_SESSAO` em `infra/compras-gov.js` segue
+  a plataforma simulada, e `COMPRAS_GOV_PARTICIPACOES` é a página das
+  participações. A primeira sessão de verdade confirma ou ajusta os
+  seletores, os nomes das fases e o formato das horas.
+
 ## Nunca vaza
 
 - A API nunca devolve a senha nem o CPF inteiro. O CPF mascarado é

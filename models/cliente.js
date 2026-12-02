@@ -316,6 +316,16 @@ export function marcarAvisoLido(avisoId, opcoes = {}) {
   });
 }
 
+// O "aprovo" a uma pendência da sessão pública (issue #70): corpo
+// { documentos: [tipos] } na convocação, { motivo } no recurso. Devolve
+// { pendencia }.
+export function aprovarPendencia(pendenciaId, corpo, opcoes = {}) {
+  return chamar(
+    `/api/v1/minha-empresa/pendencias/${encodeURIComponent(pendenciaId)}`,
+    { ...opcoes, metodo: "POST", corpo },
+  );
+}
+
 // { credencial } do Compras.gov.br no cofre: null, ou tipo e CPF mascarado.
 export function buscarCredencial(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/credencial", opcoes);

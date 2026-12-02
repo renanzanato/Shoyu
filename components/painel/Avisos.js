@@ -1,11 +1,109 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
 import { avisoParaTela } from "models/painel.js";
 
+// A ordem da pessoa num aviso da sessão pública (issue #70): na convocação,
+// um clique aprova anexar os documentos em dia; no recurso, ela escreve o
+// motivo e manda. Sem isso, o Shoyu não faz nada na plataforma.
+function OrdemDaPessoa({ ordem, aprovar }) {
+  const [motivo, setMotivo] = useState("");
+  const [situacao, setSituacao] = useState({ estado: "esperando" });
+
+  async function mandar(corpo) {
+    setSituacao({ estado: "enviando" });
+
+    try {
+      const { pendencia } = await aprovar(ordem.pendenciaId, corpo);
+      setSituacao(
+        pendencia.estado === "enviada"
+          ? { estado: "feito", texto: "Feito: o Shoyu enviou na plataforma." }
+          : {
+              estado: "erro",
+              texto:
+                "O envio parou no meio. O Shoyu não repete: confira na plataforma e na aba Acesso.",
+            },
+      );
+    } catch (erro) {
+      setSituacao({ estado: "erro", texto: erro.message });
+    }
+  }
+
+  if (situacao.estado === "feito") {
+    return <p className="ordem-feita">{situacao.texto}</p>;
+  }
+
+  const enviando = situacao.estado === "enviando";
+
+  return (
+    <div className="ordem-da-pessoa">
+      {ordem.tipo === "convocacao" ? (
+        <>
+          <ul>
+            {ordem.documentos.map((documento) => (
+              <li key={documento.tipo}>{documento.nome}</li>
+            ))}
+            {ordem.faltando.map((pedido) => (
+              <li key={pedido} className="faltando">
+                Faltando: {pedido}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="btn b1"
+            disabled={enviando}
+            onClick={() =>
+              mandar({ documentos: ordem.documentos.map(({ tipo }) => tipo) })
+            }
+          >
+            {enviando
+              ? "Anexando..."
+              : `Aprovo: anexar ${ordem.documentos.length === 1 ? "este documento" : `estes ${ordem.documentos.length} documentos`}`}
+          </button>
+        </>
+      ) : (
+        <form
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            mandar({ motivo });
+          }}
+        >
+          <label>
+            Motivo do recurso (escrito por você)
+            <textarea
+              value={motivo}
+              maxLength={2000}
+              onChange={(evento) => setMotivo(evento.target.value)}
+            />
+          </label>
+          <button
+            type="submit"
+            className="btn b1"
+            disabled={enviando || motivo.trim() === ""}
+          >
+            {enviando ? "Registrando..." : "Registrar a intenção de recurso"}
+          </button>
+        </form>
+      )}
+      {situacao.estado === "erro" && (
+        <p className="ordem-com-erro" role="alert">
+          {situacao.texto}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // A aba Avisos: o que o Shoyu avisou por conta própria, só eventos com prazo
 // ou resultado (ADR 0003). O link do e-mail abre /app#aviso-<id>, e o aviso
-// fica em destaque.
-export default function Avisos({ empresa, avisos, emFoco, marcarLido }) {
+// fica em destaque. O prazo da sessão pública vem em destaque.
+export default function Avisos({
+  empresa,
+  avisos,
+  emFoco,
+  marcarLido,
+  aprovarPendencia,
+}) {
   useEffect(() => {
     if (!emFoco) return;
     document
@@ -18,7 +116,8 @@ export default function Avisos({ empresa, avisos, emFoco, marcarLido }) {
       <p className="eyebrow">o que o Shoyu viu por você</p>
       <h1>Avisos</h1>
       <p className="lead">
-        Quando sai o resultado de um edital do seu Funil, ou quando o Shoyu para
+        Quando sai o resultado de um edital do seu Funil, quando o pregoeiro
+        convoca a sua empresa ou abre o prazo de recurso, ou quando o Shoyu para
         no Compras.gov.br e precisa de você, ele avisa aqui e por e-mail.
       </p>
       {!empresa ? (
@@ -41,6 +140,9 @@ export default function Avisos({ empresa, avisos, emFoco, marcarLido }) {
                 .join(" ")}
             >
               <b>{aviso.titulo}</b>
+              {aviso.prazo && (
+                <p className="prazo-do-aviso">Prazo: {aviso.prazo}</p>
+              )}
               <span className="meta">
                 {aviso.edital} · {aviso.quando}
               </span>
@@ -58,6 +160,9 @@ export default function Avisos({ empresa, avisos, emFoco, marcarLido }) {
                   <a href={aviso.link}>{aviso.textoDoLink}</a>
                 )}
               </p>
+              {aviso.ordem && (
+                <OrdemDaPessoa ordem={aviso.ordem} aprovar={aprovarPendencia} />
+              )}
               {!aviso.lido && (
                 <button
                   type="button"

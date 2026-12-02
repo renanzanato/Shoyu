@@ -19,6 +19,7 @@ import {
   textoDoResultado,
 } from "models/textos-do-resultado.js";
 import { LINK_DO_ACESSO, textoDaSessao } from "models/textos-da-sessao.js";
+import { textoDaSessaoPublica } from "models/textos-da-sessao-publica.js";
 
 // A partir dessa nota de encaixe (0 a 100), o edital "combina muito".
 const NOTA_ALTA = 70;
@@ -295,6 +296,40 @@ export function avisoParaTela(aviso) {
   const orgao = aviso.orgao_razao_social
     ? ` · ${aviso.orgao_razao_social}`
     : "";
+
+  if (aviso.tipo === "sessao_publica") {
+    const { titulo, prazo, detalhe } = textoDaSessaoPublica(aviso);
+    const aprovaveis = aviso.documentos.filter((documento) => documento.tem);
+    const pedeOrdem =
+      aviso.pendencia_id &&
+      (aviso.evento === "recurso" ||
+        (aviso.evento === "convocacao" && aprovaveis.length > 0));
+
+    return {
+      id: aviso.id,
+      lido: aviso.lido,
+      titulo,
+      prazo,
+      detalhe,
+      edital: `${tituloDoEdital(aviso, 80)}${orgao}`,
+      link: `/editais/${aviso.edital_id}`,
+      textoDoLink: "Abrir o edital",
+      fora: false,
+      quando: diaEHora(aviso.criado_em),
+      // O que a pessoa aprova aqui mesmo: na convocação, um clique anexa os
+      // documentos em dia; no recurso, ela escreve o motivo.
+      ordem: pedeOrdem
+        ? {
+            pendenciaId: aviso.pendencia_id,
+            tipo: aviso.evento,
+            documentos: aprovaveis.map(({ tipo, nome }) => ({ tipo, nome })),
+            faltando: aviso.documentos
+              .filter((documento) => !documento.tem)
+              .map(({ pedido }) => pedido),
+          }
+        : null,
+    };
+  }
 
   return {
     id: aviso.id,

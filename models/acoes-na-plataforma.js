@@ -22,6 +22,14 @@ const DESCRICOES = {
   entrou_como_empresa: "Entrou no Compras.gov.br como a sua empresa",
   chamou_voce: "Parou e chamou você para resolver na tela ao vivo",
   parou: "Parou e chamou você",
+  // A sessão pública (issue #70).
+  abriu_as_participacoes: "Abriu as suas participações",
+  leu_a_sessao_publica: "Leu a sessão pública da compra",
+  escolheu_os_anexos: "Escolheu os documentos que você aprovou",
+  anexou_documentos: "Anexou os documentos na convocação",
+  escreveu_o_motivo: "Escreveu o motivo que você mandou",
+  registrou_intencao_de_recurso: "Registrou a intenção de recurso",
+  prazo_encerrado: "A plataforma disse que o prazo acabou",
 };
 
 // Quantas ações ficam por Usuário e empresa: as mais antigas saem.

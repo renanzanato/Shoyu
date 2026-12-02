@@ -282,4 +282,343 @@ async function avancar(
   return terminar(parou("tela_parada"));
 }
 
-module.exports = { configurado, avancar };
+// --- A sessão pública (issue #70) -------------------------------------------
+//
+// Logado como a empresa, o Shoyu lê a sessão pública de cada compra em que
+// ela participa: a fase, a situação dela no julgamento e na habilitação, o
+// chat do pregoeiro (o fornecedor só lê, Manual do Fornecedor, dez/2022,
+// p. 36), a convocação de anexo e a janela de intenção de recurso. Só anexa
+// e registra a intenção quando a pessoa aprova (models/sessao-publica.js).
+//
+// Nenhum manual documenta essas telas do lado do fornecedor: os seletores
+// ficam aqui, para conferir na primeira sessão de verdade, como os do login.
+// O que não se reconhece para tudo e chama a pessoa.
+//
+// Configuração: COMPRAS_GOV_PARTICIPACOES, a página que lista as compras em
+// que a empresa participa. Cada compra é um link com o número de 17 dígitos
+// (UASG, modalidade, número e ano), o mesmo do `compra=` do link do PNCP.
+
+const TELAS_DA_SESSAO = {
+  fase: "#fase-da-compra",
+  situacao: "#situacao-do-fornecedor",
+  mensagem: "li.mensagem",
+  convocacao: "#convocacao",
+  recurso: "#recurso",
+  prazo: ".prazo",
+  pedido: ".pedidos li",
+  anexos: 'input[type="file"]',
+  enviarAnexos: /enviar anexos/i,
+  motivo: /motivo/i,
+  registrarIntencao: /registrar inten[cç][aã]o de recurso/i,
+  resultadoDaAcao: '[role="status"]',
+  feito: /com sucesso/i,
+  prazoEncerrado: /prazo encerrado/i,
+};
+
+const NUMERO_DA_COMPRA = /(?<!\d)(\d{17})(?!\d)/;
+
+// A tela não é a que o Shoyu conhece: ele para e chama a pessoa.
+class ErroDaTela extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ErroDaTela";
+  }
+}
+
+function participacoes() {
+  return process.env.COMPRAS_GOV_PARTICIPACOES || null;
+}
+
+// O número da compra no Compras.gov.br a partir do link do sistema de
+// origem do PNCP (`...acompanhamento-compra?compra=15800105900012026`), ou
+// null.
+function compraDoLink(link) {
+  if (typeof link !== "string") return null;
+
+  try {
+    const url = new URL(link.trim());
+    const compra = url.searchParams.get("compra");
+
+    return compra && /^\d{17}$/.test(compra) ? compra : null;
+  } catch {
+    return null;
+  }
+}
+
+// "01/12/2026 14:30" (horário de Brasília, sem horário de verão desde 2019)
+// em ISO, ou null.
+function horaDeBrasilia(texto) {
+  const partes = texto?.match(
+    /(\d{2})\/(\d{2})\/(\d{4})\D+(\d{2}):(\d{2})(?::(\d{2}))?/,
+  );
+
+  if (!partes) return null;
+
+  const [, dia, mes, ano, hora, minuto, segundo = "00"] = partes;
+
+  return new Date(
+    `${ano}-${mes}-${dia}T${hora}:${minuto}:${segundo}-03:00`,
+  ).toISOString();
+}
+
+async function texto(localizador) {
+  if (!(await visivel(localizador))) return null;
+
+  const lido = await localizador
+    .first()
+    .innerText()
+    .catch(() => null);
+
+  return lido?.trim() || null;
+}
+
+async function irPara(pagina, endereco) {
+  await pagina.goto(endereco, {
+    waitUntil: "load",
+    timeout: ESPERA_DA_TELA_MS * 3,
+  });
+}
+
+// O que uma compra mostra na sessão pública, da tela aberta.
+async function lerCompraNaTela(pagina, cnpj) {
+  const fase = await texto(pagina.locator(TELAS_DA_SESSAO.fase));
+
+  if (!fase) {
+    throw new ErroDaTela("A sessão pública não mostrou a fase da compra.");
+  }
+
+  const mensagens = [];
+
+  for (const item of await pagina.locator(TELAS_DA_SESSAO.mensagem).all()) {
+    const corpo = await texto(item.locator(".texto"));
+
+    if (!corpo) continue;
+
+    const destino = await texto(item.locator(".destino"));
+
+    mensagens.push({
+      autor: (await texto(item.locator(".autor"))) ?? "Pregoeiro",
+      hora: await texto(item.locator(".hora")),
+      texto: corpo,
+      para_a_empresa: Boolean(
+        destino &&
+        (destino.includes(cnpjFormatado(cnpj)) || destino.includes(cnpj)),
+      ),
+    });
+  }
+
+  const blocoDaConvocacao = pagina.locator(TELAS_DA_SESSAO.convocacao);
+  let convocacao = null;
+
+  if (await visivel(blocoDaConvocacao)) {
+    const prazo = horaDeBrasilia(
+      await texto(blocoDaConvocacao.locator(TELAS_DA_SESSAO.prazo)),
+    );
+
+    if (!prazo) {
+      throw new ErroDaTela("A convocação de anexo não mostrou o prazo.");
+    }
+
+    convocacao = {
+      assunto: (await texto(blocoDaConvocacao.locator("h2"))) ?? "Convocação",
+      prazo,
+      pedidos: (
+        await blocoDaConvocacao.locator(TELAS_DA_SESSAO.pedido).allInnerTexts()
+      )
+        .map((pedido) => pedido.trim())
+        .filter(Boolean),
+    };
+  }
+
+  const blocoDoRecurso = pagina.locator(TELAS_DA_SESSAO.recurso);
+  let recurso = null;
+
+  if (await visivel(blocoDoRecurso)) {
+    const prazo = horaDeBrasilia(
+      await texto(blocoDoRecurso.locator(TELAS_DA_SESSAO.prazo)),
+    );
+
+    if (!prazo) {
+      throw new ErroDaTela("A janela de recurso não mostrou o prazo.");
+    }
+
+    recurso = { prazo };
+  }
+
+  return {
+    fase,
+    situacao: await texto(pagina.locator(TELAS_DA_SESSAO.situacao)),
+    mensagens,
+    convocacao,
+    recurso,
+  };
+}
+
+// Lê a sessão pública das `compras` (números de 17 dígitos) em que a
+// empresa participa. Devolve [{ compra, endereco, fase, situacao,
+// mensagens, convocacao, recurso }], só das que estão nas participações.
+// Cada tela vai para o histórico com a foto. Lança ErroDaTela.
+async function lerSessaoPublica(
+  pagina,
+  { compras, cnpj, cpf, registrar = async () => {} },
+) {
+  if (!participacoes()) {
+    throw new ErroDaTela(
+      "A página das participações não está configurada: COMPRAS_GOV_PARTICIPACOES.",
+    );
+  }
+
+  await irPara(pagina, participacoes());
+  await registrar({
+    acao: "abriu_as_participacoes",
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  const enderecos = new Map();
+
+  for (const link of await pagina.locator("a[href]").all()) {
+    const href = await link.getAttribute("href");
+    const numero = href?.match(NUMERO_DA_COMPRA)?.[1];
+
+    if (numero && compras.includes(numero) && !enderecos.has(numero)) {
+      enderecos.set(numero, new URL(href, pagina.url()).href);
+    }
+  }
+
+  const lidas = [];
+
+  for (const [compra, endereco] of enderecos) {
+    await irPara(pagina, endereco);
+
+    if ((await reconhecer(pagina, cnpj)) !== "logada") {
+      throw new ErroDaTela("A sessão pública não abriu logada como a empresa.");
+    }
+
+    const leitura = await lerCompraNaTela(pagina, cnpj);
+    await registrar({
+      acao: "leu_a_sessao_publica",
+      detalhe: `Compra ${compra}: ${leitura.fase}`,
+      endereco: semConsulta(pagina.url()),
+      tela: await fotografar(pagina, cpf),
+    });
+    lidas.push({ compra, endereco, ...leitura });
+  }
+
+  return lidas;
+}
+
+// O que a plataforma respondeu à ação: "feito", "prazo_encerrado", ou
+// ErroDaTela se não deu para saber.
+async function resultadoDaAcao(pagina) {
+  const resposta = await texto(pagina.locator(TELAS_DA_SESSAO.resultadoDaAcao));
+
+  if (resposta && TELAS_DA_SESSAO.feito.test(resposta)) return "feito";
+  if (resposta && TELAS_DA_SESSAO.prazoEncerrado.test(resposta)) {
+    return "prazo_encerrado";
+  }
+
+  throw new ErroDaTela(
+    "A plataforma não confirmou a ação: o Shoyu não sabe se ela foi feita.",
+  );
+}
+
+// Abre a compra e confere que a tela é dela, logada como a empresa.
+async function abrirACompra(pagina, { endereco, cnpj }) {
+  await irPara(pagina, endereco);
+
+  if ((await reconhecer(pagina, cnpj)) !== "logada") {
+    throw new ErroDaTela("A sessão pública não abriu logada como a empresa.");
+  }
+}
+
+// Anexa os `arquivos` ([{ nome, arquivo (Buffer) }]) na convocação da
+// compra, uma vez só. Devolve "feito" ou "prazo_encerrado". Lança
+// ErroDaTela: sem a convocação na tela, ou sem confirmação.
+async function anexar(
+  pagina,
+  { endereco, cnpj, cpf, arquivos, registrar = async () => {} },
+) {
+  await abrirACompra(pagina, { endereco, cnpj });
+
+  const bloco = pagina.locator(TELAS_DA_SESSAO.convocacao);
+
+  if (!(await visivel(bloco))) {
+    throw new ErroDaTela("A convocação de anexo não está mais na tela.");
+  }
+
+  await bloco.locator(TELAS_DA_SESSAO.anexos).setInputFiles(
+    arquivos.map(({ nome, arquivo }) => ({
+      name: nome,
+      mimeType: "application/pdf",
+      buffer: arquivo,
+    })),
+  );
+  await registrar({
+    acao: "escolheu_os_anexos",
+    detalhe: arquivos.map(({ nome }) => nome).join("; "),
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+  await bloco
+    .getByRole("button", { name: TELAS_DA_SESSAO.enviarAnexos })
+    .click();
+  await esperarMudar(pagina);
+
+  const resultado = await resultadoDaAcao(pagina);
+  await registrar({
+    acao: resultado === "feito" ? "anexou_documentos" : "prazo_encerrado",
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  return resultado;
+}
+
+// Registra a intenção de recurso, com o motivo que a pessoa escreveu, uma
+// vez só. Devolve "feito" ou "prazo_encerrado". Lança ErroDaTela.
+async function registrarIntencaoDeRecurso(
+  pagina,
+  { endereco, cnpj, cpf, motivo, registrar = async () => {} },
+) {
+  await abrirACompra(pagina, { endereco, cnpj });
+
+  const bloco = pagina.locator(TELAS_DA_SESSAO.recurso);
+
+  if (!(await visivel(bloco))) {
+    throw new ErroDaTela("A janela de intenção de recurso não está na tela.");
+  }
+
+  await bloco.getByLabel(TELAS_DA_SESSAO.motivo).fill(motivo);
+  await registrar({
+    acao: "escreveu_o_motivo",
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+  await bloco
+    .getByRole("button", { name: TELAS_DA_SESSAO.registrarIntencao })
+    .click();
+  await esperarMudar(pagina);
+
+  const resultado = await resultadoDaAcao(pagina);
+  await registrar({
+    acao:
+      resultado === "feito"
+        ? "registrou_intencao_de_recurso"
+        : "prazo_encerrado",
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  return resultado;
+}
+
+module.exports = {
+  configurado,
+  avancar,
+  compraDoLink,
+  lerSessaoPublica,
+  anexar,
+  registrarIntencaoDeRecurso,
+  ErroDaTela,
+};

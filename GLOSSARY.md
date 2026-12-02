@@ -11,7 +11,7 @@ _Evitar_: Pipeline
 **Funil** — O acompanhamento por etapas (_Analisando_, _Documentos_, _Proposta enviada_, _Disputa_, _Habilitação_, _Resultado_) dos editais que a empresa escolheu perseguir, além dos _Descartados_. Anda quando a pessoa diz ou quando o Shoyu confere a mudança no PNCP ou na plataforma de origem, logado como a empresa; a pessoa pode corrigir.
 _Evitar_: Pipeline
 
-**Aviso** — Mensagem que o Shoyu manda à empresa por conta própria, no painel e por e-mail, só em evento com prazo ou resultado, ou quando precisa dela (hoje, o resultado de um edital do Funil e a Sessão na plataforma que parou ou espera a pessoa). O mesmo evento nunca gera dois avisos. Não confundir com o aviso publicado pelo órgão no PNCP.
+**Aviso** — Mensagem que o Shoyu manda à empresa por conta própria, no painel e por e-mail, só em evento com prazo ou resultado, ou quando precisa dela (hoje, o resultado de um edital do Funil, a Sessão na plataforma que parou ou espera a pessoa e, na sessão pública, a convocação, a janela de recurso, a inabilitação e o prazo vencido). O mesmo evento nunca gera dois avisos. Não confundir com o aviso publicado pelo órgão no PNCP.
 _Evitar_: Notificação, alerta
 
 **Divergência no Funil** — O Shoyu achou o resultado no PNCP, mas a pessoa deixou o edital em outra etapa. O Shoyu não sobrescreve: mostra o resultado com a fonte, e a pessoa decide.
@@ -27,6 +27,9 @@ _Evitar_: Proposta
 
 **Piso** — O menor preço que a empresa aceita por um item, definido por ela. O Shoyu nunca dá Lance abaixo dele.
 _Evitar_: Preço mínimo, limite
+
+**Pendência** — Um evento da sessão pública com prazo que só anda com a ordem da pessoa: a convocação (o Shoyu anexa os documentos aprovados) ou a janela de intenção de recurso (o Shoyu registra a intenção com o motivo dela). Vence quando o prazo passa sem a ordem.
+_Evitar_: Tarefa, ação
 
 **Credencial** — O acesso que o Usuário entrega para o Shoyu entrar no Compras.gov.br como a empresa: o gov.br dele (padrão, abre o gov.br inteiro) ou um CPF colaborador da empresa (só abre as licitações). Fica no cofre, e o Usuário apaga quando quiser. Nunca o CPF de alguém da equipe do Shoyu.
 _Evitar_: Login, senha (quando se fala do conjunto)

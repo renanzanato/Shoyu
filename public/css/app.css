@@ -868,6 +868,53 @@ h4 {
   margin-bottom: 4px;
 }
 
+/* O prazo e a ordem da pessoa nos avisos da sessão pública (issue #70). */
+.prazo-do-aviso {
+  display: inline-block;
+  margin: 4px 0 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--azul7);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.ordem-da-pessoa {
+  margin: 8px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ordem-da-pessoa ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ordem-da-pessoa .faltando {
+  color: var(--muted);
+}
+
+.ordem-da-pessoa label {
+  display: grid;
+  gap: 4px;
+}
+
+.ordem-da-pessoa textarea {
+  min-height: 80px;
+  font: inherit;
+}
+
+.ordem-com-erro {
+  margin: 0;
+  color: var(--err);
+}
+
+.ordem-feita {
+  margin: 8px 0;
+  font-weight: 600;
+}
+
 .descartados-do-funil,
 .fora-das-novas {
   margin-top: 24px;

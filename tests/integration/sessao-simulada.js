@@ -33,6 +33,7 @@ const AMBIENTE = [
   "NAVEGADOR_PROVEDOR",
   "NAVEGADOR_PERFIS_DIR",
   "COMPRAS_GOV_ENTRADA",
+  "COMPRAS_GOV_PARTICIPACOES",
   "GOVBR_SSO_URL",
 ];
 
@@ -66,6 +67,7 @@ function usarSessaoSimulada({ telefones, rotas }) {
     process.env.NAVEGADOR_PROVEDOR = "local";
     process.env.NAVEGADOR_PERFIS_DIR = pastaDosPerfis;
     process.env.COMPRAS_GOV_ENTRADA = sim.plataforma.entrada;
+    process.env.COMPRAS_GOV_PARTICIPACOES = sim.plataforma.participacoes;
     process.env.GOVBR_SSO_URL = sim.plataforma.govbr;
 
     // Tudo o que o servidor escreveria no log, para conferir que a

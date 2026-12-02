@@ -2,11 +2,14 @@ const database = require("../infra/database.js");
 const email = require("../infra/email.js");
 const { textoDoResultado } = require("./textos-do-resultado.js");
 const { textoDaSessao } = require("./textos-da-sessao.js");
+const { textoDaSessaoPublica } = require("./textos-da-sessao-publica.js");
 
 // O que o Shoyu avisa à empresa por conta própria (ADR 0003): só eventos com
 // prazo ou resultado, nunca marketing: o resultado de um edital do Funil
-// (models/resultado-no-pncp.js) e a Sessão na plataforma que parou ou
-// precisa da pessoa (models/sessao-na-plataforma.js, issue #98). Cada aviso aparece no painel e vai
+// (models/resultado-no-pncp.js), a Sessão na plataforma que parou ou
+// precisa da pessoa (models/sessao-na-plataforma.js, issue #98) e os
+// eventos com prazo da sessão pública (models/sessao-publica.js, issue
+// #70). Cada aviso aparece no painel e vai
 // por e-mail para o Usuário que tem e-mail (o que entrou pelo Google).
 //
 // A chave é o evento: o mesmo evento nunca gera um segundo aviso, nem um
@@ -77,6 +80,37 @@ async function registrarSessao({
   return gravado.rowCount > 0;
 }
 
+// Guarda o aviso de um evento da sessão pública de um edital (issue #70):
+// `evento` é convocacao, recurso, inabilitacao ou prazo_vencido; `chave` é
+// o evento na plataforma. `dados` leva o prazo, a pendência que a pessoa
+// aprova e o resto do evento. Devolve true se ele é novo.
+async function registrarSessaoPublica({
+  usuarioId,
+  empresaId,
+  editalId,
+  chave,
+  evento,
+  dados = {},
+}) {
+  const gravado = await database.query({
+    text: `
+      INSERT INTO avisos (usuario_id, empresa_id, edital_id, tipo, chave, dados)
+      VALUES ($1, $2, $3, 'sessao_publica', $4, $5)
+      ON CONFLICT (usuario_id, empresa_id, chave) DO NOTHING
+      RETURNING id;
+    `,
+    values: [
+      usuarioId,
+      empresaId,
+      editalId,
+      `sessao_publica:${evento}:${chave}`,
+      JSON.stringify({ evento, ...dados }),
+    ],
+  });
+
+  return gravado.rowCount > 0;
+}
+
 // O aviso como o painel e o e-mail mostram.
 function paraResposta(linha) {
   const comum = {
@@ -88,6 +122,22 @@ function paraResposta(linha) {
 
   if (linha.tipo === "sessao") {
     return { ...comum, estado: linha.dados.estado, motivo: linha.dados.motivo };
+  }
+
+  if (linha.tipo === "sessao_publica") {
+    return {
+      ...comum,
+      edital_id: linha.edital_id,
+      objeto_compra: linha.objeto_compra,
+      orgao_razao_social: linha.orgao_razao_social,
+      evento: linha.dados.evento,
+      prazo: linha.dados.prazo ?? null,
+      assunto: linha.dados.assunto ?? null,
+      documentos: linha.dados.documentos ?? [],
+      pendencia_id: linha.dados.pendencia_id ?? null,
+      tipo_da_pendencia: linha.dados.tipo_da_pendencia ?? null,
+      fonte: linha.dados.fonte ?? null,
+    };
   }
 
   return {
@@ -174,10 +224,31 @@ function mensagemDaSessao(aviso) {
   };
 }
 
+function mensagemDaSessaoPublica(aviso) {
+  const edital = aviso.objeto_compra ?? "um edital do seu Funil";
+  const orgao = aviso.orgao_razao_social
+    ? ` (${aviso.orgao_razao_social})`
+    : "";
+  const { titulo, prazo, detalhe } = textoDaSessaoPublica(aviso);
+
+  return {
+    assunto: prazo ? `${titulo}: até ${prazo}` : titulo,
+    texto: [
+      prazo ? `PRAZO: ${prazo} (horário de Brasília)` : null,
+      `${titulo}: ${edital}${orgao}.`,
+      detalhe,
+      `Ver e aprovar no painel: ${linkDoAviso(aviso.id)}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  };
+}
+
 function mensagemDoAviso(aviso) {
-  return aviso.tipo === "sessao"
-    ? mensagemDaSessao(aviso)
-    : mensagemDoResultado(aviso);
+  if (aviso.tipo === "sessao") return mensagemDaSessao(aviso);
+  if (aviso.tipo === "sessao_publica") return mensagemDaSessaoPublica(aviso);
+
+  return mensagemDoResultado(aviso);
 }
 
 function mensagemDoResultado(aviso) {
@@ -286,6 +357,7 @@ async function enviarEmails({ limite = 50, fetch } = {}) {
 
 exports.registrarResultado = registrarResultado;
 exports.registrarSessao = registrarSessao;
+exports.registrarSessaoPublica = registrarSessaoPublica;
 exports.listar = listar;
 exports.marcarLido = marcarLido;
 exports.enviarEmails = enviarEmails;

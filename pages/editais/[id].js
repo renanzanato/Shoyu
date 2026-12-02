@@ -8,6 +8,7 @@ import infosimples from "infra/infosimples.js";
 import certidoes from "models/certidoes.js";
 import {
   cidadeUf,
+  diaEHora,
   formatarPrazo,
   formatarQuantidade,
   formatarValor,
@@ -18,6 +19,7 @@ import empresa from "models/empresa.js";
 import exigencias from "models/exigencias.js";
 import sancoes from "models/sancoes.js";
 import sessao from "models/sessao.js";
+import sessaoPublica from "models/sessao-publica.js";
 import { CATEGORIAS } from "models/prontidao.js";
 
 // Para onde levam o logo e o link de volta.
@@ -85,12 +87,28 @@ export async function getServerSideProps({ params, query, req = {} }) {
     encontrado.exigencias = null;
   }
 
-  const logado = Boolean(await sessao.usuarioDaRequisicao(req));
+  const quem = await sessao.usuarioDaRequisicao(req);
+  const logado = Boolean(quem);
+
+  // O que o Shoyu leu na sessão pública, só para quem entrou e acompanha a
+  // empresa (issue #70).
+  let daSessaoPublica = null;
+
+  if (quem) {
+    try {
+      daSessaoPublica = await sessaoPublica.doEdital(quem.id, encontrado.id);
+    } catch (erro) {
+      if (!(erro instanceof sessaoPublica.ErroSemEmpresaAcompanhada)) {
+        throw erro;
+      }
+    }
+  }
 
   return {
     props: {
       volta: logado ? VOLTA_DO_PAINEL : VOLTA_DA_BUSCA,
       logado,
+      sessaoPublica: JSON.parse(JSON.stringify(daSessaoPublica)),
       empresa: daEmpresa,
       cnpjDesconhecido,
       // Quem abriu o checklist quer saber o que falta: a página já lê as
@@ -105,6 +123,75 @@ export async function getServerSideProps({ params, query, req = {} }) {
         }) === "encerrado",
     },
   };
+}
+
+const ESTADOS_DA_PENDENCIA = {
+  aberta: "Esperando a sua ordem, no aviso",
+  enviando: "Enviando agora",
+  enviada: "Enviado pelo Shoyu",
+  vencida: "O prazo acabou sem o envio",
+  falhou: "O envio parou no meio: confira na plataforma",
+};
+
+const NOMES_DAS_PENDENCIAS = {
+  convocacao: "Convocação",
+  recurso: "Intenção de recurso",
+};
+
+// O que o Shoyu leu na sessão pública do Compras.gov.br, logado como a
+// empresa (issue #70): as convocações e janelas de recurso, e o chat do
+// pregoeiro. O fornecedor só lê o chat.
+function SessaoPublica({ sessaoPublica }) {
+  if (!sessaoPublica) return null;
+
+  const { mensagens, pendencias } = sessaoPublica;
+
+  if (mensagens.length === 0 && pendencias.length === 0) return null;
+
+  return (
+    <section className="bloco" aria-label="Sessão pública">
+      <h2>Sessão pública</h2>
+      <p>
+        O que o Shoyu leu no Compras.gov.br, logado como a sua empresa. O
+        fornecedor só lê o chat: responder ao pregoeiro não é possível pela
+        plataforma.
+      </p>
+      {pendencias.length > 0 && (
+        <ul className="pendencias">
+          {pendencias.map((pendencia) => (
+            <li key={pendencia.id}>
+              <b>
+                {NOMES_DAS_PENDENCIAS[pendencia.tipo]}
+                {pendencia.assunto ? `: ${pendencia.assunto}` : ""}
+              </b>{" "}
+              · prazo {diaEHora(pendencia.prazo)} ·{" "}
+              {ESTADOS_DA_PENDENCIA[pendencia.estado]}{" "}
+              {pendencia.estado === "aberta" && (
+                <a href="/app#avisos">Ver o aviso</a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {mensagens.length > 0 && (
+        <ol className="chat-do-pregoeiro">
+          {mensagens.map((mensagem, posicao) => (
+            <li
+              key={posicao}
+              className={mensagem.para_a_empresa ? "para-a-empresa" : null}
+            >
+              <span className="meta">
+                {mensagem.autor}
+                {mensagem.enviada_em ? ` · ${mensagem.enviada_em}` : ""}
+                {mensagem.para_a_empresa ? " · para a sua empresa" : ""}
+              </span>
+              <p>{mensagem.texto}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }
 
 // Quem o PNCP diz que ganhou o item (só dos editais que estão em algum
@@ -391,6 +478,7 @@ function DetalheDoEdital({
   lerSozinho = false,
   volta = VOLTA_DA_BUSCA,
   logado = false,
+  sessaoPublica = null,
 }) {
   // As exigências lidas valem para a seção delas e para o checklist: ler no
   // botão já atualiza os dois.
@@ -468,6 +556,8 @@ function DetalheDoEdital({
         </section>
 
         <ComoParticipar edital={edital} />
+
+        <SessaoPublica sessaoPublica={sessaoPublica} />
 
         {logado && !encerrado && (
           <section className="bloco" aria-label="Montar proposta">

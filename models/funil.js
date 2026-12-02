@@ -202,6 +202,67 @@ async function registrarResultado(
   return gravado.rows[0] ?? null;
 }
 
+// A ordem das etapas antes do Resultado, para o Shoyu só andar para a
+// frente.
+const ORDEM_ATE_A_HABILITACAO = [
+  "analisando",
+  "documentos",
+  "proposta_enviada",
+  "disputa",
+  "habilitacao",
+];
+
+// Guarda a fase que o Shoyu viu na sessão pública ("disputa" ou
+// "habilitacao", issue #84) e move o edital para ela quando a fase muda,
+// como quem moveu = Shoyu e a fonte. Como no Resultado, move uma vez só por
+// fase: se a pessoa tirar o edital de lá, ele fica onde ela pôs. Nunca
+// volta etapa, nem sai de Resultado ou de Descartados. Devolve { movido },
+// ou null se a fase já era essa (ou o item não existe).
+async function registrarFaseDaSessao(
+  { usuarioId, empresaId, editalId },
+  { fase, fonte },
+) {
+  const alvo = ORDEM_ATE_A_HABILITACAO.indexOf(fase);
+
+  if (!["disputa", "habilitacao"].includes(fase)) {
+    throw new ErroEtapaInvalida(fase);
+  }
+
+  const gravado = await database.query({
+    text: `
+      UPDATE funil SET
+        fase_na_sessao = $4,
+        fase_na_sessao_em = now(),
+        etapa = CASE WHEN mover.sim THEN $4 ELSE funil.etapa END,
+        movido_por = CASE WHEN mover.sim THEN 'shoyu' ELSE funil.movido_por END,
+        fonte = CASE WHEN mover.sim THEN $5 ELSE funil.fonte END,
+        atualizado_em = CASE WHEN mover.sim THEN now() ELSE funil.atualizado_em END
+      FROM funil AS antes,
+        LATERAL (
+          SELECT coalesce(array_position($6::text[], antes.etapa) - 1 < $7, false) AS sim
+        ) AS mover
+      WHERE funil.usuario_id = $1 AND funil.empresa_id = $2 AND funil.edital_id = $3
+        AND antes.usuario_id = funil.usuario_id
+        AND antes.empresa_id = funil.empresa_id
+        AND antes.edital_id = funil.edital_id
+        AND antes.fase_na_sessao IS DISTINCT FROM $4
+      RETURNING mover.sim AS movido;
+    `,
+    values: [
+      usuarioId,
+      empresaId,
+      editalId,
+      fase,
+      fonte,
+      ORDEM_ATE_A_HABILITACAO,
+      alvo,
+    ],
+  });
+
+  return gravado.rows[0] ?? null;
+}
+
+exports.registrarFaseDaSessao = registrarFaseDaSessao;
 exports.ETAPAS = ETAPAS;
 exports.ETAPAS_ACOMPANHADAS = ETAPAS_ACOMPANHADAS;
 exports.semResultado = semResultado;

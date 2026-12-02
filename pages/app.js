@@ -545,6 +545,16 @@ export default function Painel({
     }
   }
 
+  // O "aprovo" num aviso da sessão pública (issue #70). O erro vai para o
+  // aviso com a explicação da API (prazo vencido, sem sessão...).
+  async function aprovarPendencia(pendenciaId, corpo) {
+    try {
+      return await cliente.aprovarPendencia(pendenciaId, corpo, { fetch });
+    } catch (erro) {
+      throw new Error(erro.explicacao ?? "Não deu para enviar. Tente de novo.");
+    }
+  }
+
   // A credencial do Compras.gov.br: guardar e apagar trocam a aba na hora.
   // O erro vai para a tela com a explicação da API.
   async function noCofre(acao, falhou) {
@@ -657,6 +667,7 @@ export default function Painel({
               avisos={avisos.avisos}
               emFoco={avisoEmFoco}
               marcarLido={marcarAvisoLido}
+              aprovarPendencia={aprovarPendencia}
             />
           </Tela>
           <Tela nome="documentos" atual={aba}>

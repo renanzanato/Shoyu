@@ -9,7 +9,8 @@
 //
 // Variáveis opcionais:
 // - MODO_DA_COLETA: "completa" (padrão do servidor), "incremental", "detalhes",
-//   "atos", "atos-antigos", "revalidacao", "origem", "qualidade" (ou outro
+//   "atos", "atos-antigos", "revalidacao", "origem", "qualidade",
+//   "sessao-publica" (.github/workflows/sessao-publica.yaml) (ou outro
 //   modo futuro suportado pelo endpoint no mesmo contrato).
 // - COLETA_ID: UUID da coleta alvo no modo "qualidade" (opcional; sem ele,
 //   registra na última coleta concluída).
@@ -38,6 +39,7 @@ const LIMITE_PADRAO_POR_MODO = {
   revalidacao: 50,
   resultados: 20,
   avisos: 50,
+  "sessao-publica": 10,
 };
 
 // Campos de controle/metadados ou métricas do PNCP tratados à parte na soma.

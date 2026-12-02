@@ -124,21 +124,41 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   );
   expect(await colunas("editais")).toContain("resultados_completos_em");
 
+  expect(todas).toEqual(
+    expect.arrayContaining(["mensagens_na_sessao", "pendencias_na_sessao"]),
+  );
+  expect(await colunas("funil")).toContain("fase_na_sessao");
+  expect(await colunas("sessoes_na_plataforma")).toContain(
+    "sessao_publica_lida_em",
+  );
+
+  // Desfaz a da sessão pública: as tabelas dela e as colunas novas saem.
+  migrar("down", "1");
+  const semASessaoPublica = todas.filter(
+    (tabela) =>
+      !["mensagens_na_sessao", "pendencias_na_sessao"].includes(tabela),
+  );
+  expect(await tabelas()).toEqual(semASessaoPublica);
+  expect(await colunas("funil")).not.toContain("fase_na_sessao");
+  expect(await colunas("sessoes_na_plataforma")).not.toContain(
+    "sessao_publica_lida_em",
+  );
+
   // Desfaz a de parar e chamar a pessoa: só troca restrições, nenhuma
   // tabela sai.
   migrar("down", "1");
-  expect(await tabelas()).toEqual(todas);
+  expect(await tabelas()).toEqual(semASessaoPublica);
 
   // Desfaz a do histórico na plataforma: só a tabela dele sai.
   migrar("down", "1");
   expect(await tabelas()).toEqual(
-    todas.filter((tabela) => tabela !== "acoes_na_plataforma"),
+    semASessaoPublica.filter((tabela) => tabela !== "acoes_na_plataforma"),
   );
 
   // Desfaz a da Sessão na plataforma: a tabela dela sai.
   migrar("down", "1");
   expect(await tabelas()).toEqual(
-    todas.filter(
+    semASessaoPublica.filter(
       (tabela) =>
         !["sessoes_na_plataforma", "acoes_na_plataforma"].includes(tabela),
     ),
@@ -147,7 +167,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   // Desfaz a do cofre: a tabela das credenciais sai.
   migrar("down", "1");
   expect(await tabelas()).toEqual(
-    todas.filter(
+    semASessaoPublica.filter(
       (tabela) =>
         ![
           "credenciais",
@@ -162,7 +182,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   migrar("down", "1");
   const comLogin = await tabelas();
   expect(comLogin).toEqual(
-    todas.filter(
+    semASessaoPublica.filter(
       (tabela) =>
         ![
           "resultados_dos_itens",

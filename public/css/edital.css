@@ -501,3 +501,20 @@ body a.b3,
     overflow: visible;
   }
 }
+
+/* A sessão pública lida pelo Shoyu (issue #70). */
+.pendencias,
+.chat-do-pregoeiro {
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+.chat-do-pregoeiro p {
+  margin: 2px 0 0;
+}
+
+.chat-do-pregoeiro .para-a-empresa {
+  border-left: 3px solid var(--azul7);
+  padding-left: 8px;
+}
