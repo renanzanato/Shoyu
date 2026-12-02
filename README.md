@@ -834,7 +834,7 @@ vêm depois. Detalhes e como configurar em `docs/pagamento.md`.
 ## Prévia da Home no site em Astro
 
 A Home pública está mudando para um site em Astro, no repositório
-`shoyu-blog`, ao lado deste (ADR 0004). A Home do Next continua no ar até o
+`site/` deste repositório (ADR 0004; como rodar em `site/README.md`). A Home do Next continua no ar até o
 site ser publicado. O site consulta o CNPJ por `POST /api/v1/previa` com
 `{ "cnpj": "12.345.678/0001-90" }` (`models/previa-da-home.js`): a resposta é
 a Prévia pronta para a tela, no mesmo formato de `consultarPrevia`

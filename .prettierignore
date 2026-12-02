@@ -2,3 +2,5 @@
 .next-teste*
 # Páginas reais das plataformas de origem, como foram baixadas.
 tests/fixtures/origem/
+# O site em Astro tem as próprias regras (site/package.json: astro check).
+site/

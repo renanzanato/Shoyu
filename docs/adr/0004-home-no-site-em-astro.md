@@ -4,7 +4,7 @@ status: accepted
 
 # A Home pública sai do Next e vai para o site em Astro
 
-A Home pública (`/`) passa a morar num site de conteúdo em Astro, num repositório próprio (`shoyu-blog`), junto com o blog. O Next fica só com o aplicativo: `/entrar`, `/cadastro`, `/app` e as páginas que leem o banco (`/editais/<id>`, `/documentos/como-obter/<tipo>`). O motivo é SEO: o site em Astro é HTML estático, sem JavaScript de framework, e o blog e a Home dividem o mesmo domínio, sitemap e visual. Esta ADR substitui, na ADR 0001, o trecho que põe a Home na raiz do Next. A prévia de 3 Oportunidades continua como lá está.
+A Home pública (`/`) passa a morar num site de conteúdo em Astro, na pasta `site/` deste repositório, junto com o blog. O site tem o próprio `package.json` e o próprio build, e o aplicativo e o site são publicados separados. O Next fica só com o aplicativo: `/entrar`, `/cadastro`, `/app` e as páginas que leem o banco (`/editais/<id>`, `/documentos/como-obter/<tipo>`). O motivo é SEO: o site em Astro é HTML estático, sem JavaScript de framework, e o blog e a Home dividem o mesmo domínio, sitemap e visual. Esta ADR substitui, na ADR 0001, o trecho que põe a Home na raiz do Next. A prévia de 3 Oportunidades continua como lá está.
 
 ## Decisões que vêm junto
 

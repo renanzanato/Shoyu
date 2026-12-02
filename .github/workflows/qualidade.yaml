@@ -78,3 +78,21 @@ jobs:
       - name: Log do servidor
         if: failure()
         run: cat next-dev.log
+
+  site:
+    # O site em Astro (site/, ADR 0004): o build roda o astro check (tipos e
+    # schema dos posts) e falha com capa de post pequena.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build

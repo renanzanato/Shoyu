@@ -39,5 +39,7 @@ export default defineConfig([
     "build/**",
     "test-results/**",
     "playwright-report/**",
+    // O site em Astro tem as próprias regras (site/package.json: astro check).
+    "site/**",
   ]),
 ]);

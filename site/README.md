@@ -1,6 +1,6 @@
 # Site do Shoyu
 
-Site de conteúdo em [Astro](https://docs.astro.build) 7: a Home pública do Shoyu (`/`) e o blog (`/blog/`). Gera HTML estático; não tem servidor. O aplicativo (Entrar, Criar conta, painel e a API) fica no repositório `Shoyu`, em outro domínio (ADR 0004 de lá).
+Site de conteúdo em [Astro](https://docs.astro.build) 7: a Home pública do Shoyu (`/`) e o blog (`/blog/`). Gera HTML estático; não tem servidor. O aplicativo (Entrar, Criar conta, painel e a API) fica na raiz deste repositório e é publicado em outro domínio (`docs/adr/0004-home-no-site-em-astro.md`). Na raiz, `npm run site:dev` e `npm run site:build` rodam os comandos daqui.
 
 A pesquisa que levou a estas escolhas está em [docs/pesquisa-seo-astro.md](docs/pesquisa-seo-astro.md).
 
@@ -17,10 +17,10 @@ npm run preview   # serve o dist/
 
 ## A Home
 
-[src/pages/index.astro](src/pages/index.astro) é a Home que estava no Next (`components/Landing.js` no Shoyu), com a mesma marcação e o mesmo CSS ([src/styles/home/](src/styles/home/), cópia de `public/css/tokens.css` e `landing.css` de lá).
+[src/pages/index.astro](src/pages/index.astro) é a Home que estava no Next (`components/Landing.js` na raiz), com a mesma marcação e o mesmo CSS ([src/styles/home/](src/styles/home/), cópia de `public/css/tokens.css` e `landing.css` da raiz).
 
 - **Consulta de CNPJ**: [src/scripts/consulta-cnpj.ts](src/scripts/consulta-cnpj.ts) chama `POST /api/v1/previa` do aplicativo e desenha a empresa e até 3 Oportunidades. O aplicativo limita a 5 consultas por IP por dia; depois, a Home mostra o convite para criar a conta.
-- **CORS**: o aplicativo só responde às origens em `ORIGENS_DO_SITE` (lá). Em desenvolvimento, `http://localhost:4321`.
+- **CORS**: o aplicativo só responde às origens em `ORIGENS_DO_SITE` (`.env.development` da raiz). Em desenvolvimento, `http://localhost:4321`.
 - **Entrar e Criar conta** levam ao aplicativo. O site não sabe quem já entrou: o aplicativo manda essa pessoa para o painel.
 - **Fontes**: Fraunces, Source Serif 4 e Courier Prime, baixadas no build pela API de fontes do Astro (com o eixo de tamanho óptico, como no Shoyu) e servidas pelo próprio site.
 - **Vídeo dos gatos**: só carrega quando a pessoa rola a página (`preload="none"`).
@@ -63,4 +63,4 @@ Copie [src/content/blog/modelo-de-post.md](src/content/blog/modelo-de-post.md). 
 
 ## Claude Code
 
-O [.mcp.json](.mcp.json) liga o MCP oficial da documentação do Astro (`astro-docs`).
+O `.mcp.json` da raiz do repositório liga o MCP oficial da documentação do Astro (`astro-docs`).

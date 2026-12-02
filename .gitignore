@@ -3,7 +3,7 @@ node_modules
 .next-teste*
 .env
 .env.development
-AGENTS.md
+/AGENTS.md
 /tests/.capacidades.json
 
 # Relatórios do Playwright (npm run test:e2e)

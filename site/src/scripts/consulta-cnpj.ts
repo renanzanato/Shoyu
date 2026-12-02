@@ -1,6 +1,6 @@
 // A consulta de CNPJ da Home: pontua o CNPJ enquanto a pessoa digita, chama
 // POST /api/v1/previa do aplicativo e desenha a Prévia com a mesma marcação
-// de components/Landing.js no repositório Shoyu. O texto vem sempre da API
+// de components/Landing.js na raiz do repositório. O texto vem sempre da API
 // e entra por textContent, nunca como HTML.
 
 type Fonte = { nome: string; link: string | null };

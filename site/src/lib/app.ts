@@ -1,5 +1,6 @@
-// Endereços do aplicativo do Shoyu (Next), que fica em outro domínio (ADR 0004
-// no repositório Shoyu). Em desenvolvimento, o `npm run dev` de lá, na 3000.
+// Endereços do aplicativo do Shoyu (Next, na raiz do repositório), publicado
+// em outro domínio (docs/adr/0004). Em desenvolvimento, o `npm run dev` da
+// raiz, na 3000.
 // Em produção, defina PUBLIC_SHOYU_APP_URL no build.
 export const APP_URL = (import.meta.env.PUBLIC_SHOYU_APP_URL ?? 'http://localhost:3000').replace(
 	/\/$/,

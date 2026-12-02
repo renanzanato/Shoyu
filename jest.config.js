@@ -20,6 +20,8 @@ module.exports = criarConfiguracaoDoJest({
     "/node_modules/",
     "/\\.next-teste",
     "<rootDir>/tests/e2e/",
+    // O site em Astro (site/) não tem testes no Jest.
+    "<rootDir>/site/",
   ],
   watchPathIgnorePatterns: ["/\\.next-teste"],
   // Os testes de integração dividem o banco da execução: em paralelo, um
