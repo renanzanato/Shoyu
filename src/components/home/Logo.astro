@@ -1,0 +1,20 @@
+---
+// O logo animado: o gato corre quando o mouse passa por cima (tokens.css).
+interface Props {
+	href?: string;
+	claro?: boolean;
+}
+
+const { href = '/', claro = false } = Astro.props;
+---
+
+<a class:list={['logo-anim', { claro }]} href={href} aria-label="Shoyu">
+	<span class="logo-cat" aria-hidden="true"></span>
+	<img
+		class="logo-nome"
+		src={claro ? '/assets/nome-claro.svg' : '/assets/nome.svg'}
+		alt=""
+		width="93"
+		height="30"
+	/>
+</a>

@@ -30,7 +30,37 @@ export default defineConfig({
 			},
 		}),
 	],
+	// Fontes baixadas no build e servidas pelo próprio site (sem pedir ao
+	// Google no navegador), com fallback ajustado às métricas (menos CLS).
 	fonts: [
+		{
+			provider: fontProviders.google(),
+			name: 'Fraunces',
+			// Com o eixo de tamanho óptico, como no Shoyu: muda a largura das letras.
+			options: { experimental: { variableAxis: { opsz: [[9, 144]] } } },
+			cssVariable: '--font-fraunces',
+			weights: [600, 700],
+			styles: ['normal', 'italic'],
+			subsets: ['latin'],
+			fallbacks: ['Georgia', 'serif'],
+		},
+		{
+			provider: fontProviders.google(),
+			name: 'Source Serif 4',
+			options: { experimental: { variableAxis: { opsz: [[8, 60]] } } },
+			cssVariable: '--font-source-serif',
+			weights: [400, 600],
+			subsets: ['latin'],
+			fallbacks: ['Georgia', 'serif'],
+		},
+		{
+			provider: fontProviders.google(),
+			name: 'Courier Prime',
+			cssVariable: '--font-courier-prime',
+			weights: [400, 700],
+			subsets: ['latin'],
+			fallbacks: ['Courier New', 'monospace'],
+		},
 		{
 			provider: fontProviders.local(),
 			name: 'Atkinson',

@@ -1,13 +1,13 @@
 import rss from '@astrojs/rss';
 import type { APIRoute } from 'astro';
-import { SITE_DESCRIPTION, SITE_LANG, SITE_TITLE } from '../consts';
+import { BLOG_DESCRIPTION, BLOG_TITLE, SITE_LANG } from '../consts';
 import { getPublishedPosts, postPath } from '../lib/posts';
 
 export const GET: APIRoute = async ({ site }) => {
 	const posts = await getPublishedPosts();
 	return rss({
-		title: SITE_TITLE,
-		description: SITE_DESCRIPTION,
+		title: BLOG_TITLE,
+		description: BLOG_DESCRIPTION,
 		site: site!,
 		trailingSlash: true,
 		customData: `<language>${SITE_LANG.toLowerCase()}</language>`,

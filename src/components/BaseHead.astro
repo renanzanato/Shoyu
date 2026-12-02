@@ -1,10 +1,9 @@
 ---
 // Tudo que vai no <head>: título, descrição, canonical, Open Graph e Twitter.
-// O global.css entra aqui para estar em todas as páginas.
-import '../styles/global.css';
+// O CSS fica com cada layout: a Home tem o visual do Shoyu, o blog o dele.
 import type { ImageMetadata } from 'astro';
-import { Font, getImage } from 'astro:assets';
-import { SITE_LOCALE, SITE_TITLE } from '../consts';
+import { getImage } from 'astro:assets';
+import { BLOG_TITLE, SITE_LOCALE, SITE_TITLE } from '../consts';
 
 interface Props {
 	title: string;
@@ -17,6 +16,8 @@ interface Props {
 	/** Presente só em posts: muda og:type para article. */
 	article?: { publishedTime: Date; modifiedTime?: Date; author: string };
 	noindex?: boolean;
+	/** false quando o título já é completo (a Home). */
+	titleSuffix?: boolean;
 }
 
 const {
@@ -27,6 +28,7 @@ const {
 	canonical,
 	article,
 	noindex = false,
+	titleSuffix = true,
 } = Astro.props;
 
 // A canonical é sempre absoluta e sem query string.
@@ -47,24 +49,22 @@ if (typeof image !== 'string') {
 }
 const imageURL = new URL(imageSrc, Astro.site);
 
-// Na home o título é só o nome do site; nas outras páginas leva o sufixo.
-const fullTitle = title === SITE_TITLE ? title : `${title} | ${SITE_TITLE}`;
+const fullTitle = titleSuffix ? `${title} | ${SITE_TITLE}` : title;
 ---
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="icon" href="/favicon.ico" />
+<link rel="icon" type="image/svg+xml" href="/assets/icone.svg" />
 <link rel="sitemap" href="/sitemap-index.xml" />
 <link
 	rel="alternate"
 	type="application/rss+xml"
-	title={SITE_TITLE}
+	title={BLOG_TITLE}
 	href={new URL('rss.xml', Astro.site)}
 />
 <meta name="generator" content={Astro.generator} />
 
-<Font cssVariable="--font-atkinson" preload />
+<slot />
 
 <title>{fullTitle}</title>
 <meta name="description" content={description} />

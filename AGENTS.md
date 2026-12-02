@@ -28,3 +28,4 @@ Consult these guides before working on related tasks:
 - Posts publicados vêm de `getPublishedPosts()` em `src/lib/posts.ts`, nunca de `getCollection('blog')` direto.
 - O domínio só existe em `src/consts.ts`.
 - `npm run build` roda `astro check` antes do build: tem que terminar com 0 erros e 0 avisos.
+- A Home (`src/pages/index.astro`) copia o visual da Home do Shoyu. Enquanto a Home do Next existir, mudança de CSS em `src/styles/home/` vale também para `public/css/` de lá.
