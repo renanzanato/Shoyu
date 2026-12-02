@@ -111,6 +111,19 @@ async function registrarSessaoPublica({
   return gravado.rowCount > 0;
 }
 
+// Troca o rascunho do aviso da mensagem do pregoeiro pelo texto que a
+// pessoa aprovou e não saiu (o campo de resposta estava fechado, issue #85).
+async function guardarSugestao(pendenciaId, texto) {
+  await database.query({
+    text: `
+      UPDATE avisos
+      SET dados = jsonb_set(dados, '{sugestao}', to_jsonb($2::text))
+      WHERE tipo = 'sessao_publica' AND dados->>'pendencia_id' = $1;
+    `,
+    values: [pendenciaId, texto],
+  });
+}
+
 // O aviso como o painel e o e-mail mostram.
 function paraResposta(linha) {
   const comum = {
@@ -136,6 +149,9 @@ function paraResposta(linha) {
       documentos: linha.dados.documentos ?? [],
       pendencia_id: linha.dados.pendencia_id ?? null,
       tipo_da_pendencia: linha.dados.tipo_da_pendencia ?? null,
+      // A mensagem do pregoeiro e o rascunho da resposta (issue #85).
+      mensagem: linha.dados.mensagem ?? null,
+      sugestao: linha.dados.sugestao ?? null,
       fonte: linha.dados.fonte ?? null,
     };
   }
@@ -365,6 +381,7 @@ async function enviarEmails({ limite = 50, fetch } = {}) {
 exports.registrarResultado = registrarResultado;
 exports.registrarSessao = registrarSessao;
 exports.registrarSessaoPublica = registrarSessaoPublica;
+exports.guardarSugestao = guardarSugestao;
 exports.listar = listar;
 exports.marcarLido = marcarLido;
 exports.enviarEmails = enviarEmails;

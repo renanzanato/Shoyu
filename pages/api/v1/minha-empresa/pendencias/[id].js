@@ -9,6 +9,9 @@ import sessao from "models/sessao.js";
 //   que o Shoyu tem em dia e a pessoa aprovou. Ele anexa só esses.
 //   Janela de recurso: { motivo: "..." }, escrito pela pessoa. Ele registra
 //   a intenção com esse motivo.
+//   Mensagem do pregoeiro (#85): { texto: "..." }, a resposta aprovada. Ele
+//   escreve esse texto, exatamente, no chat; com o campo de resposta
+//   fechado, nada sai (409) e o texto fica no aviso.
 //   200 { pendencia }: estado "enviada", ou "falhou" se a sessão parou no
 //   meio (ela já chamou a pessoa; o Shoyu não repete).
 //   409 com o prazo vencido (nada sai, e vira Aviso), já enviada, ou sem a

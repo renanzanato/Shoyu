@@ -30,6 +30,11 @@ const DESCRICOES = {
   escreveu_o_motivo: "Escreveu o motivo que você mandou",
   registrou_intencao_de_recurso: "Registrou a intenção de recurso",
   prazo_encerrado: "A plataforma disse que o prazo acabou",
+  // A resposta ao pregoeiro (issue #85).
+  escreveu_a_resposta: "Escreveu a resposta que você aprovou",
+  respondeu_ao_pregoeiro: "Mandou a resposta ao pregoeiro",
+  campo_de_resposta_fechado:
+    "O campo de resposta estava fechado: nada foi enviado",
 };
 
 // Quantas ações ficam por Usuário e empresa: as mais antigas saem.
@@ -45,6 +50,9 @@ const ACOES_POR_ORDEM = [
   "escreveu_o_motivo",
   "registrou_intencao_de_recurso",
   "prazo_encerrado",
+  "escreveu_a_resposta",
+  "respondeu_ao_pregoeiro",
+  "campo_de_resposta_fechado",
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

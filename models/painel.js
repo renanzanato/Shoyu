@@ -309,6 +309,7 @@ export function avisoParaTela(aviso, agora = new Date()) {
     const pedeOrdem =
       aviso.pendencia_id &&
       (aviso.evento === "recurso" ||
+        aviso.evento === "mensagem" ||
         (aviso.evento === "convocacao" && aprovaveis.length > 0));
 
     return {
@@ -324,11 +325,13 @@ export function avisoParaTela(aviso, agora = new Date()) {
       fora: false,
       quando: diaEHora(aviso.criado_em),
       // O que a pessoa aprova aqui mesmo: na convocação, um clique anexa os
-      // documentos em dia; no recurso, ela escreve o motivo.
+      // documentos em dia; no recurso, ela escreve o motivo; na mensagem do
+      // pregoeiro, ela edita o rascunho e manda.
       ordem: pedeOrdem
         ? {
             pendenciaId: aviso.pendencia_id,
-            tipo: aviso.evento,
+            tipo: aviso.tipo_da_pendencia ?? aviso.evento,
+            sugestao: aviso.sugestao ?? "",
             documentos: aprovaveis.map(({ tipo, nome }) => ({ tipo, nome })),
             faltando: aviso.documentos
               .filter((documento) => !documento.tem)

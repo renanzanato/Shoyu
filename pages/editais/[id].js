@@ -136,11 +136,12 @@ const ESTADOS_DA_PENDENCIA = {
 const NOMES_DAS_PENDENCIAS = {
   convocacao: "Convocação",
   recurso: "Intenção de recurso",
+  resposta: "Resposta ao pregoeiro",
 };
 
 // O que o Shoyu leu na sessão pública do Compras.gov.br, logado como a
-// empresa (issue #70): as convocações e janelas de recurso, e o chat do
-// pregoeiro. O fornecedor só lê o chat.
+// empresa (issue #70): as convocações, as janelas de recurso, as mensagens
+// do pregoeiro para a empresa que esperam resposta (#85) e o chat.
 function SessaoPublica({ sessaoPublica }) {
   if (!sessaoPublica) return null;
 
@@ -152,9 +153,8 @@ function SessaoPublica({ sessaoPublica }) {
     <section className="bloco" aria-label="Sessão pública">
       <h2>Sessão pública</h2>
       <p>
-        O que o Shoyu leu no Compras.gov.br, logado como a sua empresa. O
-        fornecedor só lê o chat: responder ao pregoeiro não é possível pela
-        plataforma.
+        O que o Shoyu leu no Compras.gov.br, logado como a sua empresa. Ele só
+        envia, anexa ou responde com a sua ordem, no aviso.
       </p>
       {pendencias.length > 0 && (
         <ul className="pendencias">
@@ -162,9 +162,11 @@ function SessaoPublica({ sessaoPublica }) {
             <li key={pendencia.id}>
               <b>
                 {NOMES_DAS_PENDENCIAS[pendencia.tipo]}
-                {pendencia.assunto ? `: ${pendencia.assunto}` : ""}
+                {pendencia.assunto || pendencia.mensagem
+                  ? `: ${pendencia.assunto ?? pendencia.mensagem}`
+                  : ""}
               </b>{" "}
-              · prazo {diaEHora(pendencia.prazo)} ·{" "}
+              · {pendencia.prazo && `prazo ${diaEHora(pendencia.prazo)} · `}
               {ESTADOS_DA_PENDENCIA[pendencia.estado]}{" "}
               {pendencia.estado === "aberta" && (
                 <a href="/app#avisos">Ver o aviso</a>

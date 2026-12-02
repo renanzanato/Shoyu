@@ -121,3 +121,39 @@ test("a janela de recurso mostra o tempo que falta", () => {
     '<p class="restante-do-aviso">Faltam 9 minutos.</p>',
   );
 });
+
+// A mensagem do pregoeiro para a empresa (issue #85): o rascunho vem no
+// campo, a pessoa edita e manda.
+const MENSAGEM = {
+  ...COMUM,
+  id: "a4",
+  evento: "mensagem",
+  prazo: null,
+  pendencia_id: "p4",
+  tipo_da_pendencia: "resposta",
+  mensagem: "Empresa, confirme a marca ofertada no item 1.",
+  sugestao: "Prezado pregoeiro, a marca é [completar].",
+};
+
+test("a mensagem do pregoeiro traz a pergunta e o rascunho no campo, para a pessoa editar e mandar", () => {
+  const pagina = html([MENSAGEM]);
+
+  expect(pagina).toContain("O pregoeiro escreveu para a sua empresa");
+  expect(pagina).toContain("Empresa, confirme a marca ofertada no item 1.");
+  expect(pagina).toContain("Resposta ao pregoeiro (revise antes de mandar)");
+  expect(pagina).toContain(
+    ">Prezado pregoeiro, a marca é [completar].</textarea>",
+  );
+  expect(pagina).toMatch(
+    /<button type="submit" class="btn b1">Aprovo: mandar ao pregoeiro<\/button>/,
+  );
+  expect(pagina).not.toContain("prazo-do-aviso");
+});
+
+test("sem rascunho, o campo vem vazio e o botão desligado", () => {
+  const pagina = html([{ ...MENSAGEM, sugestao: null }]);
+
+  expect(pagina).toMatch(
+    /<button type="submit" class="btn b1" disabled="">Aprovo: mandar ao pregoeiro<\/button>/,
+  );
+});

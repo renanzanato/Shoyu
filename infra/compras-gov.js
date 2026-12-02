@@ -286,9 +286,9 @@ async function avancar(
 //
 // Logado como a empresa, o Shoyu lê a sessão pública de cada compra em que
 // ela participa: a fase, a situação dela no julgamento e na habilitação, o
-// chat do pregoeiro (o fornecedor só lê, Manual do Fornecedor, dez/2022,
-// p. 36), a convocação de anexo e a janela de intenção de recurso. Só anexa
-// e registra a intenção quando a pessoa aprova (models/sessao-publica.js).
+// chat do pregoeiro, a convocação de anexo e a janela de intenção de
+// recurso. Só anexa, registra a intenção e responde ao pregoeiro quando a
+// pessoa aprova (models/sessao-publica.js).
 //
 // Nenhum manual documenta essas telas do lado do fornecedor: os seletores
 // ficam aqui, para conferir na primeira sessão de verdade, como os do login.
@@ -310,6 +310,11 @@ const TELAS_DA_SESSAO = {
   enviarAnexos: /enviar anexos/i,
   motivo: /motivo/i,
   registrarIntencao: /registrar inten[cç][aã]o de recurso/i,
+  // O campo de resposta ao pregoeiro: só aparece enquanto ele está com a
+  // empresa selecionada (FAQ do Pregão Eletrônico, fornecedor).
+  resposta: "#resposta-ao-pregoeiro",
+  textoDaResposta: /mensagem ao pregoeiro/i,
+  enviarResposta: /enviar mensagem/i,
   resultadoDaAcao: '[role="status"]',
   feito: /com sucesso/i,
   prazoEncerrado: /prazo encerrado/i,
@@ -627,6 +632,59 @@ async function registrarIntencaoDeRecurso(
   return resultado;
 }
 
+// Escreve no chat a resposta ao pregoeiro, exatamente o `texto` que a
+// pessoa aprovou, uma vez só. Devolve "feito", "prazo_encerrado" ou
+// "campo_fechado" (o pregoeiro não está com a empresa selecionada: nada
+// foi escrito). Lança ErroDaTela.
+async function responderAoPregoeiro(
+  pagina,
+  { endereco, cnpj, cpf, texto: resposta, registrar = async () => {} },
+) {
+  await abrirACompra(pagina, { endereco, cnpj });
+
+  const bloco = pagina.locator(TELAS_DA_SESSAO.resposta);
+
+  if (!(await visivel(bloco))) {
+    await registrar({
+      acao: "campo_de_resposta_fechado",
+      endereco: semConsulta(pagina.url()),
+      tela: await fotografar(pagina, cpf),
+    });
+
+    return "campo_fechado";
+  }
+
+  const campo = bloco.getByLabel(TELAS_DA_SESSAO.textoDaResposta);
+  await campo.fill(resposta);
+
+  // O campo pode cortar o texto (um limite de letras): sai o que a pessoa
+  // aprovou, inteiro, ou nada.
+  if ((await campo.inputValue()) !== resposta) {
+    throw new ErroDaTela(
+      "O campo de resposta não aceitou o texto inteiro: nada foi enviado.",
+    );
+  }
+
+  await registrar({
+    acao: "escreveu_a_resposta",
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+  await bloco
+    .getByRole("button", { name: TELAS_DA_SESSAO.enviarResposta })
+    .click();
+  await esperarMudar(pagina);
+
+  const resultado = await resultadoDaAcao(pagina);
+  await registrar({
+    acao: resultado === "feito" ? "respondeu_ao_pregoeiro" : "prazo_encerrado",
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  return resultado;
+}
+
 module.exports = {
   configurado,
   avancar,
@@ -635,5 +693,6 @@ module.exports = {
   lerSessaoPublica,
   anexar,
   registrarIntencaoDeRecurso,
+  responderAoPregoeiro,
   ErroDaTela,
 };

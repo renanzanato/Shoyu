@@ -3,9 +3,10 @@
 // (models/avisos.js).
 //
 // Eventos: convocacao (o pregoeiro pediu anexo, com prazo), recurso (abriu
-// a janela de intenção de recurso), inabilitacao (a empresa foi
-// inabilitada) e prazo_vencido (o prazo de uma convocação ou da janela
-// passou sem o envio).
+// a janela de intenção de recurso), mensagem (o pregoeiro escreveu para a
+// empresa, issue #85), inabilitacao (a empresa foi inabilitada) e
+// prazo_vencido (o prazo de uma convocação ou da janela passou sem o
+// envio).
 
 const FORMATO = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -22,8 +23,10 @@ function prazoParaPessoa(prazo) {
   return FORMATO.format(new Date(prazo)).replace(", ", " às ");
 }
 
-// O motivo do recurso: o painel limita o campo, e o servidor confere.
+// O motivo do recurso e a resposta ao pregoeiro: o painel limita o campo,
+// e o servidor confere.
 const MAXIMO_DO_MOTIVO = 2000;
+const MAXIMO_DA_RESPOSTA = 2000;
 
 // Os documentos pedidos que o Shoyu tem em dia: os que a pessoa aprova
 // anexar.
@@ -47,6 +50,12 @@ function tempoRestante(prazo, agora) {
   return `Faltam ${horas} ${horas === 1 ? "hora" : "horas"} e ${minutos % 60} min.`;
 }
 
+const TITULOS_DO_PRAZO_VENCIDO = {
+  convocacao: "O prazo da convocação acabou sem o anexo",
+  recurso: "A janela de recurso fechou sem a intenção",
+  resposta: "A plataforma não aceitou mais a resposta ao pregoeiro",
+};
+
 function plural(quantidade, um, varios) {
   return `${quantidade} ${quantidade === 1 ? um : varios}`;
 }
@@ -55,7 +64,7 @@ function plural(quantidade, um, varios) {
 // (o painel e o e-mail o põem em destaque), com o tempo que falta até ele
 // em `agora` (a hora em que o painel mostra ou o e-mail sai).
 function textoDaSessaoPublica(
-  { evento, prazo, assunto, documentos = [], tipo_da_pendencia },
+  { evento, prazo, assunto, documentos = [], tipo_da_pendencia, mensagem },
   agora = new Date(),
 ) {
   const quando = prazoParaPessoa(prazo);
@@ -93,6 +102,15 @@ function textoDaSessaoPublica(
     };
   }
 
+  if (evento === "mensagem") {
+    return {
+      titulo: "O pregoeiro escreveu para a sua empresa",
+      prazo: null,
+      restante: null,
+      detalhe: `"${mensagem ?? ""}" Revise a resposta e mande: o Shoyu escreve no chat só o texto que você aprovar. O campo de resposta só fica aberto enquanto o pregoeiro está com a sua empresa selecionada.`,
+    };
+  }
+
   if (evento === "inabilitacao") {
     return {
       titulo: "A sua empresa foi inabilitada",
@@ -105,9 +123,8 @@ function textoDaSessaoPublica(
 
   return {
     titulo:
-      tipo_da_pendencia === "recurso"
-        ? "A janela de recurso fechou sem a intenção"
-        : "O prazo da convocação acabou sem o anexo",
+      TITULOS_DO_PRAZO_VENCIDO[tipo_da_pendencia] ??
+      TITULOS_DO_PRAZO_VENCIDO.convocacao,
     prazo: quando,
     restante,
     detalhe:
@@ -116,5 +133,6 @@ function textoDaSessaoPublica(
 }
 
 exports.MAXIMO_DO_MOTIVO = MAXIMO_DO_MOTIVO;
+exports.MAXIMO_DA_RESPOSTA = MAXIMO_DA_RESPOSTA;
 exports.aprovaveis = aprovaveis;
 exports.textoDaSessaoPublica = textoDaSessaoPublica;

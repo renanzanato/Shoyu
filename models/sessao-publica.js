@@ -6,9 +6,11 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 const funil = require("./funil.js");
 const kit = require("./kit.js");
 const prontidao = require("./prontidao.js");
+const respostaAoPregoeiro = require("./resposta-ao-pregoeiro.js");
 const sessaoNaPlataforma = require("./sessao-na-plataforma.js");
 const {
   MAXIMO_DO_MOTIVO,
+  MAXIMO_DA_RESPOSTA,
   aprovaveis,
 } = require("./textos-da-sessao-publica.js");
 
@@ -17,8 +19,11 @@ const {
 // Resultado em que ela participa no Compras.gov.br (infra/compras-gov.js):
 //
 // - a fase move o Funil para Disputa e Habilitação (#84), com a fonte;
-// - o chat do pregoeiro fica no edital, sem repetir. O fornecedor só lê o
-//   chat (Manual do Fornecedor, dez/2022): responder ficou de fora (#85);
+// - o chat do pregoeiro fica no edital, sem repetir (#84). A mensagem para
+//   a empresa vira Aviso com um rascunho de resposta; o Shoyu escreve no
+//   chat só o texto que a pessoa aprovou, se o campo de resposta estiver
+//   aberto (#85: ele só abre enquanto o pregoeiro está com a empresa
+//   selecionada, FAQ do Pregão Eletrônico, fornecedor);
 // - a convocação de anexo vira Aviso com o prazo e os documentos pedidos que
 //   a empresa tem em dia no Shoyu; o anexo só sai com o "aprovo" (#86);
 // - a janela de intenção de recurso vira Aviso com o prazo; a intenção só
@@ -136,6 +141,8 @@ function pendenciaParaResposta(linha) {
     prazo: linha.prazo,
     estado: linha.estado,
     assunto: linha.dados.assunto ?? null,
+    // A mensagem do pregoeiro que a resposta responde (issue #85).
+    mensagem: linha.dados.mensagem ?? null,
     documentos: linha.dados.documentos ?? [],
     aprovado: linha.aprovado,
     aprovada_em: linha.aprovada_em,
@@ -151,7 +158,10 @@ async function avisarVencida(linha) {
     empresaId: linha.empresa_id,
     editalId: linha.edital_id,
     // Um aviso por prazo: depois de uma prorrogação, vencer de novo avisa.
-    chave: `${linha.id}:${new Date(linha.prazo).toISOString()}`,
+    // A resposta ao pregoeiro não tem prazo: um aviso só.
+    chave: linha.prazo
+      ? `${linha.id}:${new Date(linha.prazo).toISOString()}`
+      : linha.id,
     evento: "prazo_vencido",
     dados: {
       prazo: linha.prazo,
@@ -177,8 +187,10 @@ async function vencerAtrasadas() {
 
 // --- Leitura -----------------------------------------------------------------
 
+// Guarda as mensagens do chat que o Shoyu ainda não tinha. Devolve as
+// novas ({ chave, texto, para_a_empresa }).
 async function guardarMensagens(dono, mensagens) {
-  let novas = 0;
+  const novas = [];
 
   for (const mensagem of mensagens) {
     const gravada = await database.query({
@@ -186,7 +198,8 @@ async function guardarMensagens(dono, mensagens) {
         INSERT INTO mensagens_na_sessao
           (usuario_id, empresa_id, edital_id, chave, autor, texto, enviada_em, para_a_empresa)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        ON CONFLICT (usuario_id, empresa_id, edital_id, chave) DO NOTHING;
+        ON CONFLICT (usuario_id, empresa_id, edital_id, chave) DO NOTHING
+        RETURNING chave, texto, para_a_empresa;
       `,
       values: [
         dono.usuarioId,
@@ -199,10 +212,56 @@ async function guardarMensagens(dono, mensagens) {
         mensagem.para_a_empresa,
       ],
     });
-    novas += gravada.rowCount;
+    novas.push(...gravada.rows);
   }
 
   return novas;
+}
+
+// A mensagem nova do pregoeiro para a empresa vira uma pendência de
+// resposta, sem prazo, com um Aviso e o rascunho da IA. Devolve se avisou.
+async function pedirResposta(
+  dono,
+  mensagem,
+  { compra, endereco, fonte, contexto },
+) {
+  const nova = await database.query({
+    text: `
+      INSERT INTO pendencias_na_sessao
+        (usuario_id, empresa_id, edital_id, tipo, chave, dados)
+      VALUES ($1, $2, $3, 'resposta', $4, $5)
+      ON CONFLICT (usuario_id, empresa_id, chave) DO NOTHING
+      RETURNING *;
+    `,
+    values: [
+      dono.usuarioId,
+      dono.empresaId,
+      dono.editalId,
+      `resposta:${compra}:${mensagem.chave}`,
+      JSON.stringify({ mensagem: mensagem.texto, endereco }),
+    ],
+  });
+  const linha = nova.rows[0];
+
+  if (!linha) return false;
+
+  const sugestao = await respostaAoPregoeiro.sugerir({
+    mensagem: mensagem.texto,
+    ...contexto,
+  });
+
+  return avisos.registrarSessaoPublica({
+    ...dono,
+    chave: linha.id,
+    evento: "mensagem",
+    dados: {
+      mensagem: mensagem.texto,
+      sugestao,
+      pendencia_id: linha.id,
+      tipo_da_pendencia: "resposta",
+      fonte,
+    },
+  });
 }
 
 // Guarda a pendência do evento. O prazo da plataforma é o que vale: se ela
@@ -256,7 +315,7 @@ async function guardarPendencia(dono, { tipo, chave, prazo, dados }) {
 }
 
 // Grava o que o Shoyu leu de um edital. Devolve as contagens.
-async function aplicar(dono, leitura, { fonte, emDia }) {
+async function aplicar(dono, leitura, { fonte, emDia, contexto }) {
   const contagem = { movidos: 0, mensagens: 0, avisos: 0 };
   const etapa = etapaDaFase(leitura.fase);
 
@@ -268,7 +327,20 @@ async function aplicar(dono, leitura, { fonte, emDia }) {
     if (movido?.movido) contagem.movidos++;
   }
 
-  contagem.mensagens = await guardarMensagens(dono, leitura.mensagens);
+  const novas = await guardarMensagens(dono, leitura.mensagens);
+  contagem.mensagens = novas.length;
+
+  for (const mensagem of novas) {
+    if (!mensagem.para_a_empresa) continue;
+
+    const avisou = await pedirResposta(dono, mensagem, {
+      compra: leitura.compra,
+      endereco: leitura.endereco,
+      fonte,
+      contexto,
+    });
+    if (avisou) contagem.avisos++;
+  }
 
   if (leitura.situacao && /inabilitad/.test(semAcento(leitura.situacao))) {
     const novo = await avisos.registrarSessaoPublica({
@@ -357,7 +429,8 @@ const CONDICAO_DAS_EMPRESAS = `
 async function lerEmpresa(sessao) {
   const itens = await database.query({
     text: `
-      SELECT funil.edital_id, editais.link_sistema_origem
+      SELECT funil.edital_id, editais.link_sistema_origem,
+        editais.objeto_compra, editais.orgao_razao_social
       FROM funil JOIN editais ON editais.id = funil.edital_id
       WHERE funil.usuario_id = $1 AND funil.empresa_id = $2
         AND funil.etapa = ANY($3);
@@ -407,6 +480,12 @@ async function lerEmpresa(sessao) {
     const feito = await aplicar(dono, leitura, {
       fonte: item.link_sistema_origem,
       emDia,
+      // O que é público, para o rascunho da resposta ao pregoeiro.
+      contexto: {
+        objeto: item.objeto_compra,
+        orgao: item.orgao_razao_social,
+        empresa: sessao.razao_social,
+      },
     });
     contagem.editais++;
     contagem.movidos += feito.movidos;
@@ -446,7 +525,8 @@ async function acompanhar({ limite = 10 } = {}) {
 
   const escolhidas = await database.query({
     text: `
-      SELECT sessoes.usuario_id, sessoes.empresa_id, empresas.cnpj
+      SELECT sessoes.usuario_id, sessoes.empresa_id, empresas.cnpj,
+        empresas.razao_social
       FROM sessoes_na_plataforma AS sessoes
       JOIN empresas ON empresas.id = sessoes.empresa_id
       WHERE ${CONDICAO_DAS_EMPRESAS}
@@ -531,7 +611,7 @@ async function doEdital(usuarioId, editalId) {
 
 // --- Aprovação ---------------------------------------------------------------
 
-function validarAprovacao(linha, { documentos, motivo }) {
+function validarAprovacao(linha, { documentos, motivo, texto: resposta }) {
   if (linha.tipo === "convocacao") {
     const disponiveis = new Set(
       aprovaveis(linha.dados.documentos).map((documento) => documento.tipo),
@@ -548,6 +628,19 @@ function validarAprovacao(linha, { documentos, motivo }) {
     }
 
     return { documentos: [...new Set(documentos)] };
+  }
+
+  if (linha.tipo === "resposta") {
+    // Exatamente o que a pessoa aprovou: só as pontas em branco saem.
+    const texto = typeof resposta === "string" ? resposta.trim() : "";
+
+    if (texto === "" || texto.length > MAXIMO_DA_RESPOSTA) {
+      throw new ErroDaPendencia(
+        `Escreva a resposta ao pregoeiro (até ${MAXIMO_DA_RESPOSTA} letras).`,
+      );
+    }
+
+    return { texto };
   }
 
   const texto = typeof motivo === "string" ? motivo.trim() : "";
@@ -580,6 +673,11 @@ const MOTIVOS_SEM_ENVIO = {
     "O Shoyu não conseguiu entrar no Compras.gov.br e nada foi enviado: veja a aba Acesso e aprove de novo.",
 };
 
+// A pendência com prazo que já passou (a resposta ao pregoeiro não tem).
+function vencida(linha) {
+  return Boolean(linha.prazo) && new Date(linha.prazo) <= new Date();
+}
+
 async function voltarAAberta(id) {
   await database.query({
     text: `
@@ -606,10 +704,36 @@ async function terminar(id, estado) {
   return resultado.rows[0];
 }
 
+// O que o Shoyu faz na plataforma com o "aprovo", por tipo de pendência.
+// Cada um devolve "feito", "prazo_encerrado" ou, na resposta,
+// "campo_fechado" (infra/compras-gov.js).
+const AGIR = {
+  convocacao: (pagina, { linha, arquivos, comum }) =>
+    comprasGov.anexar(pagina, {
+      ...comum,
+      convocacao: {
+        assunto: linha.dados.assunto,
+        pedidos: linha.dados.pedidos,
+      },
+      arquivos,
+    }),
+  recurso: (pagina, { aprovado, comum }) =>
+    comprasGov.registrarIntencaoDeRecurso(pagina, {
+      ...comum,
+      motivo: aprovado.motivo,
+    }),
+  resposta: (pagina, { aprovado, comum }) =>
+    comprasGov.responderAoPregoeiro(pagina, {
+      ...comum,
+      texto: aprovado.texto,
+    }),
+};
+
 // O "aprovo" da pessoa a uma pendência da empresa que ela acompanha: na
 // convocação, `documentos` (os tipos aprovados, entre os pedidos que o
-// Shoyu tem em dia); no recurso, `motivo` (escrito por ela). Só então o
-// Shoyu age na plataforma, uma vez só. Devolve a pendência (estado enviada,
+// Shoyu tem em dia); no recurso, `motivo` (escrito por ela); na resposta ao
+// pregoeiro, `texto` (o que sai no chat). Só então o Shoyu age na
+// plataforma, uma vez só. Devolve a pendência (estado enviada,
 // ou falhou se a sessão parou no meio), ou null se ela não é da empresa.
 // Lança ErroDaPendencia (pedido inválido, ou já enviada, ou sem sessão) e
 // ErroPrazoVencido (o prazo passou: nada sai, e o Shoyu avisa).
@@ -630,7 +754,7 @@ async function aprovar(usuarioId, pendenciaId, pedido = {}) {
 
   if (!linha) return null;
 
-  if (linha.estado === "aberta" && new Date(linha.prazo) <= new Date()) {
+  if (linha.estado === "aberta" && vencida(linha)) {
     await avisarVencida(await terminar(linha.id, "vencida"));
     throw new ErroPrazoVencido(MENSAGENS_DO_ESTADO.vencida);
   }
@@ -665,7 +789,7 @@ async function aprovar(usuarioId, pendenciaId, pedido = {}) {
     text: `
       UPDATE pendencias_na_sessao
       SET estado = 'enviando', aprovado = $2, aprovada_em = now()
-      WHERE id = $1 AND estado = 'aberta' AND prazo > now()
+      WHERE id = $1 AND estado = 'aberta' AND (prazo IS NULL OR prazo > now())
       RETURNING *;
     `,
     values: [linha.id, JSON.stringify(aprovado)],
@@ -673,7 +797,7 @@ async function aprovar(usuarioId, pendenciaId, pedido = {}) {
 
   if (!tomada.rows[0]) {
     // O prazo venceu agora, ou outra aprovação chegou antes.
-    if (new Date(linha.prazo) <= new Date()) {
+    if (vencida(linha)) {
       await avisarVencida(await terminar(linha.id, "vencida"));
       throw new ErroPrazoVencido(MENSAGENS_DO_ESTADO.vencida);
     }
@@ -690,25 +814,12 @@ async function aprovar(usuarioId, pendenciaId, pedido = {}) {
     operacao = await sessaoNaPlataforma.operar(
       { usuarioId, empresaId: empresa.id, cnpj: empresa.cnpj },
       (pagina, registrar, { cpf }) =>
-        linha.tipo === "convocacao"
-          ? comprasGov.anexar(pagina, {
-              endereco,
-              cnpj: empresa.cnpj,
-              cpf,
-              convocacao: {
-                assunto: linha.dados.assunto,
-                pedidos: linha.dados.pedidos,
-              },
-              arquivos,
-              registrar,
-            })
-          : comprasGov.registrarIntencaoDeRecurso(pagina, {
-              endereco,
-              cnpj: empresa.cnpj,
-              cpf,
-              motivo: aprovado.motivo,
-              registrar,
-            }),
+        AGIR[linha.tipo](pagina, {
+          linha,
+          aprovado,
+          arquivos,
+          comum: { endereco, cnpj: empresa.cnpj, cpf, registrar },
+        }),
     );
   } catch (erro) {
     // Configuração (cofre ou navegador) antes de a sessão andar: nada
@@ -727,6 +838,17 @@ async function aprovar(usuarioId, pendenciaId, pedido = {}) {
 
   if (!operacao.feito) {
     return pendenciaParaResposta(await terminar(linha.id, "falhou"));
+  }
+
+  if (operacao.retorno === "campo_fechado") {
+    // Nada foi escrito: o texto aprovado fica no aviso, para mandar de novo
+    // com um clique quando o pregoeiro selecionar a empresa.
+    await voltarAAberta(linha.id);
+    await avisos.guardarSugestao(linha.id, aprovado.texto);
+    throw new ErroDaPendencia(
+      "O campo de resposta está fechado: o pregoeiro precisa selecionar a sua empresa no chat. Nada foi enviado, e o seu texto ficou guardado para mandar de novo.",
+      { conflito: true },
+    );
   }
 
   if (operacao.retorno === "prazo_encerrado") {

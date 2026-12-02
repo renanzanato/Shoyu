@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import database from "infra/database.js";
 import edital from "models/edital.js";
+import ia from "infra/ia.js";
 import avisosModel from "models/avisos.js";
 import acoesModel from "models/acoes-na-plataforma.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
@@ -737,6 +738,151 @@ describe("a janela de recurso (#87)", () => {
   });
 });
 
+describe("a resposta ao pregoeiro (#85)", () => {
+  const PERGUNTA = "Empresa, confirme a marca ofertada no item 1.";
+  const SUGESTAO =
+    "Prezado pregoeiro, a marca ofertada no item 1 é [completar].";
+
+  afterEach(() => {
+    delete process.env.IA_PROVEDOR;
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.IA_MODELO;
+  });
+
+  // A IA, simulada: devolve o rascunho da resposta.
+  function simularIa(resposta = SUGESTAO) {
+    process.env.IA_PROVEDOR = "anthropic";
+    process.env.ANTHROPIC_API_KEY = "chave-de-teste";
+    process.env.IA_MODELO = "modelo-de-teste";
+
+    return jest
+      .spyOn(ia, "gerarJson")
+      .mockResolvedValue({ dados: { resposta }, modelo: "modelo-de-teste" });
+  }
+
+  test("a mensagem do pregoeiro para a empresa vira aviso com a sugestão, e nada é enviado", async () => {
+    const { cookies, compra } = await preparar();
+    const pedido = simularIa();
+    compra.fase = "Em habilitação";
+    sim.plataforma.pregoeiroDiz(COMPRA, "Bom dia, senhores licitantes.");
+    sim.plataforma.pregoeiroDiz(COMPRA, PERGUNTA, { para: sim.CNPJ });
+
+    await lerASessaoPublica();
+    await esperarAProximaRodada();
+    await lerASessaoPublica();
+
+    expect(await avisosDaSessaoPublica(cookies)).toEqual([
+      expect.objectContaining({
+        evento: "mensagem",
+        mensagem: PERGUNTA,
+        sugestao: SUGESTAO,
+        pendencia_id: expect.any(String),
+      }),
+    ]);
+    // Uma vez por mensagem, e só com o que é público.
+    expect(pedido).toHaveBeenCalledTimes(1);
+    expect(pedido.mock.calls[0][0].entrada).toEqual({
+      mensagem_do_pregoeiro: PERGUNTA,
+      objeto: "Aquisição de papel A4",
+      orgao: "MUNICIPIO DE TESTE",
+      empresa: expect.any(String),
+    });
+    expect(sim.plataforma.estado.respostas).toEqual([]);
+  });
+
+  // O pregoeiro escreveu para a empresa, e o Shoyu já leu: devolve o aviso.
+  async function pregoeiroPergunta() {
+    const preparado = await preparar();
+    preparado.compra.fase = "Em habilitação";
+    sim.plataforma.pregoeiroDiz(COMPRA, PERGUNTA, { para: sim.CNPJ });
+    await lerASessaoPublica();
+    const [aviso] = await avisosDaSessaoPublica(preparado.cookies);
+
+    return { ...preparado, aviso };
+  }
+
+  test("sem a IA, o aviso vem sem sugestão, para a pessoa escrever", async () => {
+    const { aviso } = await pregoeiroPergunta();
+
+    expect(aviso).toMatchObject({ evento: "mensagem", sugestao: null });
+  });
+
+  test("só o texto aprovado sai, exatamente, e entra no histórico com a tela", async () => {
+    simularIa();
+    const { cookies, aviso } = await pregoeiroPergunta();
+    const aprovado = "Prezado pregoeiro, a marca ofertada no item 1 é Chamex.";
+
+    const vazio = await aprovar(cookies, aviso.pendencia_id, { texto: "  " });
+    expect(vazio.status).toBe(400);
+    expect(sim.plataforma.estado.respostas).toEqual([]);
+
+    const resposta = await aprovar(cookies, aviso.pendencia_id, {
+      texto: aprovado,
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo.pendencia).toMatchObject({
+      tipo: "resposta",
+      estado: "enviada",
+      aprovado: { texto: aprovado },
+    });
+    expect(sim.plataforma.estado.respostas).toEqual([
+      { compra: COMPRA, cnpj: sim.CNPJ, texto: aprovado },
+    ]);
+    const { corpo } = await chamar(acoesNaPlataforma, { cookies });
+    const acoes = corpo.acoes.map((acao) => [acao.acao, acao.tem_tela]);
+    expect(acoes).toEqual(
+      expect.arrayContaining([
+        ["escreveu_a_resposta", true],
+        ["respondeu_ao_pregoeiro", true],
+      ]),
+    );
+
+    // Aprovar de novo não manda de novo.
+    const deNovo = await aprovar(cookies, aviso.pendencia_id, {
+      texto: aprovado,
+    });
+    expect(deNovo.status).toBe(409);
+    expect(sim.plataforma.estado.respostas).toHaveLength(1);
+  });
+
+  test("o pregoeiro selecionou outra empresa: nada sai, avisa, e o texto fica para mandar de novo", async () => {
+    simularIa();
+    const { cookies, aviso } = await pregoeiroPergunta();
+    const aprovado = "Prezado pregoeiro, a marca é Chamex.";
+    sim.plataforma.pregoeiroDiz(COMPRA, "E a sua empresa?", {
+      para: sim.OUTRO_CNPJ,
+    });
+
+    const fechado = await aprovar(cookies, aviso.pendencia_id, {
+      texto: aprovado,
+    });
+
+    expect(fechado.status).toBe(409);
+    expect(fechado.corpo.erro).toMatch(/selecion/);
+    expect(sim.plataforma.estado.respostas).toEqual([]);
+    const [depois] = await avisosDaSessaoPublica(cookies);
+    expect(depois.sugestao).toBe(aprovado);
+    const { corpo } = await chamar(acoesNaPlataforma, { cookies });
+    expect(corpo.acoes[0]).toMatchObject({
+      acao: "campo_de_resposta_fechado",
+      tem_tela: true,
+    });
+
+    // O pregoeiro volta para a empresa: um clique manda.
+    sim.plataforma.pregoeiroDiz(COMPRA, "Pode responder.", {
+      para: sim.CNPJ,
+    });
+    const deNovo = await aprovar(cookies, aviso.pendencia_id, {
+      texto: aprovado,
+    });
+    expect(deNovo.status).toBe(200);
+    expect(sim.plataforma.estado.respostas).toEqual([
+      { compra: COMPRA, cnpj: sim.CNPJ, texto: aprovado },
+    ]);
+  });
+});
+
 describe("falha no meio (ADR 0003)", () => {
   test("a tela da sessão pública foge do esperado: para e chama a pessoa", async () => {
     const { cookies, compra } = await preparar();
@@ -890,6 +1036,25 @@ describe("a página do edital", () => {
     expect(pagina).toContain("Senhores, a sessão vai começar.");
     expect(pagina).toContain("Convocação: Convocação de anexo");
     expect(pagina).toContain("Esperando a sua ordem, no aviso");
+  });
+
+  test("mostra a resposta ao pregoeiro esperando a ordem, sem prazo", async () => {
+    const { cookies, editalId, compra } = await preparar();
+    compra.fase = "Em habilitação";
+    sim.plataforma.pregoeiroDiz(COMPRA, "Confirme a marca.", {
+      para: sim.CNPJ,
+    });
+    await lerASessaoPublica();
+
+    const resposta = await fetch(`${urlDeTeste()}/editais/${editalId}`, {
+      headers: { cookie: `shoyu_sessao=${cookies.shoyu_sessao}` },
+    });
+    const pagina = (await resposta.text()).replace(/<!-- -->/g, "");
+
+    expect(pagina).toContain(
+      "<b>Resposta ao pregoeiro: Confirme a marca.</b> · Esperando a sua ordem, no aviso",
+    );
+    expect(pagina).not.toContain("só lê o chat");
   });
 
   test("sem entrar, a página não mostra a sessão pública", async () => {

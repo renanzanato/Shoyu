@@ -132,6 +132,11 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz a da resposta ao pregoeiro: só troca a restrição do tipo da
+  // pendência, nenhuma tabela sai.
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(todas);
+
   // Desfaz a da sessão pública: as tabelas dela e as colunas novas saem.
   migrar("down", "1");
   const semASessaoPublica = todas.filter(

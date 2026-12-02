@@ -106,6 +106,7 @@ async function criarPlataformaSimulada() {
     leituras: [],
     anexos: [],
     intencoes: [],
+    respostas: [],
   };
 
   let urlDoGovbr;
@@ -372,6 +373,14 @@ async function criarPlataformaSimulada() {
             <label for="motivo">Motivo</label><textarea id="motivo" name="motivo"></textarea>
             <button type="submit">Registrar intenção de recurso</button></form></section>`
       : "";
+    // O campo de resposta só abre para a empresa que o pregoeiro selecionou
+    // (FAQ do Pregão Eletrônico, fornecedor).
+    const resposta =
+      compra.respostaAbertaPara === sessao.cnpj
+        ? `<form id="resposta-ao-pregoeiro" method="post" action="/sessao-publica/${id}/mensagem">
+            <label for="mensagem-ao-pregoeiro">Mensagem ao pregoeiro</label><textarea id="mensagem-ao-pregoeiro" name="texto"></textarea>
+            <button type="submit">Enviar mensagem</button></form>`
+        : "";
     const situacao = compra.situacao[sessao.cnpj]
       ? `<dt>Situação do fornecedor</dt><dd id="situacao-do-fornecedor">${compra.situacao[sessao.cnpj]}</dd>`
       : "";
@@ -382,7 +391,7 @@ async function criarPlataformaSimulada() {
       ${resultado}
       <dl><dt>Fase</dt><dd id="fase-da-compra">${compra.fase}</dd>${situacao}</dl>
       ${convocacao}${recurso}
-      <section id="mensagens"><h2>Mensagens</h2><ol>${mensagens}</ol></section>`,
+      <section id="mensagens"><h2>Mensagens</h2><ol>${mensagens}</ol>${resposta}</section>`,
     );
   }
 
@@ -426,6 +435,15 @@ async function criarPlataformaSimulada() {
       } else {
         estado.intencoes.push({ compra: id, cnpj: sessao.cnpj, motivo });
         resultado = aviso("Intenção de recurso registrada com sucesso.");
+      }
+    } else if (acao === "/mensagem") {
+      const { texto } = await lerFormulario(request);
+
+      if (compra.respostaAbertaPara !== sessao.cnpj) {
+        resultado = aviso("O campo de resposta não está habilitado.");
+      } else {
+        estado.respostas.push({ compra: id, cnpj: sessao.cnpj, texto });
+        resultado = aviso("Mensagem enviada com sucesso.");
       }
     } else {
       return responder(
@@ -591,6 +609,7 @@ async function criarPlataformaSimulada() {
         fase: "Divulgada",
         situacao: {},
         mensagens: [],
+        respostaAbertaPara: null,
         convocacao: null,
         recurso: null,
       };
@@ -598,10 +617,12 @@ async function criarPlataformaSimulada() {
 
       return compra;
     },
-    // O pregoeiro escreve no chat; `para` é o CNPJ (só ele vê), ou null
-    // para todos.
+    // O pregoeiro escreve no chat; `para` é o CNPJ (só ele vê, e o campo
+    // de resposta abre para ele e fecha para o anterior), ou null para
+    // todos (ninguém responde).
     pregoeiroDiz(id, texto, { para = null, em = new Date() } = {}) {
       const compra = estado.compras.get(id);
+      compra.respostaAbertaPara = para;
       compra.mensagens.push({
         id: `m${compra.mensagens.length + 1}`,
         autor: "Pregoeiro",

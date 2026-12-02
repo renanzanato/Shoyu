@@ -785,10 +785,19 @@ código fica em `models/sessao-publica.js`, e as telas em
   O Shoyu nunca volta etapa nem tira o edital de Resultado.
 - **Chat**: as mensagens do pregoeiro aparecem na página do edital
   (`/editais/<id>`, para quem entrou), sem repetir, marcadas quando são
-  para a empresa. O fornecedor só lê o chat (Manual do Fornecedor do
-  Compras.gov.br, dez/2022, p. 36): responder ao pregoeiro ficou de fora
-  (#85). `GET /api/v1/minha-empresa/sessao-publica/<edital_id>` devolve
-  `{ mensagens, pendencias }`.
+  para a empresa. `GET /api/v1/minha-empresa/sessao-publica/<edital_id>`
+  devolve `{ mensagens, pendencias }`.
+- **Resposta ao pregoeiro** (#85): a mensagem nova do pregoeiro para a
+  empresa vira um aviso (`evento: "mensagem"`) com um rascunho de resposta
+  da IA (`models/resposta-ao-pregoeiro.js`), que recebe só o que é público:
+  a mensagem, o objeto e o órgão do edital e o nome da empresa. Sem a IA
+  configurada, o campo vem vazio. A mensagem para todos não vira aviso: o
+  fornecedor não responde a ela. O campo de resposta da plataforma só abre
+  enquanto o pregoeiro está com a empresa selecionada, nas fases de
+  aceitação, habilitação e admissibilidade
+  ([FAQ do Pregão Eletrônico, fornecedor](https://www.gov.br/compras/pt-br/acesso-a-informacao/perguntas-frequentes/perguntas-frequentes/pregao-eletronico-fornecedor)): se estiver fechado no
+  envio, nada sai (409), o histórico guarda a tela e o texto aprovado fica
+  no aviso para mandar de novo com um clique.
 - **Avisos com prazo** (`tipo: "sessao_publica"`, com `evento`): a
   convocação de anexo, com o prazo que a tela mostra e os documentos
   pedidos que a empresa tem em dia no Shoyu (`emDiaParaAnexar` em
@@ -800,8 +809,9 @@ código fica em `models/sessao-publica.js`, e as telas em
 - **Só com a ordem da pessoa**: `POST
 /api/v1/minha-empresa/pendencias/<pendencia_id>` com
   `{ documentos: [tipos] }` anexa na convocação só os documentos aprovados
-  (o "aprovo" de um clique no aviso), e com `{ motivo }` registra a
-  intenção de recurso com o motivo escrito pela pessoa. Cada envio sai uma
+  (o "aprovo" de um clique no aviso), com `{ motivo }` registra a
+  intenção de recurso com o motivo escrito pela pessoa, e com `{ texto }`
+  escreve no chat a resposta ao pregoeiro, exatamente o texto aprovado. Cada envio sai uma
   vez só e entra no histórico com a tela. Prazo vencido (no Shoyu ou na
   plataforma) bloqueia o envio e avisa (409). Sem a Sessão na plataforma
   pronta, ou se o relogin parar antes do envio (captcha, código), nada sai e

@@ -1,13 +1,38 @@
 import { useEffect, useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
 import { avisoParaTela } from "models/painel.js";
-import { MAXIMO_DO_MOTIVO } from "models/textos-da-sessao-publica.js";
+import {
+  MAXIMO_DA_RESPOSTA,
+  MAXIMO_DO_MOTIVO,
+} from "models/textos-da-sessao-publica.js";
 
 // A ordem da pessoa num aviso da sessão pública (issue #70): na convocação,
 // um clique aprova anexar os documentos em dia; no recurso, ela escreve o
-// motivo e manda. Sem isso, o Shoyu não faz nada na plataforma.
+// motivo e manda; na mensagem do pregoeiro, ela edita o rascunho e manda
+// (#85). Sem isso, o Shoyu não faz nada na plataforma.
+// O que a pessoa escreve: o motivo do recurso, ou a resposta ao pregoeiro
+// (com o rascunho do Shoyu para editar).
+const CAMPOS_DE_TEXTO = {
+  recurso: {
+    chave: "motivo",
+    rotulo: "Motivo do recurso (escrito por você)",
+    maximo: MAXIMO_DO_MOTIVO,
+    botao: "Registrar a intenção de recurso",
+    enviando: "Registrando...",
+  },
+  resposta: {
+    chave: "texto",
+    rotulo: "Resposta ao pregoeiro (revise antes de mandar)",
+    maximo: MAXIMO_DA_RESPOSTA,
+    botao: "Aprovo: mandar ao pregoeiro",
+    enviando: "Mandando...",
+  },
+};
+
 function OrdemDaPessoa({ ordem, aprovar }) {
-  const [motivo, setMotivo] = useState("");
+  const [texto, setTexto] = useState(
+    ordem.tipo === "resposta" ? ordem.sugestao : "",
+  );
   const [situacao, setSituacao] = useState({ estado: "esperando" });
 
   async function mandar(corpo) {
@@ -34,6 +59,7 @@ function OrdemDaPessoa({ ordem, aprovar }) {
   }
 
   const enviando = situacao.estado === "enviando";
+  const campo = CAMPOS_DE_TEXTO[ordem.tipo];
 
   return (
     <div className="ordem-da-pessoa">
@@ -66,23 +92,23 @@ function OrdemDaPessoa({ ordem, aprovar }) {
         <form
           onSubmit={(evento) => {
             evento.preventDefault();
-            mandar({ motivo });
+            mandar({ [campo.chave]: texto });
           }}
         >
           <label>
-            Motivo do recurso (escrito por você)
+            {campo.rotulo}
             <textarea
-              value={motivo}
-              maxLength={MAXIMO_DO_MOTIVO}
-              onChange={(evento) => setMotivo(evento.target.value)}
+              value={texto}
+              maxLength={campo.maximo}
+              onChange={(evento) => setTexto(evento.target.value)}
             />
           </label>
           <button
             type="submit"
             className="btn b1"
-            disabled={enviando || motivo.trim() === ""}
+            disabled={enviando || texto.trim() === ""}
           >
-            {enviando ? "Registrando..." : "Registrar a intenção de recurso"}
+            {enviando ? campo.enviando : campo.botao}
           </button>
         </form>
       )}

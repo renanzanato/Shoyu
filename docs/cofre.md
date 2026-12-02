@@ -137,7 +137,7 @@ escolha da empresa.
 
 Com a sessão pronta, o Shoyu também lê a sessão pública das compras em que
 a empresa participa e, só com a ordem da pessoa, anexa documentos numa
-convocação e registra a intenção de recurso (issue #70,
+convocação, registra a intenção de recurso e responde ao pregoeiro (issue #70,
 `models/sessao-publica.js`, README "Sessão pública").
 
 - **Mesmo navegador, mesma regra**: cada leitura ou envio liga o navegador
@@ -150,11 +150,15 @@ convocação e registra a intenção de recurso (issue #70,
   repetir.
 - **A foto** de cada tela da sessão pública passa pela mesma cobertura do
   CPF que a do login.
-- **O que ficou de fora**: responder ao pregoeiro (#85). O Manual do
-  Fornecedor (dez/2022, p. 36) diz que o fornecedor só lê o chat.
+- **A resposta ao pregoeiro** (#85): o fornecedor só responde enquanto o
+  pregoeiro está com a empresa dele selecionada, e não responde à mensagem
+  para todos ([FAQ do Pregão Eletrônico, fornecedor](https://www.gov.br/compras/pt-br/acesso-a-informacao/perguntas-frequentes/perguntas-frequentes/pregao-eletronico-fornecedor)). O Manual do
+  Fornecedor (dez/2022, p. 36) fala só da mensagem para todos. Campo
+  fechado no envio não é tela desconhecida: nada sai, a sessão segue, e a
+  pessoa manda de novo quando o pregoeiro a selecionar.
 - **A conferir no site de verdade**: nenhum manual mostra as telas do
   fornecedor depois dos lances (a convocação de anexo, a habilitação, a
-  intenção de recurso). `TELAS_DA_SESSAO` em `infra/compras-gov.js` segue
+  intenção de recurso, o campo de resposta ao pregoeiro). `TELAS_DA_SESSAO` em `infra/compras-gov.js` segue
   a plataforma simulada, e `COMPRAS_GOV_PARTICIPACOES` é a página das
   participações. A primeira sessão de verdade confirma ou ajusta os
   seletores, os nomes das fases e o formato das horas.
