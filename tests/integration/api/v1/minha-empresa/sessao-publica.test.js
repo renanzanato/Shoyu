@@ -1,6 +1,8 @@
+import crypto from "node:crypto";
 import database from "infra/database.js";
 import edital from "models/edital.js";
 import avisosModel from "models/avisos.js";
+import acoesModel from "models/acoes-na-plataforma.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
 import rotaDosAvisos from "pages/api/v1/minha-empresa/avisos/index.js";
 import pendencia from "pages/api/v1/minha-empresa/pendencias/[id].js";
@@ -425,6 +427,42 @@ describe("a convocação (#86)", () => {
     });
   });
 
+  test("o anexo continua no histórico depois de um dia de leituras a cada 5 minutos", async () => {
+    const { conta, cookies, compra } = await preparar();
+    await guardarDocumento(conta.id, "certidao_trabalhista");
+    convocar(compra);
+    await lerASessaoPublica();
+    const [aviso] = await avisosDaSessaoPublica(cookies);
+    await aprovar(cookies, aviso.pendencia_id, {
+      documentos: ["certidao_trabalhista"],
+    });
+
+    // Um dia de rodadas: 288 leituras, cada uma com a entrada e a sessão.
+    const sessoes = await database.query({
+      text: "SELECT id, empresa_id FROM sessoes_na_plataforma WHERE usuario_id = $1;",
+      values: [conta.id],
+    });
+    const daSessao = {
+      sessaoId: sessoes.rows[0].id,
+      usuarioId: conta.id,
+      empresaId: sessoes.rows[0].empresa_id,
+    };
+    for (let rodada = 0; rodada < 288; rodada++) {
+      await acoesModel.registrar(daSessao, { acao: "abriu_a_entrada" });
+      await acoesModel.registrar(daSessao, {
+        acao: "leu_a_sessao_publica",
+        detalhe: `Rodada ${rodada}`,
+      });
+    }
+
+    const { corpo } = await chamar(acoesNaPlataforma, { cookies });
+    const acoes = corpo.acoes.map((acao) => acao.acao);
+    expect(acoes).toEqual(
+      expect.arrayContaining(["escolheu_os_anexos", "anexou_documentos"]),
+    );
+    expect(acoes[0]).toBe("leu_a_sessao_publica");
+  });
+
   test("prazo vencido bloqueia o anexo e avisa", async () => {
     const { conta, cookies, compra } = await preparar();
     await guardarDocumento(conta.id, "certidao_trabalhista");
@@ -722,6 +760,29 @@ describe("falha no meio (ADR 0003)", () => {
     expect(sim.plataforma.estado.leituras).toEqual([]);
   });
 
+  test("o pregoeiro trocou a convocação depois do aprovo: nada sai na outra, e chama a pessoa", async () => {
+    const { conta, cookies, compra } = await preparar();
+    await guardarDocumento(conta.id, "certidao_trabalhista");
+    convocar(compra);
+    await lerASessaoPublica();
+    const [aviso] = await avisosDaSessaoPublica(cookies);
+    compra.convocacao = {
+      ...compra.convocacao,
+      id: "c2",
+      assunto: "Proposta ajustada",
+      pedidos: ["Proposta ajustada ao lance final"],
+    };
+
+    const resposta = await aprovar(cookies, aviso.pendencia_id, {
+      documentos: ["certidao_trabalhista"],
+    });
+
+    expect(resposta.corpo.pendencia).toMatchObject({ estado: "falhou" });
+    expect(sim.plataforma.estado.anexos).toEqual([]);
+    const situacao = await chamar(sessaoNaPlataforma, { cookies });
+    expect(situacao.corpo.sessao).toMatchObject({ estado: "parou" });
+  });
+
   test("o relogin para antes do anexo: nada sai, e dá para aprovar de novo", async () => {
     const { conta, cookies, compra } = await preparar();
     await guardarDocumento(conta.id, "certidao_trabalhista");
@@ -758,6 +819,31 @@ describe("falha no meio (ADR 0003)", () => {
     const situacao = await chamar(sessaoNaPlataforma, { cookies });
     expect(situacao.corpo.sessao.estado).toBe("pronta");
     expect(sim.logs.join("\n")).toMatch(/COMPRAS_GOV_PARTICIPACOES/);
+  });
+
+  test("o cofre não abre (chave trocada): 503 neutro, nada sai, e a convocação continua aberta", async () => {
+    const { conta, cookies, compra } = await preparar();
+    await guardarDocumento(conta.id, "certidao_trabalhista");
+    convocar(compra);
+    await lerASessaoPublica();
+    const [aviso] = await avisosDaSessaoPublica(cookies);
+    process.env.COFRE_CHAVE = crypto.randomBytes(32).toString("base64");
+
+    const resposta = await aprovar(cookies, aviso.pendencia_id, {
+      documentos: ["certidao_trabalhista"],
+    });
+
+    expect(resposta.status).toBe(503);
+    expect(resposta.corpo.erro).not.toMatch(/COFRE/);
+    expect(sim.plataforma.estado.anexos).toEqual([]);
+    const { corpo } = await chamar(sessaoPublicaDoEdital, {
+      cookies,
+      query: { edital_id: aviso.edital_id },
+    });
+    expect(corpo.pendencias[0]).toMatchObject({
+      estado: "aberta",
+      aprovado: null,
+    });
   });
 
   test("sem a sessão pronta, o aprovo não envia nada e pode ser tentado de novo", async () => {

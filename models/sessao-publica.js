@@ -684,25 +684,38 @@ async function aprovar(usuarioId, pendenciaId, pedido = {}) {
   }
 
   const endereco = linha.dados.endereco;
-  const operacao = await sessaoNaPlataforma.operar(
-    { usuarioId, empresaId: empresa.id, cnpj: empresa.cnpj },
-    (pagina, registrar, { cpf }) =>
-      linha.tipo === "convocacao"
-        ? comprasGov.anexar(pagina, {
-            endereco,
-            cnpj: empresa.cnpj,
-            cpf,
-            arquivos,
-            registrar,
-          })
-        : comprasGov.registrarIntencaoDeRecurso(pagina, {
-            endereco,
-            cnpj: empresa.cnpj,
-            cpf,
-            motivo: aprovado.motivo,
-            registrar,
-          }),
-  );
+  let operacao;
+
+  try {
+    operacao = await sessaoNaPlataforma.operar(
+      { usuarioId, empresaId: empresa.id, cnpj: empresa.cnpj },
+      (pagina, registrar, { cpf }) =>
+        linha.tipo === "convocacao"
+          ? comprasGov.anexar(pagina, {
+              endereco,
+              cnpj: empresa.cnpj,
+              cpf,
+              convocacao: {
+                assunto: linha.dados.assunto,
+                pedidos: linha.dados.pedidos,
+              },
+              arquivos,
+              registrar,
+            })
+          : comprasGov.registrarIntencaoDeRecurso(pagina, {
+              endereco,
+              cnpj: empresa.cnpj,
+              cpf,
+              motivo: aprovado.motivo,
+              registrar,
+            }),
+    );
+  } catch (erro) {
+    // Configuração (cofre ou navegador) antes de a sessão andar: nada
+    // chegou à plataforma, e a pessoa pode aprovar de novo.
+    await voltarAAberta(linha.id);
+    throw erro;
+  }
 
   if (!operacao.feito && operacao.motivo !== "parou") {
     // Nada da tarefa chegou à plataforma: a pessoa pode aprovar de novo.
@@ -733,4 +746,6 @@ module.exports = {
   ErroDaPendencia,
   ErroPrazoVencido,
   ErroSemEmpresaAcompanhada: empresaDoUsuario.ErroSemEmpresaAcompanhada,
+  ErroSemNavegador: sessaoNaPlataforma.ErroSemNavegador,
+  ErroDoCofre: sessaoNaPlataforma.ErroDoCofre,
 };

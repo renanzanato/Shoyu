@@ -18,6 +18,7 @@ import {
 } from "tests/integration/pncp-simulado.js";
 
 import ativa from "tests/fixtures/brasilapi/ativa-26546841000192.json";
+import baixada from "tests/fixtures/brasilapi/baixada-67112284000189.json";
 import resultadoReal from "tests/fixtures/pncp/resultados-46634044000174-2024-166-item-1.json";
 
 // O resultado pelo PNCP move o Funil (issue #68): o cron, no modo
@@ -621,6 +622,34 @@ describe("aviso por e-mail", () => {
     expect(envios).toEqual([]);
     expect((await chamar(rotaDosAvisos, { cookies })).corpo.nao_lidos).toBe(1);
   });
+
+  test("depois de trocar de empresa ou deixar de acompanhar, o aviso da anterior não sai por e-mail", async () => {
+    const { conta } = await entrarComAvisoDaAnterior();
+    configurarProvedor();
+    const envios = simularProvedor();
+
+    expect((await enviarAvisos()).corpo).toMatchObject({
+      enviados: 0,
+      restantes: 0,
+    });
+
+    await empresaDoUsuario.sair(conta.id);
+
+    expect((await enviarAvisos()).corpo).toMatchObject({
+      enviados: 0,
+      restantes: 0,
+    });
+    expect(envios).toEqual([]);
+  });
+
+  async function entrarComAvisoDaAnterior() {
+    await comAvisoDoResultado({ google: true });
+    const { conta } = await entrar(TELEFONES[0], { google: true });
+    await empresaModel.salvar(await empresaDaReceita(baixada));
+    await empresaDoUsuario.confirmar(conta.id, baixada.cnpj);
+
+    return { conta };
+  }
 
   test("Usuário sem e-mail não gera tentativa", async () => {
     await comAvisoDoResultado();

@@ -115,7 +115,9 @@ Cada passo da Sessão na plataforma fica gravado com a foto da tela (issue
 - **De quem é**: de quem entregou a credencial, para a empresa que ele
   acompanha. Outro Usuário que escolha o mesmo CNPJ não vê a lista nem as
   fotos (404).
-- **Quanto fica**: as 200 ações mais novas por Usuário e empresa. Apagar a
+- **Quanto fica**: as 200 ações mais novas por Usuário e empresa, fora as
+  feitas por ordem da pessoa (anexar, registrar a intenção de recurso), que
+  não saem nem somem do painel atrás das leituras de 5 em 5 minutos. Apagar a
   credencial não apaga o histórico: é o registro do que o Shoyu fez em nome
   da empresa. Trocar de empresa ou deixar de acompanhar apaga.
 - **Sem repetir**: enquanto o painel pergunta pela aprovação no celular, a

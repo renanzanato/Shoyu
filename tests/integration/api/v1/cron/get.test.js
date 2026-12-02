@@ -1664,6 +1664,7 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       ["detalhes", 200],
       ["resultados", 200],
       ["avisos", 200],
+      ["perfis", 200],
       ["origem", 200],
       ["qualidade", 200],
     ]);
@@ -1694,6 +1695,7 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       ["detalhes", 200],
       ["resultados", 200],
       ["avisos", 200],
+      ["perfis", 200],
       ["origem", 200],
       ["qualidade", 200],
     ]);

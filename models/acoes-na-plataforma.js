@@ -36,6 +36,16 @@ const DESCRICOES = {
 const ACOES_GUARDADAS = 200;
 // Quantas o painel mostra.
 const ACOES_NO_PAINEL = 50;
+// O que o Shoyu fez por ordem da pessoa (issue #70): nunca sai nem some do
+// painel atrás das leituras de 5 em 5 minutos. Cada uma vem de um "aprovo",
+// então são poucas.
+const ACOES_POR_ORDEM = [
+  "escolheu_os_anexos",
+  "anexou_documentos",
+  "escreveu_o_motivo",
+  "registrou_intencao_de_recurso",
+  "prazo_encerrado",
+];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -84,17 +94,17 @@ async function registrar(
       DELETE FROM acoes_na_plataforma
       WHERE id IN (
         SELECT id FROM acoes_na_plataforma
-        WHERE usuario_id = $1 AND empresa_id = $2
+        WHERE usuario_id = $1 AND empresa_id = $2 AND acao <> ALL($4)
         ORDER BY feita_em DESC, id DESC
         OFFSET $3
       );
     `,
-    values: [usuarioId, empresaId, ACOES_GUARDADAS],
+    values: [usuarioId, empresaId, ACOES_GUARDADAS, ACOES_POR_ORDEM],
   });
 }
 
-// As últimas ações na empresa que o Usuário acompanha, da mais nova para a
-// mais velha, sem as fotos (cada uma vem pela rota dela).
+// As últimas ações na empresa que o Usuário acompanha, com todas as feitas
+// por ordem da pessoa, da mais nova para a mais velha, sem as fotos (cada uma vem pela rota dela).
 async function listar(usuarioId) {
   const empresa = await empresaDoUsuario.exigirEmpresa(usuarioId);
   const resultado = await database.query({
@@ -102,10 +112,18 @@ async function listar(usuarioId) {
       SELECT id, acao, detalhe, endereco, feita_em, tela IS NOT NULL AS tem_tela
       FROM acoes_na_plataforma
       WHERE usuario_id = $1 AND empresa_id = $2
-      ORDER BY feita_em DESC, id DESC
-      LIMIT $3;
+        AND (
+          acao = ANY($4)
+          OR id IN (
+            SELECT id FROM acoes_na_plataforma
+            WHERE usuario_id = $1 AND empresa_id = $2
+            ORDER BY feita_em DESC, id DESC
+            LIMIT $3
+          )
+        )
+      ORDER BY feita_em DESC, id DESC;
     `,
-    values: [usuarioId, empresa.id, ACOES_NO_PAINEL],
+    values: [usuarioId, empresa.id, ACOES_NO_PAINEL, ACOES_POR_ORDEM],
   });
 
   return resultado.rows.map(paraResposta);

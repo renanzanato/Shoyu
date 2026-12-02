@@ -290,8 +290,11 @@ async function enviarEmails({ limite = 50, fetch } = {}) {
     };
   }
 
+  // Só da empresa que a pessoa acompanha agora: o painel não mostra o resto,
+  // e o que a convocação pede aprovar some com a troca (models/empresa-do-usuario.js).
   const condicao = `
-    avisos.email_enviado_em IS NULL
+    avisos.empresa_id = usuarios.empresa_id
+    AND avisos.email_enviado_em IS NULL
     AND avisos.email_tentativas < ${TENTATIVAS_DE_EMAIL}
     AND usuarios.email IS NOT NULL
   `;

@@ -425,15 +425,7 @@ async function lerCompraNaTela(pagina, cnpj) {
       throw new ErroDaTela("A convocação de anexo não mostrou o prazo.");
     }
 
-    convocacao = {
-      assunto: (await texto(blocoDaConvocacao.locator("h2"))) ?? "Convocação",
-      prazo,
-      pedidos: (
-        await blocoDaConvocacao.locator(TELAS_DA_SESSAO.pedido).allInnerTexts()
-      )
-        .map((pedido) => pedido.trim())
-        .filter(Boolean),
-    };
+    convocacao = { ...(await oQueAConvocacaoPede(blocoDaConvocacao)), prazo };
   }
 
   const blocoDoRecurso = pagina.locator(TELAS_DA_SESSAO.recurso);
@@ -532,12 +524,23 @@ async function abrirACompra(pagina, { endereco, cnpj }) {
   }
 }
 
-// Anexa os `arquivos` ([{ nome, arquivo (Buffer) }]) na convocação da
-// compra, uma vez só. Devolve "feito" ou "prazo_encerrado". Lança
-// ErroDaTela: sem a convocação na tela, ou sem confirmação.
+// O { assunto, pedidos } de uma convocação na tela.
+async function oQueAConvocacaoPede(bloco) {
+  return {
+    assunto: (await texto(bloco.locator("h2"))) ?? "Convocação",
+    pedidos: (await bloco.locator(TELAS_DA_SESSAO.pedido).allInnerTexts())
+      .map((pedido) => pedido.trim())
+      .filter(Boolean),
+  };
+}
+
+// Anexa os `arquivos` ([{ nome, arquivo (Buffer) }]) na `convocacao` ({
+// assunto, pedidos }) que a pessoa aprovou, uma vez só. Devolve "feito" ou
+// "prazo_encerrado". Lança ErroDaTela: sem a convocação na tela, com outra
+// no lugar dela, ou sem confirmação.
 async function anexar(
   pagina,
-  { endereco, cnpj, cpf, arquivos, registrar = async () => {} },
+  { endereco, cnpj, cpf, convocacao, arquivos, registrar = async () => {} },
 ) {
   await abrirACompra(pagina, { endereco, cnpj });
 
@@ -545,6 +548,17 @@ async function anexar(
 
   if (!(await visivel(bloco))) {
     throw new ErroDaTela("A convocação de anexo não está mais na tela.");
+  }
+
+  const naTela = await oQueAConvocacaoPede(bloco);
+
+  if (
+    naTela.assunto !== convocacao.assunto ||
+    naTela.pedidos.join("\n") !== convocacao.pedidos.join("\n")
+  ) {
+    throw new ErroDaTela(
+      "A convocação na tela não é a que você aprovou: nada foi anexado.",
+    );
   }
 
   await bloco.locator(TELAS_DA_SESSAO.anexos).setInputFiles(

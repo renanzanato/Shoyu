@@ -12,7 +12,8 @@ import sessao from "models/sessao.js";
 //   200 { pendencia }: estado "enviada", ou "falhou" se a sessão parou no
 //   meio (ela já chamou a pessoa; o Shoyu não repete).
 //   409 com o prazo vencido (nada sai, e vira Aviso), já enviada, ou sem a
-//   Sessão na plataforma pronta. 400 com o pedido inválido. 404 se a
+//   Sessão na plataforma pronta. 400 com o pedido inválido. 503 se o cofre
+//   ou o navegador não estão configurados (nada sai). 404 se a
 //   pendência não é da empresa de quem entrou.
 
 async function rotaDaPendencia(request, response) {
@@ -58,6 +59,18 @@ async function rotaDaPendencia(request, response) {
     if (erro instanceof sessaoPublica.ErroDaPendencia) {
       return response.status(erro.conflito ? 409 : 400).json({
         erro: erro.message,
+      });
+    }
+
+    // Configuração (cofre ou navegador): o detalhe fica no log do servidor.
+    if (
+      erro instanceof sessaoPublica.ErroSemNavegador ||
+      erro instanceof sessaoPublica.ErroDoCofre
+    ) {
+      console.error(erro.message);
+
+      return response.status(503).json({
+        erro: "O Shoyu não consegue entrar no Compras.gov.br agora: nada foi enviado. Tente de novo mais tarde.",
       });
     }
 

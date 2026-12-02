@@ -141,8 +141,9 @@ async function rodar(
 
   // Depois da coleta de presença: contratos e atas, revalidação, Onda 2 de
   // hidratação de detalhes, o resultado dos editais do Funil no PNCP (depois
-  // dos contratos, que também dizem quem ganhou), o e-mail dos avisos e a
-  // conferência na origem.
+  // dos contratos, que também dizem quem ganhou), o e-mail dos avisos, os
+  // perfis do navegador que o provedor não apagou na hora (models/
+  // perfis-do-navegador.js) e a conferência na origem.
   const etapas = [
     ["atos", "Contratos e atas"],
     ["atos-antigos", "Contratos e atas antigos"],
@@ -150,6 +151,7 @@ async function rodar(
     ["detalhes", "Hidratação de detalhes"],
     ["resultados", "Resultados dos editais do Funil"],
     ["avisos", "E-mails dos avisos"],
+    ["perfis", "Perfis revogados no navegador"],
   ];
 
   for (const [etapa, nome] of etapas) {
