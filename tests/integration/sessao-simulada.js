@@ -150,7 +150,12 @@ function usarSessaoSimulada({ telefones, rotas }) {
 
   sim.primeiraEntrada = async (cookies) => {
     const esperando = await sim.entrar(cookies);
-    expect(esperando.corpo.sessao.estado).toBe("aguardando_aprovacao");
+    // Com o motivo: se parou (no CI, sem o Chromium), a falha diz por quê.
+    const { estado, motivo } = esperando.corpo.sessao;
+    expect({ estado, motivo }).toEqual({
+      estado: "aguardando_aprovacao",
+      motivo: null,
+    });
     sim.plataforma.aprovar();
 
     return sim.esperarSair(cookies, "aguardando_aprovacao");
