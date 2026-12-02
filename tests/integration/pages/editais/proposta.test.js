@@ -133,9 +133,7 @@ test("abre com o endereço, o representante e o banco das Configurações (#53)"
   const html = await pagina(id, req);
 
   // Preenchidos, mas a pessoa ainda pode mudar nesta proposta.
-  expect(html).toContain(
-    'value="Rua das Flores, 123, Centro, CEP 01310-100"',
-  );
+  expect(html).toContain('value="Rua das Flores, 123, Centro, CEP 01310-100"');
   expect(html).toContain('value="Maria da Silva"');
   expect(html).toContain('value="529.982.247-25"');
   expect(html).toContain('value="Banco 001, agência 1234-5, conta 98765-0"');
