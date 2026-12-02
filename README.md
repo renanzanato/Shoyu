@@ -121,25 +121,19 @@ incremental, e completa aos domingos às 06:00 de Brasília (o mesmo
 `agendar-coletas.js`, com `--uma-vez`). Também dá para disparar à mão na aba
 **Actions**, escolhendo o modo.
 
-Ele roda num **runner self-hosted**, na máquina onde o Shoyu está: o servidor
-e o banco não são acessíveis de fora, e os runners da nuvem do GitHub não os
-alcançariam. Runner próprio também não gasta os minutos do GitHub Actions.
+Ele roda na nuvem do GitHub e chama o aplicativo publicado: não depende de
+nenhuma máquina ligada. Cada rodada gasta minutos do GitHub Actions (o plano
+grátis de repositório privado tem 2.000 por mês).
 
-Para ele funcionar:
+Para ele funcionar, em **Settings > Secrets and variables > Actions**:
 
-1. Registre o runner na máquina do Shoyu. Em **Settings > Actions > Runners >
-   New self-hosted runner** (Linux), rode os comandos de download e de
-   `./config.sh` que o GitHub mostra, acrescentando `--labels shoyu` ao
-   `./config.sh`. Depois deixe o runner rodando com `./run.sh` (ou instale
-   como serviço com `sudo ./svc.sh install && sudo ./svc.sh start`).
-2. Em **Settings > Secrets and variables > Actions > Secrets**, crie o
-   `CRON_SECRET` com o mesmo valor do `.env.development`.
-3. Opcional: em **Variables**, `CRON_URL`, se o servidor não estiver em
-   `http://localhost:3000/api/v1/cron`.
+1. **Variables**: `CRON_URL`, o cron do aplicativo publicado (por exemplo
+   `https://shoyu-app.vercel.app/api/v1/cron`).
+2. **Secrets**: `CRON_SECRET`, o mesmo valor do `CRON_SECRET` do aplicativo
+   publicado.
 
-O servidor (`npm run dev`) precisa estar no ar na mesma máquina. Com o
-workflow funcionando, não rode também o `npm run coleta:agendar`: a mesma
-coleta rodaria duas vezes.
+O banco de desenvolvimento não recebe esta coleta: para ele, rode o
+`npm run coleta:agendar` com o servidor local no ar.
 
 Se a hospedagem corta requisições longas, diminua o `PAGINAS_POR_CHAMADA` no
 workflow para cada chamada terminar dentro do limite.

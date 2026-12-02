@@ -29,10 +29,10 @@ permissions:
 
 jobs:
   coleta:
-    # Roda na máquina do Shoyu (runner self-hosted), não na nuvem do GitHub:
-    # o servidor e o banco não são acessíveis de fora. Como registrar o
-    # runner: README, "Coleta pelo GitHub Actions".
-    runs-on: [self-hosted, shoyu]
+    # Roda na nuvem do GitHub e chama o aplicativo publicado (vars.CRON_URL):
+    # não depende de nenhuma máquina ligada. README, "Coleta pelo GitHub
+    # Actions".
+    runs-on: ubuntu-latest
     # A completa leva de 1 a 3 horas, conforme o PNCP; a incremental, poucos
     # minutos. 330 fica abaixo do máximo de 6 horas do GitHub.
     timeout-minutes: 330
@@ -48,15 +48,16 @@ jobs:
         if: ${{ (inputs.modo || 'da-hora') == 'da-hora' }}
         run: node infra/scripts/agendar-coletas.js --uma-vez
         env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
-          # O mesmo CRON_SECRET do servidor (aba Secrets do repositório).
+          CRON_URL: ${{ vars.CRON_URL }}
+          # O mesmo CRON_SECRET do aplicativo publicado (aba Secrets do
+          # repositório).
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
 
       - name: Coleta no modo escolhido
         if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' || inputs.modo == 'detalhes' || inputs.modo == 'qualidade' }}
         run: node infra/scripts/disparar-coleta.js
         env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
+          CRON_URL: ${{ vars.CRON_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           MODO_DA_COLETA: ${{ inputs.modo }}
 
@@ -67,4 +68,4 @@ jobs:
         if: ${{ always() }}
         run: node infra/scripts/conferir-qualidade.js
         env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
+          CRON_URL: ${{ vars.CRON_URL }}
