@@ -15,6 +15,12 @@ npm run build     # confere tipos (astro check) e gera dist/
 npm run preview   # serve o dist/
 ```
 
+## Publicação (Vercel)
+
+Projeto da Vercel com **Root Directory** `site` (o `vercel.json` daqui já diz que é Astro e que as URLs terminam em barra). Variável de ambiente: `PUBLIC_SHOYU_APP_URL`, o endereço público do aplicativo. Sem ela, a consulta de CNPJ da Home aponta para `localhost:3000` e não funciona fora da sua máquina.
+
+Pela linha de comando, de dentro de `site/`: `npx vercel login` (uma vez) e `npx vercel deploy --prod`.
+
 ## A Home
 
 [src/pages/index.astro](src/pages/index.astro) é a Home que estava no Next (`components/Landing.js` na raiz), com a mesma marcação e o mesmo CSS ([src/styles/home/](src/styles/home/), cópia de `public/css/tokens.css` e `landing.css` da raiz).
