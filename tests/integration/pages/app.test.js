@@ -127,7 +127,9 @@ describe("/app no servidor", () => {
 });
 
 describe("barra lateral", () => {
-  test("Oportunidades, Funil e Documentos, sem Configurações", async () => {
+  // A aba Configurações é a da issue #53 (dados da proposta); a #config de
+  // mentira do protótipo continua fora.
+  test("Oportunidades, Funil, Documentos e Configurações", async () => {
     const { pagina } = await painelDe({ empresa: ativa });
 
     expect(pagina).toContain('href="#inicio"');
@@ -135,9 +137,9 @@ describe("barra lateral", () => {
     expect(pagina).toContain("Oportunidades");
     expect(pagina).toContain('href="#funil"');
     expect(pagina).toContain('href="#documentos"');
+    expect(pagina).toContain('href="#configuracoes"');
     expect(pagina).not.toContain('href="#config"');
     expect(pagina).not.toContain('href="#editais"');
-    expect(pagina).not.toContain("Configurações");
     expect(pagina).not.toContain("Minha conta");
   });
 

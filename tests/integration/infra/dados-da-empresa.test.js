@@ -13,6 +13,7 @@ const APAGADAS = [
   "acoes_na_plataforma",
   "mensagens_na_sessao",
   "pendencias_na_sessao",
+  "configuracoes_da_empresa",
 ];
 
 // Ficam, e o motivo.

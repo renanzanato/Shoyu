@@ -112,6 +112,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "credenciais",
       "sessoes_na_plataforma",
       "acoes_na_plataforma",
+      "configuracoes_da_empresa",
     ]),
   );
   expect(await colunas("funil")).toEqual(
@@ -132,14 +133,21 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz a das Configurações da Empresa: só a tabela delas sai.
+  migrar("down", "1");
+  const semAsConfiguracoes = todas.filter(
+    (tabela) => tabela !== "configuracoes_da_empresa",
+  );
+  expect(await tabelas()).toEqual(semAsConfiguracoes);
+
   // Desfaz a da resposta ao pregoeiro: só troca a restrição do tipo da
   // pendência, nenhuma tabela sai.
   migrar("down", "1");
-  expect(await tabelas()).toEqual(todas);
+  expect(await tabelas()).toEqual(semAsConfiguracoes);
 
   // Desfaz a da sessão pública: as tabelas dela e as colunas novas saem.
   migrar("down", "1");
-  const semASessaoPublica = todas.filter(
+  const semASessaoPublica = semAsConfiguracoes.filter(
     (tabela) =>
       !["mensagens_na_sessao", "pendencias_na_sessao"].includes(tabela),
   );

@@ -9,6 +9,8 @@ import {
   lerValor,
 } from "models/apresentacao.js";
 import { baixarKit } from "models/cliente.js";
+import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
+import { formatarCpf } from "models/cpf.js";
 import edital from "models/edital.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
 import { ehMeEpp } from "models/prontidao.js";
@@ -17,7 +19,9 @@ import sessao from "models/sessao.js";
 // /editais/<id>/proposta: a proposta de preço e as declarações do edital,
 // já preenchidas com os dados da empresa de quem entrou. A pessoa digita os
 // preços e o que falta e salva em PDF pelo navegador (imprimir). O ZIP com
-// os documentos da empresa vem de /api/v1/minha-empresa/kit.
+// os documentos da empresa vem de /api/v1/minha-empresa/kit. Endereço,
+// representante e banco vêm das Configurações da Empresa (issue #53), e a
+// pessoa ainda pode mudar nesta proposta.
 
 const VALIDADE_DA_PROPOSTA_EM_DIAS = 60;
 
@@ -45,6 +49,8 @@ export async function getServerSideProps({ params, req }) {
 
   if (encontrado === null) return { notFound: true };
 
+  const configuracoes = await configuracoesDaEmpresa.consultar(usuario.id);
+
   return {
     props: JSON.parse(
       JSON.stringify({
@@ -66,9 +72,31 @@ export async function getServerSideProps({ params, req }) {
           uf_sigla: empresa.uf_sigla,
           me_epp: ehMeEpp(empresa),
         },
+        preenchido: preenchimento(configuracoes),
         hoje: DATA_POR_EXTENSO.format(new Date()),
       }),
     ),
+  };
+}
+
+// O que as Configurações da Empresa preenchem na proposta, como sai no
+// papel. Campo sem configuração fica em branco ("").
+function preenchimento(configuracoes) {
+  const { endereco, representante, banco } = configuracoes ?? {};
+  const cep = endereco?.cep?.replace(/^(\d{5})(\d{3})$/, "CEP $1-$2");
+  const numeroECompl = [endereco?.numero, endereco?.complemento]
+    .filter(Boolean)
+    .join(", ");
+
+  return {
+    endereco: [endereco?.logradouro, numeroECompl, endereco?.bairro, cep]
+      .filter(Boolean)
+      .join(", "),
+    representante: representante?.nome ?? "",
+    cpf: formatarCpf(representante?.cpf),
+    banco: banco?.banco
+      ? `Banco ${banco.banco}, agência ${banco.agencia}, conta ${banco.conta}`
+      : "",
   };
 }
 
@@ -93,14 +121,16 @@ function precoFormatado(texto) {
   return valor === null ? texto : formatarValor(valor);
 }
 
-// Campo que a pessoa preenche. Na impressão, vira texto.
-function Campo({ rotulo, largo = false }) {
+// Campo que a pessoa preenche, às vezes já com o valor das Configurações.
+// Na impressão, vira texto.
+function Campo({ rotulo, largo = false, valor = "" }) {
   return (
     <input
       className={largo ? "campo campo-largo" : "campo"}
       type="text"
       placeholder={rotulo}
       aria-label={rotulo}
+      defaultValue={valor}
     />
   );
 }
@@ -131,7 +161,7 @@ function Destinatario({ edital, className }) {
   );
 }
 
-function Identificacao({ empresa }) {
+function Identificacao({ empresa, preenchido }) {
   return (
     <dl className="ficha ficha-larga">
       <div>
@@ -145,7 +175,11 @@ function Identificacao({ empresa }) {
       <div>
         <dt>Endereço</dt>
         <dd>
-          <Campo rotulo="Rua, número, bairro, CEP" largo />{" "}
+          <Campo
+            rotulo="Rua, número, bairro, CEP"
+            largo
+            valor={preenchido.endereco}
+          />{" "}
           {cidadeUf(empresa.municipio_nome, empresa.uf_sigla)}
         </dd>
       </div>
@@ -158,7 +192,8 @@ function Identificacao({ empresa }) {
       <div>
         <dt>Representante legal</dt>
         <dd>
-          <Campo rotulo="Nome" largo /> <Campo rotulo="CPF" />
+          <Campo rotulo="Nome" largo valor={preenchido.representante} />{" "}
+          <Campo rotulo="CPF" valor={preenchido.cpf} />
         </dd>
       </div>
     </dl>
@@ -180,7 +215,7 @@ function Assinatura({ empresa, hoje }) {
   );
 }
 
-function PropostaDePreco({ edital, empresa, hoje }) {
+function PropostaDePreco({ edital, empresa, preenchido, hoje }) {
   const [precos, setPrecos] = useState({});
 
   const totais = edital.itens.map((item) => totalDoItem(item, precos[item.id]));
@@ -201,7 +236,7 @@ function PropostaDePreco({ edital, empresa, hoje }) {
         <strong>Objeto:</strong> {edital.objeto_compra}
       </p>
 
-      <Identificacao empresa={empresa} />
+      <Identificacao empresa={empresa} preenchido={preenchido} />
 
       {edital.itens.length > 0 ? (
         <div className="tabela-rola">
@@ -304,7 +339,12 @@ function PropostaDePreco({ edital, empresa, hoje }) {
           sociais, trabalhistas e previdenciários, fretes e demais despesas.
         </li>
         <li>
-          Dados bancários: <Campo rotulo="Banco, agência e conta" largo />
+          Dados bancários:{" "}
+          <Campo
+            rotulo="Banco, agência e conta"
+            largo
+            valor={preenchido.banco}
+          />
         </li>
       </ul>
 
@@ -430,7 +470,7 @@ function BaixarKit({ cnpj }) {
   );
 }
 
-export default function MontarProposta({ edital, empresa, hoje }) {
+export default function MontarProposta({ edital, empresa, preenchido, hoje }) {
   const voltar = `/editais/${edital.id}?cnpj=${empresa.cnpj}`;
 
   return (
@@ -451,7 +491,9 @@ export default function MontarProposta({ edital, empresa, hoje }) {
           <p>
             A proposta e as declarações já saem com os dados da empresa.
             Preencha os preços e os campos em branco e salve em PDF. Se o edital
-            tiver modelo próprio, confira e use o texto dele.
+            tiver modelo próprio, confira e use o texto dele. Endereço,
+            representante e banco vêm das{" "}
+            <a href="/app#configuracoes">Configurações</a> do painel.
           </p>
           <div className="acoes">
             <button
@@ -465,7 +507,12 @@ export default function MontarProposta({ edital, empresa, hoje }) {
           </div>
         </section>
 
-        <PropostaDePreco edital={edital} empresa={empresa} hoje={hoje} />
+        <PropostaDePreco
+          edital={edital}
+          empresa={empresa}
+          preenchido={preenchido}
+          hoje={hoje}
+        />
         <Declaracoes edital={edital} empresa={empresa} hoje={hoje} />
       </main>
     </>

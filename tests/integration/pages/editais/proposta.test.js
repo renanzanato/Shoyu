@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import database from "infra/database.js";
+import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
 import empresaModel from "models/empresa.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
@@ -45,7 +46,7 @@ async function entrar({ comEmpresa = true } = {}) {
     await empresaDoUsuario.confirmar(conta.id, CNPJ);
   }
 
-  return { cookies: { shoyu_sessao: token } };
+  return { conta, cookies: { shoyu_sessao: token } };
 }
 
 async function semearEdital() {
@@ -103,4 +104,50 @@ test("a proposta e as declarações saem com a empresa, o órgão e os itens", a
   expect(html).toContain("Proposta de preço");
   expect(html).toContain("Declaração de inexistência de fatos impeditivos");
   expect(html).toContain("Baixar documentos da empresa (ZIP)");
+});
+
+// O HTML da página de proposta do edital, como quem entrou vê.
+async function pagina(id, req) {
+  const { props } = await getServerSideProps({ params: { id }, req });
+
+  return renderToStaticMarkup(<MontarProposta {...props} />).replace(
+    /<!-- -->/g,
+    "",
+  );
+}
+
+test("abre com o endereço, o representante e o banco das Configurações (#53)", async () => {
+  const id = await semearEdital();
+  const req = await entrar();
+  await configuracoesDaEmpresa.guardar(req.conta.id, {
+    endereco: {
+      logradouro: "Rua das Flores",
+      numero: "123",
+      bairro: "Centro",
+      cep: "01310100",
+    },
+    representante: { nome: "Maria da Silva", cpf: "52998224725" },
+    banco: { banco: "001", agencia: "1234-5", conta: "98765-0" },
+  });
+
+  const html = await pagina(id, req);
+
+  // Preenchidos, mas a pessoa ainda pode mudar nesta proposta.
+  expect(html).toContain(
+    'value="Rua das Flores, 123, Centro, CEP 01310-100"',
+  );
+  expect(html).toContain('value="Maria da Silva"');
+  expect(html).toContain('value="529.982.247-25"');
+  expect(html).toContain('value="Banco 001, agência 1234-5, conta 98765-0"');
+});
+
+test("sem Configurações, os campos vêm em branco", async () => {
+  const id = await semearEdital();
+  const req = await entrar();
+
+  const html = await pagina(id, req);
+
+  expect(html).toContain('placeholder="Rua, número, bairro, CEP"');
+  expect(html).not.toMatch(/aria-label="Rua, número, bairro, CEP" value="[^"]/);
+  expect(html).not.toContain("Maria da Silva");
 });

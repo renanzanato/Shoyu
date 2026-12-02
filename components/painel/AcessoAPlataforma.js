@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Erro, useAcao } from "components/painel/Acao.js";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
 
 // A aba Acesso do painel (/app#acesso): a credencial com que o Shoyu entra
@@ -53,36 +54,6 @@ const TIPOS = {
     comoCortar: `${APAGAR_AQUI} Por garantia, troque a senha do gov.br deste CPF e tire o colaborador da empresa no Compras.gov.br.`,
   },
 };
-
-// Roda a ação da tela, com o erro para a pessoa e o botão travado enquanto
-// espera. `aoTerminar` só roda se deu certo.
-function useAcao() {
-  const [erro, setErro] = useState(null);
-  const [ocupado, setOcupado] = useState(false);
-
-  async function rodar(acao) {
-    setErro(null);
-    setOcupado(true);
-
-    try {
-      await acao();
-    } catch (falha) {
-      setErro(falha.message);
-    } finally {
-      setOcupado(false);
-    }
-  }
-
-  return { erro, setErro, ocupado, rodar };
-}
-
-function Erro({ texto }) {
-  return texto ? (
-    <p className="erro" role="alert">
-      {texto}
-    </p>
-  ) : null;
-}
 
 function Formulario({ guardar }) {
   const [tipo, setTipo] = useState("govbr");

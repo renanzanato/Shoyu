@@ -347,6 +347,21 @@ export function apagarCredencial(opcoes = {}) {
   });
 }
 
+// { configuracoes } da empresa (issue #53): null, ou endereço,
+// representante e banco.
+export function buscarConfiguracoes(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/configuracoes", opcoes);
+}
+
+// dados: { endereco, representante, banco }; guarda tudo de uma vez.
+export function guardarConfiguracoes(dados, opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/configuracoes", {
+    ...opcoes,
+    metodo: "PUT",
+    corpo: dados,
+  });
+}
+
 export function buscarSessaoNaPlataforma(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/sessao-na-plataforma", opcoes);
 }

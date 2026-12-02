@@ -1,5 +1,6 @@
 const database = require("../infra/database.js");
 const { cifrar, decifrar, ErroDoCofre } = require("../infra/cofre.js");
+const { cpfValido, soDigitos } = require("./cpf.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 const perfisDoNavegador = require("./perfis-do-navegador.js");
 
@@ -27,30 +28,6 @@ class ErroDeCredencial extends Error {
     super(message);
     this.name = "ErroDeCredencial";
   }
-}
-
-function soDigitos(texto) {
-  return String(texto ?? "").replace(/\D/g, "");
-}
-
-function digitoDoCpf(base) {
-  const soma = [...base].reduce(
-    (total, digito, indice) =>
-      total + Number(digito) * (base.length + 1 - indice),
-    0,
-  );
-  const resto = (soma * 10) % 11;
-
-  return resto === 10 ? 0 : resto;
-}
-
-function cpfValido(cpf) {
-  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
-
-  const primeiro = digitoDoCpf(cpf.slice(0, 9));
-  const segundo = digitoDoCpf(cpf.slice(0, 10));
-
-  return cpf.endsWith(`${primeiro}${segundo}`);
 }
 
 // Só o miolo, como o gov.br mostra: ***.982.247-**.
