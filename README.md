@@ -121,22 +121,26 @@ incremental, e completa aos domingos às 06:00 de Brasília (o mesmo
 `agendar-coletas.js`, com `--uma-vez`). Também dá para disparar à mão na aba
 **Actions**, escolhendo o modo.
 
-Ele roda na nuvem do GitHub e chama o aplicativo publicado: não depende de
-nenhuma máquina ligada. Cada rodada gasta minutos do GitHub Actions (o plano
-grátis de repositório privado tem 2.000 por mês).
+Ele roda na nuvem do GitHub e grava direto no banco de produção, sem passar
+pelo aplicativo publicado: `infra/scripts/coleta-no-processo.js` carrega o
+handler do cron (`pages/api/v1/cron`) no próprio processo e entrega ao
+agendador um `fetch` que chama esse handler. Assim a coleta não esbarra no
+limite de 300 segundos por chamada da Vercel. O repositório é público, e
+nele os minutos do GitHub Actions não têm limite.
 
 Para ele funcionar, em **Settings > Secrets and variables > Actions**:
 
-1. **Variables**: `CRON_URL`, o cron do aplicativo publicado (por exemplo
-   `https://shoyu-app.vercel.app/api/v1/cron`).
-2. **Secrets**: `CRON_SECRET`, o mesmo valor do `CRON_SECRET` do aplicativo
-   publicado.
+1. **Secrets**: `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD` e
+   `POSTGRES_DB`, os do banco de produção.
+2. **Variables**: `SHOYU_URL`, o endereço do aplicativo publicado (os links
+   dos avisos).
+
+Para rodar a mesma coisa na sua máquina contra outro banco, com as
+variáveis `POSTGRES_*` dele: `node infra/scripts/coleta-no-processo.js
+rodada` (ou `modo <modo>`, ou `qualidade`).
 
 O banco de desenvolvimento não recebe esta coleta: para ele, rode o
 `npm run coleta:agendar` com o servidor local no ar.
-
-Se a hospedagem corta requisições longas, diminua o `PAGINAS_POR_CHAMADA` no
-workflow para cada chamada terminar dentro do limite.
 
 ### Itens, arquivos e ramos
 

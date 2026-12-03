@@ -448,6 +448,16 @@ async function substituirRegistrosNaTransacao(
   return { gravados: resultado.rows[0].gravados, linhas };
 }
 
+// Do JSON de cada item, o banco guarda só o que o catálogo lê
+// (models/catalogo.js); o resto já está nas colunas. Com o JSON inteiro, os
+// itens ocupavam mais da metade do banco.
+function camposDoItemQueOCatalogoLe(bruto) {
+  return {
+    temResultado: bruto.temResultado,
+    situacaoCompraItem: bruto.situacaoCompraItem,
+  };
+}
+
 async function substituirItensNaTransacao(tx, editalId, itensPncp) {
   const { gravados, linhas } = await substituirRegistrosNaTransacao(tx, {
     tabela: "itens",
@@ -456,7 +466,7 @@ async function substituirItensNaTransacao(tx, editalId, itensPncp) {
     editalId,
     registros: itensPncp.map((bruto) => ({
       convertido: converterItem(bruto),
-      bruto,
+      bruto: camposDoItemQueOCatalogoLe(bruto),
     })),
   });
 
