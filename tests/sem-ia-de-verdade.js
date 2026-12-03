@@ -48,3 +48,5 @@ delete process.env.GOVBR_SSO_URL;
 delete process.env.STRIPE_SECRET_KEY;
 delete process.env.STRIPE_WEBHOOK_SECRET;
 delete process.env.STRIPE_PRECO;
+// Site em Astro (ADR 0004): cada teste da Prévia diz as origens que aceita.
+delete process.env.ORIGENS_DO_SITE;

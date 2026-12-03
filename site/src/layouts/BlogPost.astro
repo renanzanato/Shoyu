@@ -1,0 +1,100 @@
+---
+import type { BlogPosting, WithContext } from 'schema-dts';
+import { Image } from 'astro:assets';
+import '../styles/shoyu/conteudo.css';
+import ChamadaFinal from '../components/site/ChamadaFinal.astro';
+import FaixaDeGatos from '../components/site/FaixaDeGatos.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import { AUTHOR_PAGE, SITE_LANG, SITE_TITLE } from '../consts';
+import { minutosDeLeitura, ogImagePath, type Post, postPath } from '../lib/posts';
+import Site from './Site.astro';
+
+interface Props {
+	post: Post;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, heroAlt, author, canonical, categoria } =
+	post.data;
+
+// A capa vira og:image e image do JSON-LD. O Google pede imagem grande e o
+// otimizador não amplia, então capa pequena para o build aqui.
+if (heroImage && (heroImage.width < 1200 || heroImage.height < 630)) {
+	throw new Error(
+		`Capa de "${post.id}" tem ${heroImage.width}x${heroImage.height}; use ao menos 1200x630.`,
+	);
+}
+
+const canonicalURL = new URL(canonical ?? postPath(post), Astro.site);
+const authorURL = new URL(AUTHOR_PAGE, Astro.site);
+// Sem foto de capa, o compartilhamento usa a imagem gerada em /og/<id>.png.
+const shareImage = heroImage ?? ogImagePath(post);
+const shareImageURL = new URL(
+	typeof shareImage === 'string' ? shareImage : shareImage.src,
+	Astro.site,
+);
+
+// Dados estruturados que o Google lê para artigos: headline, datas, autor e imagem.
+// https://developers.google.com/search/docs/appearance/structured-data/article
+const jsonLd: WithContext<BlogPosting> = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	headline: title,
+	description,
+	datePublished: pubDate.toISOString(),
+	dateModified: (updatedDate ?? pubDate).toISOString(),
+	image: [shareImageURL.href],
+	author: [{ '@type': 'Person', name: author, url: authorURL.href }],
+	publisher: { '@type': 'Organization', name: SITE_TITLE, url: new URL('/', Astro.site).href },
+	mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalURL.href },
+	inLanguage: SITE_LANG,
+};
+// Troca `<` para que um `</script>` no texto não feche o bloco antes da hora.
+const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<Site
+	title={title}
+	description={description}
+	image={shareImage}
+	imageAlt={heroAlt}
+	canonical={canonical}
+	article={{ publishedTime: pubDate, modifiedTime: updatedDate, author }}
+	atual="blog"
+>
+	<script slot="head" type="application/ld+json" set:html={jsonLdText} />
+
+	<article class="pagina">
+		<div class="wrap">
+			<div class="art-cab">
+				<span class="tag">{categoria}</span>
+				<h1>{title}</h1>
+				<p class="art-meta">
+					<FormattedDate date={pubDate} />
+					{
+						updatedDate && (
+							<>
+								{' '}
+								· atualizado em <FormattedDate date={updatedDate} />
+							</>
+						)
+					}
+					{' '}· {minutosDeLeitura(post)} min de leitura · Por <a href={AUTHOR_PAGE} rel="author">{author}</a>
+				</p>
+			</div>
+			{
+				heroImage && (
+					<figure class="art-capa">
+						<Image width={1520} height={760} src={heroImage} alt={heroAlt ?? ''} priority />
+					</figure>
+				)
+			}
+			<div class="prosa">
+				<slot />
+			</div>
+		</div>
+	</article>
+
+	<ChamadaFinal />
+	<FaixaDeGatos />
+</Site>

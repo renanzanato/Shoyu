@@ -1,0 +1,10 @@
+# O que o `vercel deploy` do aplicativo não envia. Segredos ficam nas
+# variáveis do projeto na Vercel, nunca em arquivo.
+.env*
+!.env.development.example
+# O site em Astro é outro projeto na Vercel (site/vercel.json).
+/site/
+/tests/
+/test-results/
+/playwright-report/
+/.next-teste*

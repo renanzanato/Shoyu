@@ -1,0 +1,262 @@
+/* Shoyu · estilos do site (landing e blog), do design em OPAH Design/
+   prototipos/shoyu-landing (assets/shoyu.css). Depende de tokens.css. */
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--creme);color:var(--mata);font-family:var(--fs);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1160px;margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter-r)}
+@media (min-width:1200px){.wrap{padding-left:0;padding-right:0}}
+h1,h2,h3{font-family:var(--fd);font-weight:700;margin:0;line-height:1.08;text-wrap:balance}
+h1 em,h2 em{font-style:italic;font-weight:600;color:var(--azul)}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--azul7);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.eyebrow{font-family:var(--fm);font-size:14px;line-height:20px;color:var(--muted);margin-bottom:8px}
+.sec-t{font-size:42px;line-height:45px;letter-spacing:-.01em;margin-bottom:14px}
+.sec-l{font-size:19px;line-height:29px;color:var(--muted);max-width:640px}
+
+/* Botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;font-family:var(--fd);font-weight:600;font-size:16px;line-height:1;padding:15px 24px;cursor:pointer;text-decoration:none;transition:filter .15s,transform .1s,box-shadow .15s,background-color .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:scale(.98);filter:brightness(.88)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--creme),0 0 0 5px var(--azul7)}
+.b1{background:var(--azul);color:#fff}
+.b2{background:var(--mata);color:var(--creme)}
+.b3{background:transparent;color:var(--mata);box-shadow:inset 0 0 0 1.5px var(--mata)}
+.b3:hover{filter:none;background:rgba(24,61,43,.07)}
+.b3:focus-visible{box-shadow:inset 0 0 0 1.5px var(--mata),0 0 0 3px var(--creme),0 0 0 5px var(--azul7)}
+.bl{background:var(--limao);color:var(--mata)}
+.full{width:100%}
+
+/* Cabeçalho */
+header{position:sticky;top:0;z-index:50;background:rgba(242,240,230,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:28px;height:72px}
+.logo img{height:34px;width:auto;display:block}
+nav.top{display:flex;gap:22px;margin-left:auto}
+nav.top a{text-decoration:none;font-size:16px}
+nav.top a:hover{text-decoration:underline;text-underline-offset:5px}
+.acts{display:flex;gap:10px}
+.burger{display:none;width:44px;height:44px;border:0;background:transparent;border-radius:12px;cursor:pointer;align-items:center;justify-content:center}
+.burger:hover{background:rgba(24,61,43,.07)}
+.burger .x{display:none}
+body.menu-on .burger .x{display:block}
+body.menu-on .burger .ham{display:none}
+.menu{position:fixed;left:0;right:0;top:61px;bottom:0;z-index:45;background:var(--creme);padding:12px var(--gutter-r) calc(32px + env(safe-area-inset-bottom,0px)) var(--gutter);display:flex;flex-direction:column;justify-content:space-between;transform:translateY(-12px);opacity:0;visibility:hidden;transition:transform .25s,opacity .25s,visibility 0s .25s}
+body.menu-on .menu{transform:none;opacity:1;visibility:visible;transition:transform .25s,opacity .25s}
+.menu ul{list-style:none;margin:0;padding:0}
+.menu li a{display:block;padding:20px 0;border-bottom:1px solid var(--line);font-family:var(--fd);font-weight:600;font-size:26px;text-decoration:none}
+.menu .ctas{display:flex;flex-direction:column;gap:12px}
+
+/* 1 · Hero */
+.hero{position:relative;overflow:hidden;padding:72px 0 112px}
+.hero::before{content:"";position:absolute;right:0;top:0;width:520px;height:420px;max-width:70%;background:url(/assets/shoyu-reticula-azul.svg) right top/520px 420px no-repeat;opacity:.5;pointer-events:none}
+.hero .wrap{position:relative;display:flex;gap:48px;align-items:flex-start}
+.hero-txt{flex:1.05;padding-top:24px}
+.hero h1{font-size:58px;line-height:63px;margin-bottom:18px}
+.hero .lead{font-size:20px;line-height:31px;color:var(--muted);max-width:520px;margin-bottom:26px}
+.checks{display:flex;flex-wrap:wrap;gap:10px 18px;list-style:none;margin:0;padding:0}
+.checks li{font-family:var(--fm);font-size:13px;line-height:18px;color:var(--muted)}
+.checks b{color:var(--verde)}
+.cnpj{flex:.95;position:relative;background:var(--papel);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 2px 14px rgba(24,61,43,.10)}
+.cnpj .tape{position:absolute;right:36px;top:-12px;width:110px;height:26px;background:var(--limao);opacity:.92;transform:rotate(4deg)}
+.cnpj h2{font-size:26px;line-height:28px;margin-bottom:6px}
+.cnpj > p{font-size:15px;line-height:23px;color:var(--muted);margin-bottom:16px}
+.campo{display:flex;align-items:center;gap:8px;background:var(--creme);border:1.5px solid var(--muted);border-radius:999px;padding:6px 6px 6px 20px;transition:border-color .15s,box-shadow .15s}
+.campo:focus-within{border-color:var(--azul);box-shadow:0 0 0 3px rgba(43,84,214,.18)}
+.campo input{flex:1;min-width:0;border:0;background:transparent;font-family:var(--fm);font-size:18px;line-height:24px;color:var(--mata);outline:none}
+.campo input::placeholder{color:var(--muted)}
+.cnpj small{display:block;font-family:var(--fm);font-size:12px;line-height:16px;color:var(--muted);margin:10px 4px 0}
+.cnpj .erro{color:#b3261e}
+.rasgo{position:absolute;left:0;bottom:0;width:100%;height:52px;display:block;pointer-events:none}
+
+/* 2 · Como funciona */
+.como{position:relative;background:var(--limao2);padding:80px 0 88px}
+.como .fita{position:absolute;left:max(8px,calc(50% - 592px));top:-22px;width:132px;height:28px;background:var(--limao);opacity:.95;transform:rotate(-4deg);box-shadow:0 2px 6px rgba(24,61,43,.08)}
+.passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px;list-style:none;padding:0}
+.passo{background:var(--papel);border:1px solid var(--line);border-radius:18px;padding:26px}
+.passo .n{display:inline-block;background:var(--mata);color:var(--creme);border-radius:999px;padding:3px 10px;font-family:var(--fm);font-size:13px;line-height:18px;margin-bottom:14px}
+.passo h3{font-size:22px;line-height:24px;margin-bottom:8px}
+.passo p{font-size:17px;line-height:26px}
+
+/* 3 · O que faz */
+.faz{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--azul),var(--azul7));color:#fff;padding:88px 0}
+.faz::before{content:"";position:absolute;left:0;top:0;width:420px;height:320px;background:url(/assets/shoyu-reticula-branca.svg) left top/420px 320px no-repeat;pointer-events:none}
+.faz .wrap{position:relative}
+.faz .eyebrow,.faz .sec-l{color:var(--azul1)}
+.faz h2{color:#fff}
+.faz h2 em{color:var(--limao)}
+.itens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px;list-style:none;padding:0}
+.item-f{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:22px}
+.item-f .k{font-family:var(--fm);font-size:12px;line-height:16px;color:var(--limao);margin-bottom:10px}
+.item-f h3{font-size:21px;line-height:23px;margin-bottom:8px}
+.item-f p{font-size:16px;line-height:25px;color:#e8ecfb}
+
+/* 4 · Planos */
+.planos{position:relative;overflow:hidden;padding:96px 0 88px}
+.planos::before{content:"";position:absolute;right:0;top:0;width:520px;height:420px;max-width:70%;background:url(/assets/shoyu-reticula-azul.svg) right top/520px 420px no-repeat;pointer-events:none}
+.planos .wrap{position:relative}
+.pl-h{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-bottom:48px}
+.pl-h h2{font-size:52px;line-height:56px;letter-spacing:-.02em;max-width:720px;margin-bottom:14px}
+
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch}
+.card{position:relative;background:var(--papel);border:1px solid var(--line);border-radius:20px;padding:36px 32px 32px;display:flex;flex-direction:column;gap:28px;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(24,61,43,.10)}
+.card.pro{background:var(--mata);border-color:var(--mata);color:var(--creme);box-shadow:0 12px 32px rgba(24,61,43,.22)}
+.card.pro::before{content:"";position:absolute;left:0;top:0;width:300px;height:230px;max-width:100%;border-radius:20px 0 0 0;background:url(/assets/shoyu-reticula-limao.svg) left top/420px 320px no-repeat;pointer-events:none}
+.card .tape{position:absolute;top:-12px;right:36px;width:110px;height:26px;background:var(--limao);opacity:.92;transform:rotate(4deg)}
+.card > *{position:relative}
+.card h3{font-size:30px;line-height:34px}
+.sub{font-size:16px;line-height:23px;color:var(--muted);margin-top:8px;min-height:46px}
+.pro .sub,.pro .per,.pro .bill{color:var(--limao2)}
+.price{display:flex;flex-direction:column;gap:6px;padding-bottom:28px;border-bottom:1px solid var(--line)}
+.pro .price{border-color:rgba(242,240,230,.18)}
+.amt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.val{font-family:var(--fd);font-weight:700;font-size:48px;line-height:52px;letter-spacing:-.02em;transition:opacity .15s}
+.val.sm{font-size:40px}
+
+.per{font-size:16px;color:var(--muted)}
+.bill{font-family:var(--fm);font-size:13px;color:var(--muted);transition:opacity .15s}
+.feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;flex:1}
+.feats li{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:22px}
+.feats li:first-child{font-weight:600}
+.feats svg{flex-shrink:0;margin-top:2px}
+
+/* 6 · Blog */
+.blog{padding:88px 0}
+.bl-h{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-bottom:40px}
+.posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;margin:0;padding:0}
+.post{display:flex;flex-direction:column;background:var(--papel);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .2s,box-shadow .2s;height:100%}
+.post:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(24,61,43,.10)}
+.capa{position:relative;height:200px;padding:22px;display:flex;align-items:flex-end;overflow:hidden}
+.capa::before{content:"";position:absolute;right:0;top:0;width:260px;height:200px;background-repeat:no-repeat;background-size:100% 100%}
+.capa span{position:relative;font-family:var(--fd);font-style:italic;font-weight:600;font-size:44px;line-height:44px}
+.capa.az{background:var(--azul)} .capa.az::before{background-image:url(/assets/shoyu-reticula-branca.svg)} .capa.az span{color:var(--limao)}
+.capa.li{background:var(--limao)} .capa.li::before{background-image:url(/assets/shoyu-reticula-azul.svg);opacity:.6} .capa.li span{color:var(--mata)}
+.capa.ma{background:var(--mata)} .capa.ma::before{background-image:url(/assets/shoyu-reticula-limao.svg);opacity:.7} .capa.ma span{color:var(--creme)}
+.post-c{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 24px 24px}
+.tag{background:var(--limao2);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;line-height:18px}
+.post h3{font-size:22px;line-height:26px}
+.post p{font-size:16px;line-height:24px;color:var(--muted)}
+.post small{font-family:var(--fm);font-size:12px;color:var(--muted)}
+
+/* 7 · Dúvidas */
+.faq{padding:0 0 88px}
+.faq .wrap{max-width:820px}
+.faq h2{text-align:center;margin-bottom:32px}
+.faq .eyebrow{text-align:center}
+.acc{display:flex;flex-direction:column;gap:10px}
+.qa{background:var(--papel);border:1px solid var(--line);border-radius:14px}
+.q{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;border:0;background:transparent;cursor:pointer;text-align:left;font-family:var(--fd);font-weight:600;font-size:19px;line-height:24px;color:var(--mata);border-radius:14px}
+.q .s{font-weight:400;font-size:24px;line-height:24px;width:20px;text-align:center;flex-shrink:0}
+.a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s}
+.qa.open .a{grid-template-rows:1fr}
+.a > div{overflow:hidden}
+.a p{padding:0 20px 18px;font-size:17px;line-height:26px;color:var(--muted)}
+
+/* 8 · Chamada final */
+.final{background:var(--mata);color:var(--creme);text-align:center;padding:96px 0}
+.final h2{font-size:42px;line-height:48px;color:#fff;margin-bottom:14px}
+.final h2 em{color:var(--limao)}
+.final p{font-size:19px;line-height:29px;margin-bottom:32px}
+
+/* 9 · Faixa de gatos */
+.faixa{background:var(--limao);overflow:hidden;line-height:0;height:152px}
+.trilho{display:flex;width:max-content;animation:anda 50s linear infinite;animation-play-state:paused}
+.faixa.on .trilho{animation-play-state:running}
+.trilho video,.trilho img{display:block;height:152px;width:auto;margin-right:-1px}
+@keyframes anda{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+
+/* 10 · Rodapé */
+footer{padding:56px 0 calc(32px + env(safe-area-inset-bottom,0px))}
+.rd-top{display:flex;justify-content:space-between;gap:40px;padding-bottom:40px;border-bottom:1px solid var(--line)}
+.rd-top img{height:30px;width:auto;display:block;margin-bottom:12px}
+.rd-top p{font-size:15px;line-height:23px;color:var(--muted);max-width:300px}
+.cols{display:flex;gap:80px}
+.cols h3{font-family:var(--fm);font-weight:400;font-size:12px;line-height:16px;color:var(--muted);margin-bottom:12px}
+.cols ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cols a{text-decoration:none;font-size:15px}
+.cols a:hover{text-decoration:underline}
+.rd-bt{display:flex;justify-content:space-between;gap:20px;padding-top:20px;font-family:var(--fm);font-size:12px;color:var(--muted)}
+
+/* Tablet e celular */
+@media (max-width:1100px){
+  .pl-h,.bl-h{flex-direction:column;align-items:flex-start}
+
+}
+@media (max-width:900px){
+  nav.top,.acts .b3{display:none}
+  .acts{margin-left:auto}
+  .burger{display:flex}
+  header .wrap{gap:12px;height:60px}
+  .logo img{height:27px}
+  .acts .btn{padding:11px 16px;font-size:14px}
+  body.menu-on .acts{visibility:hidden}
+  html{scroll-padding-top:72px}
+  .sec-t{font-size:32px;line-height:36px}
+  .sec-l{font-size:17px;line-height:26px}
+  .hero{padding:40px 0 88px}
+  .hero::before{width:260px;height:200px;background-size:260px 200px}
+  .hero .wrap{flex-direction:column;gap:32px}
+  .hero-txt{padding-top:0}
+  .hero h1{font-size:40px;line-height:44px}
+  .hero .lead{font-size:17px;line-height:27px}
+  .cnpj{width:100%;padding:22px}
+  .campo{flex-direction:column;align-items:stretch;border-radius:18px;padding:6px}
+  .campo input{padding:10px 14px}
+  .campo .btn{width:100%}
+  .como{padding:64px 0}
+  .passos,.itens,.plans,.posts{grid-template-columns:minmax(0,1fr)}
+  .itens{gap:12px}
+  .faz{padding:64px 0}
+  .planos{padding:64px 0}
+  .pl-h h2{font-size:36px;line-height:40px}
+
+  .plans{gap:28px}
+  .plans .pro{order:-1}
+  .card{padding:28px 24px 24px;gap:24px}
+  .sub{min-height:0}
+
+  .blog{padding:64px 0}
+  .faq{padding-bottom:64px}
+  .q{font-size:17px;line-height:23px}
+  .final{padding:72px 0}
+  .final h2{font-size:30px;line-height:36px}
+  .final .btn{white-space:normal;text-align:center;line-height:1.25}
+  .faixa{height:100px}
+  .trilho video,.trilho img{height:100px}
+  .rd-top{flex-direction:column}
+  .cols{gap:48px}
+  .rd-bt{flex-direction:column}
+}
+@media (min-width:901px){.menu{display:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s!important;animation:none!important;scroll-behavior:auto!important}
+}
+
+/* Resultado da consulta de CNPJ, dentro do cartão do hero
+   (src/scripts/consulta-cnpj.ts). */
+.cnpj .aguarde{font-size:15px;line-height:23px;color:var(--muted);margin:14px 4px 0}
+.res{margin-top:18px}
+.emp{padding:12px 14px;background:var(--limao2);border-radius:12px;margin-bottom:12px}
+.emp b{font-family:var(--fd)}
+.emp span{font-family:var(--fm);font-size:12px;color:var(--muted)}
+.res .eyebrow{margin:0 0 8px}
+.previa{list-style:none;margin:0;padding:0}
+.ed{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:#fff}
+.ed b{font-family:var(--fd);font-weight:600;display:block}
+.ed .m{font-family:var(--fm);font-size:12px;color:var(--muted)}
+.tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.ed .tag{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.t-ok{background:var(--limao);color:var(--mata)}
+.t-y{background:var(--amarelo);color:var(--mata)}
+.t-n{background:var(--line);color:var(--mata)}
+.ed .motivo{margin:6px 0 0;font-size:13px;line-height:18px;color:var(--muted)}
+.vazio{margin:12px 0 0;color:var(--muted)}
+.convite{margin-top:14px;padding:16px;border-radius:12px;background:var(--limao2)}
+.convite b{font-family:var(--fd);font-size:18px}
+.convite p{margin:6px 0 12px;font-size:15px}
+.convite .acoes{display:flex;flex-wrap:wrap;gap:10px}
+.alert{border-radius:12px;padding:14px 16px;font-size:15px;margin-top:14px}
+.a-limit{background:#fff6c2;border:1px solid #e5b800}
+.a-err{background:#f6dcd9;color:var(--err)}

@@ -19,6 +19,8 @@
     "dev:teste:stop": "node infra/scripts/servidor-de-teste.js --parar",
     "dev:stop": "sh -c 'lsof -ti :3000 | xargs kill 2>/dev/null || true'",
     "dev:restart": "npm run dev:stop && npm run dev",
+    "site:dev": "npm --prefix site run dev",
+    "site:build": "npm --prefix site run build",
     "lint:check": "prettier --check .",
     "lint:fix": "prettier --write .",
     "lint:eslint": "eslint . --max-warnings=13",

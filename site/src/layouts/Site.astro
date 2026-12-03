@@ -1,0 +1,34 @@
+---
+// O layout de todas as páginas: o cabeçalho com o menu, o conteúdo e o
+// rodapé, nas fontes e cores do design (src/styles/shoyu/).
+import '../styles/shoyu/tokens.css';
+import '../styles/shoyu/shoyu.css';
+import { Font } from 'astro:assets';
+import BaseHead from '../components/BaseHead.astro';
+import Cabecalho from '../components/site/Cabecalho.astro';
+import Rodape from '../components/site/Rodape.astro';
+import { SITE_LANG } from '../consts';
+
+type Props = Parameters<typeof BaseHead>[0] & Parameters<typeof Cabecalho>[0];
+const { atual, ...props } = Astro.props;
+---
+
+<!doctype html>
+<html lang={SITE_LANG}>
+	<head>
+		<BaseHead {...props}>
+			<Font cssVariable="--font-fraunces" preload />
+			<Font cssVariable="--font-source-serif" preload />
+			<Font cssVariable="--font-courier-prime" />
+		</BaseHead>
+		<meta name="theme-color" content="#f2f0e6" />
+		<slot name="head" />
+	</head>
+	<body>
+		<Cabecalho atual={atual} />
+		<main id="topo">
+			<slot />
+		</main>
+		<Rodape />
+	</body>
+</html>

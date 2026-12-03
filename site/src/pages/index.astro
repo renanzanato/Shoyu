@@ -1,0 +1,374 @@
+---
+// A landing pública, do design em OPAH Design/prototipos/shoyu-landing. A
+// consulta de CNPJ é de verdade: src/scripts/consulta-cnpj.ts chama
+// POST /api/v1/previa do aplicativo (ADR 0004).
+import CartaoDePost from '../components/site/CartaoDePost.astro';
+import ChamadaFinal from '../components/site/ChamadaFinal.astro';
+import FaixaDeGatos from '../components/site/FaixaDeGatos.astro';
+import { SITE_TITLE } from '../consts';
+import Site from '../layouts/Site.astro';
+import { API_DA_PREVIA, CADASTRO, ENTRAR, TAMANHO_DA_PREVIA } from '../lib/app';
+import { getPublishedPosts } from '../lib/posts';
+
+const PASSOS = [
+	{
+		titulo: 'Digite o CNPJ',
+		texto: 'O Shoyu confere a empresa na Receita Federal e entende o ramo pela atividade (CNAE).',
+	},
+	{
+		titulo: 'Veja as oportunidades',
+		texto:
+			'Os editais abertos que combinam com a empresa, com a nota de encaixe e se ainda dá para mandar proposta.',
+	},
+	{
+		titulo: 'Acompanhe no painel',
+		texto: 'Com a conta grátis, o funil, as certidões e os documentos da empresa ficam no mesmo lugar.',
+	},
+];
+
+const O_QUE_FAZ = [
+	{ k: '01 · encontra', titulo: 'Os editais certos', texto: 'Busca todo dia no PNCP e cruza com o ramo do seu CNPJ.' },
+	{ k: '02 · explica', titulo: 'Em linguagem simples', texto: 'O que compram, quanto, até quando e onde. Sem juridiquês.' },
+	{
+		k: '03 · confere',
+		titulo: 'Se ainda dá para participar',
+		texto: 'Mostra se o edital aceita proposta nova, sempre com a fonte e o motivo.',
+	},
+	{
+		k: '04 · organiza',
+		titulo: 'Prazos e documentos',
+		texto: 'Funil de oportunidades, checklist de documentos e certidões consultadas automaticamente.',
+	},
+];
+
+// O plano anual volta quando o preço for definido.
+const PLANOS = [
+	{
+		nome: 'Grátis',
+		sub: 'Para conhecer e achar os editais do seu ramo.',
+		valor: 'R$ 0',
+		periodo: 'para sempre',
+		cobranca: 'sem cartão',
+		itens: [
+			`Consulta por CNPJ, com até ${TAMANHO_DA_PREVIA} oportunidades`,
+			'Painel com todas as oportunidades do ramo',
+			'Se ainda dá para participar, com fonte e motivo',
+			'Funil para acompanhar os editais',
+		],
+		botao: { texto: 'Criar conta grátis', href: CADASTRO, classe: 'b3' },
+	},
+	{
+		nome: 'Pro',
+		pro: true,
+		sub: 'Para a empresa que vai disputar de verdade.',
+		valor: 'R$ 100',
+		periodo: '/mês',
+		cobranca: 'cobrado todo mês',
+		itens: [
+			'Tudo do Grátis',
+			'Aviso de edital novo no WhatsApp',
+			'O que o edital pede, em linguagem simples',
+			'Certidões e sanções conferidas pelo CNPJ',
+			'Proposta de preço e declarações prontas',
+		],
+		botao: { texto: 'Assinar o Pro', href: `${CADASTRO}?plano=pro&cobranca=mensal`, classe: 'bl' },
+	},
+	{
+		nome: 'Empresas',
+		sub: 'Para quem cuida de mais de um CNPJ.',
+		valor: 'Sob consulta',
+		pequeno: true,
+		cobranca: 'contrato anual',
+		itens: ['Tudo do Pro', 'Vários CNPJs no mesmo acesso', 'Mais de uma pessoa por empresa', 'Atendimento dedicado'],
+	},
+];
+
+// Os 3 posts mais recentes. Sem post publicado, a seção do blog não aparece.
+const posts = await getPublishedPosts();
+const recentes = posts.slice(0, 3);
+
+const PERGUNTAS = [
+	{
+		pergunta: 'A consulta é grátis?',
+		resposta: `Sim. Aqui você vê até ${TAMANHO_DA_PREVIA} oportunidades do CNPJ. Para ver todas e acompanhar a empresa, crie a conta grátis e entre no painel.`,
+	},
+	{
+		pergunta: 'De onde vêm os editais?',
+		resposta: 'Do PNCP, o Portal Nacional de Contratações Públicas, cruzados com o ramo (CNAE) do seu CNPJ.',
+	},
+	{
+		pergunta: 'Como o Shoyu sabe se ainda dá para mandar proposta?',
+		resposta:
+			'Confere o prazo e a situação do edital no PNCP e, quando consegue, a fase na plataforma onde a proposta é enviada. Cada decisão vem com a fonte e o motivo.',
+	},
+	{
+		pergunta: 'Preciso instalar alguma coisa?',
+		resposta: 'Não. O Shoyu funciona no navegador, no computador ou no celular.',
+	},
+	{
+		pergunta: 'O que o Shoyu faz com o meu CNPJ?',
+		resposta:
+			'Usa os dados públicos da Receita Federal para identificar o ramo da empresa e buscar os editais que combinam com ela.',
+	},
+];
+
+const home = new URL('/', Astro.site).href;
+// Quem é o Shoyu, o site e as dúvidas, para o Google ligar a marca ao
+// endereço e poder mostrar as respostas na busca.
+const jsonLd = JSON.stringify([
+	{
+		'@context': 'https://schema.org',
+		'@type': 'Organization',
+		name: SITE_TITLE,
+		url: home,
+		logo: new URL('/assets/favicon.svg', Astro.site).href,
+	},
+	{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_TITLE, url: home },
+	{
+		'@context': 'https://schema.org',
+		'@type': 'FAQPage',
+		mainEntity: PERGUNTAS.map(({ pergunta, resposta }) => ({
+			'@type': 'Question',
+			name: pergunta,
+			acceptedAnswer: { '@type': 'Answer', text: resposta },
+		})),
+	},
+]).replace(/</g, '\\u003c');
+---
+
+<Site
+	title="Shoyu · Sua empresa sempre pronta para vender ao governo"
+	description="O Shoyu acha os editais do seu ramo, explica em linguagem simples e mostra se ainda dá para mandar proposta. Consulta grátis pelo CNPJ."
+	titleSuffix={false}
+>
+	<script slot="head" type="application/ld+json" set:html={jsonLd} />
+
+	<section class="hero">
+				<div class="wrap">
+					<div class="hero-txt">
+						<h1>Sua empresa sempre pronta para vender <em>ao governo.</em></h1>
+						<p class="lead">
+							O Shoyu acha os editais do seu ramo, explica em linguagem simples e mostra se ainda dá para mandar
+							proposta.
+						</p>
+						<ul class="checks">
+							<li><b aria-hidden="true">✓</b> Sem sistema para aprender</li>
+							<li><b aria-hidden="true">✓</b> Feito para qualquer empresa</li>
+							<li><b aria-hidden="true">✓</b> Editais do PNCP todo dia</li>
+						</ul>
+					</div>
+
+					<div
+						class="cnpj"
+						data-consulta
+						data-api={API_DA_PREVIA}
+						data-entrar={ENTRAR}
+						data-cadastro={CADASTRO}
+					>
+						<span class="tape" aria-hidden="true"></span>
+						<h2>Veja as oportunidades do seu CNPJ</h2>
+						<p>
+							Digite o CNPJ, numérico ou alfanumérico, e veja na hora até {TAMANHO_DA_PREVIA} oportunidades abertas
+							que combinam com a empresa.
+						</p>
+						<form class="campo" novalidate>
+							<label class="sr" for="cnpj">CNPJ da empresa</label>
+							<input
+								id="cnpj"
+								name="cnpj"
+								type="text"
+								autocomplete="off"
+								autocapitalize="characters"
+								spellcheck="false"
+								placeholder="00.000.000/0001-00"
+								maxlength="18"
+								aria-describedby="cnpj-msg"
+							/>
+							<!-- Liga quando o script carrega: antes, o formulário iria sem a consulta. -->
+							<button class="btn b1" type="submit" disabled>Ver oportunidades</button>
+						</form>
+						<small id="cnpj-msg" data-aviso>Grátis e sem cadastro</small>
+						<div aria-live="polite" data-saida></div>
+					</div>
+				</div>
+				<svg class="rasgo" viewBox="0 0 1440 52" preserveAspectRatio="none" aria-hidden="true"
+					><polygon
+						points="0,15.8 53,26.3 100,15.7 155,8.9 205,16.4 234,6.4 271,7.7 323,25.1 343,19.5 386,29.1 414,20.2 465,5.6 485,8.9 518,19.6 565,12.5 620,25.9 671,10.1 707,17 730,15.9 765,14.6 818,29.9 841,22.4 879,23.7 929,11.5 951,18.6 975,14.4 1011,14 1030,26 1048,9.6 1069,16.2 1112,14.9 1166,20.4 1201,12.8 1238,12.6 1282,23.7 1307,7.5 1331,4.3 1378,24.7 1407,21.7 1437,15.6 1440,29.6 1440,52 0,52"
+						fill="#183d2b"
+						fill-opacity=".12"></polygon><polygon
+						points="0,19.8 53,30.3 100,19.7 155,12.9 205,20.4 234,10.4 271,11.7 323,29.1 343,23.5 386,33.1 414,24.2 465,9.6 485,12.9 518,23.6 565,16.5 620,29.9 671,14.1 707,21 730,19.9 765,18.6 818,33.9 841,26.4 879,27.7 929,15.5 951,22.6 975,18.4 1011,18 1030,30 1048,13.6 1069,20.2 1112,18.9 1166,24.4 1201,16.8 1238,16.6 1282,27.7 1307,11.5 1331,8.3 1378,28.7 1407,25.7 1437,19.6 1440,33.6 1440,52 0,52"
+						fill="#e2f3b0"></polygon></svg
+				>
+			</section>
+
+			<section class="como" id="como-funciona">
+				<span class="fita" aria-hidden="true"></span>
+				<div class="wrap">
+					<p class="eyebrow">como funciona</p>
+					<h2 class="sec-t">Do CNPJ à proposta, <em>sem planilha.</em></h2>
+					<p class="sec-l">O Shoyu lê os editais publicados no PNCP e mostra só o que combina com a sua empresa.</p>
+					<ol class="passos">
+						{
+							PASSOS.map(({ titulo, texto }, i) => (
+								<li class="passo">
+									<span class="n">{i + 1}</span>
+									<h3>{titulo}</h3>
+									<p>{texto}</p>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+			</section>
+
+			<section class="faz" id="o-que-faz">
+				<div class="wrap">
+					<p class="eyebrow">o que o Shoyu faz</p>
+					<h2 class="sec-t">Um departamento de licitação <em>no seu bolso.</em></h2>
+					<p class="sec-l">
+						Muita empresa perde contrato por falta de organização, não por falta de produto. O Shoyu cuida disso.
+					</p>
+					<ul class="itens">
+						{
+							O_QUE_FAZ.map(({ k, titulo, texto }) => (
+								<li class="item-f">
+									<p class="k">{k}</p>
+									<h3>{titulo}</h3>
+									<p>{texto}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</section>
+
+			<section class="planos" id="planos">
+				<div class="wrap">
+					<div class="pl-h">
+						<div>
+							<p class="eyebrow">planos</p>
+							<h2>Comece grátis. Assine quando o governo virar <em>cliente.</em></h2>
+							<p class="sec-l" style="max-width:560px">
+								Achar os editais do seu ramo é de graça. O Pro cuida do resto: avisa, explica o que o edital pede e
+								deixa a proposta pronta.
+							</p>
+						</div>
+					</div>
+					<div class="plans">
+						{
+							PLANOS.map((plano) => (
+								<article class:list={['card', { pro: plano.pro }]}>
+									{plano.pro && <span class="tape" aria-hidden="true" />}
+									<div>
+										<h3>{plano.nome}</h3>
+										<p class="sub">{plano.sub}</p>
+									</div>
+									<div class="price">
+										<div class="amt">
+											<span class:list={['val', { sm: plano.pequeno }]}>{plano.valor}</span>
+											{plano.periodo && <span class="per">{plano.periodo}</span>}
+										</div>
+										<span class="bill">{plano.cobranca}</span>
+									</div>
+									<ul class="feats">
+										{plano.itens.map((item) => (
+											<li>
+												<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+													<path
+														d="M4 9.5l3.2 3L14 5.5"
+														fill="none"
+														stroke={plano.pro ? 'var(--limao)' : 'var(--verde)'}
+														stroke-width="2.2"
+														stroke-linecap="round"
+														stroke-linejoin="round"
+													/>
+												</svg>
+												{item}
+											</li>
+										))}
+									</ul>
+									{plano.botao && (
+										<a class={`btn ${plano.botao.classe} full`} href={plano.botao.href}>
+											{plano.botao.texto}
+										</a>
+									)}
+								</article>
+							))
+						}
+					</div>
+				</div>
+			</section>
+
+			{
+				recentes.length > 0 && (
+					<section class="blog" id="blog">
+						<div class="wrap">
+							<div class="bl-h">
+								<div>
+									<p class="eyebrow">do blog</p>
+									<h2 class="sec-t">
+										Licitação explicada <em>sem juridiquês.</em>
+									</h2>
+									<p class="sec-l">
+										Guias curtos para quem nunca vendeu ao governo e para quem já vende e quer errar menos.
+									</p>
+								</div>
+								<a class="btn b3" href="/blog/">
+									Ver todos os artigos
+								</a>
+							</div>
+							<ul class="posts">
+								{recentes.map((post) => (
+									<li>
+										<CartaoDePost post={post} posts={posts} />
+									</li>
+								))}
+							</ul>
+						</div>
+					</section>
+				)
+			}
+
+			<section class="faq" id="duvidas">
+				<div class="wrap">
+					<p class="eyebrow">dúvidas</p>
+					<h2 class="sec-t">Perguntas frequentes</h2>
+					<div class="acc">
+						{
+							PERGUNTAS.map(({ pergunta, resposta }, i) => (
+								<div class:list={['qa', { open: i === 0 }]}>
+									<button
+										class="q"
+										type="button"
+										id={`q${i + 1}`}
+										aria-expanded={i === 0 ? 'true' : 'false'}
+										aria-controls={`r${i + 1}`}
+									>
+										{pergunta}
+										<span class="s" aria-hidden="true">
+											{i === 0 ? '−' : '+'}
+										</span>
+									</button>
+									<div class="a" id={`r${i + 1}`} role="region" aria-labelledby={`q${i + 1}`}>
+										<div>
+											<p>{resposta}</p>
+										</div>
+									</div>
+								</div>
+							))
+						}
+					</div>
+				</div>
+			</section>
+
+			<ChamadaFinal naHome />
+	<FaixaDeGatos />
+
+	<script>
+		import { ligarConsulta } from '../scripts/consulta-cnpj';
+		import { ligarLanding } from '../scripts/landing';
+
+		ligarConsulta();
+		ligarLanding();
+	</script>
+</Site>

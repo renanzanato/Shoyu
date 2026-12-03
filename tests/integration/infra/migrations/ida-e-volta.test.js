@@ -136,9 +136,16 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     expect.arrayContaining(["assinaturas", "eventos_do_stripe"]),
   );
 
+  expect(todas).toContain("consultas_da_previa");
+
+  // Desfaz a do limite da Prévia da Home: a tabela da contagem sai.
+  migrar("down", "1");
+  const semAPrevia = todas.filter((tabela) => tabela !== "consultas_da_previa");
+  expect(await tabelas()).toEqual(semAPrevia);
+
   // Desfaz a das assinaturas: as duas tabelas do pagamento saem.
   migrar("down", "1");
-  const semAssinaturas = todas.filter(
+  const semAssinaturas = semAPrevia.filter(
     (tabela) => !["assinaturas", "eventos_do_stripe"].includes(tabela),
   );
   expect(await tabelas()).toEqual(semAssinaturas);

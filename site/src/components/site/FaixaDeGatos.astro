@@ -1,0 +1,25 @@
+---
+// A faixa de gatos: os vídeos só carregam e andam enquanto a faixa aparece
+// na tela (src/scripts/faixa-de-gatos.ts).
+const VIDEO = '/assets/gatos-faixa-verde';
+const NUMERO_DE_VIDEOS = 6;
+---
+
+<div class="faixa" aria-hidden="true" data-faixa>
+	<div class="trilho">
+		{
+			Array.from({ length: NUMERO_DE_VIDEOS }, () => (
+				<video poster={`${VIDEO}.png`} width="960" height="182" muted loop playsinline preload="none">
+					<source src={`${VIDEO}.webm`} type="video/webm" />
+					<source src={`${VIDEO}.mp4`} type="video/mp4" />
+				</video>
+			))
+		}
+	</div>
+</div>
+
+<script>
+	import { ligarFaixaDeGatos } from '../../scripts/faixa-de-gatos';
+
+	ligarFaixaDeGatos();
+</script>

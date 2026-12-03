@@ -1,0 +1,33 @@
+/* Shoyu · tokens da marca (cores, fontes), iguais ao Paper "Shoyu · Design
+   System". */
+:root {
+  --creme: #f2f0e6;
+  --papel: #fbfaf5;
+  --line: #d9d6c8;
+  --muted: #4a5a50;
+  --mata: #183d2b;
+  --azul: #2b54d6;
+  --azul7: #1f3fb0;
+  --azul1: #dce3fa;
+  --limao: #c6e86a;
+  --limao2: #e2f3b0;
+  --verde: #2d6a3e;
+  --amarelo: #fedd00;
+  --err: #b3261e;
+
+  /* As famílias vêm da API de fontes do Astro (astro.config.mjs). */
+  --fd: var(--font-fraunces);
+  --fs: var(--font-source-serif);
+  --fm: var(--font-courier-prime);
+
+  --gutter: max(20px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(20px, env(safe-area-inset-right, 0px));
+  color-scheme: light;
+}
+
+/* A medida inclui a borda, inclusive nos ::before e ::after. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

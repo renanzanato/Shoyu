@@ -3,9 +3,13 @@ node_modules
 .next-teste*
 .env
 .env.development
-AGENTS.md
+/AGENTS.md
 /tests/.capacidades.json
 
 # Relatórios do Playwright (npm run test:e2e)
 /test-results/
 /playwright-report/
+
+# Projeto da Vercel (vercel link) e o token que a CLI baixa
+/.vercel
+.env.local

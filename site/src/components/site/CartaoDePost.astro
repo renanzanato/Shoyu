@@ -1,0 +1,24 @@
+---
+import { capaDe, minutosDeLeitura, type Post, postPath } from '../../lib/posts';
+
+interface Props {
+	post: Post;
+	// Todos os posts publicados, para alternar a cor da capa.
+	posts: Post[];
+}
+
+const { post, posts } = Astro.props;
+const { categoria, tema, title, description } = post.data;
+---
+
+<a class="post" href={postPath(post)}>
+	<div class={`capa ${capaDe(post, posts)}`}>
+		<span>{tema}</span>
+	</div>
+	<div class="post-c">
+		<span class="tag">{categoria}</span>
+		<h3>{title}</h3>
+		<p>{description}</p>
+		<small>{minutosDeLeitura(post)} min de leitura</small>
+	</div>
+</a>
