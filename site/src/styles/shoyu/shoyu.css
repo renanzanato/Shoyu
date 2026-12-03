@@ -1,5 +1,6 @@
-/* Shoyu · landing (desktop e celular), do design em OPAH Design/prototipos/
-   shoyu-landing. Depende de tokens.css. */
+/* Shoyu · estilos do site (landing e blog), do design em OPAH Design/
+   prototipos/shoyu-landing (assets/shoyu.css). Depende de tokens.css. */
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:var(--creme);color:var(--mata);font-family:var(--fs);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .wrap{max-width:1160px;margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter-r)}
@@ -111,13 +112,11 @@ body.menu-on .menu{transform:none;opacity:1;visibility:visible;transition:transf
 .price{display:flex;flex-direction:column;gap:6px;padding-bottom:28px;border-bottom:1px solid var(--line)}
 .pro .price{border-color:rgba(242,240,230,.18)}
 .amt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-
-.val{font-family:var(--fd);font-weight:700;font-size:48px;line-height:52px;letter-spacing:-.02em}
+.val{font-family:var(--fd);font-weight:700;font-size:48px;line-height:52px;letter-spacing:-.02em;transition:opacity .15s}
 .val.sm{font-size:40px}
-.bill{font-family:var(--fm);font-size:13px;color:var(--muted)}
 
 .per{font-size:16px;color:var(--muted)}
-
+.bill{font-family:var(--fm);font-size:13px;color:var(--muted);transition:opacity .15s}
 .feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;flex:1}
 .feats li{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:22px}
 .feats li:first-child{font-weight:600}
@@ -136,7 +135,7 @@ body.menu-on .menu{transform:none;opacity:1;visibility:visible;transition:transf
 .capa.li{background:var(--limao)} .capa.li::before{background-image:url(/assets/shoyu-reticula-azul.svg);opacity:.6} .capa.li span{color:var(--mata)}
 .capa.ma{background:var(--mata)} .capa.ma::before{background-image:url(/assets/shoyu-reticula-limao.svg);opacity:.7} .capa.ma span{color:var(--creme)}
 .post-c{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 24px 24px}
-.post .tag{background:var(--limao2);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;line-height:18px}
+.tag{background:var(--limao2);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;line-height:18px}
 .post h3{font-size:22px;line-height:26px}
 .post p{font-size:16px;line-height:24px;color:var(--muted)}
 .post small{font-family:var(--fm);font-size:12px;color:var(--muted)}
@@ -182,6 +181,8 @@ footer{padding:56px 0 calc(32px + env(safe-area-inset-bottom,0px))}
 
 /* Tablet e celular */
 @media (max-width:1100px){
+  .pl-h,.bl-h{flex-direction:column;align-items:flex-start}
+
 }
 @media (max-width:900px){
   nav.top,.acts .b3{display:none}
@@ -215,6 +216,7 @@ footer{padding:56px 0 calc(32px + env(safe-area-inset-bottom,0px))}
   .plans .pro{order:-1}
   .card{padding:28px 24px 24px;gap:24px}
   .sub{min-height:0}
+
   .blog{padding:64px 0}
   .faq{padding-bottom:64px}
   .q{font-size:17px;line-height:23px}

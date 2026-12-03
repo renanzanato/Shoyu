@@ -1,8 +1,15 @@
 ---
-import Page from '../layouts/Page.astro';
+import '../styles/shoyu/conteudo.css';
+import Site from '../layouts/Site.astro';
 ---
 
-<Page title="Página não encontrada" description="Esta página não existe ou mudou de endereço." noindex>
-	<h1>Página não encontrada</h1>
-	<p>Esta página não existe ou mudou de endereço. <a href="/blog/">Veja todos os posts</a>.</p>
-</Page>
+<Site title="Página não encontrada" description="Esta página não existe ou mudou de endereço." noindex>
+	<section class="pagina">
+		<div class="wrap">
+			<h1>Página não encontrada</h1>
+			<div class="prosa">
+				<p>Esta página não existe ou mudou de endereço. Volte para o <a href="/">início</a> ou veja o <a href="/blog/">blog</a>.</p>
+			</div>
+		</div>
+	</section>
+</Site>

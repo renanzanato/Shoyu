@@ -1,0 +1,19 @@
+---
+// "Ver oportunidades do meu CNPJ": na Home, rola até o campo e põe o cursor
+// nele (src/scripts/landing.ts); nas outras páginas, leva para a Home.
+interface Props {
+	naHome?: boolean;
+}
+
+const { naHome = false } = Astro.props;
+---
+
+<section class="final">
+	<div class="wrap">
+		<h2>O governo compra todo dia. <em>Sua empresa está pronta?</em></h2>
+		<p>Digite o CNPJ e veja agora.</p>
+		<a class="btn b1" href={naHome ? '#topo' : '/#topo'} data-volta-ao-cnpj={naHome ? '' : undefined}>
+			Ver oportunidades do meu CNPJ
+		</a>
+	</div>
+</section>

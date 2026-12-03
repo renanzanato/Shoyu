@@ -21,9 +21,13 @@ Projeto da Vercel com **Root Directory** `site` (o `vercel.json` daqui já diz q
 
 Pela linha de comando, de dentro de `site/`: `npx vercel login` (uma vez) e `npx vercel deploy --prod`.
 
+## O visual
+
+Tudo segue o design em `OPAH Design/prototipos/shoyu-landing` (`index.html` e `blog/index.html`). Toda página usa [src/layouts/Site.astro](src/layouts/Site.astro): o cabeçalho com o menu do celular e o rodapé ([src/components/site/](src/components/site/)). O CSS fica em [src/styles/shoyu/](src/styles/shoyu/): `tokens.css` (cores e fontes), `shoyu.css` (o `assets/shoyu.css` do design) e `conteudo.css` (blog, post, Sobre e 404). Para o post, o Sobre e o 404 não veio design: seguem as fontes e cores da landing.
+
 ## A Home
 
-[src/pages/index.astro](src/pages/index.astro) é a landing do design em `OPAH Design/prototipos/shoyu-landing` (hero com a consulta, como funciona, o que faz, planos, blog, dúvidas). O CSS fica em [src/styles/home/](src/styles/home/); os textos das seções, e dos planos, em listas no topo da página.
+[src/pages/index.astro](src/pages/index.astro): hero com a consulta, como funciona, o que faz, planos, os 3 posts mais recentes (a seção some sem post publicado) e dúvidas. Os textos das seções e dos planos ficam em listas no topo da página.
 
 - **Planos**: só o Mensal por enquanto; o botão Mensal/Anual volta quando o preço anual for definido. O plano Empresas fica sem botão até haver um canal de contato.
 - **Dúvidas** saem também como JSON-LD `FAQPage`.
@@ -33,6 +37,10 @@ Pela linha de comando, de dentro de `site/`: `npx vercel login` (uma vez) e `npx
 - **Entrar e Criar conta** levam ao aplicativo. O site não sabe quem já entrou: o aplicativo manda essa pessoa para o painel.
 - **Fontes**: Fraunces, Source Serif 4 e Courier Prime, baixadas no build pela API de fontes do Astro (com o eixo de tamanho óptico, como no Shoyu) e servidas pelo próprio site.
 - **Vídeo dos gatos**: só carrega e anda enquanto a faixa aparece na tela (`preload="none"`); com "reduzir movimento", fica parada.
+
+## O blog
+
+[src/pages/blog/index.astro](src/pages/blog/index.astro): filtros por categoria, o post em destaque e todos os artigos, de 6 em 6. Os cards vêm todos no HTML (o Google lê todos); [src/scripts/blog.ts](src/scripts/blog.ts) só filtra e pagina. As categorias ficam em [src/lib/categorias.ts](src/lib/categorias.ts). O tempo de leitura sai do texto do post (200 palavras por minuto).
 
 ## Escrevendo um post
 
@@ -46,6 +54,10 @@ Copie [src/content/blog/modelo-de-post.md](src/content/blog/modelo-de-post.md). 
 | `updatedDate` | não | `dateModified` e `<lastmod>` do sitemap. Só mude quando o conteúdo mudar |
 | `heroImage` + `heroAlt` | não; se tiver capa, o alt é obrigatório | capa, `og:image` e `image` do JSON-LD. Mínimo de 1200x630, senão o build para |
 | `author` | não (padrão: `DEFAULT_AUTHOR`) | byline, `author` do JSON-LD |
+| `categoria` | sim: `Guia`, `Documentos` ou `Lei de Licitações` | etiqueta do card e filtro do blog |
+| `tema` | sim, até 14 caracteres | a palavra grande da capa do card |
+| `capa` | não: `az`, `li` ou `ma` | a cor da capa (azul, limão, mata). Sem ela, as cores se alternam pela ordem de publicação |
+| `destaque` | não | o mais recente com `true` vira o "Em destaque" do blog; sem nenhum, o mais recente |
 | `draft` | não | `true` aparece no `npm run dev` e fica fora do build, RSS e sitemap |
 | `canonical` | não | só para post republicado de outro site |
 

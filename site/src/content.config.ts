@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { DEFAULT_AUTHOR } from './consts';
+import { CAPAS, CATEGORIAS } from './lib/categorias';
 
 const blog = defineCollection({
 	loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
@@ -19,6 +20,13 @@ const blog = defineCollection({
 				heroImage: image().optional(),
 				heroAlt: z.string().optional(),
 				author: z.string().default(DEFAULT_AUTHOR),
+				// O card do blog: a categoria (filtro e etiqueta), a palavra grande da
+				// capa e a cor dela. Sem `capa`, as cores se alternam.
+				categoria: z.enum(CATEGORIAS),
+				tema: z.string().max(14),
+				capa: z.enum(CAPAS).optional(),
+				// O "Em destaque" do blog: o mais recente marcado; sem nenhum, o mais recente.
+				destaque: z.boolean().default(false),
 				draft: z.boolean().default(false),
 				// Só para post republicado de outro lugar.
 				canonical: z.url().optional(),

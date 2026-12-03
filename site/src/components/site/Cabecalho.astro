@@ -1,0 +1,73 @@
+---
+// O cabeçalho do site e o menu do celular. Os links das seções apontam para
+// a Home (/#...), para funcionarem em qualquer página.
+import { CADASTRO, ENTRAR } from '../../lib/app';
+
+interface Props {
+	// O item do menu da página atual (aria-current).
+	atual?: 'blog';
+}
+
+const { atual } = Astro.props;
+
+const MENU = [
+	{ href: '/#como-funciona', texto: 'Como funciona' },
+	{ href: '/#o-que-faz', texto: 'O que faz' },
+	{ href: '/#planos', texto: 'Planos' },
+	{ href: '/blog/', texto: 'Blog', chave: 'blog' },
+	{ href: '/#duvidas', texto: 'Dúvidas' },
+];
+---
+
+<header>
+	<div class="wrap">
+		<a class="logo" href="/" aria-label="Shoyu, início">
+			<img src="/assets/logo.svg" alt="Shoyu" width="164" height="34" />
+		</a>
+		<nav class="top" aria-label="Principal">
+			{
+				MENU.map(({ href, texto, chave }) => (
+					<a href={href} aria-current={chave && chave === atual ? 'page' : undefined}>
+						{texto}
+					</a>
+				))
+			}
+		</nav>
+		<div class="acts">
+			<a class="btn b3" href={ENTRAR}>Entrar</a>
+			<a class="btn b1" href={CADASTRO}>Criar conta grátis</a>
+		</div>
+		<button class="burger" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu" data-burger>
+			<svg class="ham" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+			</svg>
+			<svg class="x" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+			</svg>
+		</button>
+	</div>
+</header>
+
+<div class="menu" id="menu" aria-label="Menu">
+	<ul>
+		{
+			MENU.map(({ href, texto, chave }) => (
+				<li>
+					<a href={href} aria-current={chave && chave === atual ? 'page' : undefined}>
+						{texto}
+					</a>
+				</li>
+			))
+		}
+	</ul>
+	<div class="ctas">
+		<a class="btn b1 full" href={CADASTRO}>Criar conta grátis</a>
+		<a class="btn b3 full" href={ENTRAR}>Entrar</a>
+	</div>
+</div>
+
+<script>
+	import { ligarMenu } from '../../scripts/menu';
+
+	ligarMenu();
+</script>

@@ -2,23 +2,13 @@
 // A landing pública, do design em OPAH Design/prototipos/shoyu-landing. A
 // consulta de CNPJ é de verdade: src/scripts/consulta-cnpj.ts chama
 // POST /api/v1/previa do aplicativo (ADR 0004).
-import '../styles/home/tokens.css';
-import '../styles/home/landing.css';
-import { Font } from 'astro:assets';
-import BaseHead from '../components/BaseHead.astro';
-import { SITE_LANG, SITE_TITLE } from '../consts';
+import CartaoDePost from '../components/site/CartaoDePost.astro';
+import ChamadaFinal from '../components/site/ChamadaFinal.astro';
+import FaixaDeGatos from '../components/site/FaixaDeGatos.astro';
+import { SITE_TITLE } from '../consts';
+import Site from '../layouts/Site.astro';
 import { API_DA_PREVIA, CADASTRO, ENTRAR, TAMANHO_DA_PREVIA } from '../lib/app';
-
-const VIDEO_DOS_GATOS = '/assets/gatos-faixa-verde';
-const NUMERO_DE_VIDEOS = 6;
-
-const MENU = [
-	{ href: '#como-funciona', texto: 'Como funciona' },
-	{ href: '#o-que-faz', texto: 'O que faz' },
-	{ href: '#planos', texto: 'Planos' },
-	{ href: '/blog/', texto: 'Blog' },
-	{ href: '#duvidas', texto: 'Dúvidas' },
-];
+import { getPublishedPosts } from '../lib/posts';
 
 const PASSOS = [
 	{
@@ -93,29 +83,9 @@ const PLANOS = [
 	},
 ];
 
-const POSTS = [
-	{
-		capa: 'az',
-		palavra: 'edital',
-		tag: 'Guia',
-		titulo: 'Como ler um edital sem se perder',
-		texto: 'Objeto, prazo, valor e exigências: onde cada coisa fica e o que olhar primeiro.',
-	},
-	{
-		capa: 'li',
-		palavra: 'certidões',
-		tag: 'Documentos',
-		titulo: 'Quais certidões a empresa precisa para licitar',
-		texto: 'A lista do básico, onde tirar cada uma e quanto tempo vale.',
-	},
-	{
-		capa: 'ma',
-		palavra: '14.133',
-		tag: 'Lei de Licitações',
-		titulo: 'O que a Lei 14.133 muda para empresa pequena',
-		texto: 'Os pontos da nova lei que mexem com quem está começando a vender ao governo.',
-	},
-];
+// Os 3 posts mais recentes. Sem post publicado, a seção do blog não aparece.
+const posts = await getPublishedPosts();
+const recentes = posts.slice(0, 3);
 
 const PERGUNTAS = [
 	{
@@ -166,70 +136,14 @@ const jsonLd = JSON.stringify([
 ]).replace(/</g, '\\u003c');
 ---
 
-<!doctype html>
-<html lang={SITE_LANG}>
-	<head>
-		<BaseHead
-			title="Shoyu · Sua empresa sempre pronta para vender ao governo"
-			description="O Shoyu acha os editais do seu ramo, explica em linguagem simples e mostra se ainda dá para mandar proposta. Consulta grátis pelo CNPJ."
-			titleSuffix={false}
-		>
-			<Font cssVariable="--font-fraunces" preload />
-			<Font cssVariable="--font-source-serif" preload />
-			<Font cssVariable="--font-courier-prime" />
-		</BaseHead>
-		<meta name="theme-color" content="#f2f0e6" />
-		<script type="application/ld+json" set:html={jsonLd} />
-	</head>
-	<body>
-		<header>
-			<div class="wrap">
-				<a class="logo" href="/" aria-label="Shoyu, início">
-					<img src="/assets/logo.svg" alt="Shoyu" width="164" height="34" />
-				</a>
-				<nav class="top" aria-label="Principal">
-					{MENU.map(({ href, texto }) => <a href={href}>{texto}</a>)}
-				</nav>
-				<div class="acts">
-					<a class="btn b3" href={ENTRAR}>Entrar</a>
-					<a class="btn b1" href={CADASTRO}>Criar conta grátis</a>
-				</div>
-				<button
-					class="burger"
-					type="button"
-					aria-label="Abrir menu"
-					aria-expanded="false"
-					aria-controls="menu"
-					data-burger
-				>
-					<svg class="ham" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-					</svg>
-					<svg class="x" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-					</svg>
-				</button>
-			</div>
-		</header>
+<Site
+	title="Shoyu · Sua empresa sempre pronta para vender ao governo"
+	description="O Shoyu acha os editais do seu ramo, explica em linguagem simples e mostra se ainda dá para mandar proposta. Consulta grátis pelo CNPJ."
+	titleSuffix={false}
+>
+	<script slot="head" type="application/ld+json" set:html={jsonLd} />
 
-		<div class="menu" id="menu" aria-label="Menu">
-			<ul>
-				{
-					MENU.map(({ href, texto }) => (
-						<li>
-							<a href={href}>{texto}</a>
-						</li>
-					))
-				}
-			</ul>
-			<div class="ctas">
-				<a class="btn b1 full" href={CADASTRO}>Criar conta grátis</a>
-				<a class="btn b3 full" href={ENTRAR}>Entrar</a>
-			</div>
-		</div>
-
-		<main id="topo">
-			<section class="hero">
+	<section class="hero">
 				<div class="wrap">
 					<div class="hero-txt">
 						<h1>Sua empresa sempre pronta para vender <em>ao governo.</em></h1>
@@ -385,38 +299,35 @@ const jsonLd = JSON.stringify([
 				</div>
 			</section>
 
-			<section class="blog" id="blog">
-				<div class="wrap">
-					<div class="bl-h">
-						<div>
-							<p class="eyebrow">do blog</p>
-							<h2 class="sec-t">Licitação explicada <em>sem juridiquês.</em></h2>
-							<p class="sec-l">
-								Guias curtos para quem nunca vendeu ao governo e para quem já vende e quer errar menos.
-							</p>
+			{
+				recentes.length > 0 && (
+					<section class="blog" id="blog">
+						<div class="wrap">
+							<div class="bl-h">
+								<div>
+									<p class="eyebrow">do blog</p>
+									<h2 class="sec-t">
+										Licitação explicada <em>sem juridiquês.</em>
+									</h2>
+									<p class="sec-l">
+										Guias curtos para quem nunca vendeu ao governo e para quem já vende e quer errar menos.
+									</p>
+								</div>
+								<a class="btn b3" href="/blog/">
+									Ver todos os artigos
+								</a>
+							</div>
+							<ul class="posts">
+								{recentes.map((post) => (
+									<li>
+										<CartaoDePost post={post} posts={posts} />
+									</li>
+								))}
+							</ul>
 						</div>
-						<a class="btn b3" href="/blog/">Ver todos os artigos</a>
-					</div>
-					<ul class="posts">
-						{
-							POSTS.map(({ capa, palavra, tag, titulo, texto }) => (
-								<li>
-									<a class="post" href="/blog/">
-										<div class={`capa ${capa}`}>
-											<span>{palavra}</span>
-										</div>
-										<div class="post-c">
-											<span class="tag">{tag}</span>
-											<h3>{titulo}</h3>
-											<p>{texto}</p>
-										</div>
-									</a>
-								</li>
-							))
-						}
-					</ul>
-				</div>
-			</section>
+					</section>
+				)
+			}
 
 			<section class="faq" id="duvidas">
 				<div class="wrap">
@@ -450,68 +361,14 @@ const jsonLd = JSON.stringify([
 				</div>
 			</section>
 
-			<section class="final">
-				<div class="wrap">
-					<h2>O governo compra todo dia. <em>Sua empresa está pronta?</em></h2>
-					<p>Digite o CNPJ e veja agora.</p>
-					<a class="btn b1" href="#topo" data-volta-ao-cnpj>Ver oportunidades do meu CNPJ</a>
-				</div>
-			</section>
+			<ChamadaFinal naHome />
+	<FaixaDeGatos />
 
-			<div class="faixa" aria-hidden="true" data-faixa>
-				<div class="trilho">
-					{
-						Array.from({ length: NUMERO_DE_VIDEOS }, () => (
-							<video poster={`${VIDEO_DOS_GATOS}.png`} width="960" height="182" muted loop playsinline preload="none">
-								<source src={`${VIDEO_DOS_GATOS}.webm`} type="video/webm" />
-								<source src={`${VIDEO_DOS_GATOS}.mp4`} type="video/mp4" />
-							</video>
-						))
-					}
-				</div>
-			</div>
-		</main>
+	<script>
+		import { ligarConsulta } from '../scripts/consulta-cnpj';
+		import { ligarLanding } from '../scripts/landing';
 
-		<footer>
-			<div class="wrap">
-				<div class="rd-top">
-					<div>
-						<img src="/assets/logo.svg" alt="Shoyu" width="145" height="30" loading="lazy" />
-						<p>Os editais do seu ramo, em linguagem simples.</p>
-					</div>
-					<div class="cols">
-						<div>
-							<h3>produto</h3>
-							<ul>
-								<li><a href="#como-funciona">Como funciona</a></li>
-								<li><a href="#o-que-faz">O que faz</a></li>
-								<li><a href="#planos">Planos</a></li>
-								<li><a href={ENTRAR}>Entrar</a></li>
-							</ul>
-						</div>
-						<div>
-							<h3>conteúdo</h3>
-							<ul>
-								<li><a href="/blog/">Blog</a></li>
-								<li><a href="#duvidas">Dúvidas</a></li>
-							</ul>
-						</div>
-					</div>
-				</div>
-				<div class="rd-bt">
-					<span>© Shoyu</span><span>Editais do PNCP · dados públicos da Receita Federal</span>
-				</div>
-			</div>
-		</footer>
-
-		<script>
-			import { ligarConsulta } from '../scripts/consulta-cnpj';
-			import { ligarFaixaDeGatos } from '../scripts/faixa-de-gatos';
-			import { ligarLanding } from '../scripts/landing';
-
-			ligarConsulta();
-			ligarFaixaDeGatos();
-			ligarLanding();
-		</script>
-	</body>
-</html>
+		ligarConsulta();
+		ligarLanding();
+	</script>
+</Site>

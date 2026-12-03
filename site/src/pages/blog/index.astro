@@ -1,17 +1,102 @@
 ---
-import PostList from '../../components/PostList.astro';
-import Page from '../../layouts/Page.astro';
-import { getPublishedPosts } from '../../lib/posts';
+// O blog, do design em OPAH Design/prototipos/shoyu-landing/blog. Todos os
+// cards vêm no HTML (o Google lê todos); src/scripts/blog.ts filtra por
+// categoria e mostra de 6 em 6.
+import '../../styles/shoyu/conteudo.css';
+import CartaoDePost from '../../components/site/CartaoDePost.astro';
+import ChamadaFinal from '../../components/site/ChamadaFinal.astro';
+import FaixaDeGatos from '../../components/site/FaixaDeGatos.astro';
+import { BLOG_DESCRIPTION, BLOG_TITLE } from '../../consts';
+import Site from '../../layouts/Site.astro';
+import { CATEGORIAS } from '../../lib/categorias';
+import { capaDe, getPublishedPosts, minutosDeLeitura, postEmDestaque, postPath } from '../../lib/posts';
+
+const POR_PAGINA = 6;
 
 const posts = await getPublishedPosts();
+const destaque = postEmDestaque(posts);
+const resto = posts.filter((post) => post !== destaque);
+const contar = (n: number) => `${n} ${n === 1 ? 'artigo' : 'artigos'}`;
 ---
 
-<Page
-	wide
-	title="Todos os posts"
-	description="Todos os posts do blog do Shoyu sobre licitações públicas, editais e propostas, do mais recente ao mais antigo."
->
-	<h1>Todos os posts</h1>
-	<PostList posts={posts} />
-</Page>
+<Site title={`${BLOG_TITLE} · Licitação explicada sem juridiquês`} description={BLOG_DESCRIPTION} titleSuffix={false} atual="blog">
+	<section class="bl-hero">
+		<div class="wrap">
+			<p class="eyebrow">blog do shoyu</p>
+			<h1>Licitação explicada <em>sem juridiquês.</em></h1>
+			<p class="lead">Guias curtos para quem nunca vendeu ao governo e para quem já vende e quer errar menos.</p>
+			{
+				posts.length > 0 && (
+					<div class="filtros" role="group" aria-label="Filtrar por categoria" data-filtros>
+						{['Todos', ...CATEGORIAS].map((categoria, i) => (
+							<button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-categoria={categoria}>
+								{categoria}
+							</button>
+						))}
+					</div>
+				)
+			}
+		</div>
+	</section>
 
+	{
+		destaque && (
+			<section class="destaque">
+				<div class="wrap">
+					<p class="eyebrow">em destaque</p>
+					<a class="dest" href={postPath(destaque)}>
+						<div class={`capa ${capaDe(destaque, posts)}`}>
+							<span>{destaque.data.tema}</span>
+						</div>
+						<div class="dest-c">
+							<span class="tag">{destaque.data.categoria}</span>
+							<h2>{destaque.data.title}</h2>
+							<p>{destaque.data.description}</p>
+							<div class="rod">
+								<span class="btn b1">Ler o guia</span>
+								<small>{minutosDeLeitura(destaque)} min de leitura</small>
+							</div>
+						</div>
+					</a>
+				</div>
+			</section>
+		)
+	}
+
+	<section class="todos">
+		<div class="wrap">
+			<div class="todos-h">
+				<h2>Todos os artigos</h2>
+				<span data-contagem>{contar(posts.length)}</span>
+			</div>
+			<ul class="posts" data-lista data-por-pagina={POR_PAGINA}>
+				{
+					posts.map((post) => (
+						<li
+							data-categoria={post.data.categoria}
+							data-destaque={post === destaque ? '' : undefined}
+							hidden={post === destaque || resto.indexOf(post) >= POR_PAGINA}
+						>
+							<CartaoDePost post={post} posts={posts} />
+						</li>
+					))
+				}
+			</ul>
+			<p class="vazio" data-vazio hidden={resto.length > 0}>
+				{posts.length > 1 || posts.length === 0 ? 'Ainda não há artigos.' : 'O único artigo está em destaque.'}
+			</p>
+			<div class="mais" data-mais hidden={resto.length <= POR_PAGINA}>
+				<button class="btn b3" type="button">Carregar mais artigos</button>
+			</div>
+		</div>
+	</section>
+
+	<ChamadaFinal />
+	<FaixaDeGatos />
+
+	<script>
+		import { ligarBlog } from '../../scripts/blog';
+
+		ligarBlog();
+	</script>
+</Site>

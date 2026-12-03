@@ -1,24 +1,7 @@
-// O que mexe na landing além da consulta e da faixa: o menu do celular, a
-// chamada final que volta ao campo de CNPJ e as dúvidas (uma aberta por
-// vez).
+// O que mexe na landing além da consulta, do menu e da faixa: a chamada
+// final que volta ao campo de CNPJ e as dúvidas (uma aberta por vez).
 
 const reduzMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function ligarMenu() {
-	const burger = document.querySelector<HTMLButtonElement>('[data-burger]');
-	if (!burger) return;
-
-	function marcar(aberto: boolean) {
-		document.body.classList.toggle('menu-on', aberto);
-		burger!.setAttribute('aria-expanded', String(aberto));
-		burger!.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
-	}
-
-	burger.addEventListener('click', () => marcar(!document.body.classList.contains('menu-on')));
-	for (const link of document.querySelectorAll('.menu a')) link.addEventListener('click', () => marcar(false));
-	document.addEventListener('keydown', (e) => e.key === 'Escape' && marcar(false));
-	window.matchMedia('(min-width: 901px)').addEventListener('change', () => marcar(false));
-}
 
 function ligarChamadaFinal() {
 	const chamada = document.querySelector<HTMLAnchorElement>('[data-volta-ao-cnpj]');
@@ -52,7 +35,6 @@ function ligarDuvidas() {
 }
 
 export function ligarLanding() {
-	ligarMenu();
 	ligarChamadaFinal();
 	ligarDuvidas();
 }

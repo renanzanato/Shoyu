@@ -1,21 +1,20 @@
 ---
 import type { BlogPosting, WithContext } from 'schema-dts';
 import { Image } from 'astro:assets';
-import '../styles/global.css';
-import { Font } from 'astro:assets';
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
+import '../styles/shoyu/conteudo.css';
+import ChamadaFinal from '../components/site/ChamadaFinal.astro';
+import FaixaDeGatos from '../components/site/FaixaDeGatos.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import Header from '../components/Header.astro';
 import { AUTHOR_PAGE, SITE_LANG, SITE_TITLE } from '../consts';
-import { ogImagePath, type Post, postPath } from '../lib/posts';
+import { minutosDeLeitura, ogImagePath, type Post, postPath } from '../lib/posts';
+import Site from './Site.astro';
 
 interface Props {
 	post: Post;
 }
 
 const { post } = Astro.props;
-const { title, description, pubDate, updatedDate, heroImage, heroAlt, author, canonical } =
+const { title, description, pubDate, updatedDate, heroImage, heroAlt, author, canonical, categoria } =
 	post.data;
 
 // A capa vira og:image e image do JSON-LD. O Google pede imagem grande e o
@@ -54,97 +53,48 @@ const jsonLd: WithContext<BlogPosting> = {
 const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 ---
 
-<!doctype html>
-<html lang={SITE_LANG}>
-	<head>
-		<BaseHead
-			title={title}
-			description={description}
-			image={shareImage}
-			imageAlt={heroAlt}
-			canonical={canonical}
-			article={{ publishedTime: pubDate, modifiedTime: updatedDate, author }}
-		>
-			<Font cssVariable="--font-atkinson" preload />
-		</BaseHead>
-		<script type="application/ld+json" set:html={jsonLdText} />
-		<style>
-			main {
-				width: calc(100% - 2em);
-				max-width: 100%;
-				margin: 0;
-			}
-			.hero-image {
-				width: 100%;
-			}
-			.hero-image img {
-				display: block;
-				margin: 0 auto;
-				border-radius: 12px;
-				box-shadow: var(--box-shadow);
-			}
-			.prose {
-				width: 720px;
-				max-width: calc(100% - 2em);
-				margin: auto;
-				padding: 1em;
-				color: rgb(var(--gray-dark));
-			}
-			.title {
-				margin-bottom: 1em;
-				padding: 1em 0;
-				text-align: center;
-				line-height: 1;
-			}
-			.title h1 {
-				margin: 0 0 0.5em 0;
-			}
-			.date {
-				margin-bottom: 0.5em;
-				color: rgb(var(--gray));
-			}
-			.last-updated-on {
-				font-style: italic;
-			}
-			.byline a {
-				color: inherit;
-			}
-		</style>
-	</head>
+<Site
+	title={title}
+	description={description}
+	image={shareImage}
+	imageAlt={heroAlt}
+	canonical={canonical}
+	article={{ publishedTime: pubDate, modifiedTime: updatedDate, author }}
+	atual="blog"
+>
+	<script slot="head" type="application/ld+json" set:html={jsonLdText} />
 
-	<body>
-		<Header />
-		<main>
-			<article>
-				<div class="hero-image">
+	<article class="pagina">
+		<div class="wrap">
+			<div class="art-cab">
+				<span class="tag">{categoria}</span>
+				<h1>{title}</h1>
+				<p class="art-meta">
+					<FormattedDate date={pubDate} />
 					{
-						heroImage && (
-							<Image width={1020} height={510} src={heroImage} alt={heroAlt ?? ''} priority />
+						updatedDate && (
+							<>
+								{' '}
+								· atualizado em <FormattedDate date={updatedDate} />
+							</>
 						)
 					}
-				</div>
-				<div class="prose">
-					<div class="title">
-						<div class="date">
-							<FormattedDate date={pubDate} />
-							{
-								updatedDate && (
-									<div class="last-updated-on">
-										Atualizado em <FormattedDate date={updatedDate} />
-									</div>
-								)
-							}
-						</div>
-						<h1>{title}</h1>
-						<p class="byline">
-							Por <a href={AUTHOR_PAGE} rel="author">{author}</a>
-						</p>
-						<hr />
-					</div>
-					<slot />
-				</div>
-			</article>
-		</main>
-		<Footer />
-	</body>
-</html>
+					{' '}· {minutosDeLeitura(post)} min de leitura · Por <a href={AUTHOR_PAGE} rel="author">{author}</a>
+				</p>
+			</div>
+			{
+				heroImage && (
+					<figure class="art-capa">
+						<Image width={1520} height={760} src={heroImage} alt={heroAlt ?? ''} priority />
+					</figure>
+				)
+			}
+			<div class="prosa">
+				<slot />
+			</div>
+		</div>
+	</article>
+
+	<ChamadaFinal />
+	<FaixaDeGatos />
+</Site>
