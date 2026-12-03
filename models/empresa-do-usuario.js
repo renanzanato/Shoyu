@@ -179,13 +179,15 @@ async function consultar(usuarioId) {
 // necessário). Trocar de empresa zera as marcações manuais; escolher a mesma
 // mantém. Devolve sempre o estado unificado de marcações manuais e PDFs.
 // O que o Shoyu fez e leu na plataforma em nome de uma empresa, e as
-// Configurações da Empresa (CPF do representante e conta, issue #53): sai
-// quando o Usuário troca de empresa ou deixa de acompanhar.
+// Configurações da Empresa e o rascunho da Proposta (CPF do representante e
+// conta, issues #53 e #57): sai quando o Usuário troca de empresa ou deixa
+// de acompanhar.
 const TABELAS_DA_EMPRESA = [
   "acoes_na_plataforma",
   "mensagens_na_sessao",
   "pendencias_na_sessao",
   "configuracoes_da_empresa",
+  "rascunhos_da_proposta",
 ];
 
 async function confirmar(usuarioId, cnpj) {

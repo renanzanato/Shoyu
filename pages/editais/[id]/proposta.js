@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
 import Logo from "components/Logo.js";
 import {
@@ -8,12 +8,13 @@ import {
   formatarValor,
   lerValor,
 } from "models/apresentacao.js";
-import { baixarKit } from "models/cliente.js";
+import { baixarKit, guardarRascunhoDaProposta } from "models/cliente.js";
 import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
 import { formatarCpf } from "models/cpf.js";
 import edital from "models/edital.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
 import { ehMeEpp } from "models/prontidao.js";
+import rascunhoDaProposta from "models/rascunho-da-proposta.js";
 import sessao from "models/sessao.js";
 
 // /editais/<id>/proposta: a proposta de preço e as declarações do edital,
@@ -21,7 +22,9 @@ import sessao from "models/sessao.js";
 // preços e o que falta e salva em PDF pelo navegador (imprimir). O ZIP com
 // os documentos da empresa vem de /api/v1/minha-empresa/kit. Endereço,
 // representante e banco vêm das Configurações da Empresa (issue #53), e a
-// pessoa ainda pode mudar nesta proposta.
+// pessoa ainda pode mudar nesta proposta. O que se edita fica no rascunho
+// da Proposta (issue #57), no servidor: reabrir a página, em outro
+// navegador também, traz tudo de volta.
 
 const VALIDADE_DA_PROPOSTA_EM_DIAS = 60;
 
@@ -50,6 +53,10 @@ export async function getServerSideProps({ params, req }) {
   if (encontrado === null) return { notFound: true };
 
   const configuracoes = await configuracoesDaEmpresa.consultar(usuario.id);
+  const rascunho = await rascunhoDaProposta.consultar(
+    usuario.id,
+    encontrado.id,
+  );
 
   return {
     props: JSON.parse(
@@ -73,6 +80,7 @@ export async function getServerSideProps({ params, req }) {
           me_epp: ehMeEpp(empresa),
         },
         preenchido: preenchimento(configuracoes),
+        rascunho,
         hoje: DATA_POR_EXTENSO.format(new Date()),
       }),
     ),
@@ -121,16 +129,27 @@ function precoFormatado(texto) {
   return valor === null ? texto : formatarValor(valor);
 }
 
-// Campo que a pessoa preenche, às vezes já com o valor das Configurações.
-// Na impressão, vira texto.
-function Campo({ rotulo, largo = false, valor = "" }) {
+// Campo que a pessoa preenche. Com `aoMudar`, o valor vai para o rascunho;
+// sem, fica só nesta página. Na impressão, vira texto.
+function Campo({
+  rotulo,
+  rotuloAcessivel = rotulo,
+  largo = false,
+  valor,
+  aoMudar,
+}) {
   return (
     <input
       className={largo ? "campo campo-largo" : "campo"}
       type="text"
       placeholder={rotulo}
-      aria-label={rotulo}
-      defaultValue={valor}
+      aria-label={rotuloAcessivel}
+      {...(aoMudar
+        ? {
+            value: valor ?? "",
+            onChange: (evento) => aoMudar(evento.target.value),
+          }
+        : {})}
     />
   );
 }
@@ -161,7 +180,7 @@ function Destinatario({ edital, className }) {
   );
 }
 
-function Identificacao({ empresa, preenchido }) {
+function Identificacao({ empresa, dados, mudarDado }) {
   return (
     <dl className="ficha ficha-larga">
       <div>
@@ -178,7 +197,8 @@ function Identificacao({ empresa, preenchido }) {
           <Campo
             rotulo="Rua, número, bairro, CEP"
             largo
-            valor={preenchido.endereco}
+            valor={dados.endereco}
+            aoMudar={mudarDado("endereco")}
           />{" "}
           {cidadeUf(empresa.municipio_nome, empresa.uf_sigla)}
         </dd>
@@ -186,14 +206,28 @@ function Identificacao({ empresa, preenchido }) {
       <div>
         <dt>Contato</dt>
         <dd>
-          <Campo rotulo="E-mail" /> <Campo rotulo="Telefone" />
+          <Campo
+            rotulo="E-mail"
+            valor={dados.email}
+            aoMudar={mudarDado("email")}
+          />{" "}
+          <Campo
+            rotulo="Telefone"
+            valor={dados.telefone}
+            aoMudar={mudarDado("telefone")}
+          />
         </dd>
       </div>
       <div>
         <dt>Representante legal</dt>
         <dd>
-          <Campo rotulo="Nome" largo valor={preenchido.representante} />{" "}
-          <Campo rotulo="CPF" valor={preenchido.cpf} />
+          <Campo
+            rotulo="Nome"
+            largo
+            valor={dados.representante}
+            aoMudar={mudarDado("representante")}
+          />{" "}
+          <Campo rotulo="CPF" valor={dados.cpf} aoMudar={mudarDado("cpf")} />
         </dd>
       </div>
     </dl>
@@ -215,9 +249,18 @@ function Assinatura({ empresa, hoje }) {
   );
 }
 
-function PropostaDePreco({ edital, empresa, preenchido, hoje }) {
-  const [precos, setPrecos] = useState({});
-
+function PropostaDePreco({
+  edital,
+  empresa,
+  hoje,
+  itens,
+  mudarItem,
+  dados,
+  mudarDado,
+}) {
+  const precos = Object.fromEntries(
+    edital.itens.map((item) => [item.id, itens[item.numero_item]?.preco]),
+  );
   const totais = edital.itens.map((item) => totalDoItem(item, precos[item.id]));
   const total = totais.reduce((soma, valor) => soma + (valor ?? 0), 0);
   // Preço digitado num item sem quantidade: não entra no total.
@@ -236,7 +279,7 @@ function PropostaDePreco({ edital, empresa, preenchido, hoje }) {
         <strong>Objeto:</strong> {edital.objeto_compra}
       </p>
 
-      <Identificacao empresa={empresa} preenchido={preenchido} />
+      <Identificacao empresa={empresa} dados={dados} mudarDado={mudarDado} />
 
       {edital.itens.length > 0 ? (
         <div className="tabela-rola">
@@ -253,12 +296,24 @@ function PropostaDePreco({ edital, empresa, preenchido, hoje }) {
             </thead>
             <tbody>
               {edital.itens.map((item, indice) => {
+                const numero = item.numero_item;
+                // Item sem preço (ou com zero) fica fora da Proposta impressa.
+                const cotado = lerValor(precos[item.id]) > 0;
+
                 return (
-                  <tr key={item.id}>
-                    <td>{item.numero_item}</td>
+                  <tr
+                    key={item.id}
+                    className={cotado ? undefined : "so-na-tela"}
+                  >
+                    <td>{numero}</td>
                     <td>
                       {item.descricao}
-                      <Campo rotulo="Marca / modelo" />
+                      <Campo
+                        rotulo="Marca / modelo"
+                        rotuloAcessivel={`Marca / modelo do item ${numero}`}
+                        valor={itens[numero]?.marca}
+                        aoMudar={(marca) => mudarItem(numero, { marca })}
+                      />
                     </td>
                     <td>
                       {formatarQuantidade(item.quantidade)}
@@ -276,16 +331,12 @@ function PropostaDePreco({ edital, empresa, preenchido, hoje }) {
                         aria-label={`Preço unitário do item ${item.numero_item}`}
                         value={precos[item.id] ?? ""}
                         onChange={(evento) =>
-                          setPrecos((atuais) => ({
-                            ...atuais,
-                            [item.id]: evento.target.value,
-                          }))
+                          mudarItem(numero, { preco: evento.target.value })
                         }
                         onBlur={(evento) =>
-                          setPrecos((atuais) => ({
-                            ...atuais,
-                            [item.id]: precoFormatado(evento.target.value),
-                          }))
+                          mudarItem(numero, {
+                            preco: precoFormatado(evento.target.value),
+                          })
                         }
                       />
                     </td>
@@ -343,7 +394,8 @@ function PropostaDePreco({ edital, empresa, preenchido, hoje }) {
           <Campo
             rotulo="Banco, agência e conta"
             largo
-            valor={preenchido.banco}
+            valor={dados.banco}
+            aoMudar={mudarDado("banco")}
           />
         </li>
       </ul>
@@ -470,8 +522,133 @@ function BaixarKit({ cnpj }) {
   );
 }
 
-export default function MontarProposta({ edital, empresa, preenchido, hoje }) {
+const DADOS_EM_BRANCO = {
+  endereco: "",
+  email: "",
+  telefone: "",
+  representante: "",
+  cpf: "",
+  banco: "",
+};
+
+// Como a página começa: o rascunho guardado ou, sem ele, as Configurações.
+// itens: { [numero_item]: { preco (como se lê), marca } }.
+function inicioDoRascunho(rascunho, preenchido) {
+  if (!rascunho) {
+    return { itens: {}, dados: { ...DADOS_EM_BRANCO, ...preenchido } };
+  }
+
+  return {
+    itens: Object.fromEntries(
+      rascunho.itens.map((item) => [
+        item.numero_item,
+        {
+          preco: item.preco === null ? "" : formatarValor(item.preco),
+          marca: item.marca ?? "",
+        },
+      ]),
+    ),
+    dados: Object.fromEntries(
+      Object.keys(DADOS_EM_BRANCO).map((campo) => [
+        campo,
+        rascunho.dados[campo] ?? "",
+      ]),
+    ),
+  };
+}
+
+const ESPERA_PARA_GUARDAR_EM_MS = 800;
+
+// Guarda o rascunho no servidor um pouco depois da última mudança. O
+// servidor confere (item, preço, ME/EPP, prazo) e devolve o motivo. Uma
+// gravação espera a anterior: fora de ordem, a mais velha valeria.
+function useRascunho(editalId, inicio) {
+  const [rascunho, setRascunho] = useState(inicio);
+  const [situacao, setSituacao] = useState(null);
+  const mudou = useRef(false);
+  const fila = useRef(Promise.resolve());
+
+  useEffect(() => {
+    if (!mudou.current) return undefined;
+
+    const espera = setTimeout(() => {
+      fila.current = fila.current.then(() => guardar(rascunho));
+    }, ESPERA_PARA_GUARDAR_EM_MS);
+
+    async function guardar(atual) {
+      setSituacao({ texto: "Guardando o rascunho..." });
+
+      try {
+        await guardarRascunhoDaProposta(
+          editalId,
+          {
+            itens: Object.entries(atual.itens).map(([numero, item]) => ({
+              numero_item: Number(numero),
+              ...item,
+            })),
+            dados: atual.dados,
+          },
+          { fetch },
+        );
+        setSituacao({ texto: "Rascunho guardado" });
+      } catch (erro) {
+        setSituacao({
+          erro:
+            erro?.explicacao ??
+            "Não deu para guardar o rascunho. Confira a conexão.",
+        });
+      }
+    }
+
+    return () => clearTimeout(espera);
+  }, [editalId, rascunho]);
+
+  function mudarItem(numero, mudanca) {
+    mudou.current = true;
+    setRascunho((atual) => ({
+      ...atual,
+      itens: {
+        ...atual.itens,
+        [numero]: { preco: "", marca: "", ...atual.itens[numero], ...mudanca },
+      },
+    }));
+  }
+
+  function mudarDado(campo) {
+    return (valor) => {
+      mudou.current = true;
+      setRascunho((atual) => ({
+        ...atual,
+        dados: { ...atual.dados, [campo]: valor },
+      }));
+    };
+  }
+
+  return { ...rascunho, situacao, mudarItem, mudarDado };
+}
+
+function SituacaoDoRascunho({ situacao }) {
+  if (!situacao) return null;
+
+  return (
+    <p className={situacao.erro ? "aviso" : "fraco"} role="status">
+      {situacao.erro ?? situacao.texto}
+    </p>
+  );
+}
+
+export default function MontarProposta({
+  edital,
+  empresa,
+  preenchido,
+  rascunho,
+  hoje,
+}) {
   const voltar = `/editais/${edital.id}?cnpj=${empresa.cnpj}`;
+  const { itens, dados, situacao, mudarItem, mudarDado } = useRascunho(
+    edital.id,
+    inicioDoRascunho(rascunho, preenchido),
+  );
 
   return (
     <>
@@ -490,9 +667,10 @@ export default function MontarProposta({ edital, empresa, preenchido, hoje }) {
         <section className="bloco so-na-tela" aria-label="Como usar">
           <p>
             A proposta e as declarações já saem com os dados da empresa.
-            Preencha os preços e os campos em branco e salve em PDF. Se o edital
-            tiver modelo próprio, confira e use o texto dele. Endereço,
-            representante e banco vêm das{" "}
+            Preencha os preços e os campos em branco e salve em PDF. O que você
+            preenche fica guardado no rascunho, e só os itens com preço saem no
+            PDF. Se o edital tiver modelo próprio, confira e use o texto dele.
+            Endereço, representante e banco vêm das{" "}
             <a href="/app#configuracoes">Configurações</a> do painel.
           </p>
           <div className="acoes">
@@ -505,13 +683,17 @@ export default function MontarProposta({ edital, empresa, preenchido, hoje }) {
             </button>
             <BaixarKit cnpj={empresa.cnpj} />
           </div>
+          <SituacaoDoRascunho situacao={situacao} />
         </section>
 
         <PropostaDePreco
           edital={edital}
           empresa={empresa}
-          preenchido={preenchido}
           hoje={hoje}
+          itens={itens}
+          mudarItem={mudarItem}
+          dados={dados}
+          mudarDado={mudarDado}
         />
         <Declaracoes edital={edital} empresa={empresa} hoje={hoje} />
       </main>
