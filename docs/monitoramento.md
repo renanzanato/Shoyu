@@ -122,9 +122,11 @@ Por que esses números:
 está esvaziando (`exclusoes.porMotivo.sem_conferencia_recente` sobe).
 
 1. Veja se o workflow "Coleta de editais" rodou na última hora (aba
-   Actions). Runner self-hosted parado é a causa mais comum: confira o
-   serviço do runner na máquina do Shoyu.
-2. Veja se o servidor responde: `curl localhost:3000/api/v1/status`.
+   Actions). Se falhou ao conectar no banco, confira os segredos
+   `POSTGRES_*` em Settings > Secrets and variables > Actions.
+2. Veja os alertas de agora: `/api/v1/status` do aplicativo publicado, ou
+   `node infra/scripts/coleta-no-processo.js qualidade` com as variáveis
+   `POSTGRES_*` do banco.
 3. Rode a rodada à mão: `npm run coleta:agendar -- --uma-vez` (ou "Run
    workflow" com o modo `incremental`).
 4. Se `ultimaIntegra` é muito antiga (dias), a incremental pede uma janela

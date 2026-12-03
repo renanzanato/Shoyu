@@ -29,42 +29,46 @@ permissions:
 
 jobs:
   coleta:
-    # Roda na máquina do Shoyu (runner self-hosted), não na nuvem do GitHub:
-    # o servidor e o banco não são acessíveis de fora. Como registrar o
-    # runner: README, "Coleta pelo GitHub Actions".
-    runs-on: [self-hosted, shoyu]
+    # Roda na nuvem do GitHub e grava direto no banco de produção: o handler
+    # do cron roda dentro do processo (infra/scripts/coleta-no-processo.js),
+    # sem passar pela Vercel, que corta cada chamada em 300 segundos. README,
+    # "Coleta pelo GitHub Actions".
+    runs-on: ubuntu-latest
     # A completa leva de 1 a 3 horas, conforme o PNCP; a incremental, poucos
     # minutos. 330 fica abaixo do máximo de 6 horas do GitHub.
     timeout-minutes: 330
+    # O banco de produção (aba Secrets do repositório) e o endereço do
+    # aplicativo, usado nos links dos avisos.
+    env:
+      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      PGSSLMODE: require
+      SHOYU_URL: ${{ vars.SHOYU_URL }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: npm
 
-      # Os scripts não usam nenhuma dependência: não precisa de npm install.
+      # Só as dependências de produção (pg e o que os models usam); sem os
+      # scripts de instalação (o husky é de desenvolvimento).
+      - run: npm ci --omit=dev --ignore-scripts
+
       - name: Coleta desta hora
         if: ${{ (inputs.modo || 'da-hora') == 'da-hora' }}
-        run: node infra/scripts/agendar-coletas.js --uma-vez
-        env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
-          # O mesmo CRON_SECRET do servidor (aba Secrets do repositório).
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node --no-warnings infra/scripts/coleta-no-processo.js rodada
 
       - name: Coleta no modo escolhido
-        if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' || inputs.modo == 'detalhes' || inputs.modo == 'qualidade' }}
-        run: node infra/scripts/disparar-coleta.js
-        env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          MODO_DA_COLETA: ${{ inputs.modo }}
+        if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' || inputs.modo == 'detalhes' }}
+        run: node --no-warnings infra/scripts/coleta-no-processo.js modo ${{ inputs.modo }}
 
       # Depois da coleta, mesmo se ela falhou: os alertas de qualidade do
       # feed (models/monitoramento.js). Alerta crítico faz o workflow falhar
       # e o GitHub avisa por e-mail. O que fazer: docs/monitoramento.md.
       - name: Qualidade do feed
         if: ${{ always() }}
-        run: node infra/scripts/conferir-qualidade.js
-        env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
+        run: node --no-warnings infra/scripts/coleta-no-processo.js qualidade

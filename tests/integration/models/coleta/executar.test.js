@@ -158,7 +158,14 @@ test("Onda 1 grava cabeçalhos e ramos preliminares sem buscar itens nem arquivo
   const itens = await linhas("itens", "novo");
 
   expect(itens).toHaveLength(14);
-  expect(itens.find((item) => item.numero_item === 212776)).toMatchObject({
+  const batata = itens.find((item) => item.numero_item === 212776);
+  // Do JSON do PNCP, só os campos que o catálogo lê: o resto já está nas
+  // colunas, e o JSON inteiro dos itens enchia o banco.
+  expect(batata.dados_pncp).toEqual({
+    temResultado: true,
+    situacaoCompraItem: 2,
+  });
+  expect(batata).toMatchObject({
     descricao: "BATATA, do reino, inglesa, de primeira",
     // O pg devolve numeric como texto para não perder precisão.
     quantidade: "60",
@@ -169,7 +176,6 @@ test("Onda 1 grava cabeçalhos e ramos preliminares sem buscar itens nem arquivo
     orcamento_sigiloso: false,
     tipo_beneficio: 1,
     tipo_beneficio_nome: "Participação exclusiva para ME/EPP",
-    dados_pncp: itensDoPregao[0],
   });
 
   const arquivos = await linhas("arquivos", "novo");
@@ -260,7 +266,10 @@ test("edital atualizado: Onda 1 reabre pendência e Onda 2 deixa só o que o PNC
     id: antes.id,
     criado_em: antes.criado_em,
     descricao: "BATATA, doce",
-    dados_pncp: itemAlterado,
+  });
+  expect(itens[0].dados_pncp).toEqual({
+    temResultado: itemAlterado.temResultado,
+    situacaoCompraItem: itemAlterado.situacaoCompraItem,
   });
   expect(itens[0].atualizado_em > antes.atualizado_em).toBe(true);
   expect(await linhas("arquivos", "a")).toHaveLength(1);
