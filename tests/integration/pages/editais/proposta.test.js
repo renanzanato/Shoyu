@@ -3,6 +3,7 @@ import database from "infra/database.js";
 import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
 import empresaModel from "models/empresa.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
+import rascunhoDaProposta from "models/rascunho-da-proposta.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import MontarProposta, {
@@ -148,4 +149,48 @@ test("sem Configurações, os campos vêm em branco", async () => {
   expect(html).toContain('placeholder="Rua, número, bairro, CEP"');
   expect(html).not.toMatch(/aria-label="Rua, número, bairro, CEP" value="[^"]/);
   expect(html).not.toContain("Maria da Silva");
+});
+
+// O rascunho da Proposta (issue #57): a página abre com o que foi guardado,
+// também numa sessão nova (outro navegador), no lugar das Configurações.
+test("abre com o rascunho guardado, em outro navegador também", async () => {
+  const id = await semearEdital();
+  const req = await entrar();
+  await configuracoesDaEmpresa.guardar(req.conta.id, {
+    representante: { nome: "Maria da Silva" },
+  });
+  await rascunhoDaProposta.guardar(req.conta.id, id, {
+    itens: [{ numero_item: 1, preco: 1234.5, marca: "Marca A" }],
+    dados: { representante: "João Souza", email: "contato@exemplo.com.br" },
+  });
+  const outroNavegador = {
+    cookies: { shoyu_sessao: (await sessao.criar(req.conta.id)).token },
+  };
+
+  const html = await pagina(id, outroNavegador);
+
+  // O real sai com espaço que não quebra a linha.
+  expect(html).toContain('value="R$\u00a01.234,50"');
+  expect(html).toContain('value="Marca A"');
+  expect(html).toContain('value="João Souza"');
+  expect(html).toContain('value="contato@exemplo.com.br"');
+  expect(html).not.toContain("Maria da Silva");
+});
+
+test("a Proposta impressa só tem os itens cotados, com o total certo", async () => {
+  const id = await semearEdital();
+  const req = await entrar();
+  await rascunhoDaProposta.guardar(req.conta.id, id, {
+    itens: [{ numero_item: 2, preco: 10 }],
+  });
+
+  const html = await pagina(id, req);
+  const linhas = html.match(/<tr[^>]*>(?:(?!<\/tr>).)*<\/tr>/g);
+  const doItem = (numero) =>
+    linhas.find((linha) => linha.includes(`do item ${numero}"`));
+
+  // Item 1 sem preço: só na tela. Item 2: 16 unidades a R$ 10,00.
+  expect(doItem(1)).toMatch(/^<tr class="so-na-tela">/);
+  expect(doItem(2)).toMatch(/^<tr>/);
+  expect(html).toContain("<strong>R$\u00a0160,00</strong>");
 });

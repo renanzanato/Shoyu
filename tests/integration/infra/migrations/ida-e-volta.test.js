@@ -113,6 +113,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "sessoes_na_plataforma",
       "acoes_na_plataforma",
       "configuracoes_da_empresa",
+      "rascunhos_da_proposta",
     ]),
   );
   expect(await colunas("funil")).toEqual(
@@ -133,9 +134,16 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz a do rascunho da Proposta: só a tabela dele sai.
+  migrar("down", "1");
+  const semORascunho = todas.filter(
+    (tabela) => tabela !== "rascunhos_da_proposta",
+  );
+  expect(await tabelas()).toEqual(semORascunho);
+
   // Desfaz a das Configurações da Empresa: só a tabela delas sai.
   migrar("down", "1");
-  const semAsConfiguracoes = todas.filter(
+  const semAsConfiguracoes = semORascunho.filter(
     (tabela) => tabela !== "configuracoes_da_empresa",
   );
   expect(await tabelas()).toEqual(semAsConfiguracoes);

@@ -362,6 +362,16 @@ export function guardarConfiguracoes(dados, opcoes = {}) {
   });
 }
 
+// { rascunho } da Proposta do edital (issue #57). dados: { itens, dados };
+// guarda tudo de uma vez.
+export function guardarRascunhoDaProposta(editalId, dados, opcoes = {}) {
+  return chamar(`/api/v1/minha-empresa/propostas/${editalId}`, {
+    ...opcoes,
+    metodo: "PUT",
+    corpo: dados,
+  });
+}
+
 export function buscarSessaoNaPlataforma(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/sessao-na-plataforma", opcoes);
 }

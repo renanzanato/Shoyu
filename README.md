@@ -591,7 +591,9 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   navegador, uma folha por documento. Endereço, representante legal e dados
   bancários já vêm da aba **Configurações** (ver "Configurações da
   Empresa"), e a pessoa ainda pode mudar na proposta; o que não foi
-  guardado vem em branco. O botão "Baixar documentos da
+  guardado vem em branco. O que se digita fica no rascunho da Proposta, no
+  servidor (ver "Rascunho da Proposta"), e só os itens com preço saem no
+  PDF. O botão "Baixar documentos da
   empresa (ZIP)" chama `GET /api/v1/minha-empresa/kit`: os PDFs enviados na
   aba Documentos e, para as certidões sem PDF enviado, o comprovante da
   certidão automática enquanto a Infosimples guarda (7 dias), numerados na
@@ -665,6 +667,32 @@ empresa, entregues por quem usa o painel para preencher a Proposta. Só
 servem para isso: não vão para o e-mail, para os avisos nem para a IA.
 Para apagar, a pessoa guarda os campos em branco, troca de empresa ou deixa
 de acompanhar; apagar o Usuário também apaga.
+
+## Rascunho da Proposta
+
+O que a pessoa preenche na página de proposta (issue #57), um rascunho por
+Usuário e edital, na tabela `rascunhos_da_proposta`, lido e guardado por
+`models/rascunho-da-proposta.js`. A página abre com ele; sem rascunho,
+começa com as Configurações da Empresa. Guarda sozinha, um pouco depois de
+cada mudança, e mostra "Rascunho guardado" ou o motivo da recusa.
+
+- `GET /api/v1/minha-empresa/propostas/<edital_id>`: `{ rascunho: null }`
+  antes de guardar, ou `{ rascunho: { itens: [{ numero_item, preco, marca
+}], dados: { endereco, email, telefone, representante, cpf, banco } } }`.
+- `PUT /api/v1/minha-empresa/propostas/<edital_id>`, no mesmo formato:
+  guarda tudo de uma vez. O preço vem como número ou como a pessoa digitou
+  (`"R$ 1.234,50"`); item sem preço nem marca sai.
+
+As validações ficam no servidor, para quem mais montar a Proposta
+reaproveitar, e a recusa (400) diz o motivo: o item existe no edital, o
+preço é maior que zero, item exclusivo ou com cota de ME/EPP só para ME e
+EPP, e o prazo de propostas do edital não venceu. Sem sessão, 401; sem
+empresa escolhida, 409; guardar para edital que não existe, 404.
+
+**De quem é:** como as Configurações da Empresa, do Usuário para a empresa
+que ele acompanha: outro Usuário não vê nem muda, e o rascunho sai quando
+ele troca de empresa ou deixa de acompanhar. Leva o CPF do representante e
+a conta, com o mesmo cuidado de LGPD das Configurações.
 
 ## Resultado pelo PNCP e avisos
 

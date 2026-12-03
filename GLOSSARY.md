@@ -19,6 +19,8 @@ _Evitar_: Notificação, alerta
 **Proposta** — Os preços da empresa para os itens que ela cota num edital, junto com as declarações exigidas. O Shoyu monta e pode enviá-la na plataforma de origem, mas só a versão que a empresa aprovou.
 _Evitar_: Lance (é a disputa depois da abertura), aplicação
 
+**Rascunho da Proposta** — A Proposta enquanto a empresa monta: os itens cotados, o preço de cada um e os dados da empresa que saem no papel. Um por Usuário e edital, guardado no servidor: reabrir a página, em outro navegador também, traz de volta. Item sem preço fica fora da Proposta.
+
 **Aprovação** — O "aprovo" da empresa a uma versão da Proposta, que autoriza o Shoyu a enviá-la. O conteúdo continua sendo responsabilidade da empresa.
 _Evitar_: Autorização, consentimento
 
