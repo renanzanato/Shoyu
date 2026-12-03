@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
 import { AcoesDoFunil, Funil } from "components/painel/Acompanhamento.js";
 import AcessoAPlataforma from "components/painel/AcessoAPlataforma.js";
+import Configuracoes from "components/painel/Configuracoes.js";
 import Avisos from "components/painel/Avisos.js";
 import BarraLateral, {
   abaDoHash,
@@ -122,6 +123,7 @@ export default function Painel({
   const [avisoEmFoco, setAvisoEmFoco] = useState(null);
   const [documentos, setDocumentos] = useState(null);
   const [credencial, setCredencial] = useState(undefined);
+  const [configuracoes, setConfiguracoes] = useState(undefined);
   const [sessaoNaPlataforma, setSessaoNaPlataforma] = useState(undefined);
   const [acoesNaPlataforma, setAcoesNaPlataforma] = useState(undefined);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
@@ -190,6 +192,7 @@ export default function Painel({
       setAvisos(AVISOS_VAZIOS);
       setDocumentos(null);
       setCredencial(undefined);
+      setConfiguracoes(undefined);
       setSessaoNaPlataforma(undefined);
       setAcoesNaPlataforma(undefined);
       setCertidoes(CERTIDOES_PARADAS);
@@ -246,6 +249,19 @@ export default function Painel({
           ativo &&
           setCredencial({
             erro: erro.explicacao ?? "Não deu para abrir o cofre agora.",
+          }),
+      );
+
+    setConfiguracoes(undefined);
+    cliente
+      .buscarConfiguracoes({ fetch })
+      .then((corpo) => ativo && setConfiguracoes(corpo.configuracoes))
+      // Sem o que está guardado, o formulário em branco apagaria tudo.
+      .catch(
+        () =>
+          ativo &&
+          setConfiguracoes({
+            erro: "Não deu para carregar as configurações. Recarregue a página.",
           }),
       );
 
@@ -587,6 +603,20 @@ export default function Painel({
     avisar("Credencial apagada: o Shoyu não tem mais o acesso");
   }
 
+  // As Configurações da Empresa (issue #53): o erro vai para a tela com a
+  // explicação da API (CPF, CEP ou banco que não conferem).
+  async function guardarConfiguracoes(dados) {
+    try {
+      const corpo = await cliente.guardarConfiguracoes(dados, { fetch });
+      setConfiguracoes(corpo.configuracoes);
+      avisar("Configurações guardadas");
+    } catch (erro) {
+      throw new Error(
+        erro.explicacao ?? "Não deu para guardar. Tente de novo.",
+      );
+    }
+  }
+
   // Entra no Compras.gov.br, ou continua a entrada (a aprovação no app
   // gov.br, ou o código dele).
   async function entrarNaPlataforma(dados) {
@@ -675,6 +705,13 @@ export default function Painel({
               empresa={empresa}
               documentos={documentos}
               enviar={enviarDocumento}
+            />
+          </Tela>
+          <Tela nome="configuracoes" atual={aba}>
+            <Configuracoes
+              empresa={empresa}
+              configuracoes={configuracoes}
+              guardar={guardarConfiguracoes}
             />
           </Tela>
           <Tela nome="acesso" atual={aba}>

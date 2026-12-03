@@ -178,12 +178,14 @@ async function consultar(usuarioId) {
 // Confirma o acompanhamento da empresa do CNPJ (cadastrando via Receita se
 // necessário). Trocar de empresa zera as marcações manuais; escolher a mesma
 // mantém. Devolve sempre o estado unificado de marcações manuais e PDFs.
-// O que o Shoyu fez e leu na plataforma em nome de uma empresa: sai quando
-// o Usuário troca de empresa ou deixa de acompanhar.
-const TABELAS_DA_PLATAFORMA = [
+// O que o Shoyu fez e leu na plataforma em nome de uma empresa, e as
+// Configurações da Empresa (CPF do representante e conta, issue #53): sai
+// quando o Usuário troca de empresa ou deixa de acompanhar.
+const TABELAS_DA_EMPRESA = [
   "acoes_na_plataforma",
   "mensagens_na_sessao",
   "pendencias_na_sessao",
+  "configuracoes_da_empresa",
 ];
 
 async function confirmar(usuarioId, cnpj) {
@@ -203,7 +205,7 @@ async function confirmar(usuarioId, cnpj) {
   });
   // E o histórico do Shoyu na plataforma dela (models/acoes-na-plataforma.js),
   // com o que ele leu na sessão pública (models/sessao-publica.js).
-  for (const tabela of TABELAS_DA_PLATAFORMA) {
+  for (const tabela of TABELAS_DA_EMPRESA) {
     await database.query({
       text: `
         DELETE FROM ${tabela}
@@ -247,7 +249,7 @@ async function sair(usuarioId) {
     values: [usuarioId],
   });
   await perfisDoNavegador.revogarJa(usuarioId);
-  for (const tabela of TABELAS_DA_PLATAFORMA) {
+  for (const tabela of TABELAS_DA_EMPRESA) {
     await database.query({
       text: `DELETE FROM ${tabela} WHERE usuario_id = $1;`,
       values: [usuarioId],

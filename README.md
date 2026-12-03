@@ -447,8 +447,10 @@ Duas tabelas guardam quem usa a Shoyu:
   sem empresa enquanto não disse o CNPJ; uma empresa pode ter vários
   contatos.
 
-**LGPD: só o necessário.** O telefone é o único dado pessoal guardado: nada
-de nome do contato, foto ou mensagens. A resposta inteira da Receita também
+**LGPD: só o necessário.** Nestas duas tabelas, o telefone é o único dado
+pessoal guardado: nada de nome do contato, foto ou mensagens. O nome e o
+CPF do representante legal e os dados bancários, que o Usuário entrega no
+painel para a Proposta, ficam à parte (ver "Configurações da Empresa"). A resposta inteira da Receita também
 não é guardada, porque traz os sócios. O contato só é criado depois do
 consentimento, e quem sai continua na tabela com `status = 'saiu'`, para a
 Shoyu não mandar mais nada. Os testes da migration conferem a lista exata de
@@ -587,9 +589,11 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
 - `/editais/<id>/proposta`: a proposta de preço e as declarações padrão da
   Lei 14.133 (a de ME/EPP só para ME e EPP), já com os dados da empresa de
   quem entrou, o órgão e os itens do PNCP. A pessoa digita os preços (o
-  total soma na hora) e os campos em branco (endereço, representante,
-  dados bancários, que não ficam guardados) e salva em PDF pela impressão
-  do navegador, uma folha por documento. O botão "Baixar documentos da
+  total soma na hora) e o que falta, e salva em PDF pela impressão do
+  navegador, uma folha por documento. Endereço, representante legal e dados
+  bancários já vêm da aba **Configurações** (ver "Configurações da
+  Empresa"), e a pessoa ainda pode mudar na proposta; o que não foi
+  guardado vem em branco. O botão "Baixar documentos da
   empresa (ZIP)" chama `GET /api/v1/minha-empresa/kit`: os PDFs enviados na
   aba Documentos e, para as certidões sem PDF enviado, o comprovante da
   certidão automática enquanto a Infosimples guarda (7 dias), numerados na
@@ -625,10 +629,44 @@ da empresa), `motivo_da_lista_vazia` e `editais`, cada um com `nota`,
   (`PUT`/`GET /api/v1/minha-empresa/documentos/<tipo>`); a aba **Acesso**
   (`#acesso`) guarda e apaga a credencial do Compras.gov.br no cofre e
   mostra a Sessão na plataforma (ver "Credencial no cofre" e "Sessão na
-  plataforma").
+  plataforma"); a aba **Configurações** (`#configuracoes`) guarda o
+  endereço, o representante legal e os dados bancários da empresa (ver
+  "Configurações da Empresa").
 
 Os testes das páginas (`tests/integration/pages`) pedem o HTML ao servidor de
 teste (`localhost:3001`), então o `npm run dev:teste` precisa estar no ar.
+
+## Configurações da Empresa
+
+O endereço, o representante legal (nome e CPF) e os dados bancários que se
+repetem em toda Proposta (issue #53), na tabela `configuracoes_da_empresa`,
+lidos e guardados por `models/configuracoes-da-empresa.js`:
+
+- `GET /api/v1/minha-empresa/configuracoes`: `{ configuracoes: null }`
+  antes de guardar, ou `{ endereco: { logradouro, numero, complemento,
+bairro, cep }, representante: { nome, cpf }, banco: { banco, agencia,
+conta } }`.
+- `PUT /api/v1/minha-empresa/configuracoes`, no mesmo formato: guarda tudo
+  de uma vez, e o que não vem fica em branco. Cidade e UF não entram: vêm
+  da Receita.
+
+Tudo é opcional, mas o que vem preenchido é conferido, e a recusa (400) diz
+o motivo: CEP com 8 números, CPF com os dígitos verificadores certos,
+banco com o código de 3 números, agência e conta só com números (o dígito
+depois do traço), e banco, agência e conta juntos. CEP e CPF ficam só com
+os números. Sem sessão, 401; sem empresa escolhida, 409.
+
+**De quem é:** do Usuário para a empresa que ele acompanha (`usuario_id` +
+`empresa_id`). Outro Usuário que escolha o mesmo CNPJ não vê nem muda. Os
+dados saem quando ele troca de empresa ou deixa de acompanhar, como a
+credencial: o painel só alcança a empresa atual, e de outra forma ficariam
+guardados sem como apagar.
+
+**LGPD:** são dados pessoais do representante (nome e CPF) e da conta da
+empresa, entregues por quem usa o painel para preencher a Proposta. Só
+servem para isso: não vão para o e-mail, para os avisos nem para a IA.
+Para apagar, a pessoa guarda os campos em branco, troca de empresa ou deixa
+de acompanhar; apagar o Usuário também apaga.
 
 ## Resultado pelo PNCP e avisos
 

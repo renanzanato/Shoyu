@@ -31,6 +31,8 @@ _Evitar_: Preço mínimo, limite
 **Pendência** — Um evento da sessão pública que só anda com a ordem da pessoa: a convocação (o Shoyu anexa os documentos aprovados), a janela de intenção de recurso (o Shoyu registra a intenção com o motivo dela) ou a mensagem do pregoeiro para a empresa (o Shoyu escreve a resposta que ela aprovou). As duas primeiras vencem quando o prazo passa sem a ordem; a resposta não tem prazo.
 _Evitar_: Tarefa, ação
 
+**Configurações da Empresa** — O endereço, o representante legal (nome e CPF) e os dados bancários que se repetem em toda Proposta. O Usuário guarda no painel, e a Proposta de cada edital já abre com eles; saem quando ele troca de empresa ou deixa de acompanhar.
+
 **Credencial** — O acesso que o Usuário entrega para o Shoyu entrar no Compras.gov.br como a empresa: o gov.br dele (padrão, abre o gov.br inteiro) ou um CPF colaborador da empresa (só abre as licitações). Fica no cofre, e o Usuário apaga quando quiser. Nunca o CPF de alguém da equipe do Shoyu.
 _Evitar_: Login, senha (quando se fala do conjunto)
 
