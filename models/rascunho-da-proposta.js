@@ -1,5 +1,7 @@
+const { isDeepStrictEqual } = require("node:util");
 const database = require("../infra/database.js");
 const { lerValor } = require("./apresentacao.js");
+const { declaracoes } = require("./declaracoes.js");
 const edital = require("./edital.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 const { ehMeEpp } = require("./prontidao.js");
@@ -15,6 +17,11 @@ const { ehMeEpp } = require("./prontidao.js");
 //
 // É do Usuário, para a empresa que ele acompanha: sai quando ele troca de
 // empresa ou deixa de acompanhar (models/empresa-do-usuario.js).
+//
+// A Aprovação (issue #88) é o "aprovo" do Usuário a uma versão: os itens,
+// os dados da empresa (com a razão social e o CNPJ), as declarações e a
+// versão do edital no PNCP (data_atualizacao_global). Fica guardada a versão aprovada; a resposta
+// compara com a atual e diz o que mudou. Mudança desfeita volta a valer.
 
 const TAMANHO_MAXIMO = 300;
 
@@ -22,13 +29,18 @@ const TAMANHO_MAXIMO = 300;
 // 3 = cota reservada para ME/EPP.
 const SO_PARA_ME_EPP = new Set([1, 3]);
 
+// Cada dado da empresa: a coluna e como a mudança aparece para a pessoa,
+// na ordem em que sai.
 const DADOS = {
-  endereco: "endereco",
-  email: "email",
-  telefone: "telefone",
-  representante: "representante_nome",
-  cpf: "representante_cpf",
-  banco: "dados_bancarios",
+  endereco: { coluna: "endereco", nome: "o endereço" },
+  email: { coluna: "email", nome: "o e-mail" },
+  telefone: { coluna: "telefone", nome: "o telefone" },
+  representante: {
+    coluna: "representante_nome",
+    nome: "o representante legal",
+  },
+  cpf: { coluna: "representante_cpf", nome: "o CPF do representante" },
+  banco: { coluna: "dados_bancarios", nome: "os dados bancários" },
 };
 
 class ErroNoRascunho extends Error {
@@ -155,23 +167,101 @@ function validar(dados, { encontrado, empresa }) {
 
   itens.sort((a, b) => a.numero_item - b.numero_item);
 
-  const colunas = { itens: JSON.stringify(itens) };
+  const colunas = { itens };
 
-  for (const [campo, coluna] of Object.entries(DADOS)) {
+  for (const [campo, { coluna }] of Object.entries(DADOS)) {
     colunas[coluna] = textoLimpo(dadosVindos[campo], `o campo ${campo}`);
   }
 
   return colunas;
 }
 
-function paraResposta(linha) {
-  if (!linha) return null;
-
+// A versão da Proposta que o "aprovo" cobre. `linha` tem os itens e as
+// colunas dos dados (do banco ou de validar); `editalAtualizadoEm`, a
+// data_atualizacao_global do edital.
+function versao(linha, { editalAtualizadoEm, empresa }) {
   return {
     itens: linha.itens,
     dados: Object.fromEntries(
-      Object.entries(DADOS).map(([campo, coluna]) => [campo, linha[coluna]]),
+      Object.entries(DADOS).map(([campo, { coluna }]) => [
+        campo,
+        linha[coluna],
+      ]),
     ),
+    empresa: { cnpj: empresa.cnpj, razao_social: empresa.razao_social },
+    declaracoes: declaracoes({ me_epp: ehMeEpp(empresa) }),
+    edital: emIso(editalAtualizadoEm),
+  };
+}
+
+function emIso(data) {
+  return data ? new Date(data).toISOString() : null;
+}
+
+// O jsonb reordena as chaves: compara o conteúdo, não o texto.
+function mesmo(a, b) {
+  return isDeepStrictEqual(a ?? null, b ?? null);
+}
+
+// O que mudou da versão aprovada para a atual, como a pessoa lê.
+function mudancas(aprovada, atual) {
+  const lista = [];
+  const porNumero = (itens) =>
+    new Map(itens.map((item) => [item.numero_item, item]));
+  const antes = porNumero(aprovada.itens);
+  const agora = porNumero(atual.itens);
+  const numeros = [...new Set([...antes.keys(), ...agora.keys()])].sort(
+    (a, b) => a - b,
+  );
+
+  for (const numero of numeros) {
+    if (!mesmo(antes.get(numero)?.preco, agora.get(numero)?.preco)) {
+      lista.push(`o preço do item ${numero}`);
+    }
+    if (!mesmo(antes.get(numero)?.marca, agora.get(numero)?.marca)) {
+      lista.push(`a marca do item ${numero}`);
+    }
+  }
+
+  for (const [campo, { nome }] of Object.entries(DADOS)) {
+    if (!mesmo(aprovada.dados[campo], atual.dados[campo])) lista.push(nome);
+  }
+
+  if (!mesmo(aprovada.empresa, atual.empresa)) {
+    lista.push("a razão social ou o CNPJ da empresa");
+  }
+
+  if (!mesmo(aprovada.declaracoes, atual.declaracoes)) {
+    lista.push("as declarações");
+  }
+
+  if (!mesmo(aprovada.edital, atual.edital)) {
+    lista.push("o edital, que mudou no PNCP");
+  }
+
+  return lista;
+}
+
+// `linha` vem com a data_atualizacao_global do edital junto.
+function paraResposta(linha, empresa) {
+  if (!linha) return null;
+
+  const atual = versao(linha, {
+    editalAtualizadoEm: linha.data_atualizacao_global,
+    empresa,
+  });
+  const mudou = linha.aprovacao ? mudancas(linha.aprovacao, atual) : null;
+
+  return {
+    itens: linha.itens,
+    dados: atual.dados,
+    aprovacao: linha.aprovacao
+      ? {
+          aprovada: mudou.length === 0,
+          aprovado_em: new Date(linha.aprovado_em).toISOString(),
+          mudancas: mudou,
+        }
+      : null,
   };
 }
 
@@ -189,43 +279,112 @@ async function consultar(usuarioId, editalId) {
   const empresa = await empresaDoUsuario.exigirEmpresa(usuarioId);
   const resultado = await database.query({
     text: `
-      SELECT * FROM rascunhos_da_proposta
+      SELECT rascunhos_da_proposta.*, editais.data_atualizacao_global
+      FROM rascunhos_da_proposta
+      JOIN editais ON editais.id = rascunhos_da_proposta.edital_id
       WHERE usuario_id = $1 AND edital_id = $2 AND empresa_id = $3;
     `,
     values: [usuarioId, editalId, empresa.id],
   });
 
-  return paraResposta(resultado.rows[0]);
+  return paraResposta(resultado.rows[0], empresa);
+}
+
+// Grava as colunas do rascunho (e, no "aprovo", a versão aprovada) e
+// devolve a resposta, com a data_atualizacao_global do edital junto.
+async function gravar(usuarioId, editalId, empresa, colunas) {
+  const nomes = Object.keys(colunas);
+  const valores = nomes.map((nome) =>
+    nome === "itens" || nome === "aprovacao"
+      ? JSON.stringify(colunas[nome])
+      : colunas[nome],
+  );
+  const resultado = await database.query({
+    text: `
+      WITH guardado AS (
+        INSERT INTO rascunhos_da_proposta
+          (usuario_id, edital_id, empresa_id, ${nomes.join(", ")})
+        VALUES ($1, $2, $3, ${nomes.map((_, indice) => `$${indice + 4}`).join(", ")})
+        ON CONFLICT (usuario_id, edital_id) DO UPDATE SET
+          empresa_id = EXCLUDED.empresa_id,
+          ${nomes.map((nome) => `${nome} = EXCLUDED.${nome}`).join(", ")},
+          atualizado_em = now()
+        RETURNING *
+      )
+      SELECT guardado.*, editais.data_atualizacao_global
+      FROM guardado
+      JOIN editais ON editais.id = guardado.edital_id;
+    `,
+    values: [usuarioId, editalId, empresa.id, ...valores],
+  });
+
+  return paraResposta(resultado.rows[0], empresa);
+}
+
+// A empresa, o edital e as colunas do que veio, já conferidas.
+async function validado(usuarioId, editalId, dados) {
+  const empresa = await empresaDoUsuario.exigirEmpresa(usuarioId);
+  const encontrado = await editalExistente(editalId);
+
+  return {
+    empresa,
+    encontrado,
+    colunas: validar(dados, { encontrado, empresa }),
+  };
 }
 
 // Guarda o rascunho inteiro: o que não vem fica em branco. Lança
 // ErroNoRascunho (com o motivo), ErroEditalNaoEncontrado ou
 // ErroSemEmpresaAcompanhada.
 async function guardar(usuarioId, editalId, dados) {
-  const empresa = await empresaDoUsuario.exigirEmpresa(usuarioId);
-  const encontrado = await editalExistente(editalId);
-  const colunas = validar(dados, { encontrado, empresa });
-  const nomes = Object.keys(colunas);
-  const resultado = await database.query({
-    text: `
-      INSERT INTO rascunhos_da_proposta
-        (usuario_id, edital_id, empresa_id, ${nomes.join(", ")})
-      VALUES ($1, $2, $3, ${nomes.map((_, indice) => `$${indice + 4}`).join(", ")})
-      ON CONFLICT (usuario_id, edital_id) DO UPDATE SET
-        empresa_id = EXCLUDED.empresa_id,
-        ${nomes.map((nome) => `${nome} = EXCLUDED.${nome}`).join(", ")},
-        atualizado_em = now()
-      RETURNING *;
-    `,
-    values: [usuarioId, editalId, empresa.id, ...Object.values(colunas)],
-  });
+  const { empresa, colunas } = await validado(usuarioId, editalId, dados);
 
-  return paraResposta(resultado.rows[0]);
+  return gravar(usuarioId, editalId, empresa, colunas);
+}
+
+// O "aprovo": guarda o rascunho que veio e aprova essa versão, de uma vez
+// (aprova o que a pessoa vê, não o que estava guardado). Precisa de pelo
+// menos um item com preço. `versao_do_edital`, quando vem, é a
+// data_atualizacao_global com que a página abriu: se o edital mudou no PNCP
+// depois, a pessoa não viu a versão que aprovaria, e o "aprovo" é recusado.
+// Lança os mesmos erros de guardar.
+async function aprovar(usuarioId, editalId, dados) {
+  const { empresa, encontrado, colunas } = await validado(
+    usuarioId,
+    editalId,
+    dados,
+  );
+
+  if (
+    ehObjeto(dados) &&
+    "versao_do_edital" in dados &&
+    emIso(dados.versao_do_edital) !== emIso(encontrado.data_atualizacao_global)
+  ) {
+    throw new ErroNoRascunho(
+      "O edital mudou no PNCP depois que você abriu a proposta. Recarregue a página para ver a versão nova e aprovar.",
+    );
+  }
+
+  if (!colunas.itens.some((item) => item.preco !== null)) {
+    throw new ErroNoRascunho(
+      "Cote pelo menos um item antes de aprovar a proposta.",
+    );
+  }
+
+  return gravar(usuarioId, editalId, empresa, {
+    ...colunas,
+    aprovacao: versao(colunas, {
+      editalAtualizadoEm: encontrado.data_atualizacao_global,
+      empresa,
+    }),
+    aprovado_em: new Date(),
+  });
 }
 
 module.exports = {
   consultar,
   guardar,
+  aprovar,
   ErroNoRascunho,
   ErroEditalNaoEncontrado,
   ErroSemEmpresaAcompanhada: empresaDoUsuario.ErroSemEmpresaAcompanhada,

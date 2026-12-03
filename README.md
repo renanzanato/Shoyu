@@ -678,7 +678,8 @@ cada mudança, e mostra "Rascunho guardado" ou o motivo da recusa.
 
 - `GET /api/v1/minha-empresa/propostas/<edital_id>`: `{ rascunho: null }`
   antes de guardar, ou `{ rascunho: { itens: [{ numero_item, preco, marca
-}], dados: { endereco, email, telefone, representante, cpf, banco } } }`.
+}], dados: { endereco, email, telefone, representante, cpf, banco },
+aprovacao } }` (ver "Aprovação da Proposta").
 - `PUT /api/v1/minha-empresa/propostas/<edital_id>`, no mesmo formato:
   guarda tudo de uma vez. O preço vem como número ou como a pessoa digitou
   (`"R$ 1.234,50"`); item sem preço nem marca sai.
@@ -693,6 +694,29 @@ empresa escolhida, 409; guardar para edital que não existe, 404.
 que ele acompanha: outro Usuário não vê nem muda, e o rascunho sai quando
 ele troca de empresa ou deixa de acompanhar. Leva o CPF do representante e
 a conta, com o mesmo cuidado de LGPD das Configurações.
+
+## Aprovação da Proposta
+
+O "aprovo" da empresa a uma versão da Proposta (issue #88), na página de
+proposta, botão "Aprovo esta proposta". A versão são os itens com preço e
+marca, os dados da empresa (com a razão social e o CNPJ), as declarações
+(`models/declaracoes.js`) e a versão do edital no PNCP
+(`data_atualizacao_global`). Fica guardada nas colunas `aprovacao` e
+`aprovado_em` do rascunho.
+
+- `POST /api/v1/minha-empresa/propostas/<edital_id>`, no formato do `PUT`
+  e mais `versao_do_edital` (a `data_atualizacao_global` com que a página
+  abriu): guarda o rascunho e aprova essa versão, de uma vez. Recusa (400)
+  com as validações do rascunho, sem nenhum item com preço e quando o
+  edital mudou no PNCP depois de a página abrir.
+- Toda resposta do rascunho traz `aprovacao`: `null` sem "aprovo", ou
+  `{ aprovada, aprovado_em, mudancas }`. Mudar um preço, uma marca, um dado,
+  a razão social ou as declarações, ou o edital mudar no PNCP (retificação
+  ou outra atualização), deixa `aprovada: false` e lista o que mudou ("o
+  preço do item 1", "o edital, que mudou no PNCP"); a página mostra e pede
+  um novo "aprovo". Desfazer a mudança volta a valer.
+
+Cada Usuário aprova o próprio rascunho: a Aprovação sai com ele.
 
 ## Resultado pelo PNCP e avisos
 

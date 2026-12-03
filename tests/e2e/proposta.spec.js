@@ -51,3 +51,29 @@ test("preço recusado pelo servidor aparece com o motivo", async ({ page }) => {
     "Confira o preço do item 2: ele precisa ser um valor maior que zero.",
   );
 });
+
+// A Aprovação (issue #88): o "aprovo" vale para a versão na tela; mudar o
+// preço depois pede um novo.
+test("aprovar a proposta, reabrir aprovada e mudar o preço pede de novo", async ({
+  page,
+}) => {
+  const aprovacao = page.getByLabel("Aprovação");
+  const aprovo = page.getByRole("button", { name: "Aprovo esta proposta" });
+
+  await pagina.abrir(page, `/editais/${preparado.ids.jaLido}/proposta`);
+  await expect(aprovacao).toContainText("A proposta ainda não foi aprovada.");
+
+  await page.getByLabel("Preço unitário do item 1").fill("12,5");
+  await aprovo.click();
+  await expect(aprovacao).toContainText("Proposta aprovada em");
+  await expect(aprovo).toBeDisabled();
+
+  await pagina.abrir(page, `/editais/${preparado.ids.jaLido}/proposta`);
+  await expect(aprovacao).toContainText("Proposta aprovada em");
+
+  await page.getByLabel("Preço unitário do item 1").fill("13");
+  await expect(aprovacao).toContainText(
+    "A proposta mudou desde a Aprovação (o preço do item 1). Aprove de novo.",
+  );
+  await expect(aprovo).toBeEnabled();
+});

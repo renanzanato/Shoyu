@@ -21,7 +21,7 @@ _Evitar_: Lance (é a disputa depois da abertura), aplicação
 
 **Rascunho da Proposta** — A Proposta enquanto a empresa monta: os itens cotados, o preço de cada um e os dados da empresa que saem no papel. Um por Usuário e edital, guardado no servidor: reabrir a página, em outro navegador também, traz de volta. Item sem preço fica fora da Proposta.
 
-**Aprovação** — O "aprovo" da empresa a uma versão da Proposta, que autoriza o Shoyu a enviá-la. O conteúdo continua sendo responsabilidade da empresa.
+**Aprovação** — O "aprovo" da empresa a uma versão da Proposta, que autoriza o Shoyu a enviá-la. A versão são os itens e preços, os dados da empresa, as declarações e a versão do edital no PNCP: qualquer mudança, inclusive o edital retificado, pede um novo "aprovo". O conteúdo continua sendo responsabilidade da empresa.
 _Evitar_: Autorização, consentimento
 
 **Lance** — Um novo preço dado por um item durante a disputa, depois da abertura da sessão.

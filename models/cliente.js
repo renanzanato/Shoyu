@@ -372,6 +372,16 @@ export function guardarRascunhoDaProposta(editalId, dados, opcoes = {}) {
   });
 }
 
+// O "aprovo" da Proposta (issue #88): guarda o rascunho que vai e aprova
+// essa versão. { rascunho }, com a aprovacao.
+export function aprovarProposta(editalId, dados, opcoes = {}) {
+  return chamar(`/api/v1/minha-empresa/propostas/${editalId}`, {
+    ...opcoes,
+    metodo: "POST",
+    corpo: dados,
+  });
+}
+
 export function buscarSessaoNaPlataforma(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/sessao-na-plataforma", opcoes);
 }

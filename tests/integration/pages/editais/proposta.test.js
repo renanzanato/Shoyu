@@ -194,3 +194,51 @@ test("a Proposta impressa só tem os itens cotados, com o total certo", async ()
   expect(doItem(2)).toMatch(/^<tr>/);
   expect(html).toContain("<strong>R$\u00a0160,00</strong>");
 });
+
+// A Aprovação da Proposta (issue #88): reabrir a página mostra se a versão
+// atual está aprovada, ou o que mudou desde o "aprovo".
+describe("Aprovação", () => {
+  const PROPOSTA = {
+    itens: [{ numero_item: 1, preco: 10 }],
+    dados: { email: "contato@exemplo.com.br" },
+  };
+
+  test("sem Aprovação, a página pede o aprovo", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.guardar(req.conta.id, id, PROPOSTA);
+
+    const html = await pagina(id, req);
+
+    expect(html).toContain("A proposta ainda não foi aprovada.");
+    expect(html).toMatch(/<button[^>]*>Aprovo esta proposta<\/button>/);
+  });
+
+  test("aprovada: reabrir mostra aprovada", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.aprovar(req.conta.id, id, PROPOSTA);
+
+    const html = await pagina(id, req);
+
+    expect(html).toMatch(/Proposta aprovada em \d+ de \w+ de \d{4}/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Aprovo esta proposta/);
+  });
+
+  test("mudou depois do aprovo: diz o que mudou e pede de novo", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.aprovar(req.conta.id, id, PROPOSTA);
+    await rascunhoDaProposta.guardar(req.conta.id, id, {
+      ...PROPOSTA,
+      itens: [{ numero_item: 1, preco: 12 }],
+    });
+
+    const html = await pagina(id, req);
+
+    expect(html).toContain(
+      "A proposta mudou desde a Aprovação (o preço do item 1). Aprove de novo.",
+    );
+    expect(html).toMatch(/<button[^>]*>Aprovo esta proposta<\/button>/);
+  });
+});

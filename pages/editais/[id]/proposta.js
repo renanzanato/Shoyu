@@ -8,9 +8,14 @@ import {
   formatarValor,
   lerValor,
 } from "models/apresentacao.js";
-import { baixarKit, guardarRascunhoDaProposta } from "models/cliente.js";
+import {
+  aprovarProposta,
+  baixarKit,
+  guardarRascunhoDaProposta,
+} from "models/cliente.js";
 import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
 import { formatarCpf } from "models/cpf.js";
+import { declaracoes } from "models/declaracoes.js";
 import edital from "models/edital.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
 import { ehMeEpp } from "models/prontidao.js";
@@ -24,7 +29,9 @@ import sessao from "models/sessao.js";
 // representante e banco vêm das Configurações da Empresa (issue #53), e a
 // pessoa ainda pode mudar nesta proposta. O que se edita fica no rascunho
 // da Proposta (issue #57), no servidor: reabrir a página, em outro
-// navegador também, traz tudo de volta.
+// navegador também, traz tudo de volta. O "aprovo" (issue #88) vale para a
+// versão que está na tela; o que mudar depois, ou o edital retificado no
+// PNCP, pede um novo.
 
 const VALIDADE_DA_PROPOSTA_EM_DIAS = 60;
 
@@ -71,6 +78,8 @@ export async function getServerSideProps({ params, req }) {
           processo: encontrado.processo,
           modalidade_nome: encontrado.modalidade_nome,
           itens: encontrado.itens ?? [],
+          // A versão no PNCP com que a página abriu, para o "aprovo".
+          versao_no_pncp: encontrado.data_atualizacao_global ?? null,
         },
         empresa: {
           cnpj: empresa.cnpj,
@@ -405,53 +414,6 @@ function PropostaDePreco({
   );
 }
 
-// Declarações que quase todo edital da Lei 14.133/2021 pede. O texto é o
-// padrão: o edital pode trazer modelo próprio, que vale mais.
-function declaracoes(empresa) {
-  const lista = [
-    {
-      titulo: "Declaração de cumprimento dos requisitos de habilitação",
-      texto:
-        "declara, sob as penas da lei, que cumpre plenamente os requisitos de habilitação exigidos no edital e que a proposta apresentada está em conformidade com as exigências do instrumento convocatório (art. 63, I, da Lei nº 14.133/2021).",
-    },
-    {
-      titulo: "Declaração de inexistência de fatos impeditivos",
-      texto:
-        "declara, sob as penas da lei, que até a presente data inexistem fatos impeditivos para a sua habilitação no presente processo, ciente da obrigatoriedade de declarar ocorrências posteriores, e que não está suspensa, impedida ou declarada inidônea para licitar ou contratar com a Administração Pública.",
-    },
-    {
-      titulo: "Declaração de que não emprega menor",
-      texto:
-        "declara, para fins do disposto no art. 7º, XXXIII, da Constituição Federal e no art. 68, VI, da Lei nº 14.133/2021, que não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre e não emprega menor de 16 anos, salvo na condição de aprendiz, a partir de 14 anos.",
-    },
-    {
-      titulo: "Declaração de reserva de cargos",
-      texto:
-        "declara que cumpre as exigências de reserva de cargos para pessoa com deficiência e para reabilitado da Previdência Social, previstas em lei e em outras normas específicas (art. 63, IV, da Lei nº 14.133/2021).",
-    },
-    {
-      titulo: "Declaração de custos na proposta",
-      texto:
-        "declara que a proposta econômica compreende a integralidade dos custos para atendimento dos direitos trabalhistas assegurados na Constituição Federal, nas leis trabalhistas, nas normas infralegais, nas convenções coletivas de trabalho e nos termos de ajustamento de conduta vigentes na data de entrega da proposta (art. 63, § 1º, da Lei nº 14.133/2021).",
-    },
-    {
-      titulo: "Declaração de elaboração independente de proposta",
-      texto:
-        "declara que a proposta apresentada foi elaborada de maneira independente, sem que o seu conteúdo tenha sido, no todo ou em parte, informado, discutido ou recebido de qualquer outro participante potencial ou de fato da licitação.",
-    },
-  ];
-
-  if (empresa.me_epp) {
-    lista.push({
-      titulo: "Declaração de microempresa ou empresa de pequeno porte",
-      texto:
-        "declara, sob as penas da lei, que se enquadra como microempresa ou empresa de pequeno porte nos termos da Lei Complementar nº 123/2006, que não está incluída nas vedações do § 4º do seu art. 3º e que, no ano-calendário de realização da licitação, ainda não celebrou contratos com a Administração Pública cujos valores somados extrapolem a receita bruta máxima admitida para fins de enquadramento (art. 4º, § 2º, da Lei nº 14.133/2021).",
-    });
-  }
-
-  return lista;
-}
-
 function Declaracoes({ edital, empresa, hoje }) {
   return (
     <>
@@ -559,14 +521,46 @@ function inicioDoRascunho(rascunho, preenchido) {
 
 const ESPERA_PARA_GUARDAR_EM_MS = 800;
 
+const DATA_E_HORA = new Intl.DateTimeFormat("pt-BR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
+// O rascunho como a API recebe.
+function paraEnviar(rascunho) {
+  return {
+    itens: Object.entries(rascunho.itens).map(([numero, item]) => ({
+      numero_item: Number(numero),
+      ...item,
+    })),
+    dados: rascunho.dados,
+  };
+}
+
 // Guarda o rascunho no servidor um pouco depois da última mudança. O
 // servidor confere (item, preço, ME/EPP, prazo) e devolve o motivo. Uma
-// gravação espera a anterior: fora de ordem, a mais velha valeria.
-function useRascunho(editalId, inicio) {
+// gravação espera a anterior: fora de ordem, a mais velha valeria. O
+// "aprovo" entra na mesma fila e leva o que está na tela.
+function useRascunho(
+  { id: editalId, versao_no_pncp },
+  inicio,
+  aprovacaoInicial,
+) {
   const [rascunho, setRascunho] = useState(inicio);
   const [situacao, setSituacao] = useState(null);
+  const [aprovacao, setAprovacao] = useState(aprovacaoInicial);
+  const [aprovando, setAprovando] = useState(false);
   const mudou = useRef(false);
   const fila = useRef(Promise.resolve());
+  const naTela = useRef(rascunho);
+
+  useEffect(() => {
+    naTela.current = rascunho;
+  }, [rascunho]);
 
   useEffect(() => {
     if (!mudou.current) return undefined;
@@ -579,17 +573,12 @@ function useRascunho(editalId, inicio) {
       setSituacao({ texto: "Guardando o rascunho..." });
 
       try {
-        await guardarRascunhoDaProposta(
+        const resposta = await guardarRascunhoDaProposta(
           editalId,
-          {
-            itens: Object.entries(atual.itens).map(([numero, item]) => ({
-              numero_item: Number(numero),
-              ...item,
-            })),
-            dados: atual.dados,
-          },
+          paraEnviar(atual),
           { fetch },
         );
+        setAprovacao(resposta.rascunho.aprovacao);
         setSituacao({ texto: "Rascunho guardado" });
       } catch (erro) {
         setSituacao({
@@ -603,8 +592,17 @@ function useRascunho(editalId, inicio) {
     return () => clearTimeout(espera);
   }, [editalId, rascunho]);
 
-  function mudarItem(numero, mudanca) {
+  // Mudou na tela: a Aprovação deixa de valer já, sem esperar a gravação
+  // (que pode ser recusada). A resposta do servidor diz o que mudou.
+  function marcarMudanca() {
     mudou.current = true;
+    setAprovacao((atual) =>
+      atual?.aprovada ? { ...atual, aprovada: false, mudancas: [] } : atual,
+    );
+  }
+
+  function mudarItem(numero, mudanca) {
+    marcarMudanca();
     setRascunho((atual) => ({
       ...atual,
       itens: {
@@ -616,7 +614,7 @@ function useRascunho(editalId, inicio) {
 
   function mudarDado(campo) {
     return (valor) => {
-      mudou.current = true;
+      marcarMudanca();
       setRascunho((atual) => ({
         ...atual,
         dados: { ...atual.dados, [campo]: valor },
@@ -624,7 +622,71 @@ function useRascunho(editalId, inicio) {
     };
   }
 
-  return { ...rascunho, situacao, mudarItem, mudarDado };
+  function aprovar() {
+    setAprovando(true);
+    fila.current = fila.current.then(async () => {
+      try {
+        const resposta = await aprovarProposta(
+          editalId,
+          {
+            ...paraEnviar(naTela.current),
+            versao_do_edital: versao_no_pncp,
+          },
+          { fetch },
+        );
+        setAprovacao(resposta.rascunho.aprovacao);
+        setSituacao({ texto: "Rascunho guardado" });
+      } catch (erro) {
+        setSituacao({
+          erro:
+            erro?.explicacao ??
+            "Não deu para aprovar a proposta. Confira a conexão.",
+        });
+      } finally {
+        setAprovando(false);
+      }
+    });
+  }
+
+  return {
+    ...rascunho,
+    situacao,
+    mudarItem,
+    mudarDado,
+    aprovacao,
+    aprovando,
+    aprovar,
+  };
+}
+
+// Se a versão na tela está aprovada, ou o que mudou desde o "aprovo".
+function Aprovacao({ aprovacao, aprovando, aprovar }) {
+  const aprovada = aprovacao?.aprovada === true;
+  let texto = "A proposta ainda não foi aprovada.";
+
+  if (aprovada) {
+    texto = `Proposta aprovada em ${DATA_E_HORA.format(new Date(aprovacao.aprovado_em))}.`;
+  } else if (aprovacao?.mudancas.length > 0) {
+    texto = `A proposta mudou desde a Aprovação (${aprovacao.mudancas.join(", ")}). Aprove de novo.`;
+  } else if (aprovacao) {
+    texto = "A proposta mudou desde a Aprovação. Aprove de novo.";
+  }
+
+  return (
+    <div className="acoes" role="group" aria-label="Aprovação">
+      <p className={aprovada ? undefined : "aviso"} aria-live="polite">
+        {texto}
+      </p>
+      <button
+        className="btn b2"
+        type="button"
+        onClick={aprovar}
+        disabled={aprovada || aprovando}
+      >
+        {aprovando ? "Aprovando..." : "Aprovo esta proposta"}
+      </button>
+    </div>
+  );
 }
 
 function SituacaoDoRascunho({ situacao }) {
@@ -645,9 +707,19 @@ export default function MontarProposta({
   hoje,
 }) {
   const voltar = `/editais/${edital.id}?cnpj=${empresa.cnpj}`;
-  const { itens, dados, situacao, mudarItem, mudarDado } = useRascunho(
-    edital.id,
+  const {
+    itens,
+    dados,
+    situacao,
+    mudarItem,
+    mudarDado,
+    aprovacao,
+    aprovando,
+    aprovar,
+  } = useRascunho(
+    edital,
     inicioDoRascunho(rascunho, preenchido),
+    rascunho?.aprovacao ?? null,
   );
 
   return (
@@ -684,6 +756,11 @@ export default function MontarProposta({
             <BaixarKit cnpj={empresa.cnpj} />
           </div>
           <SituacaoDoRascunho situacao={situacao} />
+          <Aprovacao
+            aprovacao={aprovacao}
+            aprovando={aprovando}
+            aprovar={aprovar}
+          />
         </section>
 
         <PropostaDePreco
