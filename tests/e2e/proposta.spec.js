@@ -77,3 +77,30 @@ test("aprovar a proposta, reabrir aprovada e mudar o preço pede de novo", async
   );
   await expect(aprovo).toBeEnabled();
 });
+
+// O Piso (issue #89): maior que o preço é recusado com o motivo; com Piso,
+// o item sai da lista de sem lance automático; na impressão, a coluna some.
+test("o Piso por item: recusa acima do preço, avisa quem está sem e não imprime", async ({
+  page,
+}) => {
+  const aprovacao = page.getByLabel("Aprovação");
+
+  await pagina.abrir(page, `/editais/${preparado.ids.jaLido}/proposta`);
+  await page.getByLabel("Preço unitário do item 1").fill("10");
+  await expect(aprovacao).toContainText(
+    "Sem lance automático (sem Piso): item 1.",
+  );
+
+  await page.getByLabel("Piso do item 1").fill("11");
+  await expect(page.getByRole("status")).toHaveText(
+    "O Piso do item 1 é maior que o preço: ele pode ser no máximo o preço.",
+  );
+
+  await page.getByLabel("Piso do item 1").fill("9");
+  await expect(page.getByRole("status")).toHaveText("Rascunho guardado");
+  await expect(aprovacao).not.toContainText("Sem lance automático");
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByLabel("Piso do item 1")).toBeHidden();
+  await expect(page.getByLabel("Preço unitário do item 1")).toBeVisible();
+});

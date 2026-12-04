@@ -6,14 +6,15 @@ import sessao from "models/sessao.js";
 //
 // GET /api/v1/minha-empresa/propostas/<edital_id>
 //   { rascunho: null | {
-//       itens: [{ numero_item, preco, marca }],
+//       itens: [{ numero_item, preco, marca, piso }],
 //       dados: { endereco, email, telefone, representante, cpf, banco },
 //       aprovacao: null | { aprovada, aprovado_em, mudancas: [texto] } } }
 // PUT /api/v1/minha-empresa/propostas/<edital_id>  (o mesmo formato)
-//   Guarda tudo de uma vez. O preço vem como número ou como digitado
-//   ("R$ 1.234,50"); item sem preço nem marca sai. 400 com o motivo: item
-//   que não existe no edital, preço que não é maior que zero, item só de
-//   ME/EPP para outra empresa, prazo vencido.
+//   Guarda tudo de uma vez. O preço e o Piso (issue #89) vêm como número
+//   ou como digitado ("R$ 1.234,50"); item sem preço, marca nem Piso sai.
+//   400 com o motivo: item que não existe no edital, preço ou Piso que não
+//   é maior que zero, Piso maior que o preço, item só de ME/EPP para outra
+//   empresa, prazo vencido.
 // POST /api/v1/minha-empresa/propostas/<edital_id>  (o mesmo formato)
 //   O "aprovo" (issue #88): guarda como o PUT e aprova essa versão. 400
 //   também sem item com preço. A Aprovação deixa de valer (aprovada: false,
