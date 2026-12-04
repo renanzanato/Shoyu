@@ -134,6 +134,14 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz a da Aprovação da Proposta: só as colunas dela saem.
+  expect(await colunas("rascunhos_da_proposta")).toEqual(
+    expect.arrayContaining(["aprovacao", "aprovado_em"]),
+  );
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(todas);
+  expect(await colunas("rascunhos_da_proposta")).not.toContain("aprovacao");
+
   // Desfaz a do rascunho da Proposta: só a tabela dele sai.
   migrar("down", "1");
   const semORascunho = todas.filter(
