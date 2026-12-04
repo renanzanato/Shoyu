@@ -137,8 +137,8 @@ test("guarda os preços e os dados, e devolve igual ao reabrir", async () => {
 
   const esperado = {
     itens: [
-      { numero_item: 1, preco: 1234.5, marca: "Marca A" },
-      { numero_item: 2, preco: 99.9, marca: null },
+      { numero_item: 1, preco: 1234.5, marca: "Marca A", piso: null },
+      { numero_item: 2, preco: 99.9, marca: null, piso: null },
     ],
     dados: DADOS,
     aprovacao: null,
@@ -161,7 +161,7 @@ test("item sem preço nem marca sai do rascunho", async () => {
   });
 
   expect(guardado.corpo.rascunho.itens).toEqual([
-    { numero_item: 2, preco: null, marca: "Só a marca" },
+    { numero_item: 2, preco: null, marca: "Só a marca", piso: null },
   ]);
 });
 
@@ -253,10 +253,10 @@ test("só o dono lê e muda o rascunho", async () => {
   await guardar(outro.cookies, id, { itens: [{ numero_item: 1, preco: 50 }] });
 
   expect((await ler(dono.cookies, id)).corpo.rascunho.itens).toEqual([
-    { numero_item: 1, preco: 10, marca: null },
+    { numero_item: 1, preco: 10, marca: null, piso: null },
   ]);
   expect((await ler(outro.cookies, id)).corpo.rascunho.itens).toEqual([
-    { numero_item: 1, preco: 50, marca: null },
+    { numero_item: 1, preco: 50, marca: null, piso: null },
   ]);
 });
 
@@ -332,8 +332,8 @@ describe("Aprovação por versão da Proposta (issue #88)", () => {
     expect(aprovado.corpo.rascunho.aprovacao).toEqual(aprovacao);
     expect(relido.corpo.rascunho.aprovacao).toEqual(aprovacao);
     expect(relido.corpo.rascunho.itens).toEqual([
-      { numero_item: 1, preco: 10, marca: "Marca A" },
-      { numero_item: 2, preco: 20, marca: null },
+      { numero_item: 1, preco: 10, marca: "Marca A", piso: null },
+      { numero_item: 2, preco: 20, marca: null, piso: null },
     ]);
   });
 
@@ -524,5 +524,86 @@ describe("Aprovação por versão da Proposta (issue #88)", () => {
     expect(resposta.corpo.erro).toBe(
       "O prazo de propostas deste edital já venceu: não dá mais para mudar a proposta.",
     );
+  });
+});
+
+describe("Piso por item (issue #89)", () => {
+  test("o Piso de cada item é guardado, como número ou como digitado", async () => {
+    const id = await semearEdital();
+    const { cookies } = await entrar();
+
+    const guardado = await guardar(cookies, id, {
+      itens: [
+        { numero_item: 1, preco: "R$ 10,00", piso: "R$ 8,50" },
+        { numero_item: 2, preco: 20, piso: 20 },
+      ],
+    });
+
+    expect(guardado.status).toBe(200);
+    expect((await ler(cookies, id)).corpo.rascunho.itens).toEqual([
+      { numero_item: 1, preco: 10, marca: null, piso: 8.5 },
+      { numero_item: 2, preco: 20, marca: null, piso: 20 },
+    ]);
+  });
+
+  test("Piso maior que o preço é recusado com o motivo", async () => {
+    const id = await semearEdital();
+    const { cookies } = await entrar();
+
+    const resposta = await guardar(cookies, id, {
+      itens: [{ numero_item: 1, preco: 10, piso: "10,01" }],
+    });
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.corpo.erro).toBe(
+      "O Piso do item 1 é maior que o preço: ele pode ser no máximo o preço.",
+    );
+  });
+
+  test.each([[0], [-1], ["abc"]])(
+    "Piso que não é maior que zero (%p) é recusado",
+    async (piso) => {
+      const id = await semearEdital();
+      const { cookies } = await entrar();
+
+      const resposta = await guardar(cookies, id, {
+        itens: [{ numero_item: 1, preco: 10, piso }],
+      });
+
+      expect(resposta.status).toBe(400);
+      expect(resposta.corpo.erro).toBe(
+        "Confira o Piso do item 1: ele precisa ser um valor maior que zero.",
+      );
+    },
+  );
+
+  test("Piso sem preço fica guardado até o preço chegar", async () => {
+    const id = await semearEdital();
+    const { cookies } = await entrar();
+
+    const guardado = await guardar(cookies, id, {
+      itens: [{ numero_item: 1, piso: 5 }],
+    });
+
+    expect(guardado.corpo.rascunho.itens).toEqual([
+      { numero_item: 1, preco: null, marca: null, piso: 5 },
+    ]);
+  });
+
+  test("o Piso faz parte da versão aprovada: mudar invalida", async () => {
+    const id = await semearEdital();
+    const { cookies } = await entrar();
+    const proposta = { itens: [{ numero_item: 1, preco: 10, piso: 8 }] };
+
+    await aprovar(cookies, id, proposta);
+    const guardado = await guardar(cookies, id, {
+      itens: [{ numero_item: 1, preco: 10, piso: 9 }],
+    });
+
+    expect(guardado.corpo.rascunho.aprovacao).toEqual({
+      aprovada: false,
+      aprovado_em: expect.any(String),
+      mudancas: ["o Piso do item 1"],
+    });
   });
 });

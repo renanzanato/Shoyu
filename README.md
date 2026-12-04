@@ -677,18 +677,24 @@ começa com as Configurações da Empresa. Guarda sozinha, um pouco depois de
 cada mudança, e mostra "Rascunho guardado" ou o motivo da recusa.
 
 - `GET /api/v1/minha-empresa/propostas/<edital_id>`: `{ rascunho: null }`
-  antes de guardar, ou `{ rascunho: { itens: [{ numero_item, preco, marca
-}], dados: { endereco, email, telefone, representante, cpf, banco },
+  antes de guardar, ou `{ rascunho: { itens: [{ numero_item, preco, marca,
+piso }], dados: { endereco, email, telefone, representante, cpf, banco },
 aprovacao } }` (ver "Aprovação da Proposta").
 - `PUT /api/v1/minha-empresa/propostas/<edital_id>`, no mesmo formato:
-  guarda tudo de uma vez. O preço vem como número ou como a pessoa digitou
-  (`"R$ 1.234,50"`); item sem preço nem marca sai.
+  guarda tudo de uma vez. O preço e o Piso vêm como número ou como a pessoa
+  digitou (`"R$ 1.234,50"`); item sem preço, marca nem Piso sai.
 
 As validações ficam no servidor, para quem mais montar a Proposta
 reaproveitar, e a recusa (400) diz o motivo: o item existe no edital, o
-preço é maior que zero, item exclusivo ou com cota de ME/EPP só para ME e
+preço e o Piso são maiores que zero, o Piso não passa do preço, item
+exclusivo ou com cota de ME/EPP só para ME e
 EPP, e o prazo de propostas do edital não venceu. Sem sessão, 401; sem
 empresa escolhida, 409; guardar para edital que não existe, 404.
+
+**Piso** (issue #89): o menor preço que a empresa aceita por item, na
+coluna "Piso" da página, que não sai no PDF (`so-na-tela`). Antes do
+"aprovo", a página lista os itens com preço e sem Piso como "Sem lance
+automático".
 
 **De quem é:** como as Configurações da Empresa, do Usuário para a empresa
 que ele acompanha: outro Usuário não vê nem muda, e o rascunho sai quando
@@ -698,8 +704,8 @@ a conta, com o mesmo cuidado de LGPD das Configurações.
 ## Aprovação da Proposta
 
 O "aprovo" da empresa a uma versão da Proposta (issue #88), na página de
-proposta, botão "Aprovo esta proposta". A versão são os itens com preço e
-marca, os dados da empresa (com a razão social e o CNPJ), as declarações
+proposta, botão "Aprovo esta proposta". A versão são os itens com preço,
+marca e Piso, os dados da empresa (com a razão social e o CNPJ), as declarações
 (`models/declaracoes.js`) e a versão do edital no PNCP
 (`data_atualizacao_global`). Fica guardada nas colunas `aprovacao` e
 `aprovado_em` do rascunho.

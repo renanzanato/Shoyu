@@ -242,3 +242,47 @@ describe("Aprovação", () => {
     expect(html).toMatch(/<button[^>]*>Aprovo esta proposta<\/button>/);
   });
 });
+
+// O Piso por item (issue #89): só na tela, nunca no papel, e os itens
+// cotados sem Piso aparecem antes do "aprovo".
+describe("Piso", () => {
+  test("abre com o Piso guardado, numa coluna que não sai na impressão", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.guardar(req.conta.id, id, {
+      itens: [{ numero_item: 1, preco: 10, piso: 8.5 }],
+    });
+
+    const html = await pagina(id, req);
+
+    expect(html).toContain('<th class="so-na-tela">Piso</th>');
+    expect(html).toMatch(
+      /<td class="so-na-tela"><input[^>]*aria-label="Piso do item 1"[^>]*value="R\$ 8,50"/,
+    );
+  });
+
+  test("antes do aprovo, mostra os itens cotados sem lance automático", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.guardar(req.conta.id, id, {
+      itens: [
+        { numero_item: 1, preco: 10 },
+        { numero_item: 2, preco: 20, piso: 15 },
+      ],
+    });
+
+    const html = await pagina(id, req);
+
+    expect(html).toContain("Sem lance automático (sem Piso): item 1.");
+  });
+
+  test("todos os itens cotados com Piso: nada a avisar", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.guardar(req.conta.id, id, {
+      itens: [{ numero_item: 2, preco: 20, piso: 15 }],
+    });
+
+    expect(await pagina(id, req)).not.toContain("Sem lance automático");
+  });
+});

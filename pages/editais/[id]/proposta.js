@@ -31,7 +31,8 @@ import sessao from "models/sessao.js";
 // da Proposta (issue #57), no servidor: reabrir a página, em outro
 // navegador também, traz tudo de volta. O "aprovo" (issue #88) vale para a
 // versão que está na tela; o que mudar depois, ou o edital retificado no
-// PNCP, pede um novo.
+// PNCP, pede um novo. O Piso de cada item (issue #89) entra na versão
+// aprovada e fica só na tela: nunca sai na Proposta impressa.
 
 const VALIDADE_DA_PROPOSTA_EM_DIAS = 60;
 
@@ -159,6 +160,23 @@ function Campo({
             onChange: (evento) => aoMudar(evento.target.value),
           }
         : {})}
+    />
+  );
+}
+
+// O valor em reais de um item (o preço ou o Piso): formata ao sair do
+// campo.
+function CampoDeValor({ rotuloAcessivel, valor, aoMudar }) {
+  return (
+    <input
+      className="campo campo-preco"
+      type="text"
+      inputMode="decimal"
+      placeholder="R$ 0,00"
+      aria-label={rotuloAcessivel}
+      value={valor ?? ""}
+      onChange={(evento) => aoMudar(evento.target.value)}
+      onBlur={(evento) => aoMudar(precoFormatado(evento.target.value))}
     />
   );
 }
@@ -300,6 +318,7 @@ function PropostaDePreco({
                 <th>Qtd.</th>
                 <th className="so-na-tela">Estimado (un.)</th>
                 <th>Preço unitário</th>
+                <th className="so-na-tela">Piso</th>
                 <th>Total</th>
               </tr>
             </thead>
@@ -332,21 +351,17 @@ function PropostaDePreco({
                       {formatarValor(item.valor_unitario_estimado)}
                     </td>
                     <td>
-                      <input
-                        className="campo campo-preco"
-                        type="text"
-                        inputMode="decimal"
-                        placeholder="R$ 0,00"
-                        aria-label={`Preço unitário do item ${item.numero_item}`}
-                        value={precos[item.id] ?? ""}
-                        onChange={(evento) =>
-                          mudarItem(numero, { preco: evento.target.value })
-                        }
-                        onBlur={(evento) =>
-                          mudarItem(numero, {
-                            preco: precoFormatado(evento.target.value),
-                          })
-                        }
+                      <CampoDeValor
+                        rotuloAcessivel={`Preço unitário do item ${numero}`}
+                        valor={precos[item.id]}
+                        aoMudar={(preco) => mudarItem(numero, { preco })}
+                      />
+                    </td>
+                    <td className="so-na-tela">
+                      <CampoDeValor
+                        rotuloAcessivel={`Piso do item ${numero}`}
+                        valor={itens[numero]?.piso}
+                        aoMudar={(piso) => mudarItem(numero, { piso })}
                       />
                     </td>
                     <td>
@@ -363,6 +378,7 @@ function PropostaDePreco({
                 <td colSpan={3}>Valor total da proposta</td>
                 <td className="so-na-tela" />
                 <td />
+                <td className="so-na-tela" />
                 <td>
                   <strong>{formatarValor(total)}</strong>
                 </td>
@@ -507,6 +523,7 @@ function inicioDoRascunho(rascunho, preenchido) {
         {
           preco: item.preco === null ? "" : formatarValor(item.preco),
           marca: item.marca ?? "",
+          piso: item.piso === null ? "" : formatarValor(item.piso),
         },
       ]),
     ),
@@ -607,7 +624,13 @@ function useRascunho(
       ...atual,
       itens: {
         ...atual.itens,
-        [numero]: { preco: "", marca: "", ...atual.itens[numero], ...mudanca },
+        [numero]: {
+          preco: "",
+          marca: "",
+          piso: "",
+          ...atual.itens[numero],
+          ...mudanca,
+        },
       },
     }));
   }
@@ -659,8 +682,19 @@ function useRascunho(
   };
 }
 
+// Os itens cotados sem Piso: o Shoyu não dá lance automático neles.
+function semLanceAutomatico(edital, itens) {
+  return edital.itens
+    .map((item) => item.numero_item)
+    .filter(
+      (numero) =>
+        lerValor(itens[numero]?.preco) > 0 &&
+        !(lerValor(itens[numero]?.piso) > 0),
+    );
+}
+
 // Se a versão na tela está aprovada, ou o que mudou desde o "aprovo".
-function Aprovacao({ aprovacao, aprovando, aprovar }) {
+function Aprovacao({ aprovacao, aprovando, aprovar, semPiso }) {
   const aprovada = aprovacao?.aprovada === true;
   let texto = "A proposta ainda não foi aprovada.";
 
@@ -677,6 +711,12 @@ function Aprovacao({ aprovacao, aprovando, aprovar }) {
       <p className={aprovada ? undefined : "aviso"} aria-live="polite">
         {texto}
       </p>
+      {semPiso.length > 0 && (
+        <p className="fraco">
+          Sem lance automático (sem Piso):{" "}
+          {semPiso.length === 1 ? "item" : "itens"} {semPiso.join(", ")}.
+        </p>
+      )}
       <button
         className="btn b2"
         type="button"
@@ -741,8 +781,9 @@ export default function MontarProposta({
             A proposta e as declarações já saem com os dados da empresa.
             Preencha os preços e os campos em branco e salve em PDF. O que você
             preenche fica guardado no rascunho, e só os itens com preço saem no
-            PDF. Se o edital tiver modelo próprio, confira e use o texto dele.
-            Endereço, representante e banco vêm das{" "}
+            PDF. O Piso de cada item é o menor preço que você aceita no lance
+            automático, e não sai no PDF. Se o edital tiver modelo próprio,
+            confira e use o texto dele. Endereço, representante e banco vêm das{" "}
             <a href="/app#configuracoes">Configurações</a> do painel.
           </p>
           <div className="acoes">
@@ -760,6 +801,7 @@ export default function MontarProposta({
             aprovacao={aprovacao}
             aprovando={aprovando}
             aprovar={aprovar}
+            semPiso={semLanceAutomatico(edital, itens)}
           />
         </section>
 

@@ -7,7 +7,7 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 const { ehMeEpp } = require("./prontidao.js");
 
 // O rascunho da Proposta (issue #57): um por Usuário e edital, com os itens
-// cotados (preço unitário e marca) e os dados da empresa que saem no papel.
+// cotados (preço unitário, marca e o Piso, issue #89) e os dados da empresa que saem no papel.
 // A página de proposta abre com ele e guarda o que se edita; item sem preço
 // fica fora da Proposta impressa.
 //
@@ -80,9 +80,10 @@ function textoLimpo(valor, nome) {
   return limpo || null;
 }
 
-// O preço chega como número ou como a pessoa digitou ("R$ 1.234,50").
-// Em branco, o item não está cotado (null).
-function precoDoItem(valor, numero) {
+// Um valor em reais do item (o preço ou o Piso), como número ou como a
+// pessoa digitou ("R$ 1.234,50"). Em branco, null: sem preço, o item não
+// está cotado; sem Piso, não tem lance automático.
+function valorDoItem(valor, nome) {
   if (valor === undefined || valor === null || valor === "") return null;
 
   const preco =
@@ -94,7 +95,7 @@ function precoDoItem(valor, numero) {
 
   if (preco === null || !Number.isFinite(preco) || preco <= 0) {
     throw new ErroNoRascunho(
-      `Confira o preço do item ${numero}: ele precisa ser um valor maior que zero.`,
+      `Confira ${nome}: ele precisa ser um valor maior que zero.`,
     );
   }
 
@@ -147,8 +148,16 @@ function validar(dados, { encontrado, empresa }) {
     }
     vistos.add(numero);
 
-    const preco = precoDoItem(vindo.preco, numero);
+    const preco = valorDoItem(vindo.preco, `o preço do item ${numero}`);
     const marca = textoLimpo(vindo.marca, `a marca do item ${numero}`);
+    const piso = valorDoItem(vindo.piso, `o Piso do item ${numero}`);
+
+    // O Piso é o menor preço que a empresa aceita: não passa do preço.
+    if (piso !== null && preco !== null && piso > preco) {
+      throw new ErroNoRascunho(
+        `O Piso do item ${numero} é maior que o preço: ele pode ser no máximo o preço.`,
+      );
+    }
 
     if (
       preco !== null &&
@@ -160,8 +169,8 @@ function validar(dados, { encontrado, empresa }) {
       );
     }
 
-    if (preco !== null || marca !== null) {
-      itens.push({ numero_item: numero, preco, marca });
+    if (preco !== null || marca !== null || piso !== null) {
+      itens.push({ numero_item: numero, preco, marca, piso });
     }
   }
 
@@ -221,6 +230,9 @@ function mudancas(aprovada, atual) {
     if (!mesmo(antes.get(numero)?.marca, agora.get(numero)?.marca)) {
       lista.push(`a marca do item ${numero}`);
     }
+    if (!mesmo(antes.get(numero)?.piso, agora.get(numero)?.piso)) {
+      lista.push(`o Piso do item ${numero}`);
+    }
   }
 
   for (const [campo, { nome }] of Object.entries(DADOS)) {
@@ -253,7 +265,8 @@ function paraResposta(linha, empresa) {
   const mudou = linha.aprovacao ? mudancas(linha.aprovacao, atual) : null;
 
   return {
-    itens: linha.itens,
+    // Rascunho guardado antes do Piso (issue #89) não tem a chave.
+    itens: linha.itens.map((item) => ({ ...item, piso: item.piso ?? null })),
     dados: atual.dados,
     aprovacao: linha.aprovacao
       ? {
