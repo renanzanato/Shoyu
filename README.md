@@ -738,8 +738,17 @@ passo vai para o histórico com a tela, e o comprovante da plataforma vai na
 Funil, com quem moveu = Shoyu. Sem credencial, nada muda: é o envio guiado
 da página de proposta.
 
-- Só envia com a Aprovação da versão atual, e uma vez só: um novo "aprovo"
-  depois de enviada não envia de novo.
+- Só envia com a Aprovação da versão atual, e uma vez por versão: o mesmo
+  "aprovo" de novo não reenvia.
+- **Nova Aprovação** (issue #91): até a abertura da sessão (o fim do prazo
+  de propostas no PNCP), a versão nova substitui a enviada na plataforma.
+  Os itens que saíram da versão ficam em branco, e o histórico guarda as
+  duas (`enviou_a_proposta` e `substituiu_a_proposta`). Com o prazo vencido,
+  o "aprovo" já é recusado (400). Depois da abertura (o Funil viu a sessão
+  em disputa ou habilitação, ou a plataforma não aceita mais mudança),
+  nada sai: vale a enviada, e a pessoa recebe um Aviso
+  (`proposta_nao_enviada`). A resposta marca `desatualizada: true` e a
+  página diz que a plataforma ficou com a versão anterior.
 - **Sem envio pela metade**: tudo é preenchido e conferido antes do clique
   em salvar. Se o Shoyu parar antes do clique, nada sai e a pessoa pode
   aprovar de novo. Se parar depois (a plataforma não confirmou, ou guardou
@@ -747,10 +756,11 @@ da página de proposta.
   repete. Nos dois casos a Sessão na plataforma para e chama a pessoa com
   um Aviso.
 - A resposta do rascunho traz `envio`: `null` (nada enviado pelo Shoyu), ou
-  `{ estado, mensagem, enviado_em, comprovante }`, com o estado `enviada`,
+  `{ estado, mensagem, desatualizada, enviado_em, comprovante }`, com o estado `enviada`,
   `falhou` ou `enviando`. Logo depois do "aprovo", pode vir também
   `nao_enviada`, com o motivo: sessão não pronta, plataforma ocupada,
-  edital fora do Compras.gov.br ou parada antes do clique.
+  edital fora do Compras.gov.br, sessão já aberta ou parada antes do
+  clique.
 
 As telas depois do Termo de Aceitação ainda não foram mapeadas (issue #114):
 o simulado dos testes e os seletores supõem os campos de valor e marca no

@@ -268,6 +268,11 @@ function envioParaResposta(linha) {
   return {
     estado: linha.envio_estado,
     mensagem: MENSAGENS_DO_ENVIO[linha.envio_estado],
+    // A plataforma tem uma versão anterior à última Aprovação (a nova não
+    // saiu: a sessão já tinha aberto, issue #91).
+    desatualizada:
+      linha.envio_estado === "enviada" &&
+      !mesmo(linha.envio_versao, linha.aprovacao),
     enviado_em: linha.enviado_em
       ? new Date(linha.enviado_em).toISOString()
       : null,

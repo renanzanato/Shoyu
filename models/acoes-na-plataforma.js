@@ -39,6 +39,11 @@ const DESCRICOES = {
   aceitou_o_termo: "Aceitou o Termo e as declarações que você aprovou",
   preencheu_a_proposta: "Preencheu a Proposta que você aprovou",
   enviou_a_proposta: "Enviou a Proposta: o comprovante da plataforma",
+  // A nova Aprovação (issue #91).
+  substituiu_a_proposta:
+    "Trocou a Proposta enviada pela versão nova: o comprovante da plataforma",
+  cadastro_encerrado:
+    "A plataforma não aceita mais mudança na Proposta: nada foi enviado",
 };
 
 // Quantas ações ficam por Usuário e empresa: as mais antigas saem.
@@ -60,6 +65,8 @@ const ACOES_POR_ORDEM = [
   "aceitou_o_termo",
   "preencheu_a_proposta",
   "enviou_a_proposta",
+  "substituiu_a_proposta",
+  "cadastro_encerrado",
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
