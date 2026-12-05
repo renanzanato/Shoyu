@@ -259,6 +259,17 @@ describe("resolverAmbienteDeTeste", () => {
     expect(envDoServidor.WHATSAPP_TOKEN).toBe("");
     expect(envDoServidor.WHATSAPP_PHONE_NUMBER_ID).toBe("");
     expect(envDoServidor.GEMINI_API_KEY).toBe("");
+    // Nenhum navegador nem endereço do Compras.gov.br de verdade (#79).
+    for (const nome of [
+      "NAVEGADOR_PROVEDOR",
+      "BROWSERBASE_API_KEY",
+      "BROWSERBASE_PROJECT_ID",
+      "COMPRAS_GOV_ENTRADA",
+      "COMPRAS_GOV_PARTICIPACOES",
+      "GOVBR_SSO_URL",
+    ]) {
+      expect(envDoServidor[nome]).toBe("");
+    }
 
     expect(envDoServidor.IA_PROVEDOR).toBe("anthropic");
     expect(envDoServidor.IA_MODELO).toBe("modelo-de-teste");
