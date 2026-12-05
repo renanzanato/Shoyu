@@ -1,3 +1,4 @@
+import envioDaProposta from "models/envio-da-proposta.js";
 import rascunhoDaProposta from "models/rascunho-da-proposta.js";
 import sessao from "models/sessao.js";
 
@@ -8,7 +9,8 @@ import sessao from "models/sessao.js";
 //   { rascunho: null | {
 //       itens: [{ numero_item, preco, marca, piso }],
 //       dados: { endereco, email, telefone, representante, cpf, banco },
-//       aprovacao: null | { aprovada, aprovado_em, mudancas: [texto] } } }
+//       aprovacao: null | { aprovada, aprovado_em, mudancas: [texto] },
+//       envio: null | { estado, mensagem, enviado_em, comprovante } } }
 // PUT /api/v1/minha-empresa/propostas/<edital_id>  (o mesmo formato)
 //   Guarda tudo de uma vez. O preço e o Piso (issue #89) vêm como número
 //   ou como digitado ("R$ 1.234,50"); item sem preço, marca nem Piso sai.
@@ -19,6 +21,11 @@ import sessao from "models/sessao.js";
 //   O "aprovo" (issue #88): guarda como o PUT e aprova essa versão. 400
 //   também sem item com preço. A Aprovação deixa de valer (aprovada: false,
 //   com o que mudou) quando o rascunho muda ou o edital é retificado.
+//   Com a credencial guardada, o "aprovo" dispara o envio (issue #90): o
+//   Shoyu cadastra a versão aprovada no Compras.gov.br e responde depois,
+//   com o envio: enviada (com o comprovante), falhou (parou depois de
+//   salvar; não repete) ou nao_enviada (nada saiu, com o motivo; aprovar de
+//   novo tenta outra vez). Sem credencial, envio null: o envio guiado.
 //
 // É de quem guardou, para a empresa que ele acompanha: 409 sem empresa.
 
@@ -57,6 +64,12 @@ async function rotaDoRascunhoDaProposta(request, response) {
       request.method === "GET"
         ? await rascunhoDaProposta.consultar(quem.id, editalId)
         : await ACOES[request.method](quem.id, editalId, request.body);
+
+    if (request.method === "POST") {
+      const envio = await envioDaProposta.depoisDoAprovo(quem.id, editalId);
+
+      if (envio) rascunho.envio = envio;
+    }
 
     return response.status(200).json({ rascunho });
   } catch (erro) {

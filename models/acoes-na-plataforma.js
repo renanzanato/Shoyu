@@ -35,6 +35,10 @@ const DESCRICOES = {
   respondeu_ao_pregoeiro: "Mandou a resposta ao pregoeiro",
   campo_de_resposta_fechado:
     "O campo de resposta estava fechado: nada foi enviado",
+  // O envio da Proposta (issue #90).
+  aceitou_o_termo: "Aceitou o Termo e as declarações que você aprovou",
+  preencheu_a_proposta: "Preencheu a Proposta que você aprovou",
+  enviou_a_proposta: "Enviou a Proposta: o comprovante da plataforma",
 };
 
 // Quantas ações ficam por Usuário e empresa: as mais antigas saem.
@@ -53,6 +57,9 @@ const ACOES_POR_ORDEM = [
   "escreveu_a_resposta",
   "respondeu_ao_pregoeiro",
   "campo_de_resposta_fechado",
+  "aceitou_o_termo",
+  "preencheu_a_proposta",
+  "enviou_a_proposta",
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

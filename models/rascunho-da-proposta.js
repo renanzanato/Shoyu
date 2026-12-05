@@ -254,6 +254,27 @@ function mudancas(aprovada, atual) {
   return lista;
 }
 
+// O que a página diz de cada estado do envio (issue #90).
+const MENSAGENS_DO_ENVIO = {
+  enviando: "O Shoyu está enviando a Proposta no Compras.gov.br agora.",
+  enviada: "O Shoyu enviou a Proposta no Compras.gov.br.",
+  falhou:
+    "O envio parou no meio. O Shoyu não repete no escuro: confira a Proposta no Compras.gov.br.",
+};
+
+function envioParaResposta(linha) {
+  if (!linha.envio_estado) return null;
+
+  return {
+    estado: linha.envio_estado,
+    mensagem: MENSAGENS_DO_ENVIO[linha.envio_estado],
+    enviado_em: linha.enviado_em
+      ? new Date(linha.enviado_em).toISOString()
+      : null,
+    comprovante: linha.envio_comprovante,
+  };
+}
+
 // `linha` vem com a data_atualizacao_global do edital junto.
 function paraResposta(linha, empresa) {
   if (!linha) return null;
@@ -275,6 +296,7 @@ function paraResposta(linha, empresa) {
           mudancas: mudou,
         }
       : null,
+    envio: envioParaResposta(linha),
   };
 }
 
@@ -394,8 +416,40 @@ async function aprovar(usuarioId, editalId, dados) {
   });
 }
 
+// A versão aprovada, para o envio (models/envio-da-proposta.js): só quando
+// a Aprovação vale para a versão atual (nada mudou desde o "aprovo", nem o
+// edital no PNCP). Devolve { empresa, linha (com o link do edital no
+// sistema de origem), aprovacao }, ou null.
+async function aprovadaParaEnviar(usuarioId, editalId) {
+  const empresa = await empresaDoUsuario.exigirEmpresa(usuarioId);
+  const resultado = await database.query({
+    text: `
+      SELECT rascunhos_da_proposta.*, editais.data_atualizacao_global,
+        editais.link_sistema_origem
+      FROM rascunhos_da_proposta
+      JOIN editais ON editais.id = rascunhos_da_proposta.edital_id
+      WHERE usuario_id = $1 AND edital_id = $2 AND empresa_id = $3;
+    `,
+    values: [usuarioId, editalId, empresa.id],
+  });
+  const linha = resultado.rows[0];
+
+  if (!linha?.aprovacao) return null;
+
+  const atual = versao(linha, {
+    editalAtualizadoEm: linha.data_atualizacao_global,
+    empresa,
+  });
+
+  if (mudancas(linha.aprovacao, atual).length > 0) return null;
+
+  return { empresa, linha, aprovacao: linha.aprovacao };
+}
+
 module.exports = {
   consultar,
+  aprovadaParaEnviar,
+  envioParaResposta,
   guardar,
   aprovar,
   ErroNoRascunho,

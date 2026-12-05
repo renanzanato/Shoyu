@@ -134,6 +134,14 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz a do envio da Proposta: só as colunas dele saem.
+  expect(await colunas("rascunhos_da_proposta")).toEqual(
+    expect.arrayContaining(["envio_estado", "envio_versao", "enviado_em"]),
+  );
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(todas);
+  expect(await colunas("rascunhos_da_proposta")).not.toContain("envio_estado");
+
   // Desfaz a da Aprovação da Proposta: só as colunas dela saem.
   expect(await colunas("rascunhos_da_proposta")).toEqual(
     expect.arrayContaining(["aprovacao", "aprovado_em"]),

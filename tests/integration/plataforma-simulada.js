@@ -17,9 +17,14 @@ const crypto = require("node:crypto");
 // - cnpjs: as empresas que o CPF representa no Compras.gov.br.
 // - aprovar(): a pessoa aprova no celular.
 // - derrubarSessoes(): o Compras.gov.br derruba todos os logins.
+// - falharAoSalvarProposta: true faz o Cadastrar propostas responder sem
+//   confirmar e sem guardar nada; trocarValorDaProposta: true guarda o
+//   primeiro item com outro valor (issue #90).
 // O que o teste confere:
 // - pedidosDeSegundoFator, dispositivosConfiaveis, preenchimentos (cada
 //   tela que recebeu um campo).
+// - propostas (o que o Cadastrar propostas guardou) e
+//   salvamentosDeProposta (cada clique em salvar, guardado ou não).
 
 // Cores para o teste da foto da tela (issue #97): os campos de credencial e
 // o CPF escrito na tela são verdes; o bloco de controle, azul. Na foto, o
@@ -107,6 +112,12 @@ async function criarPlataformaSimulada() {
     anexos: [],
     intencoes: [],
     respostas: [],
+    // O Cadastrar propostas (issue #90): cada envio que a plataforma
+    // guardou, com o que chegou.
+    propostas: [],
+    salvamentosDeProposta: 0,
+    falharAoSalvarProposta: false,
+    trocarValorDaProposta: false,
   };
 
   let urlDoGovbr;
@@ -460,6 +471,133 @@ async function criarPlataformaSimulada() {
     );
   }
 
+  // --- Cadastrar propostas (issue #90) -------------------------------------
+  //
+  // Do mapeamento (docs/compras-gov-telas, 23, 24 e 27): o #usuarioAtual
+  // com a empresa no cabeçalho, o bloco "Termo/declarações" com a caixa
+  // data-test="btn-aceitar-declaracoes" (os campos só abrem depois do
+  // aceite), a declaração de ME/EPP e cada item com data-test="situacao-item",
+  // "Proposta não cadastrada" e a seta data-test="btn-expandir-proposta".
+  //
+  // Suposto, até mapear a tela depois do aceite (issue #114): o valor
+  // unitário e a marca dentro do item expandido, os anexos da proposta e um
+  // botão só, "Salvar propostas", que guarda tudo de uma vez.
+
+  function enviadaPor(id, cnpj) {
+    return estado.propostas.findLast(
+      (proposta) => proposta.compra === id && proposta.cnpj === cnpj,
+    );
+  }
+
+  function telaDoCadastroDePropostas(id, compra, sessao, resultado = "") {
+    const enviada = enviadaPor(id, sessao.cnpj);
+    const itens = compra.itens
+      .map((item) => {
+        const cadastrado = enviada?.itens.find(
+          (proposto) => proposto.numero === item.numero,
+        );
+        const situacao = cadastrado
+          ? `<span data-test="situacao-item">Proposta cadastrada</span>
+            <span data-test="valor-proposta-item">R$ ${escapar(cadastrado.valor)}</span>
+            <span data-test="marca-proposta-item">${escapar(cadastrado.marca)}</span>`
+          : `<span data-test="situacao-item">Proposta não cadastrada</span>`;
+
+        return `<div class="item-da-compra" data-item="${item.numero}">
+          <span class="numero-do-item">${item.numero}</span> <span>${escapar(item.descricao)}</span>
+          ${situacao}
+          <button type="button" data-test="btn-expandir-proposta" aria-label="Expandir o item ${item.numero}"
+            onclick="this.nextElementSibling.hidden = !this.nextElementSibling.hidden">v</button>
+          <div class="proposta-do-item" hidden>
+            <label for="valor_${item.numero}">Valor unitário</label><input id="valor_${item.numero}" name="valor_${item.numero}" disabled>
+            <label for="marca_${item.numero}">Marca</label><input id="marca_${item.numero}" name="marca_${item.numero}" disabled>
+          </div></div>`;
+      })
+      .join("");
+
+    return html(
+      "Compras.gov.br",
+      `<header><div id="usuarioAtual"><p class="cpf-na-tela">${formatarCpf(estado.cpf)} - FULANO</p>
+        <p>${formatar(sessao.cnpj)} - EMPRESA</p></div><a href="/sair">Sair</a></header>
+      <h1>Cadastrar propostas</h1><p>Pregão eletrônico ${compra.numero}</p>
+      ${resultado}
+      <form method="post" action="/cadastro-propostas?compra=${id}" enctype="multipart/form-data">
+        <label>Termo/declarações</label>
+        <div>É necessário o aceite do termo e a escolha do enquadramento adequado da(s) declaração(ões) abaixo para iniciar o cadastramento das propostas.</div>
+        <p-checkbox data-test="btn-aceitar-declaracoes"><input type="checkbox" name="termo" value="sim" aria-label="Termo de Aceitação"
+          onchange="for (const campo of document.querySelectorAll('[disabled]')) campo.disabled = !this.checked;"></p-checkbox>
+        <a>Termo de Aceitação.</a><span>Declaro que cumpro e estou ciente de todas as declarações contidas no termo de aceitação.</span>
+        <fieldset data-test="declaracao-me-epp"><legend>Declaração para fornecedores ME/EPP e equiparados</legend>
+          <label><input type="radio" name="me_epp" value="sim" disabled> Sou ME/EPP ou equiparado</label>
+          <label><input type="radio" name="me_epp" value="nao" disabled> Não sou ME/EPP</label></fieldset>
+        <div>Itens</div>${itens}
+        <label for="anexos">Anexos da proposta</label><input id="anexos" type="file" name="anexos" multiple disabled>
+        <button type="submit" disabled>Salvar propostas</button>
+      </form>`,
+    );
+  }
+
+  // Os campos e os arquivos de um formulário multipart.
+  async function formularioMultipart(request) {
+    const partes = [];
+    for await (const parte of request) partes.push(parte);
+    const corpo = Buffer.concat(partes).toString("latin1");
+    const campos = {};
+    const arquivos = [];
+
+    for (const [, nome, arquivo, conteudo] of corpo.matchAll(
+      /name="([^"]+)"(?:; filename="([^"]*)")?[^\r]*\r\n(?:[^\r]+\r\n)*\r\n([\s\S]*?)\r\n--/g,
+    )) {
+      if (arquivo === undefined) {
+        campos[nome] = Buffer.from(conteudo, "latin1").toString("utf8");
+      } else if (arquivo) {
+        arquivos.push({ nome: arquivo, tamanho: conteudo.length });
+      }
+    }
+
+    return { campos, arquivos };
+  }
+
+  async function salvarPropostas(request, response, id, compra, sessao) {
+    const { campos, arquivos } = await formularioMultipart(request);
+    let resultado;
+    estado.salvamentosDeProposta++;
+
+    if (estado.falharAoSalvarProposta) {
+      resultado = `<p class="resultado-da-acao" role="alert">Erro inesperado. Tente novamente.</p>`;
+    } else if (campos.termo !== "sim" || !campos.me_epp) {
+      resultado = aviso(
+        "É necessário o aceite do termo e a escolha do enquadramento.",
+      );
+    } else {
+      const itens = compra.itens
+        .filter((item) => campos[`valor_${item.numero}`])
+        .map((item, indice) => ({
+          numero: item.numero,
+          valor:
+            estado.trocarValorDaProposta && indice === 0
+              ? "1,00"
+              : campos[`valor_${item.numero}`],
+          marca: campos[`marca_${item.numero}`] ?? "",
+        }));
+
+      estado.propostas.push({
+        compra: id,
+        cnpj: sessao.cnpj,
+        termo: true,
+        meEpp: campos.me_epp === "sim",
+        itens,
+        anexos: arquivos,
+      });
+      resultado = aviso("Propostas cadastradas com sucesso.");
+    }
+
+    return responder(
+      response,
+      200,
+      telaDoCadastroDePropostas(id, compra, sessao, resultado),
+    );
+  }
+
   function sessaoDe(request) {
     const sessao = estado.sessoes.get(cookies(request).sessao_compras);
 
@@ -541,6 +679,31 @@ async function criarPlataformaSimulada() {
       );
     }
 
+    if (url.pathname === "/cadastro-propostas") {
+      if (!sessao?.cnpj) return redirecionar(response, "/entrada");
+
+      const id = url.searchParams.get("compra");
+      const compra = estado.compras.get(id);
+
+      if (!compra) {
+        return responder(
+          response,
+          404,
+          html("Compras.gov.br", "<p>Compra não encontrada.</p>"),
+        );
+      }
+
+      if (request.method === "POST") {
+        return salvarPropostas(request, response, id, compra, sessao);
+      }
+
+      return responder(
+        response,
+        200,
+        telaDoCadastroDePropostas(id, compra, sessao),
+      );
+    }
+
     if (url.pathname.startsWith("/sessao-publica") && !sessao?.cnpj) {
       return redirecionar(response, "/entrada");
     }
@@ -589,6 +752,7 @@ async function criarPlataformaSimulada() {
     govbr: urlDoGovbr,
     entrada: `${urlDoCompras}/entrada`,
     participacoes: `${urlDoCompras}/sessao-publica/participacoes`,
+    cadastroDePropostas: `${urlDoCompras}/cadastro-propostas`,
     // A pessoa aprova no celular todos os pedidos abertos.
     aprovar() {
       for (const pedido of estado.pedidos) estado.aprovadas.add(pedido);
@@ -602,10 +766,12 @@ async function criarPlataformaSimulada() {
     // Uma compra em que `participantes` mandaram proposta. A fase começa
     // como "Divulgada"; o teste muda o resto direto no objeto devolvido:
     // fase, situacao[cnpj], convocacao, recurso, ou com pregoeiroDiz.
-    abrirCompra(id, { participantes, numero = "90001/2026" }) {
+    // `itens`: [{ numero, descricao }], para o Cadastrar propostas.
+    abrirCompra(id, { participantes = [], numero = "90001/2026", itens = [] }) {
       const compra = {
         numero,
         participantes,
+        itens,
         fase: "Divulgada",
         situacao: {},
         mensagens: [],

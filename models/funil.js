@@ -262,6 +262,34 @@ async function registrarFaseDaSessao(
   return gravado.rows[0] ?? null;
 }
 
+// O Shoyu enviou a Proposta na plataforma (issue #90): o edital vai para
+// Proposta enviada, como quem moveu = Shoyu e a fonte. Entra no Funil se não
+// estava; só anda para a frente (de Analisando ou Documentos) e nunca tira
+// de Descartados. Devolve { movido }, ou null se o edital ficou onde estava.
+async function registrarPropostaEnviada(
+  { usuarioId, empresaId, editalId },
+  { fonte },
+) {
+  const gravado = await database.query({
+    text: `
+      INSERT INTO funil
+        (usuario_id, empresa_id, edital_id, etapa, movido_por, fonte)
+      VALUES ($1, $2, $3, 'proposta_enviada', 'shoyu', $4)
+      ON CONFLICT (usuario_id, empresa_id, edital_id) DO UPDATE
+        SET etapa = 'proposta_enviada',
+          movido_por = 'shoyu',
+          fonte = EXCLUDED.fonte,
+          atualizado_em = now()
+        WHERE funil.etapa IN ('analisando', 'documentos')
+      RETURNING true AS movido;
+    `,
+    values: [usuarioId, empresaId, editalId, fonte],
+  });
+
+  return gravado.rows[0] ?? null;
+}
+
+exports.registrarPropostaEnviada = registrarPropostaEnviada;
 exports.registrarFaseDaSessao = registrarFaseDaSessao;
 exports.ETAPAS = ETAPAS;
 exports.ETAPAS_ACOMPANHADAS = ETAPAS_ACOMPANHADAS;
