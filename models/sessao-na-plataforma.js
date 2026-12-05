@@ -53,6 +53,8 @@ const MOTIVOS = {
     "O gov.br não aceitou o código. Tente de novo com o código que aparece no app agora.",
   sem_acesso_a_empresa:
     "O CPF entrou no Compras.gov.br, mas não como a sua empresa. Confira se ele representa o CNPJ lá.",
+  sem_acesso_de_fornecedor:
+    "O CPF entrou no gov.br, mas o Compras.gov.br não deu a ele acesso de fornecedor. Credencie a empresa no SICAF ou peça ao administrador dela no Compras.gov.br que libere o CPF.",
   tela_desconhecida:
     "O Shoyu encontrou uma tela que não conhece e parou, sem adivinhar.",
   tela_parada: "A tela não andou, e o Shoyu parou sem repetir nada.",

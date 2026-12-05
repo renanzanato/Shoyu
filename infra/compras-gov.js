@@ -7,7 +7,9 @@
 // pessoa (aprovar no celular, digitar o código) ou até entrar.
 //
 // Nenhuma plataforma documenta essas telas: os seletores ficam juntos em
-// TELAS, para ajustar quando o gov.br ou o Compras.gov.br mudarem. O que
+// TELAS, para ajustar quando o gov.br ou o Compras.gov.br mudarem. As
+// telas de verdade, mapeadas com uma conta real (issue #76), estão em
+// docs/compras-gov-telas-do-fornecedor.md. O que
 // não se reconhece para tudo (ADR 0003): o Shoyu não adivinha.
 //
 // Configuração:
@@ -30,6 +32,12 @@ const TELAS = {
   aprovacaoNoApp: /aprove .*(aplicativo|app) gov\.?br/i,
   naoPedirDeNovo: /n[ãa]o (solicitar|pedir) (novamente|de novo)/i,
   entrarComGovbr: /entrar com (o )?gov\.?br/i,
+  // O loginPortal.asp mostra um cartão por perfil; o "Entrar com Gov.br"
+  // só aparece depois de abrir o do Fornecedor Brasileiro.
+  perfilDoFornecedor: /^\s*fornecedor brasileiro\s*$/i,
+  // "Prezado Usuário" (ajudaSicaf.asp): o CPF entrou no gov.br, mas não tem
+  // acesso de fornecedor no Compras.gov.br.
+  semAcessoDeFornecedor: /credencie-se aqui/i,
   sair: /^\s*sair\s*$/i,
 };
 
@@ -58,6 +66,18 @@ function cnpjFormatado(cnpj) {
   );
 }
 
+// Um link ou um botão com esse nome: as telas usam os dois para a mesma
+// coisa.
+function clicavel(raiz, nome) {
+  return raiz
+    .getByRole("link", { name: nome })
+    .or(raiz.getByRole("button", { name: nome }));
+}
+
+function cartaoDoFornecedor(pagina) {
+  return pagina.getByText(TELAS.perfilDoFornecedor);
+}
+
 async function visivel(localizador) {
   return localizador
     .first()
@@ -84,20 +104,32 @@ async function reconhecer(pagina, cnpj) {
     return "desconhecida";
   }
 
-  const sair = pagina
-    .getByRole("link", { name: TELAS.sair })
-    .or(pagina.getByRole("button", { name: TELAS.sair }));
-  const logada = await visivel(sair);
-  const texto = await pagina
-    .locator("body")
-    .innerText()
-    .catch(() => "");
+  // A área do fornecedor (intro.htm) é uma página de frames: a empresa e o
+  // Sair ficam dentro deles, e a página de cima não tem texto.
+  let logada = false;
+  let texto = "";
+
+  for (const frame of pagina.frames()) {
+    logada ||= await visivel(clicavel(frame, TELAS.sair));
+    // `evaluate`, e não `locator("body")`: a página de frames não tem body,
+    // e o localizador ficaria esperando um.
+    texto += await frame
+      .evaluate(() => document.body?.innerText ?? "")
+      .catch(() => "");
+  }
+
   const daEmpresa = texto.includes(cnpjFormatado(cnpj)) || texto.includes(cnpj);
 
   if (logada && daEmpresa) return "logada";
   if (await visivel(opcaoDaEmpresa(pagina, cnpj))) return "escolher_empresa";
   if (logada) return "outra_empresa";
+  if (await visivel(clicavel(pagina, TELAS.semAcessoDeFornecedor))) {
+    return "sem_acesso_de_fornecedor";
+  }
   if (await visivel(botaoDoGovbr(pagina))) return "entrada";
+  if (await visivel(cartaoDoFornecedor(pagina))) {
+    return "escolher_perfil";
+  }
 
   return "desconhecida";
 }
@@ -105,15 +137,11 @@ async function reconhecer(pagina, cnpj) {
 function opcaoDaEmpresa(pagina, cnpj) {
   const nome = new RegExp(cnpjFormatado(cnpj).replace(/[./-]/g, "\\$&"));
 
-  return pagina
-    .getByRole("link", { name: nome })
-    .or(pagina.getByRole("button", { name: nome }));
+  return clicavel(pagina, nome);
 }
 
 function botaoDoGovbr(pagina) {
-  return pagina
-    .getByRole("link", { name: TELAS.entrarComGovbr })
-    .or(pagina.getByRole("button", { name: TELAS.entrarComGovbr }));
+  return clicavel(pagina, TELAS.entrarComGovbr);
 }
 
 // Marca "não pedir de novo neste navegador", se a tela oferece: é o que
@@ -147,7 +175,8 @@ function semConsulta(endereco) {
 }
 
 // A foto da tela, com a credencial coberta: os campos de senha, de CPF e de
-// código, e qualquer texto com o CPF (com ou sem pontuação). Sem foto se o
+// código, e qualquer texto com o CPF (com ou sem pontuação), em todos os
+// frames. Sem foto se o
 // navegador não deixar: o passo vai para o histórico mesmo assim.
 async function fotografar(pagina, cpf) {
   const cpfComPontos = cpf.replace(
@@ -162,13 +191,17 @@ async function fotografar(pagina, cpf) {
       animations: "disabled",
       timeout: ESPERA_DA_TELA_MS,
       maskColor: COR_DA_COBERTURA,
-      mask: [
-        pagina.locator(TELAS.senha),
-        pagina.locator(TELAS.cpf),
-        pagina.locator(TELAS.codigo),
-        pagina.getByText(cpf),
-        pagina.getByText(cpfComPontos),
-      ],
+      // Em cada frame: a área do fornecedor (intro.htm) mostra o CPF de
+      // quem entrou dentro de um.
+      mask: pagina
+        .frames()
+        .flatMap((frame) => [
+          frame.locator(TELAS.senha),
+          frame.locator(TELAS.cpf),
+          frame.locator(TELAS.codigo),
+          frame.getByText(cpf),
+          frame.getByText(cpfComPontos),
+        ]),
     });
   } catch {
     return null;
@@ -184,7 +217,7 @@ async function fotografar(pagina, cpf) {
 // "aguardando_pessoa" (com `motivo`: captcha; a pessoa resolve pela tela ao
 // vivo e a próxima chamada continua de onde ela deixou) ou "parou" (com
 // `motivo`: credencial_recusada, codigo_recusado, sem_acesso_a_empresa,
-// tela_desconhecida, tela_parada).
+// sem_acesso_de_fornecedor, tela_desconhecida, tela_parada).
 async function avancar(
   pagina,
   { cpf, senha, cnpj, codigo, comecar, registrar = async () => {} },
@@ -234,13 +267,27 @@ async function avancar(
       return terminar({ estado: "aguardando_pessoa", motivo: "captcha" });
     }
     if (tela === "outra_empresa") {
+      // A área do fornecedor é de frames: o da empresa pode chegar depois
+      // do Sair. Olha de novo antes de dizer que é outra empresa.
+      if (!repetida) {
+        await pagina.waitForTimeout(ESPERA_CURTA_MS);
+        continue;
+      }
+
       return terminar(parou("sem_acesso_a_empresa"));
+    }
+    if (tela === "sem_acesso_de_fornecedor") {
+      return terminar(parou("sem_acesso_de_fornecedor"));
     }
 
     if (tela === "entrada") {
       if (repetida) return terminar(parou("tela_parada"));
       await registrarTela("entrou_com_govbr");
       await botaoDoGovbr(pagina).first().click();
+    } else if (tela === "escolher_perfil") {
+      if (repetida) return terminar(parou("tela_parada"));
+      await registrarTela("abriu_o_perfil_do_fornecedor");
+      await cartaoDoFornecedor(pagina).first().click();
     } else if (tela === "cpf") {
       if (repetida) return terminar(parou("credencial_recusada"));
       await pagina.locator(TELAS.cpf).fill(cpf);

@@ -187,6 +187,17 @@ describe("primeira entrada", () => {
     expect(parou.corpo.sessao.motivo).toMatch(/não como a sua empresa/);
   });
 
+  test("o CPF não tem acesso de fornecedor: para e aponta o SICAF", async () => {
+    sim.plataforma.estado.semAcessoDeFornecedor = true;
+    const { cookies } = await entrarNoShoyu();
+
+    const parou = await primeiraEntrada(cookies);
+
+    expect(parou.corpo.sessao.estado).toBe("parou");
+    expect(parou.corpo.sessao.motivo).toMatch(/SICAF/);
+    expect((await linha()).navegador_id).toBeNull();
+  });
+
   test("a espera pela aprovação acaba no tempo", async () => {
     const { cookies } = await entrarNoShoyu();
     await entrar(cookies);
