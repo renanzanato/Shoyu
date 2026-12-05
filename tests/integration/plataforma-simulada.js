@@ -15,6 +15,8 @@ const crypto = require("node:crypto");
 // - telaEstranha: true troca a tela depois da senha por uma que o Shoyu não
 //   conhece.
 // - cnpjs: as empresas que o CPF representa no Compras.gov.br.
+// - semAcessoDeFornecedor: true faz o Compras.gov.br devolver o CPF, na
+//   volta do gov.br, para a tela "Prezado Usuário" (ajudaSicaf.asp).
 // - aprovar(): a pessoa aprova no celular.
 // - derrubarSessoes(): o Compras.gov.br derruba todos os logins.
 // O que o teste confere:
@@ -93,6 +95,7 @@ async function criarPlataformaSimulada() {
     captcha: false,
     telaEstranha: false,
     cnpjs: [],
+    semAcessoDeFornecedor: false,
     pedidosDeSegundoFator: 0,
     dispositivosConfiaveis: 0,
     preenchimentos: [],
@@ -473,12 +476,19 @@ async function criarPlataformaSimulada() {
     if (url.pathname === "/entrada") {
       if (sessao?.cnpj) return redirecionar(response, "/area");
 
+      // Como o loginPortal.asp de verdade (docs/compras-gov-telas, 06 e
+      // 07): um cartão por perfil, e o "Entrar com Gov.br" só aparece
+      // depois de abrir o cartão do Fornecedor Brasileiro.
       return responder(
         response,
         200,
         html(
           "Compras.gov.br",
-          `<h1>Área do fornecedor</h1><a href="${urlDoGovbr}/login">Entrar com gov.br</a>`,
+          `<h1>Acesse sua Conta</h1><p>Selecione o perfil desejado.</p>
+          <div class="perfil"><a href="#" onclick="document.getElementById('brasileiro').hidden = false; return false;">Fornecedor Brasileiro</a>
+            <div id="brasileiro" hidden><a href="#">Ajuda</a> <a href="${urlDoGovbr}/login">Entrar com Gov.br</a></div></div>
+          <div class="perfil"><a href="#">Fornecedor Estrangeiro</a></div>
+          <div class="perfil"><a href="#">Governo</a></div>`,
         ),
       );
     }
@@ -488,6 +498,21 @@ async function criarPlataformaSimulada() {
       const nova = estado.sessoes.get(ticket);
 
       if (!nova) return redirecionar(response, "/entrada");
+
+      // Como o ajudaSicaf.asp de verdade (docs/compras-gov-telas, 09).
+      if (estado.semAcessoDeFornecedor) {
+        return responder(
+          response,
+          200,
+          html(
+            "Compras.gov.br",
+            `<p>Prezado Usuário.</p>
+            <p>Caso a sua Empresa já esteja credenciada para fornecer para o Governo, e você não consegue acessar o Compras.gov.br, entre em contato com o seu Usuário Administrador.</p>
+            <p>Caso a sua Empresa ainda não esteja credenciada para fornecer para o Governo, acesse o SICAF e realize seu credenciamento.</p>
+            <button type="button">Voltar</button> <button type="button">Credencie-se aqui</button>`,
+          ),
+        );
+      }
 
       nova.valida = true;
       // Cookie de sessão: some quando o navegador fecha.
@@ -528,16 +553,39 @@ async function criarPlataformaSimulada() {
       return redirecionar(response, "/area");
     }
 
+    // Como o intro.htm de verdade (docs/compras-gov-telas, 15 a 18): uma
+    // página de frames. A empresa, o CPF de quem entrou e o Sair ficam no
+    // frame do cabeçalho; a página de cima não tem texto nenhum.
     if (url.pathname === "/area") {
       if (!sessao?.cnpj) return redirecionar(response, "/entrada");
 
       return responder(
         response,
         200,
+        `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Compras.gov.br</title></head>
+        <frameset rows="200,*"><frame name="cabecalho" src="/area/cabecalho"><frame name="principal" src="/area/principal"></frameset></html>`,
+      );
+    }
+
+    if (url.pathname === "/area/cabecalho" && sessao?.cnpj) {
+      return responder(
+        response,
+        200,
         html(
           "Compras.gov.br",
-          `<h1>Área do fornecedor</h1><p>Fornecedor: EMPRESA ${formatar(sessao.cnpj)}</p><a href="/sair">Sair</a>`,
+          `<p>Área de Trabalho do Fornecedor Brasileiro</p>
+          <p>${formatar(sessao.cnpj)} - EMPRESA</p>
+          <p class="cpf-na-tela">Usuário: ${formatarCpf(estado.cpf)} - FULANO</p>
+          <nav><a href="#">Dados Cadastrais</a> <a href="#">Compras</a> <a href="/sair" target="_top">Sair</a></nav>`,
         ),
+      );
+    }
+
+    if (url.pathname === "/area/principal" && sessao?.cnpj) {
+      return responder(
+        response,
+        200,
+        html("Compras.gov.br", "<h1>Seus Dados Cadastrais</h1>"),
       );
     }
 

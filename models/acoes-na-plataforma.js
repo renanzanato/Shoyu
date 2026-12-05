@@ -12,6 +12,7 @@ const empresaDoUsuario = require("./empresa-do-usuario.js");
 // O que o painel diz de cada ação.
 const DESCRICOES = {
   abriu_a_entrada: "Abriu a entrada do fornecedor no Compras.gov.br",
+  abriu_o_perfil_do_fornecedor: "Abriu o perfil Fornecedor Brasileiro",
   entrou_com_govbr: "Clicou em Entrar com gov.br",
   preencheu_o_cpf: "Preencheu o CPF e continuou",
   preencheu_a_senha: "Preencheu a senha e entrou",

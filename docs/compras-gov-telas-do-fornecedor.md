@@ -97,6 +97,26 @@ O que o HTML da 27 mostra para os seletores de `infra/compras-gov.js`:
   Nenhum desafio apareceu nessa tela, mas o captcha está carregado e pode
   aparecer numa ação.
 
+## O que o login do Shoyu supõe e falta conferir
+
+O login (`infra/compras-gov.js`) e o Compras.gov.br simulado dos testes
+(`tests/integration/plataforma-simulada.js`) seguem estas telas. Algumas
+coisas não aparecem nas capturas e ficaram supostas:
+
+- **Área do fornecedor (`intro.htm`)**: em que frame ficam a empresa, o CPF
+  e o Sair. O simulado põe os três no frame do cabeçalho. Se o Sair vier
+  antes da empresa, o Shoyu olha de novo uma vez antes de parar com "não
+  como a sua empresa".
+- **Cartão do perfil**: o Shoyu procura um elemento com o texto exato
+  "Fornecedor Brasileiro". O cartão de verdade troca a página para
+  `loginPortalFornecedor.asp`; o simulado só mostra o botão na mesma página.
+- **"Prezado Usuário"**: o Shoyu procura o "Credencie-se aqui" só na
+  página de cima. Se essa tela tiver frames, ela para como tela
+  desconhecida, sem o motivo próprio.
+
+Salvar o HTML do `intro.htm` (com os frames) e do `loginPortal.asp`
+resolve as três.
+
 ## O que falta para fechar a #76
 
 - **Segundo fator e sessão expirada**: a tela do código ou da aprovação no

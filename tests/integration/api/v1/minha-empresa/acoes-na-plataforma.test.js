@@ -80,6 +80,7 @@ test("cada passo da primeira entrada aparece no histórico, com a tela", async (
     "preencheu_a_senha",
     "preencheu_o_cpf",
     "entrou_com_govbr",
+    "abriu_o_perfil_do_fornecedor",
     "abriu_a_entrada",
   ]);
   expect(corpo.acoes[0]).toEqual({
@@ -112,6 +113,21 @@ test("a tela da senha sai com a senha e o CPF cobertos", async () => {
     // verde sobra na foto.
     expect(await pixelsDaCor(bruto, VERDE)).toBe(0);
   }
+});
+
+test("a área do fornecedor sai com o CPF coberto, mesmo dentro dos frames", async () => {
+  const { cookies } = await sim.entrarNoShoyu();
+  await sim.primeiraEntrada(cookies);
+
+  const { bruto } = await verTela(
+    cookies,
+    (await acao(cookies, "entrou_como_empresa")).id,
+  );
+
+  // O cabeçalho da área (um frame) mostra "Usuário: <CPF> - <nome>", verde
+  // na plataforma simulada.
+  expect(await pixelsDaCor(bruto, AZUL)).toBeGreaterThan(1000);
+  expect(await pixelsDaCor(bruto, VERDE)).toBe(0);
 });
 
 test("o código do app sai coberto na tela", async () => {
@@ -195,7 +211,7 @@ describe("quando o histórico sai", () => {
 
     await chamar(credencial, { metodo: "DELETE", cookies });
 
-    expect((await listar(cookies)).corpo.acoes).toHaveLength(6);
+    expect((await listar(cookies)).corpo.acoes).toHaveLength(7);
   });
 
   test("deixar de acompanhar a empresa apaga o histórico dela", async () => {
