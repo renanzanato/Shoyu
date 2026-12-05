@@ -749,6 +749,12 @@ function Envio({ envio }) {
           envio.enviado_em &&
           ` Em ${DATA_E_HORA.format(new Date(envio.enviado_em))}.`}
       </p>
+      {enviada && envio.desatualizada && (
+        <p className="aviso">
+          A plataforma ficou com uma versão anterior: a sessão já tinha aberto
+          quando você aprovou a nova.
+        </p>
+      )}
       {enviada && envio.comprovante && (
         <p className="fraco">
           Comprovante da plataforma: {envio.comprovante} A tela fica no

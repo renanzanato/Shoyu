@@ -772,6 +772,9 @@ const TELAS_DO_CADASTRO = {
   valorCadastrado: '[data-test="valor-proposta-item"]',
   marcaCadastrada: '[data-test="marca-proposta-item"]',
   cadastrada: /proposta cadastrada/i,
+  naoCadastrada: /proposta n[ãa]o cadastrada/i,
+  // Suposto (issue #114): o que a tela diz depois da abertura da sessão.
+  encerrado: /prazo para (o )?cadastro.*(encerrad|finalizad)/i,
 };
 
 function cadastroDePropostas() {
@@ -805,9 +808,14 @@ function cartaoDoItem(pagina, numero) {
 
 // Cadastra a Proposta. `itens`: [{ numero_item, preco, marca }] cotados;
 // `meEpp`: o enquadramento da versão aprovada; `arquivos`: [{ nome,
-// arquivo }]. Devolve { comprovante } (o que a plataforma disse ao
-// salvar), depois de conferir que cada item ficou igual ao aprovado.
-// Lança ErroDaTela.
+// arquivo }]. Para substituir a enviada (issue #91), `substituir: true` e,
+// em `limpar`, os números dos itens que a versão anterior cotava e a nova
+// não: os campos deles ficam em branco.
+//
+// Devolve { comprovante } (o que a plataforma disse ao salvar), depois de
+// conferir que cada item ficou igual ao aprovado; ou { encerrado: true }
+// quando a tela não aceita mais cadastro (a sessão abriu): nada foi
+// mexido. Lança ErroDaTela.
 async function cadastrarProposta(
   pagina,
   {
@@ -817,6 +825,8 @@ async function cadastrarProposta(
     itens,
     meEpp,
     arquivos,
+    substituir = false,
+    limpar = [],
     registrar = async () => {},
     aoSalvar = () => {},
   },
@@ -835,6 +845,19 @@ async function cadastrarProposta(
   }
 
   const termo = pagina.locator(TELAS_DO_CADASTRO.termo);
+
+  if (
+    !(await visivel(termo)) &&
+    (await visivel(pagina.getByText(TELAS_DO_CADASTRO.encerrado)))
+  ) {
+    await registrar({
+      acao: "cadastro_encerrado",
+      endereco: semConsulta(pagina.url()),
+      tela: await fotografar(pagina, cpf),
+    });
+
+    return { encerrado: true };
+  }
 
   if (!(await visivel(termo))) {
     throw new ErroDaTela(
@@ -886,6 +909,29 @@ async function cadastrarProposta(
     }
   }
 
+  for (const numero of limpar) {
+    const cartao = cartaoDoItem(pagina, numero);
+
+    if (!(await visivel(cartao))) {
+      throw new ErroDaTela(
+        `O item ${numero} não está no Cadastrar propostas: nada foi enviado.`,
+      );
+    }
+
+    await cartao.locator(TELAS_DO_CADASTRO.expandir).click();
+
+    for (const nome of [TELAS_DO_CADASTRO.valor, TELAS_DO_CADASTRO.marca]) {
+      const campo = cartao.getByLabel(nome);
+      await campo.fill("");
+
+      if ((await campo.inputValue()) !== "") {
+        throw new ErroDaTela(
+          `O item ${numero} não ficou em branco: nada foi enviado.`,
+        );
+      }
+    }
+  }
+
   if (arquivos.length > 0) {
     await pagina.locator(TELAS_DO_CADASTRO.anexos).setInputFiles(
       arquivos.map(({ nome, arquivo }) => ({
@@ -900,10 +946,13 @@ async function cadastrarProposta(
     acao: "preencheu_a_proposta",
     detalhe: [
       `Itens ${itens.map((item) => item.numero_item).join(", ")}`,
+      limpar.length > 0 ? `tirou os itens ${limpar.join(", ")}` : null,
       arquivos.length > 0
         ? `anexos: ${arquivos.map(({ nome }) => nome).join("; ")}`
         : "sem anexos",
-    ].join("; "),
+    ]
+      .filter(Boolean)
+      .join("; "),
     endereco: semConsulta(pagina.url()),
     tela: await fotografar(pagina, cpf),
   });
@@ -944,8 +993,21 @@ async function cadastrarProposta(
     }
   }
 
+  for (const numero of limpar) {
+    const situacao =
+      (await texto(
+        cartaoDoItem(pagina, numero).locator(TELAS_DO_CADASTRO.situacao),
+      )) ?? "";
+
+    if (!TELAS_DO_CADASTRO.naoCadastrada.test(situacao)) {
+      throw new ErroDaTela(
+        `O item ${numero} continua com proposta na plataforma, e a versão aprovada não o cota. Confira no Compras.gov.br.`,
+      );
+    }
+  }
+
   await registrar({
-    acao: "enviou_a_proposta",
+    acao: substituir ? "substituiu_a_proposta" : "enviou_a_proposta",
     detalhe: disse,
     endereco: semConsulta(pagina.url()),
     tela: await fotografar(pagina, cpf),

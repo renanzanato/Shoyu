@@ -494,6 +494,20 @@ async function criarPlataformaSimulada() {
 
   function telaDoCadastroDePropostas(id, compra, sessao, resultado = "") {
     const enviada = enviadaPor(id, sessao.cnpj);
+    // Já enviada: o Termo vem aceito e os campos, abertos e preenchidos.
+    const fechado = enviada ? "" : " disabled";
+    const cabecalho = `<header><div id="usuarioAtual"><p class="cpf-na-tela">${formatarCpf(estado.cpf)} - FULANO</p>
+        <p>${formatar(sessao.cnpj)} - EMPRESA</p></div><a href="/sair">Sair</a></header>`;
+
+    // Suposto (issue #114): depois da abertura da sessão, a tela não deixa
+    // mais cadastrar nem alterar.
+    if (compra.cadastroEncerrado) {
+      return html(
+        "Compras.gov.br",
+        `${cabecalho}<h1>Cadastrar propostas</h1><p>Pregão eletrônico ${compra.numero}</p>
+        <p class="aviso-da-compra">O prazo para cadastro e alteração de propostas foi encerrado.</p>`,
+      );
+    }
     const itens = compra.itens
       .map((item) => {
         const cadastrado = enviada?.itens.find(
@@ -505,36 +519,38 @@ async function criarPlataformaSimulada() {
             <span data-test="marca-proposta-item">${escapar(cadastrado.marca)}</span>`
           : `<span data-test="situacao-item">Proposta não cadastrada</span>`;
 
+        const valor = cadastrado ? ` value="${escapar(cadastrado.valor)}"` : "";
+        const marca = cadastrado ? ` value="${escapar(cadastrado.marca)}"` : "";
+
         return `<div class="item-da-compra" data-item="${item.numero}">
           <span class="numero-do-item">${item.numero}</span> <span>${escapar(item.descricao)}</span>
           ${situacao}
           <button type="button" data-test="btn-expandir-proposta" aria-label="Expandir o item ${item.numero}"
             onclick="this.nextElementSibling.hidden = !this.nextElementSibling.hidden">v</button>
           <div class="proposta-do-item" hidden>
-            <label for="valor_${item.numero}">Valor unitário</label><input id="valor_${item.numero}" name="valor_${item.numero}" disabled>
-            <label for="marca_${item.numero}">Marca</label><input id="marca_${item.numero}" name="marca_${item.numero}" disabled>
+            <label for="valor_${item.numero}">Valor unitário</label><input id="valor_${item.numero}" name="valor_${item.numero}"${valor}${fechado}>
+            <label for="marca_${item.numero}">Marca</label><input id="marca_${item.numero}" name="marca_${item.numero}"${marca}${fechado}>
           </div></div>`;
       })
       .join("");
 
     return html(
       "Compras.gov.br",
-      `<header><div id="usuarioAtual"><p class="cpf-na-tela">${formatarCpf(estado.cpf)} - FULANO</p>
-        <p>${formatar(sessao.cnpj)} - EMPRESA</p></div><a href="/sair">Sair</a></header>
+      `${cabecalho}
       <h1>Cadastrar propostas</h1><p>Pregão eletrônico ${compra.numero}</p>
       ${resultado}
       <form method="post" action="/cadastro-propostas?compra=${id}" enctype="multipart/form-data">
         <label>Termo/declarações</label>
         <div>É necessário o aceite do termo e a escolha do enquadramento adequado da(s) declaração(ões) abaixo para iniciar o cadastramento das propostas.</div>
-        <p-checkbox data-test="btn-aceitar-declaracoes"><input type="checkbox" name="termo" value="sim" aria-label="Termo de Aceitação"
+        <p-checkbox data-test="btn-aceitar-declaracoes"><input type="checkbox" name="termo" value="sim" aria-label="Termo de Aceitação"${enviada ? " checked" : ""}
           onchange="for (const campo of document.querySelectorAll('[disabled]')) campo.disabled = !this.checked;"></p-checkbox>
         <a>Termo de Aceitação.</a><span>Declaro que cumpro e estou ciente de todas as declarações contidas no termo de aceitação.</span>
         <fieldset data-test="declaracao-me-epp"><legend>Declaração para fornecedores ME/EPP e equiparados</legend>
-          <label><input type="radio" name="me_epp" value="sim" disabled> Sou ME/EPP ou equiparado</label>
-          <label><input type="radio" name="me_epp" value="nao" disabled> Não sou ME/EPP</label></fieldset>
+          <label><input type="radio" name="me_epp" value="sim"${enviada?.meEpp ? " checked" : ""}${fechado}> Sou ME/EPP ou equiparado</label>
+          <label><input type="radio" name="me_epp" value="nao"${enviada && !enviada.meEpp ? " checked" : ""}${fechado}> Não sou ME/EPP</label></fieldset>
         <div>Itens</div>${itens}
-        <label for="anexos">Anexos da proposta</label><input id="anexos" type="file" name="anexos" multiple disabled>
-        <button type="submit" disabled>Salvar propostas</button>
+        <label for="anexos">Anexos da proposta</label><input id="anexos" type="file" name="anexos" multiple${fechado}>
+        <button type="submit"${fechado}>Salvar propostas</button>
       </form>`,
     );
   }
@@ -565,7 +581,11 @@ async function criarPlataformaSimulada() {
     let resultado;
     estado.salvamentosDeProposta++;
 
-    if (estado.falharAoSalvarProposta) {
+    if (compra.cadastroEncerrado) {
+      resultado = aviso(
+        "O prazo para cadastro e alteração de propostas foi encerrado.",
+      );
+    } else if (estado.falharAoSalvarProposta) {
       resultado = `<p class="resultado-da-acao" role="alert">Erro inesperado. Tente novamente.</p>`;
     } else if (campos.termo !== "sim" || !campos.me_epp) {
       resultado = aviso(
@@ -826,6 +846,8 @@ async function criarPlataformaSimulada() {
         respostaAbertaPara: null,
         convocacao: null,
         recurso: null,
+        // Depois da abertura, o Cadastrar propostas fecha (issue #91).
+        cadastroEncerrado: false,
       };
       estado.compras.set(id, compra);
 
