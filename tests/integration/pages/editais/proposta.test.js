@@ -241,6 +241,29 @@ describe("Aprovação", () => {
     );
     expect(html).toMatch(/<button[^>]*>Aprovo esta proposta<\/button>/);
   });
+
+  // O envio pelo Shoyu (issue #90): reabrir mostra o envio e o comprovante.
+  test("enviada pelo Shoyu: reabrir mostra o envio e o comprovante", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.aprovar(req.conta.id, id, PROPOSTA);
+    await database.query({
+      text: `
+        UPDATE rascunhos_da_proposta
+        SET envio_estado = 'enviada', envio_versao = aprovacao,
+          enviado_em = now(), envio_comprovante = 'Propostas cadastradas com sucesso.'
+        WHERE usuario_id = $1 AND edital_id = $2;
+      `,
+      values: [req.conta.id, id],
+    });
+
+    const html = await pagina(id, req);
+
+    expect(html).toContain("O Shoyu enviou a Proposta no Compras.gov.br.");
+    expect(html).toContain(
+      "Comprovante da plataforma: Propostas cadastradas com sucesso.",
+    );
+  });
 });
 
 // O Piso por item (issue #89): só na tela, nunca no papel, e os itens

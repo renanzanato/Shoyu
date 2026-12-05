@@ -42,4 +42,5 @@ delete process.env.BROWSERBASE_API_KEY;
 delete process.env.BROWSERBASE_PROJECT_ID;
 delete process.env.COMPRAS_GOV_ENTRADA;
 delete process.env.COMPRAS_GOV_PARTICIPACOES;
+delete process.env.COMPRAS_GOV_CADASTRO_DE_PROPOSTAS;
 delete process.env.GOVBR_SSO_URL;

@@ -142,6 +142,7 @@ test("guarda os preços e os dados, e devolve igual ao reabrir", async () => {
     ],
     dados: DADOS,
     aprovacao: null,
+    envio: null,
   };
 
   expect(guardado.status).toBe(200);

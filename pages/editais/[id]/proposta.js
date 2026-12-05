@@ -566,8 +566,10 @@ function useRascunho(
   { id: editalId, versao_no_pncp },
   inicio,
   aprovacaoInicial,
+  envioInicial,
 ) {
   const [rascunho, setRascunho] = useState(inicio);
+  const [envio, setEnvio] = useState(envioInicial);
   const [situacao, setSituacao] = useState(null);
   const [aprovacao, setAprovacao] = useState(aprovacaoInicial);
   const [aprovando, setAprovando] = useState(false);
@@ -658,6 +660,7 @@ function useRascunho(
           { fetch },
         );
         setAprovacao(resposta.rascunho.aprovacao);
+        setEnvio(resposta.rascunho.envio ?? null);
         setSituacao({ texto: "Rascunho guardado" });
       } catch (erro) {
         setSituacao({
@@ -679,6 +682,7 @@ function useRascunho(
     aprovacao,
     aprovando,
     aprovar,
+    envio,
   };
 }
 
@@ -729,6 +733,32 @@ function Aprovacao({ aprovacao, aprovando, aprovar, semPiso }) {
   );
 }
 
+// O envio pelo Shoyu no Compras.gov.br (issue #90), depois do "aprovo":
+// enviada (com o comprovante), falhou ou não enviada (com o motivo). Sem
+// envio, nada: é o envio guiado.
+function Envio({ envio }) {
+  if (!envio) return null;
+
+  const enviada = envio.estado === "enviada";
+
+  return (
+    <div role="status" aria-label="Envio da proposta">
+      <p className={enviada ? undefined : "aviso"}>
+        {envio.mensagem}
+        {enviada &&
+          envio.enviado_em &&
+          ` Em ${DATA_E_HORA.format(new Date(envio.enviado_em))}.`}
+      </p>
+      {enviada && envio.comprovante && (
+        <p className="fraco">
+          Comprovante da plataforma: {envio.comprovante} A tela fica no
+          histórico, na aba <a href="/app#acesso">Acesso</a>.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function SituacaoDoRascunho({ situacao }) {
   if (!situacao) return null;
 
@@ -756,10 +786,12 @@ export default function MontarProposta({
     aprovacao,
     aprovando,
     aprovar,
+    envio,
   } = useRascunho(
     edital,
     inicioDoRascunho(rascunho, preenchido),
     rascunho?.aprovacao ?? null,
+    rascunho?.envio ?? null,
   );
 
   return (
@@ -803,6 +835,7 @@ export default function MontarProposta({
             aprovar={aprovar}
             semPiso={semLanceAutomatico(edital, itens)}
           />
+          <Envio envio={envio} />
         </section>
 
         <PropostaDePreco
