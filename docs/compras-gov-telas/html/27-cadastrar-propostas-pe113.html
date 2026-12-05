@@ -1,0 +1,3100 @@
+<!doctype html>
+<html lang="pt-br" data-beasties-container="" data-scribe-recorder-ready="true">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta charset="utf-8" />
+    <title>Compras.gov.br</title>
+    <base href="/comprasnet-web/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20transform%3D%22translate(-.5%20-.5)%22%20fill%3D%22%23C6613F%22%20d%3D%22M2%201.5%2014.2%206.6a.7.7%200%200%201-.06%201.32L9.2%209.4a.7.7%200%200%200-.46.46l-1.5%204.9a.7.7%200%200%201-1.32.05z%22%2F%3E%3C%2Fsvg%3E"
+    />
+  </head>
+  <body class="">
+    <app-root ng-version="21.1.1" _nghost-ng-c2767850804=""
+      ><header _ngcontent-ng-c2767850804="">
+        <h1 _ngcontent-ng-c2767850804="">Compras eletrônicas</h1>
+      </header>
+      <p-toast
+        _ngcontent-ng-c2767850804=""
+        id="toast-msgs"
+        data-test="toast-msgs"
+        data-p="top-right"
+        class="p-component p-toast p-toast-top-right"
+        pc2=""
+        data-pc-section="root"
+        data-pc-name="toast"
+      ></p-toast>
+      <main _ngcontent-ng-c2767850804="" class="container-lg">
+        <div
+          _ngcontent-ng-c2767850804=""
+          class="row margin-top-flexivel-principal"
+        >
+          <div _ngcontent-ng-c2767850804="" class="col container-main">
+            <router-outlet _ngcontent-ng-c2767850804=""></router-outlet
+            ><app-cabecalho-cadastro-propostas
+              _nghost-ng-c2756787036=""
+              class="ng-star-inserted"
+              ><div
+                _ngcontent-ng-c2756787036=""
+                appscroll=""
+                class="invisivel container-lg ng-star-inserted"
+              >
+                <app-cabecalho-compra
+                  _ngcontent-ng-c2756787036=""
+                  titulo="Cadastrar propostas"
+                  _nghost-ng-c278688579=""
+                  ><div
+                    _ngcontent-ng-c278688579=""
+                    class="pl-0 col-xl-12 col-lg-12 col-md-12 col-sm-12 breadcrumb-compra row align-items-center pt-1 pr-0 pb-1 ng-star-inserted"
+                  >
+                    <div _ngcontent-ng-c278688579="" class="col-auto">
+                      <span _ngcontent-ng-c278688579="" class="ng-star-inserted"
+                        ><app-botao-icone
+                          _ngcontent-ng-c278688579=""
+                          classicon="opcao-home fa fa-home"
+                          ><span class="d-sm-inline"
+                            ><span class="ml-0 mr-0"></span
+                            ><button
+                              type="button"
+                              mini=""
+                              circle=""
+                              tooltipposition="bottom"
+                              class="br-button ml-auto"
+                              data-test="botao-icone"
+                              aria-label="Tela inicial"
+                              pc335=""
+                            >
+                              <i
+                                class="fa fa-home opcao-home"
+                              ></i></button></span></app-botao-icone></span
+                      ><i
+                        _ngcontent-ng-c278688579=""
+                        class="icon fas fa-chevron-right ng-star-inserted"
+                      ></i
+                      ><span
+                        _ngcontent-ng-c278688579=""
+                        class="breadcrumb-text ng-star-inserted"
+                        >Cadastrar propostas</span
+                      ><span
+                        _ngcontent-ng-c278688579=""
+                        class="breadcrumb-text ng-star-inserted"
+                        ><i
+                          _ngcontent-ng-c278688579=""
+                          class="icon fas fa-chevron-right"
+                        ></i>
+                        Pregão Eletrônico : UASG 155915 - N° 113/2026 (SRP)<span
+                          _ngcontent-ng-c278688579=""
+                          class="cp_azul_link pl-1 ng-star-inserted"
+                        >
+                          (Lei 14.133/2021)
+                        </span></span
+                      >
+                    </div>
+                    <div
+                      _ngcontent-ng-c278688579=""
+                      class="col d-flex justify-content-end"
+                    >
+                      <app-situacao-conexao-sistema
+                        _ngcontent-ng-c278688579=""
+                        _nghost-ng-c2537501999=""
+                        ><span
+                          _ngcontent-ng-c2537501999=""
+                          tooltipposition="bottom"
+                          pc336=""
+                          class="ng-star-inserted"
+                          ><img
+                            _ngcontent-ng-c2537501999=""
+                            class="w-9"
+                            src="./assets/imagens/icones/separator-verde.svg" /></span
+                        ><span _ngcontent-ng-c2537501999="" class="ml-1"
+                          ><button
+                            _ngcontent-ng-c2537501999=""
+                            appnodblclick=""
+                            type="button"
+                            secondary=""
+                            mini=""
+                            circle=""
+                            tooltipposition="bottom"
+                            aria-label="Recarregar página"
+                            class="br-button"
+                            pc334=""
+                          >
+                            <i
+                              _ngcontent-ng-c2537501999=""
+                              class="fas fa-sync-alt"
+                            ></i></button></span></app-situacao-conexao-sistema
+                      ><app-botoes-cabecalho-compra _ngcontent-ng-c278688579=""
+                        ><div
+                          class="d-flex flex-row align-items-center justify-content-end ng-star-inserted"
+                        >
+                          <app-botao-favorito
+                            _nghost-ng-c3207071930=""
+                            class="ng-star-inserted"
+                            ><app-botao-icone
+                              _ngcontent-ng-c3207071930=""
+                              class="ng-star-inserted"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Adicionar aos favoritos"
+                                  pc369=""
+                                >
+                                  <i
+                                    class="fa-heart far"
+                                  ></i></button></span></app-botao-icone></app-botao-favorito
+                          ><app-botao-direcionamento-pncp
+                            class="ng-star-inserted"
+                            ><app-botao-icone
+                              titlebutton="Documentos e demais informações da contratação no PNCP"
+                              classicon="fas fa-file-alt"
+                              class="ng-star-inserted"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Documentos e demais informações da contratação no PNCP"
+                                  pc339=""
+                                >
+                                  <i
+                                    class="fa-file-alt fas"
+                                  ></i></button></span></app-botao-icone></app-botao-direcionamento-pncp
+                          ><app-botao-relatorios-compra
+                            class="ng-star-inserted"
+                          ></app-botao-relatorios-compra
+                          ><app-botao-desistencia-compra
+                            class="ng-star-inserted"
+                          ></app-botao-desistencia-compra
+                          ><app-botao-iniciar-julgamento-propostas
+                            class="ng-star-inserted"
+                          ></app-botao-iniciar-julgamento-propostas
+                          ><app-botao-estender-prazo-analise-propostas
+                            class="ng-star-inserted"
+                          ></app-botao-estender-prazo-analise-propostas
+                          ><app-botao-suspensao-sessao-publica
+                            class="ng-star-inserted"
+                          ></app-botao-suspensao-sessao-publica
+                          ><app-botao-alterar-abertura-sessao-publica
+                            class="ng-star-inserted"
+                          ></app-botao-alterar-abertura-sessao-publica
+                          ><app-botao-quadro-informativo
+                            class="ng-star-inserted"
+                            ><app-botao-icone
+                              titlebutton="Quadro Informativo"
+                              classicon="fas fa-clipboard"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Quadro Informativo"
+                                  pc338=""
+                                >
+                                  <i
+                                    class="fa-clipboard fas"
+                                  ></i></button></span></app-botao-icone></app-botao-quadro-informativo
+                          ><app-botao-detalhamento-compra
+                            ><app-botao-icone
+                              titlebutton="Informações adicionais da compra"
+                              classicon="fas fa-info-circle"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Informações adicionais da compra"
+                                  pc337=""
+                                >
+                                  <i
+                                    class="fa-info-circle fas"
+                                  ></i></button></span></app-botao-icone
+                          ></app-botao-detalhamento-compra></div
+                      ></app-botoes-cabecalho-compra>
+                    </div></div
+                ></app-cabecalho-compra>
+              </div>
+              <app-cabecalho-compra
+                _ngcontent-ng-c2756787036=""
+                titulo="Cadastrar propostas"
+                _nghost-ng-c278688579=""
+                ><div
+                  _ngcontent-ng-c278688579=""
+                  class="pl-0 col-xl-12 col-lg-12 col-md-12 col-sm-12 breadcrumb-compra row align-items-center pt-3 ng-star-inserted"
+                >
+                  <div
+                    _ngcontent-ng-c278688579=""
+                    class="col-xl-6 col-lg-8 col-md-6 col-sm-8"
+                  >
+                    <span _ngcontent-ng-c278688579="" class="ng-star-inserted"
+                      ><app-botao-icone
+                        _ngcontent-ng-c278688579=""
+                        classicon="opcao-home fa fa-home"
+                        ><span class="d-sm-inline"
+                          ><span class="ml-0 mr-0"></span
+                          ><button
+                            type="button"
+                            mini=""
+                            circle=""
+                            tooltipposition="bottom"
+                            class="br-button ml-auto"
+                            data-test="botao-icone"
+                            aria-label="Tela inicial"
+                            pc363=""
+                          >
+                            <i
+                              class="fa fa-home opcao-home"
+                            ></i></button></span></app-botao-icone></span
+                    ><i
+                      _ngcontent-ng-c278688579=""
+                      class="icon fas fa-chevron-right ng-star-inserted"
+                    ></i
+                    ><span
+                      _ngcontent-ng-c278688579=""
+                      class="breadcrumb-text ng-star-inserted"
+                      >Cadastrar propostas</span
+                    >
+                  </div>
+                </div>
+                <div
+                  _ngcontent-ng-c278688579=""
+                  class="row pl-1 pr-1 ng-star-inserted"
+                >
+                  <div _ngcontent-ng-c278688579="" class="col">
+                    <p _ngcontent-ng-c278688579="" class="titulo">
+                      Cadastrar propostas
+                    </p>
+                  </div>
+                  <div
+                    _ngcontent-ng-c278688579=""
+                    class="col-auto pb-0 text-right align-self-center"
+                  >
+                    <app-situacao-conexao-sistema
+                      _ngcontent-ng-c278688579=""
+                      _nghost-ng-c2537501999=""
+                      ><span
+                        _ngcontent-ng-c2537501999=""
+                        tooltipposition="bottom"
+                        pc368=""
+                        class="ng-star-inserted"
+                        ><img
+                          _ngcontent-ng-c2537501999=""
+                          class="w-9"
+                          src="./assets/imagens/icones/separator-verde.svg" /></span
+                      ><span _ngcontent-ng-c2537501999="" class="ml-1"
+                        ><button
+                          _ngcontent-ng-c2537501999=""
+                          appnodblclick=""
+                          type="button"
+                          secondary=""
+                          mini=""
+                          circle=""
+                          tooltipposition="bottom"
+                          aria-label="Recarregar página"
+                          class="br-button"
+                          pc361=""
+                        >
+                          <i
+                            _ngcontent-ng-c2537501999=""
+                            class="fas fa-sync-alt"
+                          ></i></button></span
+                    ></app-situacao-conexao-sistema>
+                  </div>
+                </div>
+                <div
+                  _ngcontent-ng-c278688579=""
+                  class="br-divider mt-1 mb-0 ng-star-inserted"
+                ></div>
+                <div
+                  _ngcontent-ng-c278688579=""
+                  class="row pt-1 pl-1 pr-1 ng-star-inserted"
+                >
+                  <div
+                    _ngcontent-ng-c278688579=""
+                    class="col-md-6 col-sm-12 col-12 ml-0 align-self-center"
+                  >
+                    <app-identificacao-compra
+                      _ngcontent-ng-c278688579=""
+                      _nghost-ng-c1492759017=""
+                      ><p _ngcontent-ng-c1492759017="" class="compra">
+                        Pregão Eletrônico
+                        <span _ngcontent-ng-c1492759017="" aria-hidden="true"
+                          >N°</span
+                        >
+                        113/2026
+                        <span
+                          _ngcontent-ng-c1492759017=""
+                          class="ng-star-inserted"
+                          >(SRP)</span
+                        ><span
+                          _ngcontent-ng-c1492759017=""
+                          class="texto-fundamento-legal ng-star-inserted"
+                        >
+                          (Lei 14.133/2021)
+                        </span>
+                      </p>
+                      <p _ngcontent-ng-c1492759017="" class="mb-1 mt-1">
+                        <span _ngcontent-ng-c1492759017="" class="uasg pr-1"
+                          >UASG 155915 - EBSERH - HOSP. UNIV. ANTONIO
+                          PEDRO</span
+                        ><i
+                          _ngcontent-ng-c1492759017=""
+                          tooltipposition="bottom"
+                          class="fas fa-question-circle col-1 p-0 pl-0"
+                          pc362=""
+                        ></i></p></app-identificacao-compra
+                    ><span _ngcontent-ng-c278688579="" class="ng-star-inserted"
+                      ><div _ngcontent-ng-c278688579="" class="row ml-0">
+                        <div
+                          _ngcontent-ng-c278688579=""
+                          class="col-auto pl-0 pr-4 ng-star-inserted"
+                        >
+                          Critério julgamento:
+                          <span
+                            _ngcontent-ng-c278688579=""
+                            class="cp-item-bold"
+                          >
+                            Menor Preço / Maior Desconto
+                          </span>
+                        </div>
+                        <div
+                          _ngcontent-ng-c278688579=""
+                          class="col-auto pl-0 ng-star-inserted"
+                        >
+                          Modo disputa:
+                          <span
+                            _ngcontent-ng-c278688579=""
+                            class="cp-item-bold"
+                          >
+                            Aberto
+                          </span>
+                        </div>
+                      </div></span
+                    >
+                  </div>
+                  <div
+                    _ngcontent-ng-c278688579=""
+                    class="col-md-6 col-sm-12 col-12"
+                  >
+                    <div _ngcontent-ng-c278688579="" class="text-right">
+                      <app-botoes-cabecalho-compra _ngcontent-ng-c278688579=""
+                        ><div
+                          class="d-flex flex-row align-items-center justify-content-end ng-star-inserted"
+                        >
+                          <app-botao-favorito
+                            _nghost-ng-c3207071930=""
+                            class="ng-star-inserted"
+                            ><app-botao-icone
+                              _ngcontent-ng-c3207071930=""
+                              class="ng-star-inserted"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Adicionar aos favoritos"
+                                  pc370=""
+                                >
+                                  <i
+                                    class="fa-heart far"
+                                  ></i></button></span></app-botao-icone></app-botao-favorito
+                          ><app-botao-direcionamento-pncp
+                            class="ng-star-inserted"
+                            ><app-botao-icone
+                              titlebutton="Documentos e demais informações da contratação no PNCP"
+                              classicon="fas fa-file-alt"
+                              class="ng-star-inserted"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Documentos e demais informações da contratação no PNCP"
+                                  pc367=""
+                                >
+                                  <i
+                                    class="fa-file-alt fas"
+                                  ></i></button></span></app-botao-icone></app-botao-direcionamento-pncp
+                          ><app-botao-relatorios-compra
+                            class="ng-star-inserted"
+                          ></app-botao-relatorios-compra
+                          ><app-botao-desistencia-compra
+                            class="ng-star-inserted"
+                          ></app-botao-desistencia-compra
+                          ><app-botao-iniciar-julgamento-propostas
+                            class="ng-star-inserted"
+                          ></app-botao-iniciar-julgamento-propostas
+                          ><app-botao-estender-prazo-analise-propostas
+                            class="ng-star-inserted"
+                          ></app-botao-estender-prazo-analise-propostas
+                          ><app-botao-suspensao-sessao-publica
+                            class="ng-star-inserted"
+                          ></app-botao-suspensao-sessao-publica
+                          ><app-botao-alterar-abertura-sessao-publica
+                            class="ng-star-inserted"
+                          ></app-botao-alterar-abertura-sessao-publica
+                          ><app-botao-quadro-informativo
+                            class="ng-star-inserted"
+                            ><app-botao-icone
+                              titlebutton="Quadro Informativo"
+                              classicon="fas fa-clipboard"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Quadro Informativo"
+                                  pc366=""
+                                >
+                                  <i
+                                    class="fa-clipboard fas"
+                                  ></i></button></span></app-botao-icone></app-botao-quadro-informativo
+                          ><app-botao-detalhamento-compra
+                            ><app-botao-icone
+                              titlebutton="Informações adicionais da compra"
+                              classicon="fas fa-info-circle"
+                              ><span class="d-sm-inline"
+                                ><span class="ml-1"></span
+                                ><button
+                                  type="button"
+                                  mini=""
+                                  circle=""
+                                  tooltipposition="bottom"
+                                  class="br-button ml-auto secondary"
+                                  data-test="botao-icone"
+                                  aria-label="Informações adicionais da compra"
+                                  pc365=""
+                                >
+                                  <i
+                                    class="fa-info-circle fas"
+                                  ></i></button></span></app-botao-icone
+                          ></app-botao-detalhamento-compra></div
+                      ></app-botoes-cabecalho-compra>
+                    </div>
+                  </div>
+                  <div
+                    _ngcontent-ng-c278688579=""
+                    class="col-12 ng-star-inserted"
+                  >
+                    <div
+                      _ngcontent-ng-c2756787036=""
+                      class="d-sm-inline ng-star-inserted"
+                    >
+                      <div
+                        _ngcontent-ng-c2756787036=""
+                        class="row mt-1 pr-0 ng-star-inserted"
+                      >
+                        <label
+                          _ngcontent-ng-c2756787036=""
+                          class="col-auto m-0 pr-1 conteudo-div-centralizado"
+                          >Objeto:</label
+                        >
+                        <div
+                          _ngcontent-ng-c2756787036=""
+                          class="col p-0 d-flex align-items-center min-width-0"
+                        >
+                          <span
+                            _ngcontent-ng-c2756787036=""
+                            class="text-truncate"
+                            >Registro de Preços para a aquisição de insumos para
+                            divulgação (panfletos, folders, banners...), a fim
+                            de atender às necessidades do Hospital Universitário
+                            Antônio Pedro (HUAP/UFF), Unidade Gestora (UG)
+                            155915, pertencente à Rede da Empresa Brasileira de
+                            Serviços Hospitalares (Rede Ebserh), por um período
+                            de 12 (doze) meses</span
+                          ><i
+                            _ngcontent-ng-c2756787036=""
+                            tooltipposition="bottom"
+                            class="fas fa-question-circle ml-2"
+                            pc371=""
+                          ></i>
+                        </div>
+                      </div>
+                      <div _ngcontent-ng-c2756787036="" class="pb-0 pt-0">
+                        <span
+                          _ngcontent-ng-c2756787036=""
+                          class="ng-star-inserted"
+                          ><label _ngcontent-ng-c2756787036="" class="pr-1"
+                            >Data limite de entrega de propostas:
+                          </label>
+                          15/12/2026 10:00 </span
+                        ><app-tempo-restante
+                          _ngcontent-ng-c2756787036=""
+                          textotitulo="Tempo restante para entrega de propostas"
+                          textotempofinalizado="tempo para cadastro de propostas finalizado!"
+                          _nghost-ng-c757364051=""
+                          class="ng-tns-c757364051-41 ng-star-inserted"
+                        ></app-tempo-restante>
+                      </div>
+                      <app-evento-fase-interna _ngcontent-ng-c2756787036=""
+                        ><span class="ng-star-inserted"></span
+                      ></app-evento-fase-interna>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  _ngcontent-ng-c278688579=""
+                  class="br-divider mt-1 ng-star-inserted"
+                ></div
+              ></app-cabecalho-compra>
+              <div _ngcontent-ng-c2756787036="" class="col-12">
+                <router-outlet _ngcontent-ng-c2756787036=""></router-outlet
+                ><app-cadastro-propostas class="ng-star-inserted"
+                  ><app-mensagens-da-compra _nghost-ng-c263602401=""
+                    ><p-drawer
+                      _ngcontent-ng-c263602401=""
+                      position="right"
+                      pc331=""
+                      data-pc-section="host"
+                    ></p-drawer></app-mensagens-da-compra
+                  ><span data-test="criterio-julgamento-compra" class="d-none">
+                    7 </span
+                  ><app-endereco-fornecedor _nghost-ng-c1609405488=""
+                    ><div
+                      _ngcontent-ng-c1609405488=""
+                      class="d-flex align-items-center mt-1 mr-1"
+                    >
+                      <label _ngcontent-ng-c1609405488=""
+                        >Endereço do fornecedor</label
+                      ><app-botao-icone
+                        _ngcontent-ng-c1609405488=""
+                        titlebutton="Ajuda com o endereço"
+                        classicon="fas fa-info-circle"
+                        ><span class="d-sm-inline"
+                          ><span class="ml-0 mr-0"></span
+                          ><button
+                            type="button"
+                            mini=""
+                            circle=""
+                            tooltipposition="bottom"
+                            class="br-button ml-auto"
+                            data-test="botao-icone"
+                            aria-label=""
+                            pc332=""
+                          >
+                            <i class="fa-info-circle fas"></i></button></span
+                      ></app-botao-icone>
+                    </div>
+                    <div _ngcontent-ng-c1609405488="" class="back-color p-1">
+                      <div _ngcontent-ng-c1609405488="" class="row p-1">
+                        <div
+                          _ngcontent-ng-c1609405488=""
+                          class="col-md-8 col-sm-8 col-12 align-self-center pb-1"
+                        >
+                          Logradouro:
+                          <span
+                            _ngcontent-ng-c1609405488=""
+                            class="fw-bold pr-2"
+                            >RUA EXEMPLO, 100</span
+                          >
+                          Município:
+                          <span
+                            _ngcontent-ng-c1609405488=""
+                            class="fw-bold pr-2"
+                            >São Paulo</span
+                          >
+                          UF:
+                          <span
+                            _ngcontent-ng-c1609405488=""
+                            class="fw-bold ng-star-inserted"
+                            >SP</span
+                          >
+                        </div>
+                        <div
+                          _ngcontent-ng-c1609405488=""
+                          class="col-md-4 col-sm-4 col-12 align-self-center text-right"
+                        >
+                          <button
+                            _ngcontent-ng-c1609405488=""
+                            appnodblclick=""
+                            type="button"
+                            primary=""
+                            class="mini br-button"
+                          >
+                            Sincronizar endereço
+                          </button>
+                        </div>
+                      </div>
+                    </div></app-endereco-fornecedor
+                  >
+                  <div class="pt-2">
+                    <app-cadastro-declaracoes _nghost-ng-c1845821190=""
+                      ><div _ngcontent-ng-c1845821190="" class="mt-2 mr-1">
+                        <label _ngcontent-ng-c1845821190=""
+                          >Termo/declarações</label
+                        >
+                        <div
+                          _ngcontent-ng-c1845821190=""
+                          class="back-color p-1"
+                        >
+                          <div
+                            _ngcontent-ng-c1845821190=""
+                            class="pb-2 pl-1 ng-star-inserted"
+                          >
+                            <i
+                              _ngcontent-ng-c1845821190=""
+                              class="fas fa-exclamation-circle text-support-03"
+                            ></i>
+                            É necessário o aceite do termo e a escolha do
+                            enquadramento adequado da(s) declaração(ões) abaixo
+                            para iniciar o cadastramento das propostas.
+                          </div>
+                          <div _ngcontent-ng-c1845821190="" class="p-1 row">
+                            <div
+                              _ngcontent-ng-c1845821190=""
+                              class="col-auto pr-0 align-self-center"
+                            >
+                              <p-checkbox
+                                _ngcontent-ng-c1845821190=""
+                                data-test="btn-aceitar-declaracoes"
+                                data-p-highlight="false"
+                                data-p-checked="false"
+                                data-p-disabled="false"
+                                data-p=""
+                                class="p-checkbox p-component ng-untouched ng-pristine ng-valid"
+                                pc333=""
+                                data-pc-section="root"
+                                data-pc-name="checkbox"
+                                ><input
+                                  type="checkbox"
+                                  class="p-checkbox-input"
+                                  data-pc-section="input" />
+                                <div
+                                  class="p-checkbox-box"
+                                  data-p=""
+                                  data-pc-section="box"
+                                ></div
+                              ></p-checkbox>
+                            </div>
+                            <div
+                              _ngcontent-ng-c1845821190=""
+                              class="col-auto pl-2"
+                            >
+                              <div _ngcontent-ng-c1845821190="" class="fw-bold">
+                                <a
+                                  _ngcontent-ng-c1845821190=""
+                                  class="align-middle cursor-pointer"
+                                  >Termo de Aceitação.</a
+                                ><span
+                                  _ngcontent-ng-c1845821190=""
+                                  class="align-middle pl-1"
+                                >
+                                  Declaro que cumpro e estou ciente de todas as
+                                  declarações contidas no termo de
+                                  aceitação.</span
+                                >
+                              </div>
+                            </div>
+                          </div>
+                          <div
+                            _ngcontent-ng-c1845821190=""
+                            class="p-1 row ng-star-inserted"
+                          >
+                            <div _ngcontent-ng-c1845821190="" class="col">
+                              <div
+                                _ngcontent-ng-c1845821190=""
+                                class="br-accordion"
+                              >
+                                <div
+                                  _ngcontent-ng-c1845821190=""
+                                  class="item ng-star-inserted"
+                                >
+                                  <button
+                                    _ngcontent-ng-c1845821190=""
+                                    type="button"
+                                    class="header pt-1 pb-1 align-items-center"
+                                  >
+                                    <span
+                                      _ngcontent-ng-c1845821190=""
+                                      class="icon mr-0"
+                                      ><i
+                                        _ngcontent-ng-c1845821190=""
+                                        ptooltip=""
+                                        class="fas fa-angle-down"
+                                        pc359=""
+                                      ></i></span
+                                    ><span
+                                      _ngcontent-ng-c1845821190=""
+                                      class="title"
+                                      ><label _ngcontent-ng-c1845821190=""
+                                        >Declaração para fornecedores ME/EPP e
+                                        equiparados</label
+                                      ></span
+                                    >
+                                  </button>
+                                </div>
+                                <div
+                                  _ngcontent-ng-c1845821190=""
+                                  class="item ng-star-inserted"
+                                >
+                                  <button
+                                    _ngcontent-ng-c1845821190=""
+                                    type="button"
+                                    class="header pt-1 pb-1"
+                                  >
+                                    <span
+                                      _ngcontent-ng-c1845821190=""
+                                      class="icon mr-0"
+                                      ><i
+                                        _ngcontent-ng-c1845821190=""
+                                        ptooltip=""
+                                        class="fas fa-angle-down"
+                                        pc360=""
+                                      ></i></span
+                                    ><span
+                                      _ngcontent-ng-c1845821190=""
+                                      class="title"
+                                      ><label _ngcontent-ng-c1845821190="">
+                                        Declarações exclusivamente para
+                                        critérios de desempate previstos no art.
+                                        60 da Lei nº 14.133/2021.
+                                      </label></span
+                                    >
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div></app-cadastro-declaracoes
+                    >
+                  </div>
+                  <div>
+                    <app-cadastro-propostas-itens
+                      ><div
+                        class="pt-3 cp-font-16 cp-item-bold ng-star-inserted"
+                      >
+                        Itens
+                      </div>
+                      <div class="p-1 pb-5">
+                        <p-dataview
+                          paginatorposition="bottom"
+                          class="p-component p-dataview p-dataview-list ng-star-inserted"
+                          pc372=""
+                          data-pc-section="root"
+                          data-pc-name="dataview"
+                          ><div
+                            class="p-dataview-content"
+                            data-pc-section="content"
+                          >
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>1</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc388=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc387=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">20000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        20000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc386=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc424=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-42 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-42 ng-trigger ng-trigger-animationRotate180"
+                                        pc376=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-42 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>2</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc391=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc390=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">40000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        40000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc389=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc425=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-43 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-43 ng-trigger ng-trigger-animationRotate180"
+                                        pc377=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-43 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>3</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc394=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Sem benefícios ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc393=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">500000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        500000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc392=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc426=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-44 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-44 ng-trigger ng-trigger-animationRotate180"
+                                        pc378=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-44 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>4</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc397=""
+                                        >
+                                          Faixa Divulgação De Eventos</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc396=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">100</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        100
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc395=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc427=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-45 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-45 ng-trigger ng-trigger-animationRotate180"
+                                        pc379=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-45 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>5</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc400=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc399=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">3000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        3000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc398=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc428=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-46 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-46 ng-trigger ng-trigger-animationRotate180"
+                                        pc380=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-46 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>6</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc403=""
+                                        >
+                                          Faixa Divulgação De Eventos</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc402=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">5</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        5
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc401=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc429=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-47 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-47 ng-trigger ng-trigger-animationRotate180"
+                                        pc381=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-47 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>7</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc406=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc405=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">50000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        50000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc404=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc430=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-48 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-48 ng-trigger ng-trigger-animationRotate180"
+                                        pc382=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-48 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>8</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc409=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc408=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">3000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        3000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc407=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc431=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-49 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-49 ng-trigger ng-trigger-animationRotate180"
+                                        pc383=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-49 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>9</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc412=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc411=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">30000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        30000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc410=""
+                                      >
+                                        Unidade
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc432=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-50 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-50 ng-trigger ng-trigger-animationRotate180"
+                                        pc384=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-50 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              data-test="valor-estimado-item"
+                              class="d-none ng-star-inserted"
+                            >
+                            </span
+                            ><span
+                              data-test="criterio-julgamento-item"
+                              class="d-none ng-star-inserted"
+                            >
+                              1 </span
+                            ><span
+                              data-test="tipo-item-catalogo"
+                              class="d-none ng-star-inserted"
+                            >
+                              M
+                            </span>
+                            <div
+                              class="row cp-itens-card justify-content-between cp-item-expansivel ng-star-inserted"
+                            >
+                              <div
+                                class="col-md-4 col-sm-12 col-12 p-0 d-flex align-items-center"
+                              >
+                                <div class="col-12 pl-1 pr-1">
+                                  <app-identificacao-e-fase-item
+                                    ><app-identificacao-item
+                                      ><div
+                                        class="dots cp-item-bold cp-texto-item-08 ng-star-inserted"
+                                      >
+                                        <span>10</span
+                                        ><span
+                                          tooltipposition="bottom"
+                                          class="text-uppercase pl-1"
+                                          pc415=""
+                                        >
+                                          Impresso Padronizado</span
+                                        >
+                                      </div></app-identificacao-item
+                                    ><app-caracteristicas-item
+                                      ><div
+                                        class="cp-laranja cp-fase-item"
+                                      ></div>
+                                      <div
+                                        class="cp-laranja cp-fase-item ng-star-inserted"
+                                      >
+                                        Exclusividade ME/EPP
+                                      </div></app-caracteristicas-item
+                                    >
+                                    <div
+                                      class="cp-laranja cp-fase-item ng-star-inserted"
+                                    >
+                                      <div class="d-flex align-items-center">
+                                        <span
+                                          tooltipposition="bottom"
+                                          data-test="situacao-item"
+                                          pc414=""
+                                          class="ng-star-inserted"
+                                        >
+                                        </span>
+                                      </div></div
+                                  ></app-identificacao-e-fase-item>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-3 col-sm-12 col-12 row pr-0 align-items-center ng-star-inserted"
+                              >
+                                <div
+                                  class="col-12 pr-0 pl-1 conteudo-div-centralizado cp-valor-responsivo"
+                                >
+                                  <div class="row m-0">
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0 pr-1"
+                                    >
+                                      <div class="mb-half-half">
+                                        Quantidade solicitada
+                                      </div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        Quantidade mínima
+                                      </div>
+                                      <div class="mb-half-half">
+                                        Unidade fornecimento
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="cp-texto-item cp-label col-auto pl-0"
+                                    >
+                                      <div class="mb-half-half">2000</div>
+                                      <div
+                                        class="mb-half-half ng-star-inserted"
+                                      >
+                                        2000
+                                      </div>
+                                      <div
+                                        tooltipposition="bottom"
+                                        class="mb-half-half"
+                                        pc413=""
+                                      >
+                                        Bloco
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="col-md-5 col-sm-12 col-12 pr-0 row align-items-center"
+                              >
+                                <div
+                                  class="col-md-10 col-sm-12 col-12 row pl-1 pr-0 mr-1"
+                                >
+                                  <div class="col-12 pl-0 pr-0">
+                                    <div
+                                      class="cp-texto-item conteudo-div-centralizado cp-valor-responsivo"
+                                    >
+                                      <div class="row m-0">
+                                        <div
+                                          class="cp-texto-item cp-label col-auto pr-1"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            Valor estimado (unitário)
+                                          </div>
+                                        </div>
+                                        <div
+                                          class="cp-valor-item cp-label col-auto"
+                                        >
+                                          <div
+                                            class="mb-half-half ng-star-inserted"
+                                          >
+                                            <span>Sigiloso </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="col cp-valor-item-vermelho ng-star-inserted"
+                                      >
+                                        Proposta não cadastrada
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div
+                                  class="col-md-2 col-sm-12 col-12 pl-0 pr-2 col align-self-center text-right"
+                                >
+                                  <div class="d-flex justify-content-end">
+                                    <app-botao-favorito
+                                      _nghost-ng-c3207071930=""
+                                      class="ng-star-inserted"
+                                      ><app-botao-icone
+                                        _ngcontent-ng-c3207071930=""
+                                        class="ng-star-inserted"
+                                        ><span class="d-sm-inline"
+                                          ><span class="ml-0 mr-0"></span
+                                          ><button
+                                            type="button"
+                                            mini=""
+                                            circle=""
+                                            tooltipposition="bottom"
+                                            class="br-button ml-auto"
+                                            data-test="botao-icone"
+                                            aria-label="Adicionar aos favoritos"
+                                            pc433=""
+                                          >
+                                            <i
+                                              class="fa-heart far"
+                                            ></i></button></span></app-botao-icone></app-botao-favorito
+                                    ><app-botao-expandir-detalhes-e-proposta-item
+                                      class="ng-tns-c501112478-51 ng-star-inserted"
+                                      ><button
+                                        circle=""
+                                        mini=""
+                                        tooltipposition="bottom"
+                                        data-test="btn-expandir-proposta"
+                                        class="br-button ng-tns-c501112478-51 ng-trigger ng-trigger-animationRotate180"
+                                        pc385=""
+                                      >
+                                        <i
+                                          class="ng-tns-c501112478-51 fas fa-chevron-down"
+                                        ></i></button
+                                    ></app-botao-expandir-detalhes-e-proposta-item>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <p-paginator
+                            class="p-component p-dataview-paginator-bottom p-paginator ng-star-inserted"
+                            pc373=""
+                            data-pc-section="root"
+                            data-pc-name="pcpaginator"
+                            data-pc-extend="paginator"
+                            ><button
+                              type="button"
+                              pripple=""
+                              class="p-ripple p-disabled p-paginator-first ng-star-inserted"
+                              aria-label="Primeira Página"
+                              data-pc-section="first"
+                              pc416=""
+                            >
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 14 14"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                data-p-icon="angle-double-left"
+                                class="p-paginator-first-icon p-icon ng-star-inserted"
+                                data-pc-section="firsticon"
+                                pc420=""
+                              ></svg
+                              ><span
+                                class="p-ink"
+                                data-p-ink="true"
+                                data-p-ink-active="false"
+                                aria-hidden="true"
+                                role="presentation"
+                              ></span></button
+                            ><button
+                              type="button"
+                              pripple=""
+                              class="p-ripple p-disabled p-paginator-prev"
+                              disabled=""
+                              aria-label="Página Anterior"
+                              data-pc-section="prev"
+                              pc374=""
+                            >
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 14 14"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                data-p-icon="angle-left"
+                                class="p-paginator-prev-icon p-icon ng-star-inserted"
+                                data-pc-section="previcon"
+                                pc417=""
+                              ></svg
+                              ><span
+                                class="p-ink"
+                                data-p-ink="true"
+                                data-p-ink-active="false"
+                                aria-hidden="true"
+                                role="presentation"
+                              ></span></button
+                            ><span
+                              class="p-paginator-pages ng-star-inserted"
+                              data-pc-section="pages"
+                              ><button
+                                type="button"
+                                pripple=""
+                                class="p-ripple p-paginator-page p-paginator-page-selected ng-star-inserted"
+                                aria-label="Página 1"
+                                aria-current="page"
+                                data-pc-section="page"
+                                pc421=""
+                              >
+                                1
+                                <span
+                                  class="p-ink"
+                                  data-p-ink="true"
+                                  data-p-ink-active="false"
+                                  aria-hidden="true"
+                                  role="presentation"
+                                ></span></button
+                              ><button
+                                type="button"
+                                pripple=""
+                                class="p-ripple p-paginator-page ng-star-inserted"
+                                aria-label="Página 2"
+                                data-pc-section="page"
+                                pc422=""
+                              >
+                                2
+                                <span
+                                  class="p-ink"
+                                  data-p-ink="true"
+                                  data-p-ink-active="false"
+                                  aria-hidden="true"
+                                  role="presentation"
+                                ></span></button></span
+                            ><button
+                              type="button"
+                              pripple=""
+                              class="p-ripple p-paginator-next"
+                              aria-label="Próxima Página"
+                              data-pc-section="next"
+                              pc375=""
+                            >
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 14 14"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                data-p-icon="angle-right"
+                                class="p-paginator-next-icon p-icon ng-star-inserted"
+                                data-pc-section="nexticon"
+                                pc418=""
+                              ></svg
+                              ><span
+                                class="p-ink"
+                                data-p-ink="true"
+                                data-p-ink-active="false"
+                                aria-hidden="true"
+                                role="presentation"
+                              ></span></button
+                            ><button
+                              type="button"
+                              pripple=""
+                              class="p-ripple p-paginator-last ng-star-inserted"
+                              aria-label="Última Página"
+                              data-pc-section="last"
+                              pc419=""
+                            >
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 14 14"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                data-p-icon="angle-double-right"
+                                class="p-paginator-last-icon p-icon ng-star-inserted"
+                                data-pc-section="lasticon"
+                                pc423=""
+                              ></svg
+                              ><span
+                                class="p-ink"
+                                data-p-ink="true"
+                                data-p-ink-active="false"
+                                aria-hidden="true"
+                                role="presentation"
+                              ></span></button></p-paginator
+                        ></p-dataview></div
+                    ></app-cadastro-propostas-itens></div
+                ></app-cadastro-propostas></div></app-cabecalho-cadastro-propostas
+            ><app-cabecalho _ngcontent-ng-c2767850804=""
+              ><lib-comprasnet-cabecalho-governo _nghost-ng-c1369062003=""
+                ><div
+                  _ngcontent-ng-c1369062003=""
+                  compact=""
+                  no-subtitle=""
+                  id="cabecalhoId"
+                  class="cabecalho borda-abaixo-cinza d-flex"
+                >
+                  <div _ngcontent-ng-c1369062003="" class="container-lg">
+                    <div
+                      _ngcontent-ng-c1369062003=""
+                      class="row col-12 justify-content-between m-0 padding-6"
+                    >
+                      <div
+                        _ngcontent-ng-c1369062003=""
+                        title="Compras.gov.br"
+                        alt="Compras.gov.br"
+                        class="m-0 img_logo align-self-center col-auto p-0"
+                      ></div>
+                      <div
+                        _ngcontent-ng-c1369062003=""
+                        class="actions d-flex flex-row align-items-center col p-0 ml-2 justify-content-end elemento-focus"
+                      >
+                        <div
+                          _ngcontent-ng-c1369062003=""
+                          id="usuarioAtual"
+                          class="cursor-pointer"
+                        >
+                          <div
+                            _ngcontent-ng-c1369062003=""
+                            tabindex="0"
+                            role="tab"
+                            class="outline-color text-right pr-3"
+                          >
+                            <span
+                              _ngcontent-ng-c1369062003=""
+                              href="javascript:void(0);"
+                              class="cursor-default link-nome visibilidade-nome padding-3px d-flex flex-nowrap align-items-center outline-offset-none"
+                              ><span
+                                _ngcontent-ng-c1369062003=""
+                                class="ellipsis-text flex-grow-1"
+                              >
+                                FULANO DE TAL </span
+                              ><span
+                                _ngcontent-ng-c1369062003=""
+                                class="ml-1 text-nowrap"
+                              >
+                                | 000.000.000-00
+                              </span></span
+                            ><span
+                              _ngcontent-ng-c1369062003=""
+                              href="javascript:void(0);"
+                              class="cursor-default link-nome visibilidade-nome padding-3px d-flex flex-nowrap align-items-center"
+                              ><span
+                                _ngcontent-ng-c1369062003=""
+                                class="ellipsis-text flex-grow-1"
+                              >
+                                EMPRESA DE TESTE LTDA </span
+                              ><span
+                                _ngcontent-ng-c1369062003=""
+                                class="ml-1 text-nowrap"
+                              >
+                                | 00.000.000/0001-00
+                              </span></span
+                            >
+                          </div>
+                        </div>
+                        <span _ngcontent-ng-c1369062003=""
+                          ><lib-comprasnet-notificacoes-fornecedor
+                            _ngcontent-ng-c1369062003=""
+                            _nghost-ng-c753564437=""
+                            ><div _ngcontent-ng-c753564437="" class="ml-3 mr-3">
+                              <p-overlaybadge
+                                _ngcontent-ng-c753564437=""
+                                severity="danger"
+                                ptooltip="Notificações"
+                                tooltipposition="bottom"
+                                pc3=""
+                                pc4=""
+                                data-pc-section="host"
+                                ><div
+                                  class="p-overlaybadge"
+                                  data-pc-name="overlaybadge"
+                                  pc3=""
+                                  data-pc-section="root"
+                                >
+                                  <button
+                                    _ngcontent-ng-c753564437=""
+                                    type="button"
+                                    circle=""
+                                    mini=""
+                                    tabindex="0"
+                                    role="tab"
+                                    class="br-button"
+                                  >
+                                    <i
+                                      _ngcontent-ng-c753564437=""
+                                      class="fas fa-bell"
+                                    ></i></button
+                                  ><p-badge
+                                    data-p="circle danger"
+                                    class="p-badge p-badge-circle p-badge-danger p-component"
+                                    pc6=""
+                                    data-pc-section="root"
+                                    data-pc-name="pcbadge"
+                                    data-pc-extend="badge"
+                                    >3</p-badge
+                                  >
+                                </div></p-overlaybadge
+                              >
+                            </div>
+                            <p-drawer
+                              _ngcontent-ng-c753564437=""
+                              position="right"
+                              styleclass="sidebar-notificacoes"
+                              pc5=""
+                              data-pc-section="host"
+                            ></p-drawer></lib-comprasnet-notificacoes-fornecedor></span
+                        ><span _ngcontent-ng-c1369062003=""
+                          ><lib-comprasnet-hub-acesso-sistemas
+                            _ngcontent-ng-c1369062003=""
+                            _nghost-ng-c2588700771=""
+                            ><div
+                              _ngcontent-ng-c2588700771=""
+                              class="d-flex pl-2 align-items-center"
+                            >
+                              <div
+                                _ngcontent-ng-c2588700771=""
+                                class="user-menu"
+                              >
+                                <button
+                                  _ngcontent-ng-c2588700771=""
+                                  type="button"
+                                  id="avatar-dropdown-trigger"
+                                  aria-haspopup="true"
+                                  aria-expanded="false"
+                                  class="br-sign-in p-1"
+                                >
+                                  <span
+                                    _ngcontent-ng-c2588700771=""
+                                    class="bg-tag"
+                                    title="FULANO DE TAL"
+                                    ><span
+                                      _ngcontent-ng-c2588700771=""
+                                      title="Ícone de Usuário"
+                                      class="br-tag icon avatarUsuario"
+                                      ><i
+                                        _ngcontent-ng-c2588700771=""
+                                        aria-hidden="true"
+                                        class="fas fa-user"
+                                        title=" FULANO DE TAL"
+                                      ></i></span></span
+                                  ><i
+                                    _ngcontent-ng-c2588700771=""
+                                    aria-hidden="true"
+                                    class="fas fa-caret-down"
+                                  ></i></button
+                                ><p-popover
+                                  _ngcontent-ng-c2588700771=""
+                                  pc7=""
+                                  data-pc-section="host"
+                                ></p-popover>
+                              </div></div></lib-comprasnet-hub-acesso-sistemas
+                        ></span>
+                      </div>
+                    </div>
+                  </div></div></lib-comprasnet-cabecalho-governo
+            ></app-cabecalho>
+          </div>
+        </div>
+      </main>
+      <footer _ngcontent-ng-c2767850804="">
+        <lib-comprasnet-rodape
+          _ngcontent-ng-c2767850804=""
+          _nghost-ng-c1954087849=""
+          ><div
+            _ngcontent-ng-c1954087849=""
+            class="br-footer d-none d-sm-block"
+          >
+            <div _ngcontent-ng-c1954087849="" class="container-lg">
+              <div _ngcontent-ng-c1954087849="">
+                <div
+                  _ngcontent-ng-c1954087849=""
+                  class="row align-items-end justify-content-sm-center justify-content-md-between py-5"
+                >
+                  <div
+                    _ngcontent-ng-c1954087849=""
+                    class="d-flex flex-row col-auto social-network align-self-center rodape-left"
+                  >
+                    <a
+                      _ngcontent-ng-c1954087849=""
+                      target="_blank"
+                      href="https://www.gov.br/compras/pt-br/acesso-a-informacao/noticias"
+                      title="Notícias"
+                      class="col-auto"
+                      ><span
+                        _ngcontent-ng-c1954087849=""
+                        class="m-0 img_noticias"
+                      ></span></a
+                    ><a
+                      _ngcontent-ng-c1954087849=""
+                      target="_blank"
+                      href="https://www.gov.br/compras/pt-br/acesso-a-informacao/eventos"
+                      title="Eventos"
+                      class="col-auto"
+                      ><span
+                        _ngcontent-ng-c1954087849=""
+                        class="m-0 img_eventos"
+                      ></span></a
+                    ><a
+                      _ngcontent-ng-c1954087849=""
+                      target="_blank"
+                      href="https://www.gov.br/compras/pt-br/acesso-a-informacao/legislacao"
+                      title="Legislação"
+                      class="col-auto"
+                      ><span
+                        _ngcontent-ng-c1954087849=""
+                        class="m-0 img_legislacao"
+                      ></span></a
+                    ><a
+                      _ngcontent-ng-c1954087849=""
+                      target="_blank"
+                      href="https://www.gov.br/compras/pt-br/acesso-a-informacao/cursos-e-capacitacoes"
+                      title="Webinários"
+                      class="col-auto"
+                      ><span
+                        _ngcontent-ng-c1954087849=""
+                        class="m-0 img_webinar"
+                      ></span></a
+                    ><a
+                      _ngcontent-ng-c1954087849=""
+                      target="_blank"
+                      href="https://www.gov.br/compras/pt-br/canais_atendimento/central-de-atendimento"
+                      title="Central de Atendimento"
+                      class="col-auto"
+                      ><span
+                        _ngcontent-ng-c1954087849=""
+                        class="m-0 img_atendimento"
+                      ></span
+                    ></a>
+                  </div>
+                  <div
+                    _ngcontent-ng-c1954087849=""
+                    class="d-flex flex-row col-auto assigns align-items-center social-network justify-content-end"
+                  >
+                    <a
+                      _ngcontent-ng-c1954087849=""
+                      alt="Acesso à informação"
+                      title="Acesso à informação"
+                      target="_blank"
+                      href="http://www.acessoainformacao.gov.br/"
+                      class="col-auto"
+                      ><img
+                        _ngcontent-ng-c1954087849=""
+                        src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20117%2049%22%20height%3D%2249%22%20width%3D%22117%22%20shape-rendering%3D%22geometricPrecision%22%20text-rendering%3D%22geometricPrecision%22%3E%3Cdefs%3E%3Cstyle%20type%3D%22text%2Fcss%22%3E%3C!%5BCDATA%5B.a%20%7Bfont%3A%20normal%20bold%2011px%20Open%20Sans%2C%20sans-serif%3B%7D%5D%5D%3E%3C%2Fstyle%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2223%22%20r%3D%2222%22%20fill%3D%22%23222%22%2F%3E%3Cpath%20style%3D%22stroke%3A%23fff%3Bstroke-width%3A9%3Bstroke-linecap%3Around%3B%22%20d%3D%22m%2022%2C23%20v%2013%22%2F%3E%3Cpath%20style%3D%22stroke%3A%23222%3Bstroke-width%3A4%3Bstroke-linejoin%3Around%3B%22%20d%3D%22m%204%2C43%203%2C-6%204%2C3%20z%22%2F%3E%3Ccircle%20r%3D%224.5%22%20cy%3D%2211%22%20cx%3D%2222%22%20fill%3D%22%23fff%22%2F%3E%3Cg%20fill%3D%22%23222%22%3E%3Ctext%20x%3D%2247%22%20y%3D%2222%22%3E%3Ctspan%20class%3D%22a%22%20y%3D%2218%22%3EAcesso%20%C3%A0%3C%2Ftspan%3E%3Ctspan%20class%3D%22a%22%20x%3D%2247%22%20y%3D%2231%22%3EInforma%C3%A7%C3%A3o%3C%2Ftspan%3E%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                        alt="Imagem"
+                        class="inverter_cor" /></a
+                    ><a
+                      _ngcontent-ng-c1954087849=""
+                      alt="Governo Federal"
+                      title="Governo Federal"
+                      target="_blank"
+                      href="http://www.brasil.gov.br/"
+                      class="col-auto"
+                      ><span
+                        _ngcontent-ng-c1954087849=""
+                        class="img_brasao"
+                      ></span
+                    ></a>
+                  </div>
+                </div>
+              </div>
+            </div></div></lib-comprasnet-rodape
+        ><app-captcha-badge
+          _ngcontent-ng-c2767850804=""
+          _nghost-ng-c3738452892=""
+          ><div _ngcontent-ng-c3738452892="" class="hcaptcha-badge">
+            <img
+              _ngcontent-ng-c3738452892=""
+              src="./assets/imagens/icones/hcaptcha-icon.svg"
+              alt="hCaptcha logo"
+            /></div
+        ></app-captcha-badge></footer
+    ></app-root>
+  </body>
+</html>
