@@ -1,5 +1,7 @@
+const { isDeepStrictEqual } = require("node:util");
 const database = require("../infra/database.js");
 const comprasGov = require("../infra/compras-gov.js");
+const avisos = require("./avisos.js");
 const funil = require("./funil.js");
 const kit = require("./kit.js");
 const rascunhoDaProposta = require("./rascunho-da-proposta.js");
@@ -13,8 +15,14 @@ const sessaoNaPlataforma = require("./sessao-na-plataforma.js");
 // credencial continua no envio guiado da página de proposta.
 //
 // - Só a versão aprovada, e só se a Aprovação vale para a versão atual.
-// - Uma vez só: enviada ou falhou, o Shoyu não envia de novo. Trocar a
-//   Proposta enviada é outra coisa (issue #91).
+// - Uma vez por versão: a mesma versão enviada não sai de novo, e depois de
+//   falhou o Shoyu não tenta mais.
+// - Nova Aprovação (issue #91): até a abertura da sessão, a versão nova
+//   substitui a enviada na plataforma, e o histórico guarda as duas. O
+//   prazo vencido já bloqueia o "aprovo" (models/rascunho-da-proposta.js).
+//   Depois da abertura (o Funil viu a disputa, ou a plataforma não aceita
+//   mais mudança), nada sai: a enviada continua valendo, e a pessoa recebe
+//   um Aviso.
 // - Sem envio pela metade: tudo é preenchido e conferido antes do clique em
 //   salvar (infra/compras-gov.js). Parou antes do clique: nada saiu, e a
 //   pessoa pode aprovar de novo. Parou depois: falhou, e o Shoyu não repete
@@ -35,6 +43,8 @@ const MOTIVOS = {
     "O Shoyu não conseguiu entrar no Compras.gov.br e nada foi enviado: veja a aba Acesso e aprove de novo.",
   parou_antes:
     "O Shoyu parou antes de enviar e nada foi enviado: veja o histórico na aba Acesso e aprove de novo.",
+  sessao_aberta:
+    "A sessão já abriu: a plataforma não aceita mais mudança, e o Shoyu não enviou nada.",
 };
 
 function naoEnviada(motivo) {
@@ -56,14 +66,18 @@ async function temCredencial(usuarioId, empresaId) {
 }
 
 // Só um envio passa daqui: outro, ao mesmo tempo, encontra o estado já
-// mudado. Devolve a linha tomada, ou null.
+// mudado. Toma o que nunca foi enviado, ou a enviada de uma versão
+// anterior. Devolve a linha tomada, ou null.
 async function tomar(linha) {
   const resultado = await database.query({
     text: `
       UPDATE rascunhos_da_proposta
       SET envio_estado = 'enviando', envio_versao = aprovacao
-      WHERE usuario_id = $1 AND edital_id = $2
-        AND envio_estado IS NULL AND aprovado_em = $3
+      WHERE usuario_id = $1 AND edital_id = $2 AND aprovado_em = $3
+        AND (
+          envio_estado IS NULL
+          OR (envio_estado = 'enviada' AND envio_versao IS DISTINCT FROM aprovacao)
+        )
       RETURNING *;
     `,
     values: [linha.usuario_id, linha.edital_id, linha.aprovado_em],
@@ -72,21 +86,68 @@ async function tomar(linha) {
   return resultado.rows[0] ?? null;
 }
 
-async function terminar(linha, { estado, comprovante = null }) {
+// Grava como o envio terminou: { estado, versao, enviadoEm, comprovante }.
+async function gravar(linha, { estado, versao, enviadoEm, comprovante }) {
   const resultado = await database.query({
     text: `
       UPDATE rascunhos_da_proposta
-      SET envio_estado = $3,
-        envio_versao = CASE WHEN $3::text IS NULL THEN NULL ELSE envio_versao END,
-        enviado_em = CASE WHEN $3 = 'enviada' THEN now() ELSE NULL END,
-        envio_comprovante = $4
+      SET envio_estado = $3, envio_versao = $4, enviado_em = $5,
+        envio_comprovante = $6
       WHERE usuario_id = $1 AND edital_id = $2
       RETURNING *;
     `,
-    values: [linha.usuario_id, linha.edital_id, estado, comprovante],
+    values: [
+      linha.usuario_id,
+      linha.edital_id,
+      estado,
+      versao === null ? null : JSON.stringify(versao),
+      enviadoEm,
+      comprovante,
+    ],
   });
 
   return resultado.rows[0];
+}
+
+// Nada saiu: volta ao que a plataforma tem (a enviada anterior, ou nada).
+function voltar(tomada, anterior) {
+  return gravar(tomada, anterior);
+}
+
+// A sessão abriu e a versão aprovada não saiu: um Aviso por Aprovação.
+async function avisarSessaoAberta({ usuarioId, empresaId, editalId, linha }) {
+  await avisos.registrarSessaoPublica({
+    usuarioId,
+    empresaId,
+    editalId,
+    chave: `${editalId}:${new Date(linha.aprovado_em).toISOString()}`,
+    evento: "proposta_nao_enviada",
+    dados: { substituir: linha.envio_estado === "enviada" },
+  });
+}
+
+async function sessaoJaAbriu(usuarioId, empresaId, editalId) {
+  const resultado = await database.query({
+    text: `
+      SELECT 1 FROM funil
+      WHERE usuario_id = $1 AND empresa_id = $2 AND edital_id = $3
+        AND fase_na_sessao IS NOT NULL;
+    `,
+    values: [usuarioId, empresaId, editalId],
+  });
+
+  return resultado.rows.length > 0;
+}
+
+// Os itens que a versão enviada cotava e a nova não: ficam em branco.
+function itensQueSaem(enviada, nova) {
+  if (!enviada) return [];
+
+  const ficam = new Set(nova.map((item) => item.numero_item));
+
+  return enviada.itens
+    .filter((item) => item.preco !== null && !ficam.has(item.numero_item))
+    .map((item) => item.numero_item);
 }
 
 // A versão aprovada declara ME/EPP quando traz a declaração de ME/EPP
@@ -113,14 +174,37 @@ async function depoisDoAprovo(usuarioId, editalId) {
 
   if (!(await temCredencial(usuarioId, empresa.id))) return null;
 
-  // Já enviada, enviando ou falhou: não envia de novo.
-  if (linha.envio_estado) return rascunhoDaProposta.envioParaResposta(linha);
+  const substituir = linha.envio_estado === "enviada";
+
+  // Enviando, falhou, ou já enviada nesta versão: não envia de novo.
+  if (
+    linha.envio_estado &&
+    (!substituir || isDeepStrictEqual(linha.envio_versao, aprovacao))
+  ) {
+    return rascunhoDaProposta.envioParaResposta(linha);
+  }
 
   const compra = comprasGov.compraDoLink(linha.link_sistema_origem);
 
   if (!compra) return naoEnviada("fora_do_compras_gov");
   if (!comprasGov.envioConfigurado()) return naoEnviada("sem_envio");
 
+  const dono = { usuarioId, empresaId: empresa.id, editalId, linha };
+
+  // O Funil já viu a sessão pública em disputa ou habilitação.
+  if (await sessaoJaAbriu(usuarioId, empresa.id, editalId)) {
+    await avisarSessaoAberta(dono);
+
+    return naoEnviada("sessao_aberta");
+  }
+
+  const anterior = {
+    estado: linha.envio_estado,
+    versao: linha.envio_versao,
+    enviadoEm: linha.enviado_em,
+    comprovante: linha.envio_comprovante,
+  };
+  const itens = aprovacao.itens.filter((item) => item.preco !== null);
   const tomada = await tomar(linha);
 
   if (!tomada) {
@@ -147,9 +231,11 @@ async function depoisDoAprovo(usuarioId, editalId) {
           compra,
           cnpj: empresa.cnpj,
           cpf,
-          itens: aprovacao.itens.filter((item) => item.preco !== null),
+          itens,
           meEpp: declaraMeEpp(aprovacao),
           arquivos,
+          substituir,
+          limpar: itensQueSaem(anterior.versao, itens),
           registrar,
           aoSalvar: () => {
             salvou = true;
@@ -160,13 +246,13 @@ async function depoisDoAprovo(usuarioId, editalId) {
     // Configuração (cofre ou navegador) antes de a sessão andar: nada
     // chegou à plataforma. Só o tipo no log: nada da credencial.
     console.error(`O envio da Proposta não começou: ${erro.name}`);
-    await terminar(tomada, { estado: null });
+    await voltar(tomada, anterior);
 
     return naoEnviada("sem_envio");
   }
 
   if (!operacao.feito && (operacao.motivo !== "parou" || !salvou)) {
-    await terminar(tomada, { estado: null });
+    await voltar(tomada, anterior);
 
     return naoEnviada(
       operacao.motivo === "parou" ? "parou_antes" : operacao.motivo,
@@ -175,12 +261,26 @@ async function depoisDoAprovo(usuarioId, editalId) {
 
   if (!operacao.feito) {
     return rascunhoDaProposta.envioParaResposta(
-      await terminar(tomada, { estado: "falhou" }),
+      await gravar(tomada, {
+        estado: "falhou",
+        versao: aprovacao,
+        enviadoEm: null,
+        comprovante: null,
+      }),
     );
   }
 
-  const enviada = await terminar(tomada, {
+  if (operacao.retorno.encerrado) {
+    await voltar(tomada, anterior);
+    await avisarSessaoAberta(dono);
+
+    return naoEnviada("sessao_aberta");
+  }
+
+  const enviada = await gravar(tomada, {
     estado: "enviada",
+    versao: aprovacao,
+    enviadoEm: new Date(),
     comprovante: operacao.retorno.comprovante,
   });
   await funil.registrarPropostaEnviada(

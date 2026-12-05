@@ -3,6 +3,7 @@ import empresaDoUsuario from "models/empresa-do-usuario.js";
 import envioDaProposta from "models/envio-da-proposta.js";
 import credencial from "pages/api/v1/minha-empresa/credencial.js";
 import historico from "pages/api/v1/minha-empresa/acoes-na-plataforma/index.js";
+import rotaDosAvisos from "pages/api/v1/minha-empresa/avisos/index.js";
 import rotaDoFunil from "pages/api/v1/minha-empresa/funil/index.js";
 import rascunhoDaProposta from "pages/api/v1/minha-empresa/propostas/[edital_id].js";
 import sessaoNaPlataforma from "pages/api/v1/minha-empresa/sessao-na-plataforma.js";
@@ -143,6 +144,7 @@ describe("com a credencial e a sessão pronta", () => {
     expect(resposta.corpo.rascunho.envio).toEqual({
       estado: "enviada",
       mensagem: expect.stringMatching(/enviou/),
+      desatualizada: false,
       enviado_em: expect.any(String),
       comprovante: "Propostas cadastradas com sucesso.",
     });
@@ -321,5 +323,114 @@ describe("falha no meio", () => {
     expect(resposta.corpo.rascunho.envio.estado).toBe("falhou");
     const parou = (await acoes(cookies)).find(({ acao }) => acao === "parou");
     expect(parou.detalhe).toMatch(/item 1 ficou na plataforma diferente/);
+  });
+});
+
+// A nova Aprovação (issue #91): até a abertura da sessão, a versão nova
+// substitui a enviada; depois, nada sai e a pessoa recebe um Aviso.
+describe("nova Aprovação", () => {
+  // A versão nova: outro preço no item 1, e o item 2 sai.
+  const NOVA = {
+    itens: [{ numero_item: 1, preco: 1000, marca: "Marca B" }],
+    dados: DADOS,
+  };
+
+  async function avisosDaProposta(cookies) {
+    const { corpo } = await chamar(rotaDosAvisos, { cookies });
+
+    return corpo.avisos.filter(
+      (aviso) => aviso.evento === "proposta_nao_enviada",
+    );
+  }
+
+  test("antes da abertura, a versão nova substitui a enviada, e o histórico mostra as duas", async () => {
+    const { cookies, editalId } = await preparar();
+    await aprovar(cookies, editalId);
+
+    const resposta = await aprovar(cookies, editalId, NOVA);
+
+    expect(resposta.corpo.rascunho.envio).toMatchObject({
+      estado: "enviada",
+      desatualizada: false,
+      comprovante: "Propostas cadastradas com sucesso.",
+    });
+    const { propostas } = sim.plataforma.estado;
+    expect(propostas).toHaveLength(2);
+    expect(propostas.at(-1).itens).toEqual([
+      { numero: 1, valor: "1000,00", marca: "Marca B" },
+    ]);
+
+    const feitas = await acoes(cookies);
+    const enviou = feitas.find(({ acao }) => acao === "enviou_a_proposta");
+    const trocou = feitas.find(({ acao }) => acao === "substituiu_a_proposta");
+    expect(enviou).toMatchObject({ tem_tela: true });
+    expect(trocou).toMatchObject({
+      tem_tela: true,
+      detalhe: "Propostas cadastradas com sucesso.",
+    });
+    expect(
+      feitas.filter(({ acao }) => acao === "preencheu_a_proposta")[0].detalhe,
+    ).toMatch(/tirou os itens 2/);
+    expect(await avisosDaProposta(cookies)).toEqual([]);
+  });
+
+  test("a plataforma não aceita mais mudança: nada sai, vale a enviada, e a pessoa recebe aviso", async () => {
+    const { cookies, editalId } = await preparar();
+    await aprovar(cookies, editalId);
+    sim.plataforma.estado.compras.get(COMPRA).cadastroEncerrado = true;
+
+    const resposta = await aprovar(cookies, editalId, NOVA);
+
+    expect(resposta.corpo.rascunho.envio).toMatchObject({
+      estado: "nao_enviada",
+      mensagem: expect.stringMatching(/sessão já abriu/),
+    });
+    expect(sim.plataforma.estado.salvamentosDeProposta).toBe(1);
+    expect(
+      (await acoes(cookies)).find(({ acao }) => acao === "cadastro_encerrado"),
+    ).toMatchObject({ tem_tela: true });
+    expect(await avisosDaProposta(cookies)).toEqual([
+      expect.objectContaining({ edital_id: editalId, substituir: true }),
+    ]);
+    // Reabrir mostra que a plataforma tem a versão anterior.
+    const lido = await chamar(rascunhoDaProposta, {
+      cookies,
+      query: { edital_id: editalId },
+    });
+    expect(lido.corpo.rascunho.envio).toMatchObject({
+      estado: "enviada",
+      desatualizada: true,
+    });
+  });
+
+  test("o Funil já viu a disputa: nem abre a plataforma, e a pessoa recebe aviso", async () => {
+    const { conta, cookies, editalId } = await preparar();
+    await aprovar(cookies, editalId);
+    await database.query({
+      text: "UPDATE funil SET fase_na_sessao = 'disputa' WHERE usuario_id = $1 AND edital_id = $2;",
+      values: [conta.id, editalId],
+    });
+    const antes = (await acoes(cookies)).length;
+
+    const resposta = await aprovar(cookies, editalId, NOVA);
+
+    expect(resposta.corpo.rascunho.envio.estado).toBe("nao_enviada");
+    expect((await acoes(cookies)).length).toBe(antes);
+    expect(await avisosDaProposta(cookies)).toHaveLength(1);
+  });
+
+  test("prazo vencido: o aprovo é recusado e nada sai", async () => {
+    const { cookies, editalId } = await preparar();
+    await aprovar(cookies, editalId);
+    await database.query({
+      text: "UPDATE editais SET data_encerramento_proposta = now() - interval '1 hour' WHERE id = $1;",
+      values: [editalId],
+    });
+
+    const resposta = await aprovar(cookies, editalId, NOVA);
+
+    expect(resposta.status).toBe(400);
+    expect(resposta.corpo.erro).toMatch(/prazo de propostas .* já venceu/);
+    expect(sim.plataforma.estado.salvamentosDeProposta).toBe(1);
   });
 });

@@ -6,7 +6,8 @@
 // a janela de intenção de recurso), mensagem (o pregoeiro escreveu para a
 // empresa, issue #85), inabilitacao (a empresa foi inabilitada) e
 // prazo_vencido (o prazo de uma convocação ou da janela passou sem o
-// envio).
+// envio) e proposta_nao_enviada (a empresa aprovou uma versão da Proposta
+// depois da abertura da sessão, issue #91).
 
 const FORMATO = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -64,7 +65,15 @@ function plural(quantidade, um, varios) {
 // (o painel e o e-mail o põem em destaque), com o tempo que falta até ele
 // em `agora` (a hora em que o painel mostra ou o e-mail sai).
 function textoDaSessaoPublica(
-  { evento, prazo, assunto, documentos = [], tipo_da_pendencia, mensagem },
+  {
+    evento,
+    prazo,
+    assunto,
+    documentos = [],
+    tipo_da_pendencia,
+    mensagem,
+    substituir,
+  },
   agora = new Date(),
 ) {
   const quando = prazoParaPessoa(prazo);
@@ -118,6 +127,19 @@ function textoDaSessaoPublica(
       restante: null,
       detalhe:
         "Foi o que a sessão pública mostrou. Se abrir a janela de intenção de recurso, o Shoyu avisa com o prazo.",
+    };
+  }
+
+  if (evento === "proposta_nao_enviada") {
+    return {
+      titulo: substituir
+        ? "A sessão já abriu: a Proposta enviada não mudou"
+        : "A sessão já abriu: a Proposta não foi enviada",
+      prazo: null,
+      restante: null,
+      detalhe: substituir
+        ? "Você aprovou uma versão nova depois da abertura da sessão. A plataforma não aceita mais mudança: vale a versão que o Shoyu enviou antes."
+        : "Você aprovou a Proposta depois da abertura da sessão. A plataforma não aceita mais propostas, e o Shoyu não enviou nada.",
     };
   }
 

@@ -153,6 +153,8 @@ function paraResposta(linha) {
       mensagem: linha.dados.mensagem ?? null,
       sugestao: linha.dados.sugestao ?? null,
       fonte: linha.dados.fonte ?? null,
+      // A Proposta que não saiu depois da abertura (issue #91).
+      substituir: Boolean(linha.dados.substituir),
     };
   }
 

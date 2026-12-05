@@ -264,6 +264,32 @@ describe("Aprovação", () => {
       "Comprovante da plataforma: Propostas cadastradas com sucesso.",
     );
   });
+
+  // A nova Aprovação que não saiu (issue #91): a plataforma tem a anterior.
+  test("aprovada de novo depois da abertura: diz que vale a versão anterior", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.aprovar(req.conta.id, id, PROPOSTA);
+    await database.query({
+      text: `
+        UPDATE rascunhos_da_proposta
+        SET envio_estado = 'enviada', envio_versao = aprovacao,
+          enviado_em = now(), envio_comprovante = 'Propostas cadastradas com sucesso.'
+        WHERE usuario_id = $1 AND edital_id = $2;
+      `,
+      values: [req.conta.id, id],
+    });
+    await rascunhoDaProposta.aprovar(req.conta.id, id, {
+      ...PROPOSTA,
+      itens: [{ numero_item: 1, preco: 9 }],
+    });
+
+    const html = await pagina(id, req);
+
+    expect(html).toContain(
+      "A plataforma ficou com uma versão anterior: a sessão já tinha aberto quando você aprovou a nova.",
+    );
+  });
 });
 
 // O Piso por item (issue #89): só na tela, nunca no papel, e os itens
