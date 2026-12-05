@@ -850,7 +850,10 @@ Os testes rodam num Chromium de verdade contra um gov.br e um
 Compras.gov.br de mentira (`tests/integration/plataforma-simulada.js`,
 preparados por `tests/integration/sessao-simulada.js`). Na foto da tela, os
 campos de credencial da simulação são verdes, e o teste confere que nenhum
-verde sobra.
+verde sobra. Nos testes, o Chromium só abre endereços desta máquina: o
+Compras.gov.br e o gov.br de verdade são barrados antes de sair
+(`infra/navegador.js`, issue #79), e o servidor de teste sobe sem navegador
+nem endereços da plataforma.
 
 ## Sessão pública
 

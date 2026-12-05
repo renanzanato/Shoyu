@@ -204,6 +204,23 @@ function pastaDoPerfil(perfilId) {
   return path.join(pastaDosPerfis(), perfilId);
 }
 
+// Nos testes (SHOYU_MODO_DE_TESTE), o navegador só fala com esta máquina,
+// onde sobem o gov.br e o Compras.gov.br simulados
+// (tests/integration/plataforma-simulada.js). Qualquer outro endereço,
+// tela ou recurso, é barrado antes de sair (issue #79).
+const DESTA_MAQUINA = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+function modoDeTeste() {
+  return process.env.SHOYU_MODO_DE_TESTE === "1";
+}
+
+async function soDestaMaquina(contexto) {
+  await contexto.route(
+    (url) => !DESTA_MAQUINA.has(url.hostname),
+    (rota) => rota.abort("blockedbyclient"),
+  );
+}
+
 const LOCAL = {
   async criarPerfil() {
     const perfilId = crypto.randomUUID();
@@ -217,6 +234,7 @@ const LOCAL = {
       pastaDoPerfil(perfilId),
       { headless: true },
     );
+    if (modoDeTeste()) await soDestaMaquina(contexto);
     const id = crypto.randomUUID();
     ligados.set(id, contexto);
 

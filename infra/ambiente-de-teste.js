@@ -331,6 +331,14 @@ function construirEnvDoServidor(env, envTeste, { portaDeTeste, urlDeTeste }) {
     WHATSAPP_TOKEN: "",
     WHATSAPP_PHONE_NUMBER_ID: "",
     SHOYU_PNCP_SOB_DEMANDA: "",
+    // Nenhum navegador nem endereço do Compras.gov.br de verdade (#79): os
+    // testes da Sessão na plataforma usam o simulado.
+    NAVEGADOR_PROVEDOR: "",
+    BROWSERBASE_API_KEY: "",
+    BROWSERBASE_PROJECT_ID: "",
+    COMPRAS_GOV_ENTRADA: "",
+    COMPRAS_GOV_PARTICIPACOES: "",
+    GOVBR_SSO_URL: "",
     IA_PROVEDOR: valorNaoVazio(env.IA_PROVEDOR) || "anthropic",
     IA_MODELO: valorNaoVazio(env.IA_MODELO) || "modelo-de-teste",
     ANTHROPIC_API_KEY:
