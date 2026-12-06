@@ -45,7 +45,6 @@ class ErroDoNavegador extends Error {
 // quando o pacote não vem completo na função serverless da Vercel
 // (o browsers.json do playwright-core não é incluído no bundle e o
 // require falha na avaliação do módulo, antes de qualquer lógica da rota).
-
 let chromiumCarregado;
 
 function chromium() {
@@ -59,7 +58,7 @@ function chromium() {
     }
   }
   
-    return chromiumCarregado;
+return chromiumCarregado;
 }
 
 function provedor() {
