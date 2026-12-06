@@ -120,6 +120,8 @@ async function criarPlataformaSimulada() {
     // guardou, com o que chegou.
     propostas: [],
     salvamentosDeProposta: 0,
+    // Cada valor final mínimo mudado na disputa (issue #93).
+    minimosAlterados: [],
     falharAoSalvarProposta: false,
     trocarValorDaProposta: false,
     trocarMinimoDaProposta: false,
@@ -397,6 +399,27 @@ async function criarPlataformaSimulada() {
             <label for="mensagem-ao-pregoeiro">Mensagem ao pregoeiro</label><textarea id="mensagem-ao-pregoeiro" name="texto"></textarea>
             <button type="submit">Enviar mensagem</button></form>`
         : "";
+    // A tabela de lances na fase de disputa (issue #93). Suposta até mapear
+    // a sala de disputa (issue #114): por item, o melhor lance, o lance da
+    // empresa, a posição dela e o valor final mínimo do lance automático,
+    // que ela muda ali mesmo.
+    const lances = (compra.lances[sessao.cnpj] ?? [])
+      .map(
+        (lance) => `<tr data-item="${lance.numero}">
+          <td class="numero-do-item">${lance.numero}</td>
+          <td class="melhor-lance">R$ ${lance.melhor}</td>
+          <td class="meu-lance">R$ ${lance.meu}</td>
+          <td class="posicao">${lance.posicao}º</td>
+          <td class="valor-final-minimo">${lance.minimo ? `R$ ${lance.minimo}` : ""}</td>
+          <td><form method="post" action="/sessao-publica/${id}/valor-final-minimo">
+            <input type="hidden" name="numero_item" value="${lance.numero}">
+            <label for="minimo_${lance.numero}">Valor final mínimo do item ${lance.numero}</label><input id="minimo_${lance.numero}" name="minimo">
+            <button type="submit">Alterar valor final mínimo</button></form></td></tr>`,
+      )
+      .join("");
+    const tabelaDeLances = lances
+      ? `<table id="lances"><tr><th>Item</th><th>Melhor lance</th><th>Seu lance</th><th>Posição</th><th>Valor final mínimo</th><th></th></tr>${lances}</table>`
+      : "";
     const situacao = compra.situacao[sessao.cnpj]
       ? `<dt>Situação do fornecedor</dt><dd id="situacao-do-fornecedor">${compra.situacao[sessao.cnpj]}</dd>`
       : "";
@@ -406,7 +429,7 @@ async function criarPlataformaSimulada() {
       `<h1>Sessão pública: pregão eletrônico ${compra.numero}</h1>${cabecalhoDoFornecedor(sessao)}
       ${resultado}
       <dl><dt>Fase</dt><dd id="fase-da-compra">${compra.fase}</dd>${situacao}</dl>
-      ${convocacao}${recurso}
+      ${tabelaDeLances}${convocacao}${recurso}
       <section id="mensagens"><h2>Mensagens</h2><ol>${mensagens}</ol>${resposta}</section>`,
     );
   }
@@ -451,6 +474,30 @@ async function criarPlataformaSimulada() {
       } else {
         estado.intencoes.push({ compra: id, cnpj: sessao.cnpj, motivo });
         resultado = aviso("Intenção de recurso registrada com sucesso.");
+      }
+    } else if (acao === "/valor-final-minimo") {
+      const { numero_item: numero, minimo } = await lerFormulario(request);
+      const lance = (compra.lances[sessao.cnpj] ?? []).find(
+        (cada) => String(cada.numero) === numero,
+      );
+      const emNumero = (texto) =>
+        Number(texto.replaceAll(".", "").replace(",", "."));
+
+      if (!lance) {
+        resultado = aviso("Item não encontrado na disputa.");
+      } else if (emNumero(minimo) > emNumero(lance.meu)) {
+        resultado = aviso(
+          "O valor final mínimo não pode ser maior que o seu último lance.",
+        );
+      } else {
+        lance.minimo = minimo;
+        estado.minimosAlterados.push({
+          compra: id,
+          cnpj: sessao.cnpj,
+          numero: lance.numero,
+          minimo,
+        });
+        resultado = aviso("Valor final mínimo alterado com sucesso.");
       }
     } else if (acao === "/mensagem") {
       const { texto } = await lerFormulario(request);
@@ -861,6 +908,10 @@ async function criarPlataformaSimulada() {
         recurso: null,
         // Depois da abertura, o Cadastrar propostas fecha (issue #91).
         cadastroEncerrado: false,
+        // Os lances por CNPJ, na fase de disputa (issue #93): [{ numero,
+        // melhor, meu, posicao, minimo }], com os valores como na tela
+        // ("1.100,25").
+        lances: {},
       };
       estado.compras.set(id, compra);
 

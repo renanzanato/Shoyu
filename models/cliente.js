@@ -382,6 +382,16 @@ export function aprovarProposta(editalId, dados, opcoes = {}) {
   });
 }
 
+// O Piso novo de um item durante a disputa (issue #93): o Shoyu troca o
+// valor final mínimo na plataforma. { disputa }.
+export function mudarPisoNaDisputa(editalId, dados, opcoes = {}) {
+  return chamar(`/api/v1/minha-empresa/disputa/${editalId}`, {
+    ...opcoes,
+    metodo: "PUT",
+    corpo: dados,
+  });
+}
+
 export function buscarSessaoNaPlataforma(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/sessao-na-plataforma", opcoes);
 }
