@@ -156,8 +156,8 @@ describe("com a credencial e a sessão pronta", () => {
         // A empresa da Receita é EPP: a versão aprovada declara ME/EPP.
         meEpp: true,
         itens: [
-          { numero: 1, valor: "1234,50", marca: "Marca A" },
-          { numero: 2, valor: "99,90", marca: "" },
+          { numero: 1, valor: "1234,50", marca: "Marca A", minimo: "" },
+          { numero: 2, valor: "99,90", marca: "", minimo: "" },
         ],
         anexos: [
           {
@@ -357,7 +357,7 @@ describe("nova Aprovação", () => {
     const { propostas } = sim.plataforma.estado;
     expect(propostas).toHaveLength(2);
     expect(propostas.at(-1).itens).toEqual([
-      { numero: 1, valor: "1000,00", marca: "Marca B" },
+      { numero: 1, valor: "1000,00", marca: "Marca B", minimo: "" },
     ]);
 
     const feitas = await acoes(cookies);
@@ -432,5 +432,75 @@ describe("nova Aprovação", () => {
     expect(resposta.status).toBe(400);
     expect(resposta.corpo.erro).toMatch(/prazo de propostas .* já venceu/);
     expect(sim.plataforma.estado.salvamentosDeProposta).toBe(1);
+  });
+});
+
+// O Piso como valor final mínimo do lance automático oficial (issue #92,
+// IN SEGES/ME 73/2022, art. 19, II).
+describe("lance automático", () => {
+  // O item 1 com Piso; o item 2, sem.
+  const COM_PISO = {
+    itens: [
+      {
+        numero_item: 1,
+        preco: "R$ 1.234,50",
+        marca: "Marca A",
+        piso: "R$ 1.100,25",
+      },
+      { numero_item: 2, preco: 99.9 },
+    ],
+    dados: DADOS,
+  };
+
+  test("cada item com Piso tem o valor final mínimo igual ao Piso; sem Piso, sem lance automático", async () => {
+    const { cookies, editalId } = await preparar();
+
+    const resposta = await aprovar(cookies, editalId, COM_PISO);
+
+    expect(resposta.corpo.rascunho.envio.estado).toBe("enviada");
+    expect(sim.plataforma.estado.propostas.at(-1).itens).toEqual([
+      { numero: 1, valor: "1234,50", marca: "Marca A", minimo: "1100,25" },
+      { numero: 2, valor: "99,90", marca: "", minimo: "" },
+    ]);
+  });
+
+  test("o cadastro do lance automático entra no histórico com a tela", async () => {
+    const { cookies, editalId } = await preparar();
+
+    await aprovar(cookies, editalId, COM_PISO);
+
+    expect(
+      (await acoes(cookies)).find(
+        ({ acao }) => acao === "cadastrou_o_lance_automatico",
+      ),
+    ).toMatchObject({
+      tem_tela: true,
+      detalhe:
+        "item 1: valor final mínimo R$ 1100,25; item 2: sem lance automático (sem Piso)",
+    });
+  });
+
+  test("a plataforma guardou outro valor final mínimo: falhou, e chama a pessoa", async () => {
+    const { cookies, editalId } = await preparar();
+    sim.plataforma.estado.trocarMinimoDaProposta = true;
+
+    const resposta = await aprovar(cookies, editalId, COM_PISO);
+
+    expect(resposta.corpo.rascunho.envio.estado).toBe("falhou");
+    expect(
+      (await acoes(cookies)).find(({ acao }) => acao === "parou").detalhe,
+    ).toMatch(/item 1 ficou na plataforma diferente/);
+  });
+
+  test("tirar o Piso numa nova Aprovação tira o lance automático do item", async () => {
+    const { cookies, editalId } = await preparar();
+    await aprovar(cookies, editalId, COM_PISO);
+
+    await aprovar(cookies, editalId, PROPOSTA);
+
+    expect(sim.plataforma.estado.propostas.at(-1).itens[0]).toMatchObject({
+      numero: 1,
+      minimo: "",
+    });
   });
 });
