@@ -186,16 +186,24 @@ const MODALIDADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 // A contagem só precisa do totalRegistros: pede a menor página aceita.
 const TAMANHO_DA_PAGINA_DE_CONTAGEM = 10;
 
-// Não há coleta terminada para a incremental saber desde quando buscar.
+// Não há coleta terminada que sirva à incremental de ponto de partida:
+// nenhuma, ou só uma antiga demais (ver IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS).
+// Quem chama faz a completa no lugar.
 class ErroSemColetaAnterior extends Error {
-  constructor() {
-    super(
-      "Não há coleta terminada para servir de ponto de partida. Faça antes uma coleta completa.",
-    );
+  constructor(
+    mensagem = "Não há coleta terminada para servir de ponto de partida. Faça antes uma coleta completa.",
+  ) {
+    super(mensagem);
 
     this.name = "ErroSemColetaAnterior";
   }
 }
+
+// Idade máxima da coleta que serve de ponto de partida. Com a janela de mais
+// dias, a incremental passa de mil páginas, não cabe numa rodada, não termina
+// e por isso não vira o novo ponto de partida: a janela seguinte só cresce. A
+// completa percorre só o que está aberto e desfaz o ciclo.
+const IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS = 2 * 24 * 60 * 60 * 1000;
 
 function diaDoPncp(data) {
   return FORMATO_DO_DIA_EM_BRASILIA.format(data).replaceAll("-", "");
@@ -207,6 +215,16 @@ function diaDoPncp(data) {
 // repetido conta como inalterado.
 function janelaIncremental(inicioDaUltimaColeta, hoje = new Date()) {
   if (!inicioDaUltimaColeta) throw new ErroSemColetaAnterior();
+
+  const idadeMs = hoje.getTime() - new Date(inicioDaUltimaColeta).getTime();
+
+  if (idadeMs > IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS) {
+    const dias = Math.floor(idadeMs / (24 * 60 * 60 * 1000));
+
+    throw new ErroSemColetaAnterior(
+      `A última coleta terminada começou há ${dias} dias: a incremental ficaria grande demais. Faça uma coleta completa.`,
+    );
+  }
 
   return {
     dataInicial: diaDoPncp(inicioDaUltimaColeta),
@@ -447,8 +465,8 @@ function restantesDaCompleta(resumo) {
 //
 // Um edital que não salva conta como erro e a coleta segue. Devolve os números
 // deste lote, ou null quando o registro apontado por `proximo` não existe (ou
-// é de outro modo). A incremental sem coleta anterior lança
-// ErroSemColetaAnterior.
+// é de outro modo). A incremental sem coleta anterior, ou com ela antiga
+// demais, lança ErroSemColetaAnterior.
 async function executar({
   modo = "completa",
   limite,

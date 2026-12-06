@@ -96,7 +96,9 @@ async function rodar(
     } catch (erro) {
       if (modo !== "incremental" || erro.status !== 409) throw erro;
 
-      avisar("Sem coleta anterior para a incremental: fazendo a completa.");
+      avisar(
+        "Sem coleta recente de onde a incremental partir: fazendo a completa.",
+      );
       const resultado = await disparar("completa");
       coletaId = resultado?.coleta_id ?? null;
       avisar(`Coleta completa terminou: ${JSON.stringify(resultado)}`);
@@ -129,7 +131,7 @@ async function rodar(
       );
     } catch (erro) {
       if (erro.status === 409) {
-        avisar("Sem coleta anterior para intercalar incremental; seguindo.");
+        avisar("Sem coleta recente para intercalar incremental; seguindo.");
       } else {
         avisar(`Intercalação incremental falhou: ${erro.message}`);
         ok = false;
