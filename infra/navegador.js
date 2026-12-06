@@ -2,7 +2,6 @@ const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { chromium } = require("playwright-core");
 
 // O navegador com que o Shoyu entra no Compras.gov.br (issue #96, ADR
 // 0003). Cada empresa tem um perfil próprio e isolado: os cookies e o
@@ -37,6 +36,30 @@ class ErroDoNavegador extends Error {
     super(message);
     this.name = "ErroDoNavegador";
   }
+}
+
+// O playwright-core só é carregado quando o navegador vai ser usado de
+// verdade (conectar ou abrir o Chromium local). Carregá-lo no topo do
+// módulo quebra qualquer rota do servidor que importe este arquivo —
+// inclusive /app, que só precisa saber se o navegador está configurado —
+// quando o pacote não vem completo na função serverless da Vercel
+// (o browsers.json do playwright-core não é incluído no bundle e o
+// require falha na avaliação do módulo, antes de qualquer lógica da rota).
+
+let chromiumCarregado;
+
+function chromium() {
+  if (!chromiumCarregado) {
+    try {
+      chromiumCarregado = require("playwright-core").chromium;
+    } catch (erro) {
+      throw new ErroDoNavegador(
+        `Não deu para carregar o navegador (${erro.message}).`,
+    );
+    }
+  }
+  
+    return chromiumCarregado;
 }
 
 function provedor() {
@@ -129,7 +152,7 @@ const BROWSERBASE = {
     let navegador;
 
     try {
-      navegador = await chromium.connectOverCDP(endereco, {
+      navegador = await chromium().connectOverCDP(endereco, {
         timeout: TEMPO_MAXIMO_MS,
       });
     } catch (erro) {
@@ -213,7 +236,7 @@ const LOCAL = {
   },
 
   async abrir(perfilId) {
-    const contexto = await chromium.launchPersistentContext(
+    const contexto = await chromium().launchPersistentContext(
       pastaDoPerfil(perfilId),
       { headless: true },
     );
