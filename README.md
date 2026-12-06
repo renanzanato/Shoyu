@@ -767,6 +767,31 @@ da página de proposta.
   edital fora do Compras.gov.br, sessão já aberta ou parada antes do
   clique.
 
+## Disputa
+
+Na fase de lances (issue #93), a leitura da sessão pública lê também, em
+cada item, o melhor lance, o lance da empresa, a posição dela e o valor
+final mínimo do lance automático (`models/disputa.js`, tabela
+`lances_na_disputa`). A página de proposta mostra uma seção Disputa com isso,
+e a pessoa pode mudar o Piso de um item ali. O Shoyu troca na hora o valor
+final mínimo na plataforma, confere na tela e grava no histórico com a
+tela (`mudou_o_piso`). A versão aprovada e a enviada passam a ter o Piso
+novo, sem outro "aprovo". O Shoyu nunca dá lance próprio: quem dá os lances
+é a plataforma, até o Piso.
+
+- `GET /api/v1/minha-empresa/disputa/<edital_id>`: `{ disputa: null }`
+  antes de o Shoyu ler lances, ou `{ disputa: { itens: [{ numero_item,
+melhor_lance, meu_lance, posicao, piso, lido_em }] } }`.
+- `PUT /api/v1/minha-empresa/disputa/<edital_id>` com `{ numero_item, piso }`:
+  muda o Piso do item na plataforma e devolve a disputa. 400 com o motivo
+  quando o item não está na disputa, quando o Shoyu não enviou a Proposta,
+  quando o Piso não é maior que zero ou quando é maior que o lance atual
+  da empresa (pela última leitura e, de novo, pela tela antes de mexer).
+  409 quando a plataforma não deixou (sessão não pronta, ocupada, parou).
+
+A tabela de lances e o campo do valor final mínimo na sala de disputa são
+supostos até a sala ser mapeada (issue #114).
+
 As telas depois do Termo de Aceitação ainda não foram mapeadas (issue #114):
 o simulado dos testes e os seletores supõem os campos de valor, marca e
 valor final mínimo no item aberto, os anexos e um botão "Salvar propostas" para tudo.
