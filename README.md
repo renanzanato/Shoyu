@@ -272,14 +272,18 @@ registrado, por exemplo). Use um ou outro, nunca os dois juntos.
 `npm run coleta:agendar` roda uma incremental já ao começar e depois a cada
 hora cheia; aos domingos às 06:00 (Brasília), a completa. Depois de cada
 coleta, confere a fase nas plataformas de origem. Se não houver
-coleta anterior terminada sem erro, a incremental vira completa. Uma coleta
+coleta anterior terminada sem erro, ou se ela começou há mais de 2 dias, a
+incremental vira completa. Uma coleta
 que falha não derruba o agendador: a hora seguinte tenta de novo. Ele chama
 o servidor local (`CRON_URL`, padrão `http://localhost:3000/api/v1/cron`)
 com o `CRON_SECRET` do `.env.development`.
 
 A janela da incremental começa no dia da última coleta que terminou sem
 interrupção e sem erro: depois de uma coleta com erro, a seguinte cobre o
-mesmo período de novo.
+mesmo período de novo. Se essa coleta começou há mais de 2 dias, a cron da
+incremental responde 409 e o agendador faz a completa: com a janela de uma
+semana, a incremental passa de mil páginas, não termina numa rodada e nunca
+vira o novo ponto de partida.
 
 ## Consulta de editais
 

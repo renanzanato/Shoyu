@@ -216,6 +216,28 @@ describe("janela", () => {
       coleta.ErroSemColetaAnterior,
     );
   });
+
+  // Com a última coleta íntegra antiga, a janela fica grande demais para uma
+  // rodada: a incremental não termina, não vira o novo ponto de partida e a
+  // janela seguinte cresce mais. A completa desfaz o ciclo.
+  test("com a última coleta terminada de mais de 2 dias, não parte dela", async () => {
+    await database.query({
+      text: "DELETE FROM coletas WHERE id = ANY($1);",
+      values: [idsDasColetasDeTeste],
+    });
+    idsDasColetasDeTeste.length = 0;
+    await inserirColeta({
+      iniciada_em: new Date("2030-05-10T14:59:00Z"),
+      finalizada_em: new Date("2030-05-10T16:00:00Z"),
+    });
+    const busca = simularPncp({});
+
+    const erro = await executar().catch((e) => e);
+
+    expect(erro).toBeInstanceOf(coleta.ErroSemColetaAnterior);
+    expect(erro.message).toMatch(/há 2 dias/);
+    expect(busca.porRota.atualizadas).toEqual([]);
+  });
 });
 
 test("conta antes quantos registros cada modalidade tem: o tamanho do trabalho", async () => {
