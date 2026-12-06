@@ -54,11 +54,11 @@ function chromium() {
     } catch (erro) {
       throw new ErroDoNavegador(
         `Não deu para carregar o navegador (${erro.message}).`,
-    );
+      );
     }
   }
-  
-return chromiumCarregado;
+
+    return chromiumCarregado;
 }
 
 function provedor() {
