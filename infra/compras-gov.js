@@ -720,10 +720,14 @@ const TELAS_DO_CADASTRO = {
   situacao: '[data-test="situacao-item"]',
   valor: /valor unit[áa]rio/i,
   marca: /^\s*marca\s*$/i,
+  // O valor final mínimo do lance automático (IN SEGES/ME 73/2022, art.
+  // 19, II; issue #92): o Piso do item.
+  minimo: /valor final m[íi]nimo/i,
   anexos: 'input[type="file"]',
   salvar: /salvar propostas?|enviar propostas?/i,
   valorCadastrado: '[data-test="valor-proposta-item"]',
   marcaCadastrada: '[data-test="marca-proposta-item"]',
+  minimoCadastrado: '[data-test="valor-final-minimo-item"]',
   cadastrada: /proposta cadastrada/i,
   naoCadastrada: /proposta n[ãa]o cadastrada/i,
   // Suposto (issue #114): o que a tela diz depois da abertura da sessão.
@@ -748,6 +752,24 @@ function valorNaTela(valor) {
   });
 }
 
+// Dois valores em reais iguais, ou os dois ausentes.
+function mesmoValor(a, b) {
+  if (a === null || b === null) return a === b;
+
+  return Math.abs(a - b) <= 1e-9;
+}
+
+// O lance automático de cada item, como vai para o histórico.
+function lanceAutomatico(itens) {
+  return itens
+    .map(({ numero_item, piso }) =>
+      piso
+        ? `item ${numero_item}: valor final mínimo R$ ${valorNaTela(piso)}`
+        : `item ${numero_item}: sem lance automático (sem Piso)`,
+    )
+    .join("; ");
+}
+
 // "R$ 1.234,50" em número, ou null.
 function valorDaTela(texto) {
   const limpo = (texto ?? "").replace(/[^\d,]/g, "").replace(",", ".");
@@ -759,7 +781,9 @@ function cartaoDoItem(pagina, numero) {
   return pagina.locator(`${TELAS_DO_CADASTRO.item}[data-item="${numero}"]`);
 }
 
-// Cadastra a Proposta. `itens`: [{ numero_item, preco, marca }] cotados;
+// Cadastra a Proposta. `itens`: [{ numero_item, preco, marca, piso }]
+// cotados; o Piso vira o valor final mínimo do lance automático, e item
+// sem Piso fica sem lance automático (o campo em branco, issue #92);
 // `meEpp`: o enquadramento da versão aprovada; `arquivos`: [{ nome,
 // arquivo }]. Para substituir a enviada (issue #91), `substituir: true` e,
 // em `limpar`, os números dos itens que a versão anterior cotava e a nova
@@ -846,6 +870,7 @@ async function cadastrarProposta(
     const campos = [
       [TELAS_DO_CADASTRO.valor, valorNaTela(item.preco)],
       [TELAS_DO_CADASTRO.marca, item.marca ?? ""],
+      [TELAS_DO_CADASTRO.minimo, item.piso ? valorNaTela(item.piso) : ""],
     ];
 
     for (const [nome, valor] of campos) {
@@ -873,7 +898,11 @@ async function cadastrarProposta(
 
     await cartao.locator(TELAS_DO_CADASTRO.expandir).click();
 
-    for (const nome of [TELAS_DO_CADASTRO.valor, TELAS_DO_CADASTRO.marca]) {
+    for (const nome of [
+      TELAS_DO_CADASTRO.valor,
+      TELAS_DO_CADASTRO.marca,
+      TELAS_DO_CADASTRO.minimo,
+    ]) {
       const campo = cartao.getByLabel(nome);
       await campo.fill("");
 
@@ -933,12 +962,16 @@ async function cadastrarProposta(
     );
     const marca =
       (await texto(cartao.locator(TELAS_DO_CADASTRO.marcaCadastrada))) ?? "";
+    const minimo = valorDaTela(
+      await texto(cartao.locator(TELAS_DO_CADASTRO.minimoCadastrado)),
+    );
 
     if (
       !TELAS_DO_CADASTRO.cadastrada.test(situacao) ||
       valor === null ||
       Math.abs(valor - item.preco) > 1e-9 ||
-      marca !== (item.marca ?? "")
+      marca !== (item.marca ?? "") ||
+      !mesmoValor(minimo, item.piso ?? null)
     ) {
       throw new ErroDaTela(
         `O item ${item.numero_item} ficou na plataforma diferente do que você aprovou. Confira no Compras.gov.br.`,
@@ -958,6 +991,14 @@ async function cadastrarProposta(
       );
     }
   }
+
+  // O cadastro do lance automático, conferido, com a tela (issue #92).
+  await registrar({
+    acao: "cadastrou_o_lance_automatico",
+    detalhe: lanceAutomatico(itens),
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
 
   await registrar({
     acao: substituir ? "substituiu_a_proposta" : "enviou_a_proposta",

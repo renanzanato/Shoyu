@@ -42,6 +42,9 @@ const DESCRICOES = {
   // A nova Aprovação (issue #91).
   substituiu_a_proposta:
     "Trocou a Proposta enviada pela versão nova: o comprovante da plataforma",
+  // O Piso como valor final mínimo do lance automático (issue #92).
+  cadastrou_o_lance_automatico:
+    "Cadastrou o lance automático com o Piso de cada item",
   cadastro_encerrado:
     "A plataforma não aceita mais mudança na Proposta: nada foi enviado",
 };
@@ -66,6 +69,7 @@ const ACOES_POR_ORDEM = [
   "preencheu_a_proposta",
   "enviou_a_proposta",
   "substituiu_a_proposta",
+  "cadastrou_o_lance_automatico",
   "cadastro_encerrado",
 ];
 
