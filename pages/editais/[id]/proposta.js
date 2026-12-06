@@ -12,10 +12,12 @@ import {
   aprovarProposta,
   baixarKit,
   guardarRascunhoDaProposta,
+  mudarPisoNaDisputa,
 } from "models/cliente.js";
 import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
 import { formatarCpf } from "models/cpf.js";
 import { declaracoes } from "models/declaracoes.js";
+import disputaModel from "models/disputa.js";
 import edital from "models/edital.js";
 import empresaDoUsuario from "models/empresa-do-usuario.js";
 import { ehMeEpp } from "models/prontidao.js";
@@ -61,6 +63,8 @@ export async function getServerSideProps({ params, req }) {
   if (encontrado === null) return { notFound: true };
 
   const configuracoes = await configuracoesDaEmpresa.consultar(usuario.id);
+  // Os lances na fase de disputa (issue #93), ou null.
+  const disputa = await disputaModel.doEdital(usuario.id, encontrado.id);
   const rascunho = await rascunhoDaProposta.consultar(
     usuario.id,
     encontrado.id,
@@ -91,6 +95,7 @@ export async function getServerSideProps({ params, req }) {
         },
         preenchido: preenchimento(configuracoes),
         rascunho,
+        disputa,
         hoje: DATA_POR_EXTENSO.format(new Date()),
       }),
     ),
@@ -765,6 +770,119 @@ function Envio({ envio }) {
   );
 }
 
+// A disputa (issue #93): o melhor lance, o lance e a posição da empresa em
+// cada item, como o Shoyu leu na sessão pública, e o Piso, que a pessoa
+// muda e o Shoyu troca na hora como valor final mínimo do lance automático.
+// O Shoyu nunca dá lance: quem dá é a plataforma, até o Piso.
+function Disputa({ editalId, inicio }) {
+  const [disputa, setDisputa] = useState(inicio);
+  const [pisos, setPisos] = useState({});
+  const [mudando, setMudando] = useState(null);
+  const [situacao, setSituacao] = useState(null);
+
+  if (!disputa) return null;
+
+  async function mudar(numero) {
+    setMudando(numero);
+    setSituacao(null);
+
+    try {
+      const resposta = await mudarPisoNaDisputa(
+        editalId,
+        { numero_item: numero, piso: pisos[numero] ?? "" },
+        { fetch },
+      );
+      setDisputa(resposta.disputa);
+      setPisos((atuais) => ({ ...atuais, [numero]: undefined }));
+      setSituacao({
+        texto: `Piso do item ${numero} trocado na plataforma.`,
+      });
+    } catch (erro) {
+      setSituacao({
+        erro:
+          erro?.explicacao ?? "Não deu para mudar o Piso. Confira a conexão.",
+      });
+    } finally {
+      setMudando(null);
+    }
+  }
+
+  const lidoEm = disputa.itens[0]?.lido_em;
+
+  return (
+    <section className="bloco so-na-tela" aria-label="Disputa">
+      <h2>Disputa</h2>
+      <p className="fraco">
+        O lance automático da plataforma dá os lances até o Piso de cada item. O
+        Shoyu não dá lance.
+        {lidoEm && ` Lido em ${DATA_E_HORA.format(new Date(lidoEm))}.`}
+      </p>
+      <div className="tabela-rola">
+        <table className="tabela-proposta">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Melhor lance</th>
+              <th>Seu lance</th>
+              <th>Posição</th>
+              <th>Piso</th>
+            </tr>
+          </thead>
+          <tbody>
+            {disputa.itens.map((item) => (
+              <tr key={item.numero_item}>
+                <td>{item.numero_item}</td>
+                <td>
+                  {item.melhor_lance === null
+                    ? "—"
+                    : formatarValor(item.melhor_lance)}
+                </td>
+                <td>
+                  {item.meu_lance === null
+                    ? "—"
+                    : formatarValor(item.meu_lance)}
+                </td>
+                <td>{item.posicao === null ? "—" : `${item.posicao}º`}</td>
+                <td>
+                  <input
+                    className="campo campo-preco"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder={
+                      item.piso === null ? "Sem Piso" : formatarValor(item.piso)
+                    }
+                    aria-label={`Piso novo do item ${item.numero_item}`}
+                    value={pisos[item.numero_item] ?? ""}
+                    onChange={(evento) =>
+                      setPisos((atuais) => ({
+                        ...atuais,
+                        [item.numero_item]: evento.target.value,
+                      }))
+                    }
+                  />{" "}
+                  <button
+                    className="btn b3"
+                    type="button"
+                    onClick={() => mudar(item.numero_item)}
+                    disabled={
+                      mudando !== null || !pisos[item.numero_item]?.trim()
+                    }
+                  >
+                    {mudando === item.numero_item
+                      ? "Mudando..."
+                      : "Mudar o Piso"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <SituacaoDoRascunho situacao={situacao} />
+    </section>
+  );
+}
+
 function SituacaoDoRascunho({ situacao }) {
   if (!situacao) return null;
 
@@ -780,6 +898,7 @@ export default function MontarProposta({
   empresa,
   preenchido,
   rascunho,
+  disputa,
   hoje,
 }) {
   const voltar = `/editais/${edital.id}?cnpj=${empresa.cnpj}`;
@@ -843,6 +962,8 @@ export default function MontarProposta({
           />
           <Envio envio={envio} />
         </section>
+
+        <Disputa editalId={edital.id} inicio={disputa} />
 
         <PropostaDePreco
           edital={edital}

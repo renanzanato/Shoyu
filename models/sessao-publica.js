@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const database = require("../infra/database.js");
 const comprasGov = require("../infra/compras-gov.js");
 const avisos = require("./avisos.js");
+const disputa = require("./disputa.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 const funil = require("./funil.js");
 const kit = require("./kit.js");
@@ -326,6 +327,9 @@ async function aplicar(dono, leitura, { fonte, emDia, contexto }) {
     });
     if (movido?.movido) contagem.movidos++;
   }
+
+  // Os lances de cada item, na fase de disputa (issue #93).
+  await disputa.guardarLances(dono, leitura.lances, leitura.endereco);
 
   const novas = await guardarMensagens(dono, leitura.mensagens);
   contagem.mensagens = novas.length;

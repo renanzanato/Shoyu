@@ -292,6 +292,45 @@ describe("Aprovação", () => {
   });
 });
 
+// A disputa (issue #93): com os lances lidos, a página mostra o melhor
+// lance, o lance e a posição da empresa e o Piso de cada item.
+describe("Disputa", () => {
+  test("sem lances lidos, não mostra a disputa", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+
+    expect(await pagina(id, req)).not.toContain('aria-label="Disputa"');
+  });
+
+  test("com os lances lidos, mostra o melhor lance, a posição e o Piso", async () => {
+    const id = await semearEdital();
+    const req = await entrar();
+    await rascunhoDaProposta.aprovar(req.conta.id, id, {
+      itens: [{ numero_item: 1, preco: 10, piso: 8 }],
+      dados: {},
+    });
+    await database.query({
+      text: `
+        INSERT INTO lances_na_disputa
+          (usuario_id, empresa_id, edital_id, numero_item, melhor_lance,
+           meu_lance, posicao, valor_final_minimo, endereco)
+        SELECT $1, empresa_id, $2, 1, 9.5, 9.9, 2, 8, 'http://127.0.0.1/compra'
+        FROM usuarios WHERE id = $1;
+      `,
+      values: [req.conta.id, id],
+    });
+
+    const html = await pagina(id, req);
+
+    expect(html).toContain('aria-label="Disputa"');
+    expect(html).toMatch(
+      /<td>1<\/td><td>R\$\s9,50<\/td><td>R\$\s9,90<\/td><td>2º<\/td>/,
+    );
+    expect(html).toMatch(/placeholder="R\$\s8,00"/);
+    expect(html).toContain("O Shoyu não dá lance.");
+  });
+});
+
 // O Piso por item (issue #89): só na tela, nunca no papel, e os itens
 // cotados sem Piso aparecem antes do "aprovo".
 describe("Piso", () => {

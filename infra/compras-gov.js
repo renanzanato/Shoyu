@@ -315,6 +315,15 @@ const TELAS_DA_SESSAO = {
   resposta: "#resposta-ao-pregoeiro",
   textoDaResposta: /mensagem ao pregoeiro/i,
   enviarResposta: /enviar mensagem/i,
+  // A tabela de lances na disputa (issue #93), suposta até mapear a sala
+  // de disputa (issue #114).
+  lances: "#lances tr[data-item]",
+  melhorLance: ".melhor-lance",
+  meuLance: ".meu-lance",
+  posicao: ".posicao",
+  valorFinalMinimo: ".valor-final-minimo",
+  campoDoMinimo: /valor final m[íi]nimo/i,
+  alterarMinimo: /alterar valor final m[íi]nimo/i,
   resultadoDaAcao: '[role="status"]',
   feito: /com sucesso/i,
   prazoEncerrado: /prazo encerrado/i,
@@ -390,6 +399,33 @@ async function irPara(pagina, endereco) {
   });
 }
 
+// Os lances da empresa em cada item, na fase de disputa (issue #93):
+// [{ numero_item, melhor_lance, meu_lance, posicao, valor_final_minimo }].
+// Fora da disputa, a tabela não está na tela: [].
+async function lerLances(pagina) {
+  const lances = [];
+
+  for (const linha of await pagina.locator(TELAS_DA_SESSAO.lances).all()) {
+    const numero = Number(await linha.getAttribute("data-item"));
+    const campo = async (seletor) =>
+      texto(linha.locator(seletor).first()).then((lido) => lido ?? "");
+
+    lances.push({
+      numero_item: numero,
+      melhor_lance: valorDaTela(await campo(TELAS_DA_SESSAO.melhorLance)),
+      meu_lance: valorDaTela(await campo(TELAS_DA_SESSAO.meuLance)),
+      posicao:
+        Number((await campo(TELAS_DA_SESSAO.posicao)).replace(/\D/g, "")) ||
+        null,
+      valor_final_minimo: valorDaTela(
+        await campo(TELAS_DA_SESSAO.valorFinalMinimo),
+      ),
+    });
+  }
+
+  return lances;
+}
+
 // O que uma compra mostra na sessão pública, da tela aberta.
 async function lerCompraNaTela(pagina, cnpj) {
   const fase = await texto(pagina.locator(TELAS_DA_SESSAO.fase));
@@ -450,6 +486,7 @@ async function lerCompraNaTela(pagina, cnpj) {
 
   return {
     fase,
+    lances: await lerLances(pagina),
     situacao: await texto(pagina.locator(TELAS_DA_SESSAO.situacao)),
     mensagens,
     convocacao,
@@ -683,6 +720,76 @@ async function responderAoPregoeiro(
   });
 
   return resultado;
+}
+
+// Muda o valor final mínimo do lance automático de um item na disputa
+// para o `piso` que a pessoa mandou (issue #93). O Shoyu nunca dá lance:
+// só troca o mínimo até onde o sistema da plataforma dá lances pela
+// empresa. Confere antes, na tela, que o Piso não passa do lance atual da
+// empresa: se passar, não mexe e devolve { recusado: true, meuLance }.
+// Devolve { feito: true } depois de conferir o valor na tela. Lança
+// ErroDaTela.
+async function mudarValorFinalMinimo(
+  pagina,
+  { endereco, cnpj, cpf, numero, piso, registrar = async () => {} },
+) {
+  await abrirACompra(pagina, { endereco, cnpj });
+
+  const linha = pagina.locator(
+    `${TELAS_DA_SESSAO.lances}[data-item="${numero}"]`,
+  );
+
+  if (!(await visivel(linha))) {
+    throw new ErroDaTela(
+      `O item ${numero} não está na disputa: nada foi mudado.`,
+    );
+  }
+
+  const meuLance = valorDaTela(
+    await texto(linha.locator(TELAS_DA_SESSAO.meuLance)),
+  );
+
+  if (meuLance !== null && piso > meuLance) return { recusado: true, meuLance };
+
+  const campo = linha.getByLabel(TELAS_DA_SESSAO.campoDoMinimo);
+  const valor = valorNaTela(piso);
+  await campo.fill(valor);
+
+  if ((await campo.inputValue()) !== valor) {
+    throw new ErroDaTela(
+      `O campo do item ${numero} não aceitou o Piso: nada foi mudado.`,
+    );
+  }
+
+  await linha
+    .getByRole("button", { name: TELAS_DA_SESSAO.alterarMinimo })
+    .click();
+  await esperarMudar(pagina);
+
+  const disse =
+    (await texto(pagina.locator(TELAS_DA_SESSAO.resultadoDaAcao))) ?? "";
+  const naTela = valorDaTela(
+    await texto(
+      pagina
+        .locator(`${TELAS_DA_SESSAO.lances}[data-item="${numero}"]`)
+        .locator(TELAS_DA_SESSAO.valorFinalMinimo),
+    ),
+  );
+
+  if (!TELAS_DA_SESSAO.feito.test(disse) || !mesmoValor(naTela, piso)) {
+    throw new ErroDaTela(
+      `A plataforma não confirmou o valor final mínimo do item ${numero}. Confira no Compras.gov.br.`,
+    );
+  }
+
+  await registrar({
+    acao: "mudou_o_piso",
+    detalhe: `Item ${numero}: valor final mínimo R$ ${valor}`,
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  return { feito: true };
 }
 
 // --- O envio da Proposta (issue #90) ----------------------------------------
@@ -1012,6 +1119,7 @@ async function cadastrarProposta(
 
 module.exports = {
   configurado,
+  mudarValorFinalMinimo,
   envioConfigurado,
   cadastrarProposta,
   avancar,

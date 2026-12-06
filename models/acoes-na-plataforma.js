@@ -45,6 +45,9 @@ const DESCRICOES = {
   // O Piso como valor final mínimo do lance automático (issue #92).
   cadastrou_o_lance_automatico:
     "Cadastrou o lance automático com o Piso de cada item",
+  // O Piso mudado durante a disputa (issue #93).
+  mudou_o_piso:
+    "Mudou o valor final mínimo do lance automático para o Piso novo",
   cadastro_encerrado:
     "A plataforma não aceita mais mudança na Proposta: nada foi enviado",
 };
@@ -70,6 +73,7 @@ const ACOES_POR_ORDEM = [
   "enviou_a_proposta",
   "substituiu_a_proposta",
   "cadastrou_o_lance_automatico",
+  "mudou_o_piso",
   "cadastro_encerrado",
 ];
 
