@@ -58,7 +58,7 @@ function chromium() {
     }
   }
 
-    return chromiumCarregado;
+  return chromiumCarregado;
 }
 
 function provedor() {
