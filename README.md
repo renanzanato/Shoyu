@@ -205,6 +205,12 @@ encerrado, ou o contrário) e o que mudou em cada um; a última aparece em
   soma ao mesmo registro. Repetir um lote é seguro: o edital é único pelo
   `numeroControlePNCP` e o repetido conta como inalterado. Coleta com erro
   não vira ponto de partida da incremental seguinte.
+- **Completa pela metade.** A completa chamada sem `proximo` continua a
+  última completa que ficou sem terminar (a rodada foi cortada no limite de
+  tempo), se ela começou há menos de 2 dias; senão, começa outra. A página
+  seguinte é a soma das páginas coletadas e das páginas com erro. Com o PNCP
+  lento, a completa leva várias rodadas e, recomeçando da página 1, nunca
+  terminaria.
 - **Atraso de atualização.** A coleta registra `atraso_total_s` e
   `atraso_maximo_s`: o tempo entre o PNCP atualizar o edital e a coleta
   trazer a mudança (só dos atualizados). O status mostra `atrasoMedioS` e
@@ -272,14 +278,18 @@ registrado, por exemplo). Use um ou outro, nunca os dois juntos.
 `npm run coleta:agendar` roda uma incremental já ao começar e depois a cada
 hora cheia; aos domingos às 06:00 (Brasília), a completa. Depois de cada
 coleta, confere a fase nas plataformas de origem. Se não houver
-coleta anterior terminada sem erro, a incremental vira completa. Uma coleta
+coleta anterior terminada sem erro, ou se ela começou há mais de 2 dias, a
+incremental vira completa. Uma coleta
 que falha não derruba o agendador: a hora seguinte tenta de novo. Ele chama
 o servidor local (`CRON_URL`, padrão `http://localhost:3000/api/v1/cron`)
 com o `CRON_SECRET` do `.env.development`.
 
 A janela da incremental começa no dia da última coleta que terminou sem
 interrupção e sem erro: depois de uma coleta com erro, a seguinte cobre o
-mesmo período de novo.
+mesmo período de novo. Se essa coleta começou há mais de 2 dias, a cron da
+incremental responde 409 e o agendador faz a completa: com a janela de uma
+semana, a incremental passa de mil páginas, não termina numa rodada e nunca
+vira o novo ponto de partida.
 
 ## Consulta de editais
 

@@ -186,16 +186,24 @@ const MODALIDADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 // A contagem só precisa do totalRegistros: pede a menor página aceita.
 const TAMANHO_DA_PAGINA_DE_CONTAGEM = 10;
 
-// Não há coleta terminada para a incremental saber desde quando buscar.
+// Não há coleta terminada que sirva à incremental de ponto de partida:
+// nenhuma, ou só uma antiga demais (ver IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS).
+// Quem chama faz a completa no lugar.
 class ErroSemColetaAnterior extends Error {
-  constructor() {
-    super(
-      "Não há coleta terminada para servir de ponto de partida. Faça antes uma coleta completa.",
-    );
+  constructor(
+    mensagem = "Não há coleta terminada para servir de ponto de partida. Faça antes uma coleta completa.",
+  ) {
+    super(mensagem);
 
     this.name = "ErroSemColetaAnterior";
   }
 }
+
+// Idade máxima da coleta que serve de ponto de partida. Com a janela de mais
+// dias, a incremental passa de mil páginas, não cabe numa rodada, não termina
+// e por isso não vira o novo ponto de partida: a janela seguinte só cresce. A
+// completa percorre só o que está aberto e desfaz o ciclo.
+const IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS = 2 * 24 * 60 * 60 * 1000;
 
 function diaDoPncp(data) {
   return FORMATO_DO_DIA_EM_BRASILIA.format(data).replaceAll("-", "");
@@ -207,6 +215,16 @@ function diaDoPncp(data) {
 // repetido conta como inalterado.
 function janelaIncremental(inicioDaUltimaColeta, hoje = new Date()) {
   if (!inicioDaUltimaColeta) throw new ErroSemColetaAnterior();
+
+  const idadeMs = hoje.getTime() - new Date(inicioDaUltimaColeta).getTime();
+
+  if (idadeMs > IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS) {
+    const dias = Math.floor(idadeMs / (24 * 60 * 60 * 1000));
+
+    throw new ErroSemColetaAnterior(
+      `A última coleta terminada começou há ${dias} dias: a incremental ficaria grande demais. Faça uma coleta completa.`,
+    );
+  }
 
   return {
     dataInicial: diaDoPncp(inicioDaUltimaColeta),
@@ -247,6 +265,41 @@ async function criarRegistro({ modo, janela }) {
   });
 
   return resultado.rows[0];
+}
+
+// A completa mais recente que ficou pela metade (cortada no limite de tempo
+// da rodada, sem finalizada_em), de onde a chamada sem `proximo` continua:
+// com o PNCP lento, a completa não cabe numa rodada e, recomeçando sempre da
+// página 1, nunca terminaria. A de mais de 2 dias não serve: começa outra.
+//
+// A página seguinte sai do que os lotes já somaram. A completa percorre as
+// páginas em ordem, desde a 1, e cada uma ou foi coletada ou deixou um erro
+// de página (sem numeroControlePNCP, que é o erro de edital). Um lote
+// repetido conta duas vezes e pode pular páginas: elas ficam sem conferência
+// até a próxima completa, e o sumiço que isso marque só adianta a
+// revalidação (edital.marcarSumidos).
+async function completaPelaMetade() {
+  const resultado = await database.query({
+    text: `
+      SELECT id,
+        paginas_coletadas + (
+          SELECT count(*)
+          FROM jsonb_array_elements(detalhes_dos_erros) AS erro
+          WHERE NOT erro ? 'numeroControlePNCP'
+        ) + 1 AS pagina
+      FROM coletas
+      WHERE modo = 'completa'
+        AND finalizada_em IS NULL
+        AND iniciada_em > now() - $1 * interval '1 millisecond'
+      ORDER BY iniciada_em DESC
+      LIMIT 1;
+    `,
+    values: [IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS],
+  });
+
+  const linha = resultado.rows[0];
+
+  return linha ? { coletaId: linha.id, pagina: Number(linha.pagina) } : null;
 }
 
 async function buscarRegistro(coletaId) {
@@ -447,8 +500,8 @@ function restantesDaCompleta(resumo) {
 //
 // Um edital que não salva conta como erro e a coleta segue. Devolve os números
 // deste lote, ou null quando o registro apontado por `proximo` não existe (ou
-// é de outro modo). A incremental sem coleta anterior lança
-// ErroSemColetaAnterior.
+// é de outro modo). A incremental sem coleta anterior, ou com ela antiga
+// demais, lança ErroSemColetaAnterior.
 async function executar({
   modo = "completa",
   limite,
@@ -461,6 +514,10 @@ async function executar({
   const clientePncp = opcoes.cliente ?? pncp.criarCliente(opcoes);
   // O tempo do lote conta daqui: a contagem da incremental entra nele.
   const inicioDoLote = agora();
+
+  if (!proximo && modo === "completa" && opcoes.paginaInicial === undefined) {
+    proximo = await completaPelaMetade();
+  }
 
   const coletaId = proximo?.coletaId;
   const paginaInicial = proximo?.pagina ?? opcoes.paginaInicial;
