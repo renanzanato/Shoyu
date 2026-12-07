@@ -108,6 +108,19 @@ async function carregarRotas() {
   };
 }
 
+// Minutos em INTERCALAR_A_CADA_MINUTOS. Sem a variável, o agendador usa o
+// padrão dele (60). "0" desliga: a sessão pública não pode puxar uma
+// incremental do PNCP no meio da leitura.
+function milissegundosDeIntercalacao(env = process.env) {
+  if (env.INTERCALAR_A_CADA_MINUTOS === undefined) return undefined;
+
+  const minutos = Number(env.INTERCALAR_A_CADA_MINUTOS);
+
+  if (!Number.isFinite(minutos) || minutos < 0) return 0;
+
+  return minutos * 60 * 1000;
+}
+
 async function principal([comando, modo]) {
   ligarResolucaoDaRaiz();
 
@@ -124,6 +137,7 @@ async function principal([comando, modo]) {
   const buscar = fetchNoProcesso(await carregarRotas());
   const avisar = (texto) =>
     console.log(`[${new Date().toISOString()}] ${texto}`);
+  const intercalacao = milissegundosDeIntercalacao();
   const disparar = (modoDoLote, opcoes = {}) =>
     dispararColeta({
       url: `${BASE}/api/v1/cron`,
@@ -133,6 +147,7 @@ async function principal([comando, modo]) {
       limiteDeChamadas: Number(process.env.LIMITE_DE_CHAMADAS || 1000),
       fetch: buscar,
       avisar,
+      ...(intercalacao === undefined ? {} : { intercalarCadaMs: intercalacao }),
       ...opcoes,
     });
 
@@ -157,6 +172,7 @@ async function principal([comando, modo]) {
 }
 
 exports.fetchNoProcesso = fetchNoProcesso;
+exports.milissegundosDeIntercalacao = milissegundosDeIntercalacao;
 exports.resolverNoRepositorio = resolverNoRepositorio;
 
 if (require.main === module) {

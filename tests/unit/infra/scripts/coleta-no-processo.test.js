@@ -2,6 +2,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const {
   fetchNoProcesso,
+  milissegundosDeIntercalacao,
   resolverNoRepositorio,
 } = require("../../../../infra/scripts/coleta-no-processo.js");
 
@@ -78,6 +79,24 @@ describe("fetchNoProcesso", () => {
 
     expect(resposta.status).toBe(500);
     jest.restoreAllMocks();
+  });
+});
+
+describe("milissegundosDeIntercalacao", () => {
+  test("sem a variável, o agendador fica com o padrão dele", () => {
+    expect(milissegundosDeIntercalacao({})).toBeUndefined();
+  });
+
+  test("0 desliga e um número vira milissegundos", () => {
+    expect(
+      milissegundosDeIntercalacao({ INTERCALAR_A_CADA_MINUTOS: "0" }),
+    ).toBe(0);
+    expect(
+      milissegundosDeIntercalacao({ INTERCALAR_A_CADA_MINUTOS: "60" }),
+    ).toBe(60 * 60 * 1000);
+    expect(
+      milissegundosDeIntercalacao({ INTERCALAR_A_CADA_MINUTOS: "não" }),
+    ).toBe(0);
   });
 });
 

@@ -114,6 +114,9 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
       "acoes_na_plataforma",
       "configuracoes_da_empresa",
       "rascunhos_da_proposta",
+      "assinaturas",
+      "eventos_do_stripe",
+      "consultas_da_previa",
     ]),
   );
   expect(await colunas("funil")).toEqual(
@@ -156,14 +159,28 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   );
   expect(await tabelas()).toEqual(semAsConfiguracoes);
 
+  // Desfaz a da prévia da home: só a tabela dela sai.
+  migrar("down", "1");
+  const semAPrevia = semAsConfiguracoes.filter(
+    (tabela) => tabela !== "consultas_da_previa",
+  );
+  expect(await tabelas()).toEqual(semAPrevia);
+
+  // Desfaz a das assinaturas: as duas tabelas dela saem.
+  migrar("down", "1");
+  const semAsAssinaturas = semAPrevia.filter(
+    (tabela) => !["assinaturas", "eventos_do_stripe"].includes(tabela),
+  );
+  expect(await tabelas()).toEqual(semAsAssinaturas);
+
   // Desfaz a da resposta ao pregoeiro: só troca a restrição do tipo da
   // pendência, nenhuma tabela sai.
   migrar("down", "1");
-  expect(await tabelas()).toEqual(semAsConfiguracoes);
+  expect(await tabelas()).toEqual(semAsAssinaturas);
 
   // Desfaz a da sessão pública: as tabelas dela e as colunas novas saem.
   migrar("down", "1");
-  const semASessaoPublica = semAsConfiguracoes.filter(
+  const semASessaoPublica = semAsAssinaturas.filter(
     (tabela) =>
       !["mensagens_na_sessao", "pendencias_na_sessao"].includes(tabela),
   );

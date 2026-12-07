@@ -6,6 +6,13 @@ name: Sessão pública
 # o mínimo do GitHub, que às vezes atrasa o início. Depois de ler, manda os
 # avisos por e-mail na hora, sem esperar a coleta da hora cheia.
 #
+# Roda na nuvem do GitHub, como a coleta. O navegador é o Browserbase: o
+# perfil e o dispositivo confiável do gov.br ficam lá, e o Compras.gov.br
+# vê o IP do Browserbase, não o desta máquina. O workflow pedia um runner
+# com o rótulo shoyu porque chamava o servidor local da máquina, no tempo
+# em que a coleta também rodava lá. Não há runner nenhum registrado, e as
+# rodadas ficavam na fila até serem canceladas.
+#
 # Só lê as empresas com a Sessão na plataforma pronta e edital no Funil
 # antes do Resultado: sem nenhuma, a rodada não liga navegador.
 on:
@@ -23,28 +30,49 @@ permissions:
 
 jobs:
   sessao-publica:
-    # Na máquina do Shoyu, como a coleta (README, "Coleta pelo GitHub
-    # Actions").
-    runs-on: [self-hosted, shoyu]
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+      PGSSLMODE: require
+      COFRE_CHAVE: ${{ secrets.COFRE_CHAVE }}
+      NAVEGADOR_PROVEDOR: browserbase
+      BROWSERBASE_API_KEY: ${{ secrets.BROWSERBASE_API_KEY }}
+      BROWSERBASE_PROJECT_ID: ${{ secrets.BROWSERBASE_PROJECT_ID }}
+      COMPRAS_GOV_ENTRADA: ${{ vars.COMPRAS_GOV_ENTRADA }}
+      COMPRAS_GOV_PARTICIPACOES: ${{ vars.COMPRAS_GOV_PARTICIPACOES }}
+      SHOYU_URL: ${{ vars.SHOYU_URL }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      EMAIL_REMETENTE: ${{ secrets.EMAIL_REMETENTE }}
+      IA_PROVEDOR: ${{ vars.IA_PROVEDOR }}
+      IA_MODELO: ${{ vars.IA_MODELO }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # A leitura não dispara a coleta incremental do PNCP.
+      INTERCALAR_A_CADA_MINUTOS: "0"
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --omit=dev --ignore-scripts
+
+      - name: Conferir a configuração
+        run: node infra/scripts/exigir-variaveis.js
+        env:
+          EXIGIR: POSTGRES_HOST,POSTGRES_USER,POSTGRES_PASSWORD,POSTGRES_DB,COFRE_CHAVE,BROWSERBASE_API_KEY,COMPRAS_GOV_ENTRADA,COMPRAS_GOV_PARTICIPACOES,SHOYU_URL,RESEND_API_KEY,EMAIL_REMETENTE
 
       - name: Ler a sessão pública
-        run: node infra/scripts/disparar-coleta.js
-        env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          MODO_DA_COLETA: sessao-publica
+        id: ler
+        run: node infra/scripts/coleta-no-processo.js modo sessao-publica
 
       - name: Mandar os avisos por e-mail
-        if: ${{ always() }}
-        run: node infra/scripts/disparar-coleta.js
-        env:
-          CRON_URL: ${{ vars.CRON_URL || 'http://localhost:3000/api/v1/cron' }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          MODO_DA_COLETA: avisos
+        if: steps.ler.outcome == 'success' || steps.ler.outcome == 'failure'
+        run: node infra/scripts/coleta-no-processo.js modo avisos

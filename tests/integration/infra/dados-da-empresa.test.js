@@ -27,6 +27,8 @@ const FICAM = {
     "o Funil é de cada empresa e volta quando a pessoa escolhe a empresa de novo",
   documentos_empresa:
     "os documentos são de cada empresa e voltam quando a pessoa escolhe a empresa de novo",
+  assinaturas:
+    "a assinatura é da empresa e continua se quem assinou sair (infra/migrations/1796500000000_cria-as-assinaturas.js)",
 };
 
 async function tabelasDaEmpresa() {

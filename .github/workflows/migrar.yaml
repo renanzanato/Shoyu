@@ -1,0 +1,43 @@
+name: Migrar produção
+
+# Push na main aplica o que falta no banco de produção. Outra branch não
+# dispara este workflow. O build da Vercel (vercel.json) chama o mesmo
+# comando e, se a migration falhar, o deploy não sai.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Dois pushes seguidos esperam um ao outro. O node-pg-migrate também
+# espera o advisory lock (--advisory-lock-mode=wait).
+concurrency:
+  group: migrar-producao
+  cancel-in-progress: false
+
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Os mesmos da coleta. DATABASE_URL_UNPOOLED, se existir, tem
+      # prioridade: é a conexão direta, sem pooler.
+      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+      PGSSLMODE: require
+      DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run migrations:producao

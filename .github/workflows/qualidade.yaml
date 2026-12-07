@@ -12,8 +12,8 @@ permissions:
 
 jobs:
   check:
-    # Na nuvem do GitHub, com um Postgres só para os testes (a coleta usa o
-    # runner self-hosted; este job não precisa do banco de verdade).
+    # Na nuvem do GitHub, com um Postgres só para os testes. A coleta e a
+    # sessão pública também rodam aqui; este job não usa o banco de produção.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:

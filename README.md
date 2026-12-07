@@ -142,6 +142,41 @@ rodada` (ou `modo <modo>`, ou `qualidade`).
 O banco de desenvolvimento não recebe esta coleta: para ele, rode o
 `npm run coleta:agendar` com o servidor local no ar.
 
+### Migrations em produção
+
+O `npm run migrations:up` lê o `.env.development` e mexe só no banco local.
+O CI (Qualidade) migra o `shoyu_teste`. Nenhum dos dois alcança a produção.
+
+Quem publica é a main, nos dois lugares ao mesmo tempo:
+
+1. O workflow `.github/workflows/migrar.yaml` roda a cada push na main, com
+   os secrets `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD` e
+   `POSTGRES_DB` (os mesmos da coleta; ela segura a conexão por horas, então
+   o host não é o pooler). Se existir o secret `DATABASE_URL_UNPOOLED`, ele
+   tem prioridade. `POSTGRES_PORT` é opcional (padrão 5432).
+2. O build da Vercel (`vercel.json`) chama `npm run migrations:producao`
+   antes do `next build`. Se a migration falha, o deploy falha e a versão
+   anterior continua no ar. Preview não migra. Deploy de produção fora da
+   `main` não migra, e o build para.
+
+Os dois usam `infra/scripts/migrar.js`. Ele não apaga linha de
+`pgmigrations`. Recusa migration pendente mais velha que a última já
+aplicada. As exceções são `1796500000000_cria-as-assinaturas` e
+`1796600000000_limita-a-previa-da-home`: já estavam em produção (vindas de
+branches que não são a main) e só criam tabela. Em 07/12/2026 as migrations
+da main que faltavam entraram à mão com `--no-check-order`, então a ordem
+de `run_on` não bate com o nome do arquivo e o `up` puro do node-pg-migrate
+recusa o banco. O script não usa esse check.
+
+Para o domínio de produção só trocar depois que a migration passar: no
+projeto `shoyu-app`, em **Deployment Checks**, adicione o check do GitHub
+**Migrar produção / migrar**. Sem isso, a Vercel pode aliasar o deploy
+enquanto o workflow ainda roda; o build, se enxergar o banco, já migrou
+antes.
+
+No banco local que já passou de `179670` sem as duas de cima, o
+`npm run migrations:up` aplica as duas (só `CREATE TABLE`).
+
 ### Itens, arquivos e ramos
 
 Para cada edital novo ou atualizado, a coleta também busca os itens e os
@@ -272,8 +307,8 @@ A amostra que mediu o problema está em `docs/qualidade-do-feed/`.
 
 ### Agendador local
 
-Para quando o workflow do GitHub não estiver funcionando (sem runner
-registrado, por exemplo). Use um ou outro, nunca os dois juntos.
+Para quando o workflow do GitHub não estiver funcionando. Use um ou outro,
+nunca os dois juntos.
 
 `npm run coleta:agendar` roda uma incremental já ao começar e depois a cada
 hora cheia; aos domingos às 06:00 (Brasília), a completa. Depois de cada
@@ -881,10 +916,21 @@ código fica em `models/sessao-publica.js`, e as telas em
   do link do PNCP, a fase, a situação da empresa, o chat do pregoeiro, a
   convocação de anexo e a janela de intenção de recurso. Cada tela vai
   para o histórico, com a foto. Roda a cada 5 minutos
-  (`.github/workflows/sessao-publica.yaml`), porque a janela de recurso
-  pode durar só 10 minutos (IN 73/2022, art. 40). A mesma empresa não é
-  lida de novo em menos de 3 minutos. Sem `COMPRAS_GOV_PARTICIPACOES`, a
-  rodada não lê nada e avisa no log do servidor.
+  (`.github/workflows/sessao-publica.yaml`), na nuvem do GitHub, no mesmo
+  processo da coleta, porque a janela de recurso pode durar só 10 minutos
+  (IN 73/2022, art. 40). O navegador é o Browserbase: o perfil fica lá, e
+  não faz falta uma máquina ligada. A mesma empresa não é lida de novo em
+  menos de 3 minutos. Sem `COMPRAS_GOV_PARTICIPACOES`, o workflow falha em
+  vez de passar calado.
+
+  Em **Settings > Secrets and variables > Actions**, além dos `POSTGRES_*`
+  e de `SHOYU_URL` da coleta: secrets `COFRE_CHAVE`, `BROWSERBASE_API_KEY`,
+  `RESEND_API_KEY` e `EMAIL_REMETENTE`; variables `COMPRAS_GOV_ENTRADA` e
+  `COMPRAS_GOV_PARTICIPACOES`. `BROWSERBASE_PROJECT_ID` só se a chave servir
+  a mais de um projeto. `IA_PROVEDOR`, `IA_MODELO` (variables) e
+  `ANTHROPIC_API_KEY` ou `GEMINI_API_KEY` (secrets) são opcionais: sem eles
+  o rascunho de resposta ao pregoeiro fica vazio.
+
 - **Funil**: a fase de disputa leva o edital a Disputa, e a de julgamento,
   habilitação ou recurso o leva a Habilitação, com quem moveu = o Shoyu e a
   fonte (o link do edital no Compras.gov.br). Como no Resultado, cada fase
@@ -1166,6 +1212,7 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias-lidas.js`).
 | `npm run test:e2e`                  | Roda os testes ponta a ponta (Playwright)        |
 | `npm run services:up` / `:stop`     | Sobe / para o Postgres local                     |
 | `npm run migrations:up`             | Aplica as migrations no banco de dev             |
+| `npm run migrations:producao`       | Aplica as migrations no banco de produção        |
 | `npm run migrations:up:teste`       | Cria e migra o banco de testes                   |
 | `npm run db:teste:limpar`           | Limpa os dados do banco de testes                |
 | `npm run migrations:create -- nome` | Cria um arquivo de migration                     |
