@@ -87,7 +87,10 @@ afterAll(() => apagarBancoDeTeste(BANCO));
 
 test("as migrations rodam para cima, para baixo e para cima de novo", async () => {
   migrar("up");
-  const todas = await tabelas();
+  const comTudo = await tabelas();
+  // As de antes dos lances da disputa (a última migration, desfeita logo
+  // abaixo): a régua das que vêm depois.
+  const todas = comTudo.filter((tabela) => tabela !== "lances_na_disputa");
 
   expect(todas).toEqual(
     expect.arrayContaining([
@@ -136,6 +139,11 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await colunas("sessoes_na_plataforma")).toContain(
     "sessao_publica_lida_em",
   );
+
+  // Desfaz a dos lances da disputa: só a tabela deles sai.
+  expect(comTudo).toContain("lances_na_disputa");
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(todas);
 
   // Desfaz a do envio da Proposta: só as colunas dele saem.
   expect(await colunas("rascunhos_da_proposta")).toEqual(
@@ -488,5 +496,5 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await tabelas()).toEqual([]);
 
   migrar("up");
-  expect(await tabelas()).toEqual(todas);
+  expect(await tabelas()).toEqual(comTudo);
 }, 120000);
