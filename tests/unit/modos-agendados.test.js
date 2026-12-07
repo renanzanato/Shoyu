@@ -1,7 +1,8 @@
 // Todo modo do cron (pages/api/v1/cron/index.js) roda sozinho: no
 // agendador da coleta (infra/scripts/agendar-coletas.js) ou num workflow
-// (.github/workflows/*.yaml, por MODO_DA_COLETA). Um modo que ninguém chama
-// é trabalho que nunca acontece, como os perfis revogados que o provedor do
+// (.github/workflows/*.yaml, por MODO_DA_COLETA ou por
+// `coleta-no-processo.js modo <modo>`). Um modo que ninguém chama é
+// trabalho que nunca acontece, como os perfis revogados que o provedor do
 // navegador recusou apagar na hora.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -30,6 +31,9 @@ function modosAgendados() {
     ...[...agendador.matchAll(/disparar\("([a-z-]+)"/g)].map(([, m]) => m),
     ...[...agendador.matchAll(/\["([a-z-]+)", "/g)].map(([, m]) => m),
     ...[...workflows.matchAll(/MODO_DA_COLETA: ([a-z-]+)$/gm)].map(
+      ([, m]) => m,
+    ),
+    ...[...workflows.matchAll(/coleta-no-processo\.js modo ([a-z-]+)/g)].map(
       ([, m]) => m,
     ),
   ]);
