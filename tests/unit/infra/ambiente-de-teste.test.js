@@ -236,7 +236,10 @@ describe("resolverAmbienteDeTeste", () => {
 
   test("envDoServidor isola chaves pagas e de login de envDev e configura IA falsa", () => {
     const { envDoServidor } = resolverAmbienteDeTeste({
-      env: {},
+      env: {
+        COMPRAS_GOV_CADASTRO_DE_PROPOSTAS:
+          "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/seguro/fornecedor/cadastro-propostas",
+      },
       envDev: ENV_DEV_PADRAO,
     });
 
@@ -266,6 +269,7 @@ describe("resolverAmbienteDeTeste", () => {
       "BROWSERBASE_PROJECT_ID",
       "COMPRAS_GOV_ENTRADA",
       "COMPRAS_GOV_PARTICIPACOES",
+      "COMPRAS_GOV_CADASTRO_DE_PROPOSTAS",
       "GOVBR_SSO_URL",
     ]) {
       expect(envDoServidor[nome]).toBe("");

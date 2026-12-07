@@ -732,8 +732,232 @@ async function responderAoPregoeiro(
   return resultado;
 }
 
+// --- O envio da Proposta (issue #90) ----------------------------------------
+//
+// Logado como a empresa, o Shoyu cadastra a Proposta aprovada na tela
+// Cadastrar propostas da compra: aceita o Termo (as declarações fazem parte
+// da versão aprovada, models/declaracoes.js), escolhe o enquadramento de
+// ME/EPP, preenche o valor unitário e a marca de cada item cotado, anexa os
+// documentos e salva, uma vez só.
+//
+// Sem envio pela metade: tudo é preenchido e conferido antes do clique em
+// salvar. Se algo não bate antes dele, nada saiu da tela. `aoSalvar` avisa
+// quem chamou na hora do clique: dali em diante, uma falha pode ter deixado
+// algo na plataforma, e o Shoyu não repete no escuro.
+//
+// Do mapeamento (docs/compras-gov-telas, 23, 24 e 27): o endereço com
+// `?compra=`, o #usuarioAtual com a empresa, a caixa do Termo
+// (data-test="btn-aceitar-declaracoes"), a seta de cada item
+// (data-test="btn-expandir-proposta") e a situação dele
+// (data-test="situacao-item"). Suposto, até mapear a tela depois do aceite
+// (issue #114): os campos dentro do item, os anexos, o botão "Salvar
+// propostas" e o que aparece depois dele.
+//
+// Configuração: COMPRAS_GOV_CADASTRO_DE_PROPOSTAS, a página Cadastrar
+// propostas, sem o `?compra=`.
+
+const TELAS_DO_CADASTRO = {
+  usuarioAtual: "#usuarioAtual",
+  termo: '[data-test="btn-aceitar-declaracoes"] input[type="checkbox"]',
+  declaracaoMeEpp: '[data-test="declaracao-me-epp"]',
+  souMeEpp: /^\s*sou me\/epp/i,
+  naoSouMeEpp: /^\s*n[ãa]o sou me\/epp/i,
+  item: "[data-item]",
+  expandir: '[data-test="btn-expandir-proposta"]',
+  situacao: '[data-test="situacao-item"]',
+  valor: /valor unit[áa]rio/i,
+  marca: /^\s*marca\s*$/i,
+  anexos: 'input[type="file"]',
+  salvar: /salvar propostas?|enviar propostas?/i,
+  valorCadastrado: '[data-test="valor-proposta-item"]',
+  marcaCadastrada: '[data-test="marca-proposta-item"]',
+  cadastrada: /proposta cadastrada/i,
+};
+
+function cadastroDePropostas() {
+  return process.env.COMPRAS_GOV_CADASTRO_DE_PROPOSTAS || null;
+}
+
+// O envio só roda com a página Cadastrar propostas configurada.
+function envioConfigurado() {
+  return configurado() && Boolean(cadastroDePropostas());
+}
+
+// O valor como se digita na tela: vírgula, sem milhar, até 4 casas.
+function valorNaTela(valor) {
+  return valor.toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+    useGrouping: false,
+  });
+}
+
+// "R$ 1.234,50" em número, ou null.
+function valorDaTela(texto) {
+  const limpo = (texto ?? "").replace(/[^\d,]/g, "").replace(",", ".");
+
+  return limpo ? Number(limpo) : null;
+}
+
+function cartaoDoItem(pagina, numero) {
+  return pagina.locator(`${TELAS_DO_CADASTRO.item}[data-item="${numero}"]`);
+}
+
+// Cadastra a Proposta. `itens`: [{ numero_item, preco, marca }] cotados;
+// `meEpp`: o enquadramento da versão aprovada; `arquivos`: [{ nome,
+// arquivo }]. Devolve { comprovante } (o que a plataforma disse ao
+// salvar), depois de conferir que cada item ficou igual ao aprovado.
+// Lança ErroDaTela.
+async function cadastrarProposta(
+  pagina,
+  {
+    compra,
+    cnpj,
+    cpf,
+    itens,
+    meEpp,
+    arquivos,
+    registrar = async () => {},
+    aoSalvar = () => {},
+  },
+) {
+  const endereco = new URL(cadastroDePropostas());
+  endereco.searchParams.set("compra", compra);
+  await irPara(pagina, endereco.href);
+
+  const quem =
+    (await texto(pagina.locator(TELAS_DO_CADASTRO.usuarioAtual))) ?? "";
+
+  if (!quem.includes(cnpjFormatado(cnpj)) && !quem.includes(cnpj)) {
+    throw new ErroDaTela(
+      "O Cadastrar propostas não abriu como a sua empresa: nada foi enviado.",
+    );
+  }
+
+  const termo = pagina.locator(TELAS_DO_CADASTRO.termo);
+
+  if (!(await visivel(termo))) {
+    throw new ErroDaTela(
+      "O Termo de Aceitação não está na tela: nada foi enviado.",
+    );
+  }
+
+  await termo.check();
+  await pagina
+    .locator(TELAS_DO_CADASTRO.declaracaoMeEpp)
+    .getByLabel(
+      meEpp ? TELAS_DO_CADASTRO.souMeEpp : TELAS_DO_CADASTRO.naoSouMeEpp,
+    )
+    .check();
+  await registrar({
+    acao: "aceitou_o_termo",
+    detalhe: meEpp ? "Declarou ME/EPP" : "Declarou que não é ME/EPP",
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  for (const item of itens) {
+    const cartao = cartaoDoItem(pagina, item.numero_item);
+
+    if (!(await visivel(cartao))) {
+      throw new ErroDaTela(
+        `O item ${item.numero_item} não está no Cadastrar propostas: nada foi enviado.`,
+      );
+    }
+
+    await cartao.locator(TELAS_DO_CADASTRO.expandir).click();
+
+    const campos = [
+      [TELAS_DO_CADASTRO.valor, valorNaTela(item.preco)],
+      [TELAS_DO_CADASTRO.marca, item.marca ?? ""],
+    ];
+
+    for (const [nome, valor] of campos) {
+      const campo = cartao.getByLabel(nome);
+      await campo.fill(valor);
+
+      // O campo pode cortar ou reformatar: sai o que a pessoa aprovou, ou
+      // nada.
+      if ((await campo.inputValue()) !== valor) {
+        throw new ErroDaTela(
+          `O item ${item.numero_item} não aceitou o que você aprovou: nada foi enviado.`,
+        );
+      }
+    }
+  }
+
+  if (arquivos.length > 0) {
+    await pagina.locator(TELAS_DO_CADASTRO.anexos).setInputFiles(
+      arquivos.map(({ nome, arquivo }) => ({
+        name: nome,
+        mimeType: "application/pdf",
+        buffer: arquivo,
+      })),
+    );
+  }
+
+  await registrar({
+    acao: "preencheu_a_proposta",
+    detalhe: [
+      `Itens ${itens.map((item) => item.numero_item).join(", ")}`,
+      arquivos.length > 0
+        ? `anexos: ${arquivos.map(({ nome }) => nome).join("; ")}`
+        : "sem anexos",
+    ].join("; "),
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  await aoSalvar();
+  await pagina.getByRole("button", { name: TELAS_DO_CADASTRO.salvar }).click();
+  await esperarMudar(pagina);
+
+  const confirmacao = pagina.locator(TELAS_DA_SESSAO.resultadoDaAcao);
+  const disse = (await texto(confirmacao)) ?? "";
+
+  if (!TELAS_DA_SESSAO.feito.test(disse)) {
+    throw new ErroDaTela(
+      "A plataforma não confirmou o envio da proposta. Confira no Compras.gov.br antes de qualquer coisa.",
+    );
+  }
+
+  // Confere o que ficou guardado, item por item.
+  for (const item of itens) {
+    const cartao = cartaoDoItem(pagina, item.numero_item);
+    const situacao =
+      (await texto(cartao.locator(TELAS_DO_CADASTRO.situacao))) ?? "";
+    const valor = valorDaTela(
+      await texto(cartao.locator(TELAS_DO_CADASTRO.valorCadastrado)),
+    );
+    const marca =
+      (await texto(cartao.locator(TELAS_DO_CADASTRO.marcaCadastrada))) ?? "";
+
+    if (
+      !TELAS_DO_CADASTRO.cadastrada.test(situacao) ||
+      valor === null ||
+      Math.abs(valor - item.preco) > 1e-9 ||
+      marca !== (item.marca ?? "")
+    ) {
+      throw new ErroDaTela(
+        `O item ${item.numero_item} ficou na plataforma diferente do que você aprovou. Confira no Compras.gov.br.`,
+      );
+    }
+  }
+
+  await registrar({
+    acao: "enviou_a_proposta",
+    detalhe: disse,
+    endereco: semConsulta(pagina.url()),
+    tela: await fotografar(pagina, cpf),
+  });
+
+  return { comprovante: disse };
+}
+
 module.exports = {
   configurado,
+  envioConfigurado,
+  cadastrarProposta,
   avancar,
   compraDoLink,
   sessaoPublicaConfigurada,

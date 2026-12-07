@@ -734,6 +734,38 @@ marca e Piso, os dados da empresa (com a razão social e o CNPJ), as declaraçõ
 
 Cada Usuário aprova o próprio rascunho: a Aprovação sai com ele.
 
+## Envio da Proposta
+
+Para quem guardou a credencial, o "aprovo" dispara o envio (issue #90, ADR
+0003, `models/envio-da-proposta.js`). Logo depois do `POST` do "aprovo",
+o Shoyu cadastra a versão aprovada no Compras.gov.br, na tela Cadastrar
+propostas da compra (`COMPRAS_GOV_CADASTRO_DE_PROPOSTAS`, com o `compra=`
+do link do edital). Ele aceita o Termo e as declarações que vieram na versão
+aprovada, preenche o valor unitário e a marca de cada item cotado, anexa os
+documentos em dia do kit e salva uma vez só (`infra/compras-gov.js`). Cada
+passo vai para o histórico com a tela, e o comprovante da plataforma vai na
+última ação (`enviou_a_proposta`). O edital vai para _Proposta enviada_ no
+Funil, com quem moveu = Shoyu. Sem credencial, nada muda: é o envio guiado
+da página de proposta.
+
+- Só envia com a Aprovação da versão atual, e uma vez só: um novo "aprovo"
+  depois de enviada não envia de novo.
+- **Sem envio pela metade**: tudo é preenchido e conferido antes do clique
+  em salvar. Se o Shoyu parar antes do clique, nada sai e a pessoa pode
+  aprovar de novo. Se parar depois (a plataforma não confirmou, ou guardou
+  algo diferente do aprovado), o envio fica como `falhou` e o Shoyu não
+  repete. Nos dois casos a Sessão na plataforma para e chama a pessoa com
+  um Aviso.
+- A resposta do rascunho traz `envio`: `null` (nada enviado pelo Shoyu), ou
+  `{ estado, mensagem, enviado_em, comprovante }`, com o estado `enviada`,
+  `falhou` ou `enviando`. Logo depois do "aprovo", pode vir também
+  `nao_enviada`, com o motivo: sessão não pronta, plataforma ocupada,
+  edital fora do Compras.gov.br ou parada antes do clique.
+
+As telas depois do Termo de Aceitação ainda não foram mapeadas (issue #114):
+o simulado dos testes e os seletores supõem os campos de valor e marca no
+item aberto, os anexos e um botão "Salvar propostas" para tudo.
+
 ## Resultado pelo PNCP e avisos
 
 Grátis e sem credencial (ADR 0003): o Shoyu descobre sozinho se a empresa
