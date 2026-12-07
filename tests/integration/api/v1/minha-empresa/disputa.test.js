@@ -151,6 +151,35 @@ test("o painel mostra o melhor lance e a posição de cada item", async () => {
   ]);
 });
 
+test("uma leitura nova tira o item que saiu da disputa", async () => {
+  const { cookies, editalId, compra } = await emDisputa();
+
+  compra.lances[sim.CNPJ] = [
+    {
+      numero: 1,
+      melhor: "1.100,00",
+      meu: "1.150,00",
+      posicao: 2,
+      minimo: "1.000,00",
+    },
+  ];
+  await lerASessaoPublica();
+
+  const resposta = await lerDisputa(cookies, editalId);
+
+  expect(resposta.status).toBe(200);
+  expect(resposta.corpo.disputa.itens).toEqual([
+    {
+      numero_item: 1,
+      melhor_lance: 1100,
+      meu_lance: 1150,
+      posicao: 2,
+      piso: 1100.25,
+      lido_em: expect.any(String),
+    },
+  ]);
+});
+
 test("mudar o Piso troca o valor final mínimo na plataforma e entra no histórico", async () => {
   const { cookies, editalId } = await emDisputa();
 

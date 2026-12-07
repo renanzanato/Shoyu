@@ -52,7 +52,8 @@ function numeroOuNulo(valor) {
 
 // Troca os lances do edital pelos que a leitura viu. `lances`:
 // [{ numero_item, melhor_lance, meu_lance, posicao, valor_final_minimo }].
-// Sem lances (fora da disputa), não mexe: fica a última leitura.
+// Item que saiu desta leitura sai da disputa. Sem lances (fora da disputa),
+// não mexe: fica a última leitura.
 async function guardarLances(
   { usuarioId, empresaId, editalId },
   lances,
@@ -62,21 +63,28 @@ async function guardarLances(
 
   await database.query({
     text: `
-      INSERT INTO lances_na_disputa
-        (usuario_id, empresa_id, edital_id, numero_item, melhor_lance,
-         meu_lance, posicao, valor_final_minimo, endereco, lido_em)
-      SELECT $1, $2, $3, lance.numero_item, lance.melhor_lance,
-        lance.meu_lance, lance.posicao, lance.valor_final_minimo, $5, now()
-      FROM jsonb_to_recordset($4::jsonb) AS lance(
-        numero_item integer, melhor_lance numeric, meu_lance numeric,
-        posicao integer, valor_final_minimo numeric)
-      ON CONFLICT (usuario_id, empresa_id, edital_id, numero_item) DO UPDATE SET
-        melhor_lance = EXCLUDED.melhor_lance,
-        meu_lance = EXCLUDED.meu_lance,
-        posicao = EXCLUDED.posicao,
-        valor_final_minimo = EXCLUDED.valor_final_minimo,
-        endereco = EXCLUDED.endereco,
-        lido_em = EXCLUDED.lido_em;
+      WITH novos AS (
+        INSERT INTO lances_na_disputa
+          (usuario_id, empresa_id, edital_id, numero_item, melhor_lance,
+           meu_lance, posicao, valor_final_minimo, endereco, lido_em)
+        SELECT $1, $2, $3, lance.numero_item, lance.melhor_lance,
+          lance.meu_lance, lance.posicao, lance.valor_final_minimo, $5, now()
+        FROM jsonb_to_recordset($4::jsonb) AS lance(
+          numero_item integer, melhor_lance numeric, meu_lance numeric,
+          posicao integer, valor_final_minimo numeric)
+        ON CONFLICT (usuario_id, empresa_id, edital_id, numero_item)
+          DO UPDATE SET
+            melhor_lance = EXCLUDED.melhor_lance,
+            meu_lance = EXCLUDED.meu_lance,
+            posicao = EXCLUDED.posicao,
+            valor_final_minimo = EXCLUDED.valor_final_minimo,
+            endereco = EXCLUDED.endereco,
+            lido_em = EXCLUDED.lido_em
+        RETURNING numero_item
+      )
+      DELETE FROM lances_na_disputa
+      WHERE usuario_id = $1 AND empresa_id = $2 AND edital_id = $3
+        AND numero_item NOT IN (SELECT numero_item FROM novos);
     `,
     values: [usuarioId, empresaId, editalId, JSON.stringify(lances), endereco],
   });
