@@ -205,6 +205,12 @@ encerrado, ou o contrário) e o que mudou em cada um; a última aparece em
   soma ao mesmo registro. Repetir um lote é seguro: o edital é único pelo
   `numeroControlePNCP` e o repetido conta como inalterado. Coleta com erro
   não vira ponto de partida da incremental seguinte.
+- **Completa pela metade.** A completa chamada sem `proximo` continua a
+  última completa que ficou sem terminar (a rodada foi cortada no limite de
+  tempo), se ela começou há menos de 2 dias; senão, começa outra. A página
+  seguinte é a soma das páginas coletadas e das páginas com erro. Com o PNCP
+  lento, a completa leva várias rodadas e, recomeçando da página 1, nunca
+  terminaria.
 - **Atraso de atualização.** A coleta registra `atraso_total_s` e
   `atraso_maximo_s`: o tempo entre o PNCP atualizar o edital e a coleta
   trazer a mudança (só dos atualizados). O status mostra `atrasoMedioS` e
