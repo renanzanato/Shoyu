@@ -777,7 +777,12 @@ o Shoyu cadastra a versão aprovada no Compras.gov.br, na tela Cadastrar
 propostas da compra (`COMPRAS_GOV_CADASTRO_DE_PROPOSTAS`, com o `compra=`
 do link do edital). Ele aceita o Termo e as declarações que vieram na versão
 aprovada, preenche o valor unitário e a marca de cada item cotado, anexa os
-documentos em dia do kit e salva uma vez só (`infra/compras-gov.js`). Cada
+documentos em dia do kit e salva uma vez só (`infra/compras-gov.js`). O
+Piso de cada item vira o valor final mínimo do lance automático oficial
+(IN SEGES/ME 73/2022, art. 19, II; issue #92); item sem Piso fica com o
+campo em branco, sem lance automático. Depois de salvar, o Shoyu confere o
+que ficou e grava o cadastro do lance automático no histórico, com a tela
+(`cadastrou_o_lance_automatico`). Cada
 passo vai para o histórico com a tela, e o comprovante da plataforma vai na
 última ação (`enviou_a_proposta`). O edital vai para _Proposta enviada_ no
 Funil, com quem moveu = Shoyu. Sem credencial, nada muda: é o envio guiado
@@ -808,8 +813,8 @@ da página de proposta.
   clique.
 
 As telas depois do Termo de Aceitação ainda não foram mapeadas (issue #114):
-o simulado dos testes e os seletores supõem os campos de valor e marca no
-item aberto, os anexos e um botão "Salvar propostas" para tudo.
+o simulado dos testes e os seletores supõem os campos de valor, marca e
+valor final mínimo no item aberto, os anexos e um botão "Salvar propostas" para tudo.
 
 ## Resultado pelo PNCP e avisos
 

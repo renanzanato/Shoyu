@@ -21,7 +21,8 @@ const crypto = require("node:crypto");
 // - derrubarSessoes(): o Compras.gov.br derruba todos os logins.
 // - falharAoSalvarProposta: true faz o Cadastrar propostas responder sem
 //   confirmar e sem guardar nada; trocarValorDaProposta: true guarda o
-//   primeiro item com outro valor (issue #90).
+//   primeiro item com outro valor (issue #90), e trocarMinimoDaProposta,
+//   com outro valor final mínimo (issue #92).
 // O que o teste confere:
 // - pedidosDeSegundoFator, dispositivosConfiaveis, preenchimentos (cada
 //   tela que recebeu um campo).
@@ -121,6 +122,7 @@ async function criarPlataformaSimulada() {
     salvamentosDeProposta: 0,
     falharAoSalvarProposta: false,
     trocarValorDaProposta: false,
+    trocarMinimoDaProposta: false,
   };
 
   let urlDoGovbr;
@@ -483,7 +485,8 @@ async function criarPlataformaSimulada() {
   // "Proposta não cadastrada" e a seta data-test="btn-expandir-proposta".
   //
   // Suposto, até mapear a tela depois do aceite (issue #114): o valor
-  // unitário e a marca dentro do item expandido, os anexos da proposta e um
+  // unitário, a marca e o valor final mínimo do lance automático (IN
+  // SEGES/ME 73/2022, art. 19, II; issue #92) dentro do item expandido, os anexos da proposta e um
   // botão só, "Salvar propostas", que guarda tudo de uma vez.
 
   function enviadaPor(id, cnpj) {
@@ -516,11 +519,15 @@ async function criarPlataformaSimulada() {
         const situacao = cadastrado
           ? `<span data-test="situacao-item">Proposta cadastrada</span>
             <span data-test="valor-proposta-item">R$ ${escapar(cadastrado.valor)}</span>
-            <span data-test="marca-proposta-item">${escapar(cadastrado.marca)}</span>`
+            <span data-test="marca-proposta-item">${escapar(cadastrado.marca)}</span>
+            <span data-test="valor-final-minimo-item">${cadastrado.minimo ? `R$ ${escapar(cadastrado.minimo)}` : ""}</span>`
           : `<span data-test="situacao-item">Proposta não cadastrada</span>`;
 
         const valor = cadastrado ? ` value="${escapar(cadastrado.valor)}"` : "";
         const marca = cadastrado ? ` value="${escapar(cadastrado.marca)}"` : "";
+        const minimo = cadastrado?.minimo
+          ? ` value="${escapar(cadastrado.minimo)}"`
+          : "";
 
         return `<div class="item-da-compra" data-item="${item.numero}">
           <span class="numero-do-item">${item.numero}</span> <span>${escapar(item.descricao)}</span>
@@ -530,6 +537,7 @@ async function criarPlataformaSimulada() {
           <div class="proposta-do-item" hidden>
             <label for="valor_${item.numero}">Valor unitário</label><input id="valor_${item.numero}" name="valor_${item.numero}"${valor}${fechado}>
             <label for="marca_${item.numero}">Marca</label><input id="marca_${item.numero}" name="marca_${item.numero}"${marca}${fechado}>
+            <label for="minimo_${item.numero}">Valor final mínimo (lance automático)</label><input id="minimo_${item.numero}" name="minimo_${item.numero}"${minimo}${fechado}>
           </div></div>`;
       })
       .join("");
@@ -601,6 +609,11 @@ async function criarPlataformaSimulada() {
               ? "1,00"
               : campos[`valor_${item.numero}`],
           marca: campos[`marca_${item.numero}`] ?? "",
+          // Em branco: sem lance automático no item (issue #92).
+          minimo:
+            estado.trocarMinimoDaProposta && indice === 0
+              ? "1,00"
+              : (campos[`minimo_${item.numero}`] ?? ""),
         }));
 
       estado.propostas.push({
