@@ -267,6 +267,41 @@ async function criarRegistro({ modo, janela }) {
   return resultado.rows[0];
 }
 
+// A completa mais recente que ficou pela metade (cortada no limite de tempo
+// da rodada, sem finalizada_em), de onde a chamada sem `proximo` continua:
+// com o PNCP lento, a completa não cabe numa rodada e, recomeçando sempre da
+// página 1, nunca terminaria. A de mais de 2 dias não serve: começa outra.
+//
+// A página seguinte sai do que os lotes já somaram. A completa percorre as
+// páginas em ordem, desde a 1, e cada uma ou foi coletada ou deixou um erro
+// de página (sem numeroControlePNCP, que é o erro de edital). Um lote
+// repetido conta duas vezes e pode pular páginas: elas ficam sem conferência
+// até a próxima completa, e o sumiço que isso marque só adianta a
+// revalidação (edital.marcarSumidos).
+async function completaPelaMetade() {
+  const resultado = await database.query({
+    text: `
+      SELECT id,
+        paginas_coletadas + (
+          SELECT count(*)
+          FROM jsonb_array_elements(detalhes_dos_erros) AS erro
+          WHERE NOT erro ? 'numeroControlePNCP'
+        ) + 1 AS pagina
+      FROM coletas
+      WHERE modo = 'completa'
+        AND finalizada_em IS NULL
+        AND iniciada_em > now() - $1 * interval '1 millisecond'
+      ORDER BY iniciada_em DESC
+      LIMIT 1;
+    `,
+    values: [IDADE_MAXIMA_DO_PONTO_DE_PARTIDA_MS],
+  });
+
+  const linha = resultado.rows[0];
+
+  return linha ? { coletaId: linha.id, pagina: Number(linha.pagina) } : null;
+}
+
 async function buscarRegistro(coletaId) {
   const resultado = await database.query({
     text: `SELECT ${COLUNAS_DO_REGISTRO} FROM coletas WHERE id = $1;`,
@@ -479,6 +514,10 @@ async function executar({
   const clientePncp = opcoes.cliente ?? pncp.criarCliente(opcoes);
   // O tempo do lote conta daqui: a contagem da incremental entra nele.
   const inicioDoLote = agora();
+
+  if (!proximo && modo === "completa" && opcoes.paginaInicial === undefined) {
+    proximo = await completaPelaMetade();
+  }
 
   const coletaId = proximo?.coletaId;
   const paginaInicial = proximo?.pagina ?? opcoes.paginaInicial;

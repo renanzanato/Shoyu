@@ -195,6 +195,63 @@ describe("lotes", () => {
     expect(registro.finalizada_em).not.toBeNull();
   });
 
+  // A rodada do workflow é cortada no limite de tempo com a completa pela
+  // metade. A rodada seguinte não sabe o `proximo`: continua do banco.
+  test("a completa que ficou pela metade continua de onde parou", async () => {
+    const busca = simularPncp({
+      abertos: [[itemPncp("a")], [itemPncp("b")], [itemPncp("c")]],
+    });
+
+    const cortada = await executar({ limite: 1 });
+    const seguinte = await executar({});
+
+    expect(seguinte).toMatchObject({
+      coleta_id: cortada.coleta_id,
+      novos: 2,
+      proximo: null,
+    });
+    expect(busca.porRota.propostasAbertas.map((p) => p.pagina)).toEqual([
+      1, 2, 3,
+    ]);
+
+    const registro = await registroDaColeta(cortada.coleta_id);
+    expect(registro).toMatchObject({ novos: 3, paginas_coletadas: 3 });
+    expect(registro.finalizada_em).not.toBeNull();
+  });
+
+  test("a página com erro conta como percorrida ao continuar", async () => {
+    const busca = simularPncp({
+      abertos: [[itemPncp("a")], [itemPncp("b")], [itemPncp("c")]],
+      falhar: 2,
+    });
+
+    const cortada = await executar({ limite: 2 });
+    await executar({});
+
+    // A página que falha é repetida pelo cliente do PNCP: conta só a ordem.
+    const paginas = busca.porRota.propostasAbertas.map((p) => p.pagina);
+    expect([...new Set(paginas)]).toEqual([1, 2, 3]);
+    expect(await registroDaColeta(cortada.coleta_id)).toMatchObject({
+      paginas_coletadas: 2,
+      erros: 1,
+    });
+  });
+
+  test("a completa pela metade de mais de 2 dias não continua: começa outra", async () => {
+    simularPncp({ abertos: [[itemPncp("a")], [itemPncp("b")]] });
+
+    const velha = await executar({ limite: 1 });
+    await database.query({
+      text: "UPDATE coletas SET iniciada_em = now() - interval '3 days' WHERE id = $1;",
+      values: [velha.coleta_id],
+    });
+
+    const nova = await executar({});
+
+    expect(nova.coleta_id).not.toBe(velha.coleta_id);
+    expect(nova).toMatchObject({ novos: 1, inalterados: 1, proximo: null });
+  });
+
   test("lote fora de ordem: a versão mais velha não sobrescreve a mais nova", async () => {
     await edital.salvar(itemPncp("editado"));
     await coletaAnteriorAgora();
