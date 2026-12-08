@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
 import { linkDoDocumento } from "models/cliente.js";
-import { problemaDoEnvio } from "models/painel.js";
+import { problemaDoEnvio, textoDasPendencias } from "models/painel.js";
 import { TEXTOS_DA_SITUACAO } from "models/prontidao.js";
 
 // A aba Documentos do painel (/app#documentos): os documentos da empresa
@@ -177,6 +177,11 @@ export default function Documentos({
         O Shoyu consulta sozinho as certidões federal, do FGTS e trabalhista e
         mostra a validade de cada documento. Os outros, envie em PDF aqui.
       </p>
+      {empresa && documentos && (
+        <p className="pendencias-de-documento" role="status">
+          {textoDasPendencias(documentos)}
+        </p>
+      )}
       {!empresa ? (
         <SemEmpresa oQue="ver os documentos dela" />
       ) : documentos === null ? (

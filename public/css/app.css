@@ -1027,6 +1027,12 @@ tr:last-child td {
 }
 
 /* Documentos: cada documento é um tbody (a linha e o formulário do envio). */
+.pendencias-de-documento {
+  margin: -8px 0 16px;
+  font-family: var(--fd);
+  font-weight: 600;
+}
+
 .docs tbody:last-child tr:last-child td {
   border-bottom: 0;
 }
