@@ -83,7 +83,7 @@ Regras para cada tela: nome da tela, URL sem parâmetros sensíveis, captura tar
 
 Portal, login, SICAF, Área do Fornecedor e Cadastrar propostas até o Termo de Aceitação.
 
-Atenção: esses arquivos ainda não estavam salvos na pasta local quando este handoff foi escrito. Se as capturas e os HTML dessas telas já existem em outro lugar, é preciso juntar aqui antes de passar ao Grok, senão o Grok só tem o código e não a prova da tela real.
+Correção: esse mapeamento já está no repositório, em `docs/compras-gov-telas-do-fornecedor.md`, mapeado em 05/12/2026, com as capturas 01 a 28 em `docs/compras-gov-telas/`. O clone local estava desatualizado quando este handoff foi escrito, por isso a pasta local parecia vazia. Só a captura 27 tem HTML. O documento registra, entre outros: hCaptcha no acompanhamento público de fora do Brasil, login só de IP brasileiro, Termo de Aceitação e declarações ME/EPP e de desempate na seção Termo/declarações da tela Cadastrar propostas, com os campos da proposta só abrindo depois do aceite, e os seletores `data-test` dessa tela, como `btn-aceitar-declaracoes` e `btn-expandir-proposta`.
 
 ## 7. O que falta registrar
 
