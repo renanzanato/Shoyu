@@ -1,5 +1,10 @@
 # Termos de Uso - Shoyu
 
+> Substituído pelo texto publicado em `/termos`, versão `2026-12-08`
+> (`models/termos.js`, `docs/juridico/02-termos-de-uso.md`). O que segue é o
+> rascunho antigo. A cláusula 6.3 está errada em relação ao código: mudar o
+> Piso na disputa não pede outro aprovo da proposta inteira.
+
 > **RASCUNHO. NÃO É PARECER JURÍDICO. NÃO É ACONSELHAMENTO LEGAL.**
 > Este é um rascunho para revisão por um advogado antes de qualquer uso.
 > Nenhuma cláusula aqui deve ser tratada como válida ou suficiente até

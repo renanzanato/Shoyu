@@ -10,6 +10,9 @@ import { SemEmpresa } from "components/painel/Acompanhamento.js";
 //   { erro } se o cofre não abriu, ou { tipo, cpf (mascarado), guardada_em }.
 // guardar({ tipo, cpf, senha, aviso_aceito }) e apagar() devolvem promessas;
 // lançam Error com a mensagem para a pessoa.
+// termos: null sem empresa, undefined enquanto carrega, ou
+//   { versao, aceito, aceito_em }. aceitar() registra o aceite da versão
+//   publicada. Sem ele, o cofre não guarda.
 //
 // Com a credencial guardada, a Sessão na plataforma (issue #96): sessao é
 // undefined enquanto carrega, null antes da primeira entrada, ou
@@ -55,26 +58,35 @@ const TIPOS = {
   },
 };
 
-function Formulario({ guardar }) {
+function Formulario({ guardar, aceitar, termos }) {
   const [tipo, setTipo] = useState("govbr");
   const { erro, setErro, ocupado, rodar } = useAcao();
+  const faltaOAceite = !termos?.aceito;
 
   function aoGuardar(evento) {
     evento.preventDefault();
     const campos = evento.currentTarget.elements;
 
+    if (faltaOAceite && !campos.termos_aceitos.checked) {
+      return setErro(
+        "Leia e aceite os Termos de Uso, com o mandato, antes de guardar.",
+      );
+    }
+
     if (!campos.aviso_aceito.checked) {
       return setErro("Leia e aceite o aviso de acesso antes de guardar.");
     }
 
-    return rodar(() =>
-      guardar({
+    return rodar(async () => {
+      if (faltaOAceite) await aceitar();
+
+      return guardar({
         tipo,
         cpf: campos.cpf.value,
         senha: campos.senha.value,
         aviso_aceito: true,
-      }),
-    );
+      });
+    });
   }
 
   return (
@@ -118,6 +130,21 @@ function Formulario({ guardar }) {
           required
         />
       </div>
+      {faltaOAceite ? (
+        <label className="fld">
+          <input type="checkbox" name="termos_aceitos" /> Li e aceito os{" "}
+          <a href="/termos">Termos de Uso</a>, inclusive o mandato para o Shoyu
+          agir no Compras.gov.br em nome da empresa.
+        </label>
+      ) : (
+        <p>
+          Termos de Uso aceitos
+          {termos.aceito_em
+            ? ` em ${new Date(termos.aceito_em).toLocaleDateString("pt-BR")}`
+            : ""}{" "}
+          (versão {termos.versao}).
+        </p>
+      )}
       <label className="fld">
         <input type="checkbox" name="aviso_aceito" /> Li o aviso e autorizo o
         Shoyu a entrar no Compras.gov.br em nome da empresa.
@@ -369,6 +396,8 @@ export default function AcessoAPlataforma({
   credencial,
   guardar,
   apagar,
+  termos,
+  aceitar,
   sessao,
   entrar,
   acoes,
@@ -394,7 +423,7 @@ export default function AcessoAPlataforma({
           entrar={entrar}
         />
       ) : (
-        <Formulario guardar={guardar} />
+        <Formulario guardar={guardar} aceitar={aceitar} termos={termos} />
       )}
       {empresa ? <Historico acoes={acoes} /> : null}
     </>

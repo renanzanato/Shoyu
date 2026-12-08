@@ -62,6 +62,28 @@ test("guardar só depois de marcar que leu o aviso", () => {
   expect(pagina).toMatch(/type="password"/);
 });
 
+test("sem o aceite dos Termos, o formulário pede o mandato e aponta a página", () => {
+  const pagina = html({ termos: { versao: "2026-12-08", aceito: false } });
+
+  expect(pagina).toMatch(/name="termos_aceitos"/);
+  expect(pagina).toContain('href="/termos"');
+  expect(pagina).toMatch(/mandato/);
+});
+
+test("com os Termos aceitos, o formulário mostra a versão e não pede de novo", () => {
+  const pagina = html({
+    termos: {
+      versao: "2026-12-08",
+      aceito: true,
+      aceito_em: "2026-12-08T12:00:00.000Z",
+    },
+  });
+
+  expect(pagina).toMatch(/Termos de Uso aceitos/);
+  expect(pagina).toContain("2026-12-08");
+  expect(pagina).not.toMatch(/name="termos_aceitos"/);
+});
+
 test("com a credencial guardada, mostra o CPF mascarado e o botão de apagar", () => {
   const pagina = html({ credencial: GUARDADA });
 

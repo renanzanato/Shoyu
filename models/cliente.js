@@ -326,6 +326,16 @@ export function aprovarPendencia(pendenciaId, corpo, opcoes = {}) {
   );
 }
 
+// { termos: { versao, aceito, aceito_em } } da empresa acompanhada.
+export function buscarTermos(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/termos", opcoes);
+}
+
+// Registra o aceite da versão publicada dos Termos de Uso.
+export function aceitarTermos(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/termos", { ...opcoes, metodo: "POST" });
+}
+
 // { credencial } do Compras.gov.br no cofre: null, ou tipo e CPF mascarado.
 export function buscarCredencial(opcoes = {}) {
   return chamar("/api/v1/minha-empresa/credencial", opcoes);

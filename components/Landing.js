@@ -453,6 +453,7 @@ export default function Landing({ logado, cnpj, consulta, onCnpj, onBuscar }) {
         <div className="wrap">
           <img src="/assets/nome.svg" alt="Shoyu" />
           <span>© Shoyu</span>
+          <a href="/termos">Termos de Uso</a>
         </div>
       </footer>
     </>

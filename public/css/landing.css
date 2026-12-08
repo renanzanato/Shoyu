@@ -530,6 +530,9 @@ footer .wrap {
 footer img {
   height: 26px;
 }
+footer a {
+  color: var(--azul7);
+}
 .faixa {
   overflow: hidden;
   background: var(--limao);
