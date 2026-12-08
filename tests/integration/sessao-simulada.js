@@ -14,7 +14,7 @@ const {
   criarPlataformaSimulada,
 } = require("tests/integration/plataforma-simulada.js");
 const ativa = require("tests/fixtures/brasilapi/ativa-26546841000192.json");
-const termos = require("pages/api/v1/minha-empresa/termos.js");
+const termos = require("pages/api/v1/minha-empresa/termos.js").default;
 
 // O preparo dos testes da Sessão na plataforma (issues #96 e #97): um
 // Chromium de verdade, local, contra o gov.br e o Compras.gov.br de mentira
