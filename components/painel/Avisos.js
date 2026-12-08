@@ -121,6 +121,20 @@ function OrdemDaPessoa({ ordem, aprovar }) {
   );
 }
 
+// Quem espera a ordem da pessoa vem primeiro. A ordem relativa dos outros
+// fica: a API manda o mais novo antes.
+function telasDosAvisos(avisos) {
+  return avisos
+    .map((aviso) => avisoParaTela(aviso))
+    .sort((a, b) => Number(Boolean(b.ordem)) - Number(Boolean(a.ordem)));
+}
+
+function textoDaEspera(quantos) {
+  return quantos === 1
+    ? "1 aviso espera a sua ordem."
+    : `${quantos} avisos esperam a sua ordem.`;
+}
+
 // A aba Avisos: o que o Shoyu avisou por conta própria, só eventos com prazo
 // ou resultado (ADR 0003). O link do e-mail abre /app#aviso-<id>, e o aviso
 // fica em destaque. O prazo da sessão pública vem em destaque.
@@ -152,65 +166,76 @@ export default function Avisos({
       ) : avisos.length === 0 ? (
         <div className="empty">Nenhum aviso por enquanto.</div>
       ) : (
-        <ul className="avisos">
-          {avisos
-            .map((aviso) => avisoParaTela(aviso))
-            .map((aviso) => (
-              <li
-                key={aviso.id}
-                id={`aviso-${aviso.id}`}
-                data-aviso={aviso.id}
-                className={[
-                  "aviso-do-shoyu",
-                  aviso.lido ? null : "nao-lido",
-                  aviso.id === emFoco ? "em-foco" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              >
-                <b>{aviso.titulo}</b>
-                {aviso.prazo && (
-                  <p className="prazo-do-aviso">Prazo: {aviso.prazo}</p>
-                )}
-                {aviso.restante && (
-                  <p className="restante-do-aviso">{aviso.restante}</p>
-                )}
-                <span className="meta">
-                  {aviso.edital} · {aviso.quando}
-                </span>
-                <p>
-                  {aviso.detalhe}{" "}
-                  {aviso.fora ? (
-                    <a
-                      href={aviso.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {aviso.textoDoLink}
-                    </a>
-                  ) : (
-                    <a href={aviso.link}>{aviso.textoDoLink}</a>
-                  )}
-                </p>
-                {aviso.ordem && (
-                  <OrdemDaPessoa
-                    ordem={aviso.ordem}
-                    aprovar={aprovarPendencia}
-                  />
-                )}
-                {!aviso.lido && (
-                  <button
-                    type="button"
-                    className="btn b3"
-                    onClick={() => marcarLido(aviso.id)}
-                  >
-                    Marcar como lido
-                  </button>
-                )}
-              </li>
-            ))}
-        </ul>
+        <Lista
+          avisos={telasDosAvisos(avisos)}
+          emFoco={emFoco}
+          marcarLido={marcarLido}
+          aprovarPendencia={aprovarPendencia}
+        />
       )}
+    </>
+  );
+}
+
+function Lista({ avisos, emFoco, marcarLido, aprovarPendencia }) {
+  const esperando = avisos.filter((aviso) => aviso.ordem).length;
+
+  return (
+    <>
+      {esperando > 0 && (
+        <p className="espera-ordem" role="status">
+          {textoDaEspera(esperando)}
+        </p>
+      )}
+      <ul className="avisos">
+        {avisos.map((aviso) => (
+          <li
+            key={aviso.id}
+            id={`aviso-${aviso.id}`}
+            data-aviso={aviso.id}
+            className={[
+              "aviso-do-shoyu",
+              aviso.lido ? null : "nao-lido",
+              aviso.id === emFoco ? "em-foco" : null,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <b>{aviso.titulo}</b>
+            {aviso.prazo && (
+              <p className="prazo-do-aviso">Prazo: {aviso.prazo}</p>
+            )}
+            {aviso.restante && (
+              <p className="restante-do-aviso">{aviso.restante}</p>
+            )}
+            <span className="meta">
+              {aviso.edital} · {aviso.quando}
+            </span>
+            <p>
+              {aviso.detalhe}{" "}
+              {aviso.fora ? (
+                <a href={aviso.link} target="_blank" rel="noopener noreferrer">
+                  {aviso.textoDoLink}
+                </a>
+              ) : (
+                <a href={aviso.link}>{aviso.textoDoLink}</a>
+              )}
+            </p>
+            {aviso.ordem && (
+              <OrdemDaPessoa ordem={aviso.ordem} aprovar={aprovarPendencia} />
+            )}
+            {!aviso.lido && (
+              <button
+                type="button"
+                className="btn b3"
+                onClick={() => marcarLido(aviso.id)}
+              >
+                Marcar como lido
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
