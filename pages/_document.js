@@ -7,6 +7,7 @@ export const ESTILOS_DAS_PAGINAS = {
   "/": "landing",
   "/entrar": "auth",
   "/cadastro": "auth",
+  "/termos": "guia",
   "/app": "app",
   "/documentos/como-obter/[tipo]": "guia",
   "/editais/[id]": "edital",

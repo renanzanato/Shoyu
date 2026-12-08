@@ -88,9 +88,12 @@ afterAll(() => apagarBancoDeTeste(BANCO));
 test("as migrations rodam para cima, para baixo e para cima de novo", async () => {
   migrar("up");
   const comTudo = await tabelas();
-  // As de antes dos lances da disputa (a última migration, desfeita logo
-  // abaixo): a régua das que vêm depois.
-  const todas = comTudo.filter((tabela) => tabela !== "lances_na_disputa");
+  // As de antes do aceite dos Termos (a última migration, desfeita logo
+  // abaixo) e, depois, as de antes dos lances da disputa.
+  const semOAceite = comTudo.filter(
+    (tabela) => tabela !== "aceites_dos_termos",
+  );
+  const todas = semOAceite.filter((tabela) => tabela !== "lances_na_disputa");
 
   expect(todas).toEqual(
     expect.arrayContaining([
@@ -140,8 +143,13 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz o aceite dos Termos: só a tabela dele sai.
+  expect(comTudo).toContain("aceites_dos_termos");
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(semOAceite);
+
   // Desfaz a dos lances da disputa: só a tabela deles sai.
-  expect(comTudo).toContain("lances_na_disputa");
+  expect(semOAceite).toContain("lances_na_disputa");
   migrar("down", "1");
   expect(await tabelas()).toEqual(todas);
 

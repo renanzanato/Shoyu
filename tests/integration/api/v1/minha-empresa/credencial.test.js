@@ -5,6 +5,7 @@ import empresaDoUsuario from "models/empresa-do-usuario.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
 import credencial from "pages/api/v1/minha-empresa/credencial.js";
+import termos from "pages/api/v1/minha-empresa/termos.js";
 import minhaEmpresa from "pages/api/v1/minha-empresa/index.js";
 import { chamar } from "tests/rota.js";
 import { empresaDaReceita } from "tests/empresa-da-receita.js";
@@ -52,7 +53,13 @@ async function entrar({ telefone = TELEFONES[0], comEmpresa = true } = {}) {
   return { conta, cookies: { shoyu_sessao: token } };
 }
 
-function guardar(cookies, body) {
+function aceitar(cookies) {
+  return chamar(termos, { metodo: "POST", cookies });
+}
+
+async function guardar(cookies, body, { semTermos = false } = {}) {
+  if (!semTermos) await aceitar(cookies);
+
   return chamar(credencial, { metodo: "PUT", cookies, body });
 }
 
@@ -79,6 +86,16 @@ test("sem a empresa ter guardado, a credencial vem vazia", async () => {
 
   expect(resposta.status).toBe(200);
   expect(resposta.corpo).toEqual({ credencial: null });
+});
+
+test("sem aceitar os Termos de Uso, não guarda", async () => {
+  const { cookies } = await entrar();
+
+  const resposta = await guardar(cookies, PADRAO, { semTermos: true });
+
+  expect(resposta.status).toBe(400);
+  expect(resposta.corpo.erro).toMatch(/Termos de Uso/);
+  expect((await chamar(credencial, { cookies })).corpo.credencial).toBeNull();
 });
 
 test("sem aceitar o aviso de acesso, não guarda", async () => {

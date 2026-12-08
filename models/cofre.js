@@ -3,6 +3,7 @@ const { cifrar, decifrar, ErroDoCofre } = require("../infra/cofre.js");
 const { cpfValido, soDigitos } = require("./cpf.js");
 const empresaDoUsuario = require("./empresa-do-usuario.js");
 const perfisDoNavegador = require("./perfis-do-navegador.js");
+const termos = require("./termos.js");
 
 // A credencial do Compras.gov.br que o Usuário entrega para o Shoyu entrar
 // na plataforma como a empresa (issue #69, ADR 0003). Dois tipos:
@@ -115,11 +116,19 @@ async function abrirParaEntrar(usuarioId, empresaId) {
   return decifrar(linha.cifrada, contexto(usuarioId, empresaId));
 }
 
-// Guarda (ou troca) a credencial. Só com o aviso de acesso aceito. Trocar
-// começa de novo: o perfil do navegador da credencial anterior é apagado, e
-// a próxima entrada pede a aprovação no celular.
+// Guarda (ou troca) a credencial. Só com o aviso de acesso aceito e com os
+// Termos de Uso da versão publicada aceitos para esta empresa (issue #73).
+// Trocar começa de novo: o perfil do navegador da credencial anterior é
+// apagado, e a próxima entrada pede a aprovação no celular.
 async function guardar(usuarioId, { tipo, cpf, senha, avisoAceito }) {
   validar({ tipo, cpf, senha, avisoAceito });
+
+  if (!(await termos.daEmpresa(usuarioId)).aceito) {
+    throw new ErroDeCredencial(
+      "Aceite os Termos de Uso, com o mandato, antes de guardar a credencial.",
+    );
+  }
+
   const empresaId = await empresaAtual(usuarioId);
   const cifrada = cifrar(
     { cpf: soDigitos(cpf), senha },

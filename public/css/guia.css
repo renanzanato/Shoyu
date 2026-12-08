@@ -55,6 +55,17 @@ h1 {
   font-size: 17px;
 }
 
+.termos h2 {
+  font-family: var(--fd);
+  font-size: 22px;
+  margin: 28px 0 8px;
+}
+
+.termos p {
+  margin: 0 0 12px;
+  line-height: 1.55;
+}
+
 .passos {
   list-style: none;
   counter-reset: passo;
