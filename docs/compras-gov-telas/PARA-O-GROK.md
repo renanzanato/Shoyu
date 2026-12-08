@@ -22,6 +22,16 @@ O Shoyu encontra editais no PNCP para empresas pelo CNPJ e, com aprovação regi
   - resposta ao pregoeiro `#resposta-ao-pregoeiro`, campo mensagem ao pregoeiro, botão enviar mensagem, só aparece enquanto o pregoeiro está com a empresa selecionada
   - resultado da ação `[role="status"]`, feito quando o texto tem com sucesso, prazo encerrado quando o texto tem prazo encerrado
   - número da compra com 17 dígitos, UASG, modalidade, número e ano, o mesmo do parâmetro `compra=` do link do PNCP
+- `infra/compras-gov.js`, seletores da tela de lances e do Piso, PR 119, issue 93, também escritos sem a tela real, e também entram na mesma revisão quando as capturas chegarem. O README do repositório diz que a tabela de lances e o campo do valor final mínimo na sala de disputa são supostos até a sala ser mapeada, issue 114:
+  - lances `#lances tr[data-item]`
+  - melhor lance `.melhor-lance`
+  - meu lance `.meu-lance`
+  - posição `.posicao`
+  - valor final mínimo `.valor-final-minimo`
+  - campo do mínimo, texto valor final mínimo
+  - alterar mínimo, texto alterar valor final mínimo
+  - leitura em `models/disputa.js`, tabela `lances_na_disputa`, com melhor lance, lance da empresa, posição e Piso por item. A página de proposta mostra uma seção Disputa com isso, e a pessoa pode mudar o Piso ali. O Shoyu nunca dá lance próprio, quem dá os lances é a plataforma, até o Piso.
+  - as telas depois do Termo de Aceitação também ainda não foram mapeadas, issue 114: os testes simulados supõem os campos de valor, marca e valor final mínimo no item aberto, os anexos e um botão Salvar propostas para tudo.
   - página das participações em `COMPRAS_GOV_PARTICIPACOES`, entrada em `COMPRAS_GOV_ENTRADA`
 - `models/sessao-publica.js`: leitura da sessão pública, anexar só com aprovação, registrar intenção de recurso só com aprovação, responder ao pregoeiro só com aprovação. Se a tela não é reconhecida, o Shoyu para e chama a pessoa, não adivinha.
 - Merge 112: guarda o Piso por item na Proposta. Sem Piso, não há lance automático naquele item. O Piso pode mudar durante a sessão.
@@ -51,7 +61,7 @@ O Shoyu encontra editais no PNCP para empresas pelo CNPJ e, com aprovação regi
 
 ## 4. Seletores: ainda sem validação
 
-Nenhuma captura ou HTML chegou. A pasta `docs/compras-gov-telas/` só tem o `_modelo.md`, mais as pastas vazias `capturas/` e `html/`. Todos os seletores de `TELAS_DA_SESSAO` continuam sem validação. Quando o material chegar, listar as divergências uma por uma, seletor por seletor, sem inventar nada.
+Nenhuma captura ou HTML chegou. A pasta `docs/compras-gov-telas/` só tem o `_modelo.md`, mais as pastas vazias `capturas/` e `html/`. Todos os seletores de `TELAS_DA_SESSAO` continuam sem validação, e os seletores da tela de lances e do Piso que entraram na PR 119, issue 93, também, porque também foram escritos sem a tela real. Quando o material chegar, comparar os dois grupos juntos e listar as divergências uma por uma, seletor por seletor, sem inventar nada.
 
 ## 5. O que anotar em cada tela
 
