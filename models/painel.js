@@ -644,6 +644,9 @@ export function valorDaPipeline(funil) {
   let centavos = 0;
   let semValor = 0;
   let perdidos = 0;
+  let ganhoCentavos = 0;
+  let ganhos = 0;
+  let ganhosSemValor = 0;
 
   for (const item of funil.itens) {
     if (item.resultado === "perdeu") {
@@ -651,17 +654,23 @@ export function valorDaPipeline(funil) {
       continue;
     }
 
+    const ganhou = item.resultado === "ganhou";
     const parte = centavosDe(item.valor_total_estimado);
     const coluna = porEtapa[item.etapa];
 
     if (parte === null) {
       semValor += 1;
       if (coluna) coluna.semValor += 1;
+      if (ganhou) ganhosSemValor += 1;
       continue;
     }
 
     centavos += parte;
     if (coluna) coluna.centavos += parte;
+    if (ganhou) {
+      ganhoCentavos += parte;
+      ganhos += 1;
+    }
   }
 
   const textoDaColuna = (coluna) => {
@@ -671,12 +680,37 @@ export function valorDaPipeline(funil) {
     return null;
   };
 
+  const notasDoGanho = [];
+
+  if (ganhos > 0) {
+    notasDoGanho.push(
+      `${formatarValor(ganhoCentavos / 100)} em ${contar(
+        ganhos,
+        "edital ganho",
+        "editais ganhos",
+      )}, dentro do total`,
+    );
+  }
+
+  if (ganhosSemValor === 1) {
+    notasDoGanho.push("1 edital ganho ficou sem valor");
+  } else if (ganhosSemValor > 1) {
+    notasDoGanho.push(`${ganhosSemValor} editais ganhos ficaram sem valor`);
+  }
+
   return {
     valor: centavos / 100,
     texto: formatarValor(centavos / 100),
     semValor,
     perdidos,
     notas: notasDaPipeline(semValor, perdidos),
+    ganho: {
+      valor: ganhoCentavos / 100,
+      texto: formatarValor(ganhoCentavos / 100),
+      ganhos,
+      semValor: ganhosSemValor,
+      notas: notasDoGanho,
+    },
     porEtapa: Object.fromEntries(
       Object.entries(porEtapa).map(([id, coluna]) => [
         id,
@@ -701,7 +735,9 @@ function contadorDoFunil(funil, hoje) {
 
   const pipeline = funil.itens.length > 0 ? valorDaPipeline(funil) : null;
 
-  if (pipeline) partes.push(...pipeline.notas);
+  if (pipeline) {
+    partes.push(...pipeline.notas, ...pipeline.ganho.notas);
+  }
 
   const prazos = resumoDosPrazos(funil.itens, hoje);
   if (prazos) partes.push(prazos);

@@ -191,6 +191,13 @@ export function Funil({
                 <div className="v">{pipeline.texto}</div>
                 <p className="meta">{legendaDaPipeline(pipeline)}</p>
               </div>
+              {pipeline.ganho.notas.length > 0 && (
+                <div className="kpi">
+                  <p className="eyebrow">ganho</p>
+                  <div className="v">{pipeline.ganho.texto}</div>
+                  <p className="meta">{`${pipeline.ganho.notas.join(". ")}.`}</p>
+                </div>
+              )}
             </section>
           )}
           {prazos && (

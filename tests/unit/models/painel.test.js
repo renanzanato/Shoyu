@@ -598,6 +598,12 @@ describe("valorDaPipeline", () => {
       "4 editais ficaram sem valor (não informado ou sigiloso)",
       "2 perdidos ficaram de fora",
     ]);
+    expect(pipeline.ganho.valor).toBe(4000);
+    expect(pipeline.ganho.ganhos).toBe(1);
+    expect(pipeline.ganho.semValor).toBe(0);
+    expect(
+      pipeline.ganho.notas.map((nota) => nota.replace(/\s/g, " ")),
+    ).toEqual(["R$ 4.000,00 em 1 edital ganho, dentro do total"]);
   });
 
   test("funil vazio soma zero e não inventa nota", () => {
@@ -1214,7 +1220,8 @@ describe("resumoDoInicio", () => {
 
     expect(contadores[1]).toMatchObject({
       valor: "R$\u00a016.500,50",
-      detalhe: "1 em Analisando · 1 em Proposta enviada · 1 em Resultado",
+      detalhe:
+        "1 em Analisando · 1 em Proposta enviada · 1 em Resultado · R$\u00a04.000,00 em 1 edital ganho, dentro do total",
       destaque: true,
     });
   });
