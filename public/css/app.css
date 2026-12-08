@@ -439,6 +439,9 @@ h1 {
 }
 
 .valor-da-pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
   margin-bottom: 24px;
 }
 
@@ -1356,7 +1359,8 @@ tr:last-child td {
     padding: 28px 18px;
   }
   .kpis,
-  .kanban {
+  .kanban,
+  .valor-da-pipeline {
     grid-auto-flow: row;
     grid-template-columns: 1fr;
   }
