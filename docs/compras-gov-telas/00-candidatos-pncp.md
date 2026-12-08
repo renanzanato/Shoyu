@@ -11,3 +11,9 @@ Lidos na busca do PNCP em 05/12/2026 ~13:40 UTC. "Sessão" = fim do recebimento 
 7. SAH Volta Redonda/RJ, PE 377/2026, material de expediente (registro de preços), R$ 262.236,28, 17/12/2026 09:00 — https://pncp.gov.br/app/editais/29063294000182/2026/409
 
 Os lances podem ser por item, então o valor total não é o tamanho de cada lance.
+
+## Escolhido para validar o lado público em 09/12/2026
+
+UNIRIO, Pregão 241/2026, UASG 154034, mobiliários para a área de convivência do CCET, 10 itens, modo Aberto, sem registro de preços, R$ 47.343,19, sessão quarta 09/12/2026 14:00 — https://pncp.gov.br/app/editais/34023077000107/2026/110 — Acompanhar: https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=15403405002412026
+
+Assistir sem login valida fase, chat e lances. O lado do fornecedor só aparece com proposta naquele pregão.
