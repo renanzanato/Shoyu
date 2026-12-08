@@ -146,6 +146,16 @@ export function diasAte(prazo, agora = new Date()) {
   return Math.round((dia(prazo) - dia(agora)) / DIA_EM_MS);
 }
 
+// "faltam 3 dias", "fecha hoje", "prazo encerrado". Null sem prazo.
+export function textoDosDias(dias) {
+  if (dias === null || dias === undefined) return null;
+  if (dias < 0) return "prazo encerrado";
+  if (dias === 0) return "fecha hoje";
+  if (dias === 1) return "falta 1 dia";
+
+  return `faltam ${dias} dias`;
+}
+
 export function cidadeUf(cidade, uf) {
   const partes = [cidade, uf].filter(Boolean);
 

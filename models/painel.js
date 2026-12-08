@@ -11,6 +11,7 @@ import {
   formatarPrazo,
   formatarValor,
   prazoCurto,
+  textoDosDias,
   valorCurto,
 } from "models/apresentacao.js";
 import prontidaoCatalogo from "models/prontidao.js";
@@ -253,17 +254,30 @@ export function semOsDoFunil(cartoes, funil) {
 // último (a pessoa ou o Shoyu, com a fonte) e o resultado que o Shoyu achou
 // no PNCP. Resultado com o edital fora de Resultado é a divergência: a
 // pessoa escolheu outra etapa, e o cartão mostra a fonte para ela decidir.
-export function itemDoFunil(item) {
+export function itemDoFunil(item, agora = new Date()) {
   const orgao = item.orgao_razao_social ? ` · ${item.orgao_razao_social}` : "";
   const peloShoyu = item.movido_por === "shoyu";
+  const dias = diasAte(item.data_encerramento_proposta, agora);
+  const prazo = textoDosDias(dias);
 
   return {
     id: item.edital_id,
     etapa: item.etapa,
     titulo: `${tituloDoEdital(item, 60)}${orgao}`,
-    resumo: `${valorCurto(item.valor_total_estimado)} · até ${prazoCurto(
-      item.data_encerramento_proposta,
-    )}`,
+    resumo: [
+      valorCurto(item.valor_total_estimado),
+      `até ${prazoCurto(item.data_encerramento_proposta)}`,
+      prazo,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    dias,
+    // Analisando e Documentos ainda são antes da proposta. Prazo curto ou
+    // já encerrado é o que pede a pessoa agora.
+    pedeAtencao:
+      (item.etapa === "analisando" || item.etapa === "documentos") &&
+      dias !== null &&
+      dias <= 7,
     movidoPor: {
       texto: peloShoyu ? "Movido pelo Shoyu" : "Movido por você",
       fonte: peloShoyu ? (item.fonte ?? null) : null,
@@ -353,14 +367,58 @@ export function avisoParaTela(aviso, agora = new Date()) {
   };
 }
 
-// { [etapa.id]: [cartões] }, na ordem das etapas.
-export function colunasDoFunil(etapas, itens) {
+function compararPrazo(a, b) {
+  const prazo = (item) =>
+    item.data_encerramento_proposta
+      ? new Date(item.data_encerramento_proposta).getTime()
+      : Number.POSITIVE_INFINITY;
+
+  return prazo(a) - prazo(b);
+}
+
+// { [etapa.id]: [cartões] }, na ordem das etapas. Dentro da etapa, o prazo
+// mais curto primeiro; sem prazo, no fim.
+export function colunasDoFunil(etapas, itens, agora = new Date()) {
   return Object.fromEntries(
     etapas.map(({ id }) => [
       id,
-      itens.filter((item) => item.etapa === id).map(itemDoFunil),
+      itens
+        .filter((item) => item.etapa === id)
+        .sort(compararPrazo)
+        .map((item) => itemDoFunil(item, agora)),
     ]),
   );
+}
+
+// O que ainda pede proposta (Analisando e Documentos) e fecha em até 7
+// dias, ou já passou do prazo. Perdido não entra: saiu da disputa.
+export function resumoDosPrazos(itens, agora = new Date()) {
+  let curtos = 0;
+  let encerrados = 0;
+
+  for (const item of itens) {
+    if (item.etapa !== "analisando" && item.etapa !== "documentos") continue;
+    if (item.resultado === "perdeu") continue;
+
+    const dias = diasAte(item.data_encerramento_proposta, agora);
+
+    if (dias === null || dias > 7) continue;
+    if (dias < 0) encerrados += 1;
+    else curtos += 1;
+  }
+
+  const partes = [];
+
+  if (curtos === 1) partes.push("1 edital fecha em até 7 dias");
+  else if (curtos > 1) partes.push(`${curtos} editais fecham em até 7 dias`);
+
+  if (encerrados === 1) {
+    partes.push("1 edital já passou do prazo da proposta");
+  } else if (encerrados > 1) {
+    partes.push(`${encerrados} editais já passaram do prazo da proposta`);
+  }
+
+  return partes.join(" · ");
 }
 
 // A etapa seguinte, ou null na última.
@@ -628,7 +686,7 @@ export function valorDaPipeline(funil) {
   };
 }
 
-function contadorDoFunil(funil) {
+function contadorDoFunil(funil, hoje) {
   const partes = funil.etapas
     .map(({ id, nome }) => ({
       nome,
@@ -644,6 +702,9 @@ function contadorDoFunil(funil) {
   const pipeline = funil.itens.length > 0 ? valorDaPipeline(funil) : null;
 
   if (pipeline) partes.push(...pipeline.notas);
+
+  const prazos = resumoDosPrazos(funil.itens, hoje);
+  if (prazos) partes.push(prazos);
 
   return {
     aba: "funil",
@@ -802,7 +863,7 @@ export function resumoDoInicio({
     },
     contadores: [
       contadorDeOportunidades(editais),
-      contadorDoFunil(funil),
+      contadorDoFunil(funil, hoje),
       contadorDeDocumentos(documentos),
     ],
   };
