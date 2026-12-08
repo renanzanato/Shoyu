@@ -205,66 +205,78 @@ export function Funil({
               {prazos}.
             </p>
           )}
-          <div className="kanban" id="kanban">
-            {funil.etapas.map((etapa) => {
-              const itens = colunas[etapa.id];
-              const valor = pipeline?.porEtapa[etapa.id]?.texto;
-              return (
-                <div className="col" key={etapa.id} data-etapa={etapa.id}>
-                  <h5>
-                    <span>{etapa.nome}</span>
-                    <span>{itens.length}</span>
-                  </h5>
-                  {valor && <p className="meta valor-da-etapa">{valor}</p>}
-                  {itens.length ? (
-                    itens.map((item) => (
-                      <div
-                        className={item.pedeAtencao ? "kc pede-atencao" : "kc"}
-                        key={item.id}
-                        data-edital={item.id}
-                        onClick={(evento) => {
-                          if (!evento.target.closest("button, a")) {
-                            abrir(item.id);
+          {funil.itens.length === 0 ? (
+            <div className="empty">
+              Nenhum edital em andamento. Em{" "}
+              <a href="#oportunidades">Oportunidades</a>, escolha “Quero
+              participar”.
+            </div>
+          ) : (
+            <div className="kanban" id="kanban">
+              {funil.etapas.map((etapa) => {
+                const itens = colunas[etapa.id];
+                const valor = pipeline?.porEtapa[etapa.id]?.texto;
+                return (
+                  <div className="col" key={etapa.id} data-etapa={etapa.id}>
+                    <h5>
+                      <span>{etapa.nome}</span>
+                      <span>{itens.length}</span>
+                    </h5>
+                    {valor && <p className="meta valor-da-etapa">{valor}</p>}
+                    {itens.length ? (
+                      itens.map((item) => (
+                        <div
+                          className={
+                            item.pedeAtencao ? "kc pede-atencao" : "kc"
                           }
-                        }}
-                      >
-                        <b>
-                          <button
-                            type="button"
-                            className="abrir-do-funil"
-                            onClick={() => abrir(item.id)}
-                          >
-                            {item.titulo}
-                          </button>
-                        </b>
-                        <span className="meta">{item.resumo}</span>
-                        <SituacaoDoCartao
-                          item={item}
-                          irParaResultado={(editalId) =>
-                            mover(
-                              editalId,
-                              funil.etapas.find(({ id }) => id === "resultado"),
-                            )
-                          }
-                        />
-                        <AcoesDoFunil
-                          etapas={funil.etapas}
-                          editalId={item.id}
-                          etapa={item.etapa}
-                          mover={mover}
-                          remover={remover}
-                        />
+                          key={item.id}
+                          data-edital={item.id}
+                          onClick={(evento) => {
+                            if (!evento.target.closest("button, a")) {
+                              abrir(item.id);
+                            }
+                          }}
+                        >
+                          <b>
+                            <button
+                              type="button"
+                              className="abrir-do-funil"
+                              onClick={() => abrir(item.id)}
+                            >
+                              {item.titulo}
+                            </button>
+                          </b>
+                          <span className="meta">{item.resumo}</span>
+                          <SituacaoDoCartao
+                            item={item}
+                            irParaResultado={(editalId) =>
+                              mover(
+                                editalId,
+                                funil.etapas.find(
+                                  ({ id }) => id === "resultado",
+                                ),
+                              )
+                            }
+                          />
+                          <AcoesDoFunil
+                            etapas={funil.etapas}
+                            editalId={item.id}
+                            etapa={item.etapa}
+                            mover={mover}
+                            remover={remover}
+                          />
+                        </div>
+                      ))
+                    ) : (
+                      <div className="meta" style={{ padding: 8 }}>
+                        vazio
                       </div>
-                    ))
-                  ) : (
-                    <div className="meta" style={{ padding: 8 }}>
-                      vazio
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <Descartados
             itens={funil.descartados.map((item) => itemDoFunil(item, agora))}
             restaurar={restaurar}
