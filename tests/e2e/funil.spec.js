@@ -64,9 +64,11 @@ function detalhe(page) {
   return page.getByRole("dialog", { name: "Detalhe do edital" });
 }
 
-// O atalho da barra lateral (o Início também tem atalhos, nos KPIs).
+// O atalho da barra lateral (o Início e o estado vazio também têm atalhos).
 function atalhoNaBarraLateral(page, nome) {
-  return page.locator(`a[href="#${nome}"]:not(.kpi)`);
+  return page
+    .getByRole("navigation", { name: "Painel" })
+    .locator(`a[href="#${nome}"]`);
 }
 
 function contadorDoFunil(page) {
