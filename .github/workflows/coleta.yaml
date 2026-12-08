@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "da hora (padrão), incremental, completa, detalhes ou qualidade"
+        description: "da hora (padrão), incremental, completa, detalhes, origem ou qualidade"
         type: choice
-        options: [da-hora, incremental, completa, detalhes, qualidade]
+        options: [da-hora, incremental, completa, detalhes, origem, qualidade]
         default: da-hora
 
 # Não deixa duas coletas rodarem ao mesmo tempo: a rodada que chegar com a
@@ -63,7 +63,7 @@ jobs:
         run: node --no-warnings infra/scripts/coleta-no-processo.js rodada
 
       - name: Coleta no modo escolhido
-        if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' || inputs.modo == 'detalhes' }}
+        if: ${{ inputs.modo == 'incremental' || inputs.modo == 'completa' || inputs.modo == 'detalhes' || inputs.modo == 'origem' }}
         run: node --no-warnings infra/scripts/coleta-no-processo.js modo ${{ inputs.modo }}
 
       # Depois da coleta, mesmo se ela falhou: os alertas de qualidade do
