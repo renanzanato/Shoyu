@@ -615,6 +615,16 @@ describe("intercalação incremental em rodadas longas", () => {
           restantes: 0,
         }),
       },
+      // Origem intercalada no mesmo ritmo: um lote já esgota os pendentes.
+      {
+        avancoMs: MINUTO,
+        corpo: {
+          modo: "origem",
+          conferidos: 4,
+          proximo: null,
+          restantes: 0,
+        },
+      },
       // Retoma detalhes no cursor det-3
       {
         avancoMs: 20 * MINUTO,
@@ -647,12 +657,14 @@ describe("intercalação incremental em rodadas longas", () => {
       `${URL_DO_CRON}?modo=detalhes&limite=2&proximo=det-2`,
       `${URL_DO_CRON}?modo=incremental&limite=5`,
       `${URL_DO_CRON}?modo=incremental&limite=5&proximo=inc-2`,
+      `${URL_DO_CRON}?modo=origem&limite=100`,
       `${URL_DO_CRON}?modo=detalhes&limite=2&proximo=det-3`,
     ]);
     expect(total).toMatchObject({
       chamadas: 3,
       hidratados: 6,
       intercalacoes: 1,
+      intercalacoesDeOrigem: 1,
       restantes: 0,
     });
   });
@@ -670,6 +682,17 @@ describe("intercalação incremental em rodadas longas", () => {
       },
       // Incremental intercalada responde 409 (ainda não existe coleta terminada)
       () => ({ ok: false, status: 409, text: async () => "sem coleta" }),
+      // A origem intercalada roda mesmo sem incremental de onde partir.
+      () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          modo: "origem",
+          conferidos: 2,
+          proximo: null,
+          restantes: 0,
+        }),
+      }),
       // Retoma completa normalmente
       () => {
         instante += 10 * MINUTO;
@@ -692,9 +715,114 @@ describe("intercalação incremental em rodadas longas", () => {
     expect(urlsChamadas(fetchSimulado)).toEqual([
       `${URL_DO_CRON}?modo=completa&limite=5`,
       `${URL_DO_CRON}?modo=incremental&limite=5`,
+      `${URL_DO_CRON}?modo=origem&limite=100`,
       `${URL_DO_CRON}?modo=completa&limite=5&proximo=comp-2`,
     ]);
-    expect(total).toMatchObject({ chamadas: 2, novos: 8, restantes: 0 });
+    expect(total).toMatchObject({
+      chamadas: 2,
+      novos: 8,
+      intercalacoesDeOrigem: 1,
+      restantes: 0,
+    });
+  });
+
+  test("falha na conferência intercalada não interrompe o modo principal", async () => {
+    let instante = 0;
+    const fila = [
+      () => {
+        instante += 70 * MINUTO;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => lote({ novos: 1, proximo: "comp-2", restantes: 1 }),
+        };
+      },
+      () => ({ ok: false, status: 409, text: async () => "sem coleta" }),
+      // 500 é repetido três vezes antes de desistir da conferência.
+      () => ({ ok: false, status: 500, text: async () => "origem fora" }),
+      () => ({ ok: false, status: 500, text: async () => "origem fora" }),
+      () => ({ ok: false, status: 500, text: async () => "origem fora" }),
+      () => {
+        instante += 5 * MINUTO;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => lote({ novos: 2, proximo: null, restantes: 0 }),
+        };
+      },
+    ];
+    const fetchSimulado = jest.fn(async () => fila.shift()());
+
+    const total = await disparar({
+      modo: "completa",
+      agora: () => instante,
+      intercalarCadaMs: 60 * MINUTO,
+      fetch: fetchSimulado,
+    });
+
+    expect(urlsChamadas(fetchSimulado)).toEqual([
+      `${URL_DO_CRON}?modo=completa&limite=5`,
+      `${URL_DO_CRON}?modo=incremental&limite=5`,
+      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=completa&limite=5&proximo=comp-2`,
+    ]);
+    expect(total).toMatchObject({
+      chamadas: 2,
+      novos: 3,
+      intercalacoesDeOrigemComErro: 1,
+      restantes: 0,
+    });
+  });
+
+  test("a conferência na origem longa intercala a incremental e não a si mesma", async () => {
+    let instante = 0;
+    const fila = [
+      {
+        modo: "origem",
+        conferidos: 1,
+        proximo: "ori-2",
+        restantes: 1,
+      },
+      lote({
+        modo: "incremental",
+        inalterados: 1,
+        proximo: null,
+        restantes: 0,
+      }),
+      {
+        modo: "origem",
+        conferidos: 1,
+        proximo: null,
+        restantes: 0,
+      },
+    ];
+    const fetchSimulado = jest.fn(async () => {
+      instante += 70 * MINUTO;
+
+      return { ok: true, status: 200, json: async () => fila.shift() };
+    });
+
+    const total = await disparar({
+      modo: "origem",
+      agora: () => instante,
+      intercalarCadaMs: 60 * MINUTO,
+      fetch: fetchSimulado,
+    });
+
+    expect(urlsChamadas(fetchSimulado)).toEqual([
+      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=incremental&limite=5`,
+      `${URL_DO_CRON}?modo=origem&limite=100&proximo=ori-2`,
+    ]);
+    expect(total).toMatchObject({
+      chamadas: 2,
+      conferidos: 2,
+      intercalacoes: 1,
+      restantes: 0,
+    });
+    expect(total.intercalacoesDeOrigem).toBeUndefined();
   });
 
   test("modo incremental nunca intercala a si mesmo mesmo em rodada longa", async () => {

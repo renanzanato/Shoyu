@@ -634,17 +634,24 @@ async function executar({
   // A coleta só coleta e organiza: a IA entra quando alguém busca um CNPJ
   // (models/resumo.js, resumirEditais).
   const detalhesDosErros = [...resumo.paginasComErro, ...editaisComErro];
-  const terminou = resumo.proximaPagina === null;
+  // Várias páginas seguidas com erro param esta rodada, mas não fecham a
+  // completa: a linha segue sem finalizada_em e a próxima continua de onde
+  // parou (completaPelaMetade). Fechar aqui faria a rodada seguinte
+  // recomeçar da página 1, e com o PNCP lento a completa nunca terminaria.
+  // A incremental interrompida fecha: não há página de onde retomar.
+  const deixaAberta = resumo.interrompida && !incremental;
+  const terminou = resumo.proximaPagina === null && !deixaAberta;
   const medidas = clientePncp.medidas();
-  const proximoLote = terminou
-    ? null
-    : incremental
-      ? {
-          coletaId: id,
-          modalidade: resumo.proximaModalidade,
-          pagina: resumo.proximaPagina,
-        }
-      : { coletaId: id, pagina: resumo.proximaPagina };
+  const proximoLote =
+    terminou || deixaAberta
+      ? null
+      : incremental
+        ? {
+            coletaId: id,
+            modalidade: resumo.proximaModalidade,
+            pagina: resumo.proximaPagina,
+          }
+        : { coletaId: id, pagina: resumo.proximaPagina };
   const restantes = incremental
     ? resumo.paginasRestantes
     : restantesDaCompleta(resumo);
@@ -668,7 +675,8 @@ async function executar({
   };
 
   // Soma este lote ao que os lotes anteriores já registraram. A coleta só
-  // ganha finalizada_em quando não há próxima página.
+  // ganha finalizada_em quando não há próxima página. A completa
+  // interrompida fica aberta para a rodada seguinte continuar.
   const somada = await database.query({
     text: `
       UPDATE coletas
