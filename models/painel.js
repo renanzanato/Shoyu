@@ -758,6 +758,27 @@ const PENDENCIAS_DE_DOCUMENTO = [
   ["faltando", "faltando", "faltando"],
 ];
 
+function partesDasPendencias(documentos) {
+  return PENDENCIAS_DE_DOCUMENTO.map(([situacao, singular, plural]) => {
+    const quantos = documentos.filter(
+      (linha) => linha.situacao === situacao,
+    ).length;
+
+    return quantos ? contar(quantos, singular, plural) : null;
+  }).filter(Boolean);
+}
+
+// A frase da aba Documentos. O Início usa só a lista ("1 vencido · 2 faltando").
+export function textoDasPendencias(documentos) {
+  const pendentes = documentosComPendencia(documentos);
+
+  if (pendentes === 0) return "Todos em dia.";
+
+  const lista = partesDasPendencias(documentos).join(" · ");
+
+  return `${lista} ${pendentes === 1 ? "pede" : "pedem"} atenção.`;
+}
+
 function contadorDeDocumentos(documentos) {
   const base = {
     aba: "documentos",
@@ -767,12 +788,7 @@ function contadorDeDocumentos(documentos) {
 
   if (!documentos) return { ...base, valor: null, detalhe: "carregando…" };
 
-  const partes = PENDENCIAS_DE_DOCUMENTO.map(([situacao, singular, plural]) => {
-    const quantos = documentos.filter(
-      (linha) => linha.situacao === situacao,
-    ).length;
-    return quantos ? contar(quantos, singular, plural) : null;
-  }).filter(Boolean);
+  const partes = partesDasPendencias(documentos);
 
   return {
     ...base,
