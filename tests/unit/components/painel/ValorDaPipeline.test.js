@@ -89,6 +89,39 @@ test("sem edital no funil, o total não aparece", () => {
   expect(pagina).not.toContain("Valor em disputa");
 });
 
+test("o funil mostra o valor ganho, dentro do total", () => {
+  const pagina = html(
+    <Funil
+      empresa={EMPRESA}
+      funil={{
+        etapas: ETAPAS,
+        itens: [
+          item({ edital_id: "e1", valor_total_estimado: 22000 }),
+          item({
+            edital_id: "e2",
+            etapa: "resultado",
+            objeto_compra: "Caneta",
+            valor_total_estimado: 8000,
+            resultado: "ganhou",
+          }),
+        ],
+        descartados: [],
+      }}
+      abrir={() => {}}
+      mover={() => {}}
+      remover={() => {}}
+      restaurar={() => {}}
+    />,
+  );
+
+  expect(pagina).toContain(">ganho<");
+  expect(pagina).toContain("R$\u00a08.000,00");
+  expect(pagina).toContain(
+    "R$\u00a08.000,00 em 1 edital ganho, dentro do total.",
+  );
+  expect(pagina).toContain("R$\u00a030.000,00");
+});
+
 test("o cartão do funil mostra os dias e destaca o prazo curto", () => {
   const pagina = html(
     <Funil
