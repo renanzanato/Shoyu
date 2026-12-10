@@ -543,6 +543,91 @@ function contadorDeOportunidades(editais) {
   };
 }
 
+// Centavos, para a soma de reais não acumular erro de ponto flutuante.
+// Null, vazio, 0 e não-número ficam de fora: o PNCP manda 0 quando o valor
+// é sigiloso ou não foi informado, e a coleta grava null (models/edital.js).
+// A API ainda pode mandar o numeric do Postgres como texto.
+function centavosDe(valor) {
+  if (valor === null || valor === undefined || valor === "") return null;
+
+  const numero = Number(valor);
+
+  if (!Number.isFinite(numero) || numero <= 0) return null;
+
+  return Math.round(numero * 100);
+}
+
+function notasDaPipeline(semValor, perdidos) {
+  const notas = [];
+
+  if (semValor === 1) {
+    notas.push("1 edital ficou sem valor (não informado ou sigiloso)");
+  } else if (semValor > 1) {
+    notas.push(
+      `${semValor} editais ficaram sem valor (não informado ou sigiloso)`,
+    );
+  }
+
+  if (perdidos === 1) notas.push("1 perdido ficou de fora");
+  else if (perdidos > 1) notas.push(`${perdidos} perdidos ficaram de fora`);
+
+  return notas;
+}
+
+// O total que a empresa está disputando: a soma do valor estimado dos
+// editais no funil, e a mesma soma em cada etapa. Descartados não entram
+// (não estão em itens). Quem já tem resultado "perdeu" também não. Ganhou
+// continua na soma. O funil não distingue edital cancelado (só ganhou ou
+// perdeu, models/textos-do-resultado.js): esse caso fica na soma.
+export function valorDaPipeline(funil) {
+  const porEtapa = Object.fromEntries(
+    funil.etapas.map(({ id }) => [id, { centavos: 0, semValor: 0 }]),
+  );
+  let centavos = 0;
+  let semValor = 0;
+  let perdidos = 0;
+
+  for (const item of funil.itens) {
+    if (item.resultado === "perdeu") {
+      perdidos += 1;
+      continue;
+    }
+
+    const parte = centavosDe(item.valor_total_estimado);
+    const coluna = porEtapa[item.etapa];
+
+    if (parte === null) {
+      semValor += 1;
+      if (coluna) coluna.semValor += 1;
+      continue;
+    }
+
+    centavos += parte;
+    if (coluna) coluna.centavos += parte;
+  }
+
+  const textoDaColuna = (coluna) => {
+    if (coluna.centavos > 0) return formatarValor(coluna.centavos / 100);
+    if (coluna.semValor > 0) return "sem valor";
+
+    return null;
+  };
+
+  return {
+    valor: centavos / 100,
+    texto: formatarValor(centavos / 100),
+    semValor,
+    perdidos,
+    notas: notasDaPipeline(semValor, perdidos),
+    porEtapa: Object.fromEntries(
+      Object.entries(porEtapa).map(([id, coluna]) => [
+        id,
+        { valor: coluna.centavos / 100, texto: textoDaColuna(coluna) },
+      ]),
+    ),
+  };
+}
+
 function contadorDoFunil(funil) {
   const partes = funil.etapas
     .map(({ id, nome }) => ({
@@ -556,12 +641,17 @@ function contadorDoFunil(funil) {
     partes.push(contar(funil.descartados.length, "descartado", "descartados"));
   }
 
+  const pipeline = funil.itens.length > 0 ? valorDaPipeline(funil) : null;
+
+  if (pipeline) partes.push(...pipeline.notas);
+
   return {
     aba: "funil",
     titulo: "Funil",
-    valor: funil.itens.length,
+    valor: pipeline ? pipeline.texto : funil.itens.length,
     detalhe: partes.join(" · ") || "nenhum edital no funil ainda",
     acao: "Abrir o funil",
+    destaque: Boolean(pipeline),
   };
 }
 
