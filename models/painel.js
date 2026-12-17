@@ -557,7 +557,7 @@ function centavosDe(valor) {
   return Math.round(numero * 100);
 }
 
-function notasDaPipeline(semValor, perdidos) {
+function notasDoValorEmDisputa(semValor, perdidos) {
   const notas = [];
 
   if (semValor === 1) {
@@ -579,7 +579,7 @@ function notasDaPipeline(semValor, perdidos) {
 // (não estão em itens). Quem já tem resultado "perdeu" também não. Ganhou
 // continua na soma. O funil não distingue edital cancelado (só ganhou ou
 // perdeu, models/textos-do-resultado.js): esse caso fica na soma.
-export function valorDaPipeline(funil) {
+export function calcularValorEmDisputa(funil) {
   const porEtapa = Object.fromEntries(
     funil.etapas.map(({ id }) => [id, { centavos: 0, semValor: 0 }]),
   );
@@ -618,7 +618,7 @@ export function valorDaPipeline(funil) {
     texto: formatarValor(centavos / 100),
     semValor,
     perdidos,
-    notas: notasDaPipeline(semValor, perdidos),
+    notas: notasDoValorEmDisputa(semValor, perdidos),
     porEtapa: Object.fromEntries(
       Object.entries(porEtapa).map(([id, coluna]) => [
         id,
@@ -641,17 +641,18 @@ function contadorDoFunil(funil) {
     partes.push(contar(funil.descartados.length, "descartado", "descartados"));
   }
 
-  const pipeline = funil.itens.length > 0 ? valorDaPipeline(funil) : null;
+  const valorEmDisputa =
+    funil.itens.length > 0 ? calcularValorEmDisputa(funil) : null;
 
-  if (pipeline) partes.push(...pipeline.notas);
+  if (valorEmDisputa) partes.push(...valorEmDisputa.notas);
 
   return {
     aba: "funil",
     titulo: "Funil",
-    valor: pipeline ? pipeline.texto : funil.itens.length,
+    valor: valorEmDisputa ? valorEmDisputa.texto : funil.itens.length,
     detalhe: partes.join(" · ") || "nenhum edital no funil ainda",
     acao: "Abrir o funil",
-    destaque: Boolean(pipeline),
+    destaque: Boolean(valorEmDisputa),
   };
 }
 

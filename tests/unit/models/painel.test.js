@@ -21,7 +21,7 @@ import {
   cartaoDoDetalhe,
   cartaoDoItem,
   avisoParaTela,
-  valorDaPipeline,
+  calcularValorEmDisputa,
 } from "models/painel.js";
 
 import { VERSAO_DAS_EXIGENCIAS } from "models/prontidao.js";
@@ -515,7 +515,7 @@ describe("avisos", () => {
   });
 });
 
-describe("valorDaPipeline", () => {
+describe("calcularValorEmDisputa", () => {
   const etapas = [
     { id: "analisando", nome: "Analisando" },
     { id: "documentos", nome: "Documentos" },
@@ -532,7 +532,7 @@ describe("valorDaPipeline", () => {
   }
 
   test("soma o que está em disputa, por etapa, e deixa de fora perdido, sigiloso e sem valor", () => {
-    const pipeline = valorDaPipeline({
+    const valorEmDisputa = calcularValorEmDisputa({
       etapas,
       itens: [
         item({ edital_id: "a", valor_total_estimado: 10000 }),
@@ -577,41 +577,41 @@ describe("valorDaPipeline", () => {
       ],
     });
 
-    expect(pipeline.valor).toBe(16500.8);
-    expect(pipeline.texto.replace(/\s/g, " ")).toBe("R$ 16.500,80");
-    expect(pipeline.semValor).toBe(4);
-    expect(pipeline.perdidos).toBe(2);
-    expect(pipeline.porEtapa.analisando.valor).toBe(12500.8);
-    expect(pipeline.porEtapa.analisando.texto.replace(/\s/g, " ")).toBe(
+    expect(valorEmDisputa.valor).toBe(16500.8);
+    expect(valorEmDisputa.texto.replace(/\s/g, " ")).toBe("R$ 16.500,80");
+    expect(valorEmDisputa.semValor).toBe(4);
+    expect(valorEmDisputa.perdidos).toBe(2);
+    expect(valorEmDisputa.porEtapa.analisando.valor).toBe(12500.8);
+    expect(valorEmDisputa.porEtapa.analisando.texto.replace(/\s/g, " ")).toBe(
       "R$ 12.500,80",
     );
-    expect(pipeline.porEtapa.documentos).toEqual({
+    expect(valorEmDisputa.porEtapa.documentos).toEqual({
       valor: 0,
       texto: "sem valor",
     });
-    expect(pipeline.porEtapa.resultado.valor).toBe(4000);
-    expect(pipeline.porEtapa.resultado.texto.replace(/\s/g, " ")).toBe(
+    expect(valorEmDisputa.porEtapa.resultado.valor).toBe(4000);
+    expect(valorEmDisputa.porEtapa.resultado.texto.replace(/\s/g, " ")).toBe(
       "R$ 4.000,00",
     );
-    expect(pipeline.notas).toEqual([
+    expect(valorEmDisputa.notas).toEqual([
       "4 editais ficaram sem valor (não informado ou sigiloso)",
       "2 perdidos ficaram de fora",
     ]);
   });
 
   test("funil vazio soma zero e não inventa nota", () => {
-    const pipeline = valorDaPipeline({
+    const valorEmDisputa = calcularValorEmDisputa({
       etapas,
       itens: [],
       descartados: [],
     });
 
-    expect(pipeline.valor).toBe(0);
-    expect(pipeline.texto.replace(/\s/g, " ")).toBe("R$ 0,00");
-    expect(pipeline.semValor).toBe(0);
-    expect(pipeline.perdidos).toBe(0);
-    expect(pipeline.notas).toEqual([]);
-    expect(pipeline.porEtapa.analisando.texto).toBeNull();
+    expect(valorEmDisputa.valor).toBe(0);
+    expect(valorEmDisputa.texto.replace(/\s/g, " ")).toBe("R$ 0,00");
+    expect(valorEmDisputa.semValor).toBe(0);
+    expect(valorEmDisputa.perdidos).toBe(0);
+    expect(valorEmDisputa.notas).toEqual([]);
+    expect(valorEmDisputa.porEtapa.analisando.texto).toBeNull();
   });
 });
 

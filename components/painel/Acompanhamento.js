@@ -3,7 +3,7 @@ import {
   etapaAnterior,
   itemDoFunil,
   proximaEtapa,
-  valorDaPipeline,
+  calcularValorEmDisputa,
 } from "models/painel.js";
 
 export function SemEmpresa({ oQue }) {
@@ -145,18 +145,18 @@ function Descartados({ itens, restaurar }) {
   );
 }
 
-function legendaDaPipeline(pipeline) {
-  if (pipeline.notas.length === 0) {
+function legendaDoValorEmDisputa(valorEmDisputa) {
+  if (valorEmDisputa.notas.length === 0) {
     return "Sem os descartados e sem os perdidos.";
   }
 
-  return `Sem os descartados e sem os perdidos. ${pipeline.notas.join(". ")}.`;
+  return `Sem os descartados e sem os perdidos. ${valorEmDisputa.notas.join(". ")}.`;
 }
 
 export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
   const colunas = colunasDoFunil(funil.etapas, funil.itens);
-  const pipeline =
-    empresa && funil.itens.length > 0 ? valorDaPipeline(funil) : null;
+  const valorEmDisputa =
+    empresa && funil.itens.length > 0 ? calcularValorEmDisputa(funil) : null;
 
   return (
     <>
@@ -171,22 +171,21 @@ export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
         <SemEmpresa oQue="montar o seu funil" />
       ) : (
         <>
-          {pipeline && (
-            <section
-              className="valor-da-pipeline"
-              aria-label="Valor em disputa"
-            >
+          {valorEmDisputa && (
+            <section className="valor-em-disputa" aria-label="Valor em disputa">
               <div className="kpi hl">
                 <p className="eyebrow">em disputa</p>
-                <div className="v">{pipeline.texto}</div>
-                <p className="meta">{legendaDaPipeline(pipeline)}</p>
+                <div className="v">{valorEmDisputa.texto}</div>
+                <p className="meta">
+                  {legendaDoValorEmDisputa(valorEmDisputa)}
+                </p>
               </div>
             </section>
           )}
           <div className="kanban" id="kanban">
             {funil.etapas.map((etapa) => {
               const itens = colunas[etapa.id];
-              const valor = pipeline?.porEtapa[etapa.id]?.texto;
+              const valor = valorEmDisputa?.porEtapa[etapa.id]?.texto;
               return (
                 <div className="col" key={etapa.id} data-etapa={etapa.id}>
                   <h5>
