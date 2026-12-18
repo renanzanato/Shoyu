@@ -89,6 +89,34 @@ test("sem edital no funil, o total não aparece", () => {
   expect(pagina).not.toContain("Valor em disputa");
 });
 
+test("o cartão do funil mostra os dias e destaca o prazo curto", () => {
+  const pagina = html(
+    <Funil
+      empresa={EMPRESA}
+      agora={new Date("2026-11-21T15:00:00-03:00")}
+      funil={{
+        etapas: ETAPAS,
+        itens: [
+          item({
+            edital_id: "e1",
+            valor_total_estimado: 22000,
+            data_encerramento_proposta: "2026-11-24T10:00:00-03:00",
+          }),
+        ],
+        descartados: [],
+      }}
+      abrir={() => {}}
+      mover={() => {}}
+      remover={() => {}}
+      restaurar={() => {}}
+    />,
+  );
+
+  expect(pagina).toContain("faltam 3 dias");
+  expect(pagina).toContain('class="kc pede-atencao"');
+  expect(pagina).toContain("1 edital fecha em até 7 dias.");
+});
+
 test("no início, o funil em disputa fica em destaque", () => {
   const pagina = html(
     <Inicio

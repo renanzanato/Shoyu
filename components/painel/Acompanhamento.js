@@ -4,6 +4,7 @@ import {
   itemDoFunil,
   proximaEtapa,
   calcularValorEmDisputa,
+  resumoDosPrazos,
 } from "models/painel.js";
 
 export function SemEmpresa({ oQue }) {
@@ -153,10 +154,19 @@ function legendaDoValorEmDisputa(valorEmDisputa) {
   return `Sem os descartados e sem os perdidos. ${valorEmDisputa.notas.join(". ")}.`;
 }
 
-export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
-  const colunas = colunasDoFunil(funil.etapas, funil.itens);
+export function Funil({
+  empresa,
+  funil,
+  abrir,
+  mover,
+  remover,
+  restaurar,
+  agora = new Date(),
+}) {
+  const colunas = colunasDoFunil(funil.etapas, funil.itens, agora);
   const valorEmDisputa =
     empresa && funil.itens.length > 0 ? calcularValorEmDisputa(funil) : null;
+  const prazos = empresa ? resumoDosPrazos(funil.itens, agora) : "";
 
   return (
     <>
@@ -182,6 +192,11 @@ export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
               </div>
             </section>
           )}
+          {prazos && (
+            <p className="prazos-do-funil" role="status">
+              {prazos}.
+            </p>
+          )}
           <div className="kanban" id="kanban">
             {funil.etapas.map((etapa) => {
               const itens = colunas[etapa.id];
@@ -196,7 +211,7 @@ export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
                   {itens.length ? (
                     itens.map((item) => (
                       <div
-                        className="kc"
+                        className={item.pedeAtencao ? "kc pede-atencao" : "kc"}
                         key={item.id}
                         data-edital={item.id}
                         onClick={(evento) => {
@@ -243,7 +258,7 @@ export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
             })}
           </div>
           <Descartados
-            itens={funil.descartados.map(itemDoFunil)}
+            itens={funil.descartados.map((item) => itemDoFunil(item, agora))}
             restaurar={restaurar}
           />
         </>

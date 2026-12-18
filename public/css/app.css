@@ -776,6 +776,16 @@ h4 {
   justify-content: space-between;
 }
 
+.prazos-do-funil {
+  margin: -8px 0 16px;
+  font-family: var(--fd);
+  font-weight: 600;
+}
+
+.kc.pede-atencao {
+  border-left: 3px solid var(--amarelo);
+}
+
 .kc {
   background: var(--papel);
   border: 1px solid var(--line);
