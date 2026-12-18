@@ -1,5 +1,5 @@
 import Cabecalho from "components/Cabecalho.js";
-import termos from "models/termos.js";
+import termos from "models/termos-texto.js";
 
 // /termos: os Termos de Uso publicados, com o mandato (issue #73). Qualquer
 // pessoa lê. O aceite, com versão e data, é da empresa no painel, antes de
