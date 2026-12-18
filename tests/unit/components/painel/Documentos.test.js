@@ -62,6 +62,11 @@ function linha(pagina, tipo) {
   return pagina.slice(inicio, fim === -1 ? undefined : fim);
 }
 
+test("o topo diz o que pede atenção", () => {
+  expect(html()).toContain("1 vencido · 1 faltando pedem atenção.");
+  expect(html({ documentos: [FEDERAL] })).toContain("Todos em dia.");
+});
+
 test("faltando: Enviar e Como obter (o guia do Shoyu), sem Baixar", () => {
   const contrato = linha(html(), "contrato_social");
 
