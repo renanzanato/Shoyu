@@ -143,6 +143,13 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz a das chaves MCP: só a tabela dela sai.
+  expect(comTudo).toContain("chaves_mcp");
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    comTudo.filter((tabela) => tabela !== "chaves_mcp"),
+  );
+
   // Desfaz o aceite dos Termos: só a tabela dele sai.
   expect(comTudo).toContain("aceites_dos_termos");
   migrar("down", "1");
