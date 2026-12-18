@@ -18,6 +18,7 @@ delete process.env.INFOSIMPLES_TOKEN;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.GOOGLE_CLIENT_SECRET;
 delete process.env.SHOYU_URL;
+delete process.env.SHOYU_MCP_CHAVE;
 delete process.env.WHATSAPP_NUMERO;
 delete process.env.WHATSAPP_APP_SECRET;
 delete process.env.WHATSAPP_VERIFY_TOKEN;
