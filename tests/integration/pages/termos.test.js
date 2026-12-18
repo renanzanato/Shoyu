@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import termos from "models/termos.js";
+import termos from "models/termos-texto.js";
 import Termos from "pages/termos.js";
 
 // A página pública dos Termos de Uso (issue #73). O aceite, com versão e
