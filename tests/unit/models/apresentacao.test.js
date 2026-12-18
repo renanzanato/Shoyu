@@ -8,6 +8,7 @@ import {
   formatarValor,
   lerValor,
   prazoCurto,
+  textoDosDias,
   valorCurto,
 } from "models/apresentacao.js";
 
@@ -150,6 +151,18 @@ describe("diasAte", () => {
     expect(diasAte("2026-11-22T02:30:00Z", AGORA)).toBe(0);
     expect(diasAte("2026-11-20T15:00:00-03:00", AGORA)).toBe(-1);
     expect(diasAte(null, AGORA)).toBeNull();
+  });
+});
+
+describe("textoDosDias", () => {
+  test.each([
+    [null, null],
+    [-1, "prazo encerrado"],
+    [0, "fecha hoje"],
+    [1, "falta 1 dia"],
+    [9, "faltam 9 dias"],
+  ])("%p vira %p", (dias, texto) => {
+    expect(textoDosDias(dias)).toBe(texto);
   });
 });
 

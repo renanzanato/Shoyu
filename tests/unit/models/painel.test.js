@@ -16,6 +16,7 @@ import {
   proximaEtapa,
   semOsDoFunil,
   etapaAnterior,
+  resumoDosPrazos,
   tirarDoFunil,
   comoEstava,
   cartaoDoDetalhe,
@@ -641,14 +642,16 @@ describe("funil", () => {
   });
 
   test("colunas e próxima etapa", () => {
-    const colunas = colunasDoFunil(etapas, [item]);
+    const colunas = colunasDoFunil(etapas, [item], AGORA);
 
     expect(colunas.analisando).toEqual([
       {
         id: "e1",
         etapa: "analisando",
         titulo: "Papel · Prefeitura",
-        resumo: "R$ 22 mil · até 30/11",
+        resumo: "R$ 22 mil · até 30/11 · faltam 9 dias",
+        dias: 9,
+        pedeAtencao: false,
         movidoPor: { texto: "Movido por você", fonte: null },
         resultado: null,
       },
@@ -767,6 +770,90 @@ describe("funil", () => {
   test("voltar: a etapa anterior, ou null na primeira", () => {
     expect(etapaAnterior(etapas, "documentos")).toEqual(etapas[0]);
     expect(etapaAnterior(etapas, "analisando")).toBeNull();
+  });
+
+  test("a coluna põe o prazo mais curto primeiro e marca o que pede a pessoa", () => {
+    const longe = {
+      ...item,
+      edital_id: "longe",
+      data_encerramento_proposta: "2026-12-20T10:00:00-03:00",
+    };
+    const perto = {
+      ...item,
+      edital_id: "perto",
+      data_encerramento_proposta: "2026-11-24T10:00:00-03:00",
+    };
+    const semPrazo = {
+      ...item,
+      edital_id: "sem",
+      data_encerramento_proposta: null,
+    };
+    const vencido = {
+      ...item,
+      edital_id: "vencido",
+      etapa: "documentos",
+      data_encerramento_proposta: "2026-11-20T10:00:00-03:00",
+    };
+
+    const colunas = colunasDoFunil(
+      etapas,
+      [longe, semPrazo, perto, vencido],
+      AGORA,
+    );
+
+    expect(colunas.analisando.map(({ id }) => id)).toEqual([
+      "perto",
+      "longe",
+      "sem",
+    ]);
+    expect(colunas.analisando[0]).toMatchObject({
+      dias: 3,
+      pedeAtencao: true,
+      resumo: expect.stringContaining("faltam 3 dias"),
+    });
+    expect(colunas.analisando[1].pedeAtencao).toBe(false);
+    expect(colunas.documentos[0]).toMatchObject({
+      dias: -1,
+      pedeAtencao: true,
+      resumo: expect.stringContaining("prazo encerrado"),
+    });
+  });
+
+  test("o resumo dos prazos ignora perdido, resultado e prazo folgado", () => {
+    const itens = [
+      {
+        ...item,
+        edital_id: "a",
+        data_encerramento_proposta: "2026-11-24T10:00:00-03:00",
+      },
+      {
+        ...item,
+        edital_id: "b",
+        etapa: "documentos",
+        data_encerramento_proposta: "2026-11-18T10:00:00-03:00",
+      },
+      {
+        ...item,
+        edital_id: "c",
+        data_encerramento_proposta: "2026-12-20T10:00:00-03:00",
+      },
+      {
+        ...item,
+        edital_id: "d",
+        resultado: "perdeu",
+        data_encerramento_proposta: "2026-11-22T10:00:00-03:00",
+      },
+      {
+        ...item,
+        edital_id: "e",
+        etapa: "disputa",
+        data_encerramento_proposta: "2026-11-22T10:00:00-03:00",
+      },
+    ];
+
+    expect(resumoDosPrazos(itens, AGORA)).toBe(
+      "1 edital fecha em até 7 dias · 1 edital já passou do prazo da proposta",
+    );
   });
 
   test("o detalhe de um edital fora da página carregada vira cartão", () => {
@@ -1130,6 +1217,28 @@ describe("resumoDoInicio", () => {
       detalhe: "1 em Analisando · 1 em Proposta enviada · 1 em Resultado",
       destaque: true,
     });
+  });
+
+  test("o contador do funil avisa o prazo que vem aí", () => {
+    const { contadores } = resumoDoInicio({
+      ...PRONTO,
+      funil: {
+        etapas: ETAPAS,
+        itens: [
+          {
+            edital_id: "a",
+            etapa: "analisando",
+            valor_total_estimado: 1000,
+            data_encerramento_proposta: "2026-11-24T10:00:00-03:00",
+          },
+        ],
+        descartados: [],
+      },
+    });
+
+    expect(contadores[1].detalhe).toBe(
+      "1 em Analisando · 1 edital fecha em até 7 dias",
+    );
   });
 
   test("sem nada pendente: diz que está em dia", () => {
