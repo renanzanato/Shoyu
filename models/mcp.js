@@ -70,4 +70,4 @@ async function tratarPedido(pedido, { buscar, validar }) {
   return erro(pedido.id, -32601, "Método desconhecido.");
 }
 
-module.exports = { tratarPedido, chaveConfere, FERRAMENTAS, PROTOCOLO };
+module.exports = { tratarPedido, chaveConfere };
