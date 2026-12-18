@@ -1,4 +1,5 @@
 import whatsapp from "infra/whatsapp.js";
+import limite from "infra/limite-de-uso.js";
 import loginWhatsapp from "models/login-whatsapp.js";
 import sessao from "models/sessao.js";
 import usuario from "models/usuario.js";
@@ -11,6 +12,13 @@ import usuario from "models/usuario.js";
 // 202 aguardando, 410 expirado, 200 entrou (com o cookie da sessão).
 async function rotaDoLoginPeloWhatsapp(request, response) {
   response.setHeader("Cache-Control", "no-store");
+  if (
+    request.method === "POST" &&
+    !limite.permitido("login:" + limite.ipDaRequisicao(request), 20, 60000)
+  )
+    return response
+      .status(429)
+      .json({ erro: "Muitas tentativas. Tente de novo em um minuto." });
 
   if (request.method === "POST") {
     if (!whatsapp.configurado()) {

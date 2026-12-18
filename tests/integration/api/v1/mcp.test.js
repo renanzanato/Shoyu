@@ -15,11 +15,11 @@ function respostaFalsa() {
 }
 
 describe("POST /api/v1/mcp", () => {
-  test("sem chave configurada responde 503", async () => {
+  test("sem chave válida responde 401", async () => {
     delete process.env.SHOYU_MCP_CHAVE;
     const res = respostaFalsa();
     await handler({ method: "POST", headers: {}, body: {} }, res);
-    expect(res.codigo).toBe(503);
+    expect(res.codigo).toBe(401);
   });
 
   test("initialize com a chave responde o protocolo", async () => {

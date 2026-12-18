@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Cabecalho from "components/Cabecalho.js";
 import { AcoesDoFunil, Funil } from "components/painel/Acompanhamento.js";
 import AcessoAPlataforma from "components/painel/AcessoAPlataforma.js";
+import ChavesMcp from "components/painel/ChavesMcp.js";
 import Configuracoes from "components/painel/Configuracoes.js";
 import Avisos from "components/painel/Avisos.js";
 import BarraLateral, {
@@ -741,6 +742,7 @@ export default function Painel({
               entrar={entrarNaPlataforma}
               acoes={acoesNaPlataforma}
             />
+            <ChavesMcp />
           </Tela>
         </main>
       </div>
