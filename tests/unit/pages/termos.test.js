@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import termos from "models/termos.js";
+import termos from "models/termos-texto.js";
 import Termos from "pages/termos.js";
 
 test("a página publica o mandato e a versão, e avisa que não é parecer", () => {
