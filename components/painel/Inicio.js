@@ -172,7 +172,7 @@ function ResumoDaEmpresa({ resumo }) {
       <div className="kpis">
         {contadores.map((contador) => (
           <a
-            className="kpi atalho"
+            className={contador.destaque ? "kpi atalho hl" : "kpi atalho"}
             href={`#${contador.aba}`}
             key={contador.aba}
             data-aba={contador.aba}

@@ -428,8 +428,26 @@ h1 {
   border-color: transparent;
   color: #fff;
 }
-.kpi.hl .eyebrow {
+.kpi.hl .eyebrow,
+.kpi.hl .meta,
+.kpi.hl .ir {
   color: var(--azul1);
+}
+
+.kpi.hl .v {
+  overflow-wrap: anywhere;
+}
+
+.valor-da-pipeline {
+  margin-bottom: 24px;
+}
+
+.valor-da-pipeline .meta {
+  margin: 8px 0 0;
+}
+
+.col .valor-da-etapa {
+  margin: -4px 4px 12px;
 }
 
 .filters {

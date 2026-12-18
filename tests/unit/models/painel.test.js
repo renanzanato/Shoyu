@@ -21,6 +21,7 @@ import {
   cartaoDoDetalhe,
   cartaoDoItem,
   avisoParaTela,
+  calcularValorEmDisputa,
 } from "models/painel.js";
 
 import { VERSAO_DAS_EXIGENCIAS } from "models/prontidao.js";
@@ -514,6 +515,106 @@ describe("avisos", () => {
   });
 });
 
+describe("calcularValorEmDisputa", () => {
+  const etapas = [
+    { id: "analisando", nome: "Analisando" },
+    { id: "documentos", nome: "Documentos" },
+    { id: "resultado", nome: "Resultado" },
+  ];
+
+  function item(parcial) {
+    return {
+      edital_id: "e",
+      etapa: "analisando",
+      valor_total_estimado: 1000,
+      ...parcial,
+    };
+  }
+
+  test("soma o que está em disputa, por etapa, e deixa de fora perdido, sigiloso e sem valor", () => {
+    const valorEmDisputa = calcularValorEmDisputa({
+      etapas,
+      itens: [
+        item({ edital_id: "a", valor_total_estimado: 10000 }),
+        item({ edital_id: "b", valor_total_estimado: "2500.50" }),
+        item({ edital_id: "c", etapa: "documentos", valor_total_estimado: 0 }),
+        item({
+          edital_id: "d",
+          etapa: "documentos",
+          valor_total_estimado: null,
+        }),
+        item({
+          edital_id: "e",
+          etapa: "resultado",
+          valor_total_estimado: 4000,
+          resultado: "ganhou",
+        }),
+        item({
+          edital_id: "f",
+          etapa: "resultado",
+          valor_total_estimado: 999,
+          resultado: "perdeu",
+        }),
+        // Divergência: o PNCP já disse que perdeu, mesmo fora de Resultado.
+        item({
+          edital_id: "g",
+          etapa: "analisando",
+          valor_total_estimado: 50,
+          resultado: "perdeu",
+        }),
+        item({ edital_id: "h", valor_total_estimado: "0.00" }),
+        item({ edital_id: "i", valor_total_estimado: "abc" }),
+        item({ edital_id: "j", valor_total_estimado: 0.1 }),
+        item({ edital_id: "k", valor_total_estimado: 0.2 }),
+      ],
+      // Descartado não está em itens: o valor dele não entra na soma.
+      descartados: [
+        item({
+          edital_id: "z",
+          etapa: "descartado",
+          valor_total_estimado: 80000,
+        }),
+      ],
+    });
+
+    expect(valorEmDisputa.valor).toBe(16500.8);
+    expect(valorEmDisputa.texto.replace(/\s/g, " ")).toBe("R$ 16.500,80");
+    expect(valorEmDisputa.semValor).toBe(4);
+    expect(valorEmDisputa.perdidos).toBe(2);
+    expect(valorEmDisputa.porEtapa.analisando.valor).toBe(12500.8);
+    expect(valorEmDisputa.porEtapa.analisando.texto.replace(/\s/g, " ")).toBe(
+      "R$ 12.500,80",
+    );
+    expect(valorEmDisputa.porEtapa.documentos).toEqual({
+      valor: 0,
+      texto: "sem valor",
+    });
+    expect(valorEmDisputa.porEtapa.resultado.valor).toBe(4000);
+    expect(valorEmDisputa.porEtapa.resultado.texto.replace(/\s/g, " ")).toBe(
+      "R$ 4.000,00",
+    );
+    expect(valorEmDisputa.notas).toEqual([
+      "4 editais ficaram sem valor (não informado ou sigiloso)",
+      "2 perdidos ficaram de fora",
+    ]);
+  });
+
+  test("funil vazio soma zero e não inventa nota", () => {
+    const valorEmDisputa = calcularValorEmDisputa({
+      etapas,
+      itens: [],
+      descartados: [],
+    });
+
+    expect(valorEmDisputa.valor).toBe(0);
+    expect(valorEmDisputa.texto.replace(/\s/g, " ")).toBe("R$ 0,00");
+    expect(valorEmDisputa.semValor).toBe(0);
+    expect(valorEmDisputa.perdidos).toBe(0);
+    expect(valorEmDisputa.notas).toEqual([]);
+    expect(valorEmDisputa.porEtapa.analisando.texto).toBeNull();
+  });
+});
+
 describe("funil", () => {
   const etapas = [
     { id: "analisando", nome: "Analisando" },
@@ -964,9 +1065,11 @@ describe("resumoDoInicio", () => {
       {
         aba: "funil",
         titulo: "Funil",
-        valor: 3,
-        detalhe: "2 em Analisando · 1 em Proposta enviada · 1 descartado",
+        valor: "R$\u00a00,00",
+        detalhe:
+          "2 em Analisando · 1 em Proposta enviada · 1 descartado · 3 editais ficaram sem valor (não informado ou sigiloso)",
         acao: "Abrir o funil",
+        destaque: true,
       },
       {
         aba: "documentos",
@@ -992,6 +1095,40 @@ describe("resumoDoInicio", () => {
     expect(contadores[2]).toMatchObject({
       valor: null,
       detalhe: "carregando…",
+    });
+  });
+
+  test("o contador do funil destaca o valor em disputa", () => {
+    const { contadores } = resumoDoInicio({
+      ...PRONTO,
+      funil: {
+        etapas: ETAPAS,
+        itens: [
+          {
+            edital_id: "a",
+            etapa: "analisando",
+            valor_total_estimado: 10000,
+          },
+          {
+            edital_id: "b",
+            etapa: "proposta_enviada",
+            valor_total_estimado: "2500.50",
+          },
+          {
+            edital_id: "c",
+            etapa: "resultado",
+            valor_total_estimado: 4000,
+            resultado: "ganhou",
+          },
+        ],
+        descartados: [],
+      },
+    });
+
+    expect(contadores[1]).toMatchObject({
+      valor: "R$\u00a016.500,50",
+      detalhe: "1 em Analisando · 1 em Proposta enviada · 1 em Resultado",
+      destaque: true,
     });
   });
 

@@ -3,6 +3,7 @@ import {
   etapaAnterior,
   itemDoFunil,
   proximaEtapa,
+  calcularValorEmDisputa,
 } from "models/painel.js";
 
 export function SemEmpresa({ oQue }) {
@@ -144,8 +145,18 @@ function Descartados({ itens, restaurar }) {
   );
 }
 
+function legendaDoValorEmDisputa(valorEmDisputa) {
+  if (valorEmDisputa.notas.length === 0) {
+    return "Sem os descartados e sem os perdidos.";
+  }
+
+  return `Sem os descartados e sem os perdidos. ${valorEmDisputa.notas.join(". ")}.`;
+}
+
 export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
   const colunas = colunasDoFunil(funil.etapas, funil.itens);
+  const valorEmDisputa =
+    empresa && funil.itens.length > 0 ? calcularValorEmDisputa(funil) : null;
 
   return (
     <>
@@ -160,15 +171,28 @@ export function Funil({ empresa, funil, abrir, mover, remover, restaurar }) {
         <SemEmpresa oQue="montar o seu funil" />
       ) : (
         <>
+          {valorEmDisputa && (
+            <section className="valor-em-disputa" aria-label="Valor em disputa">
+              <div className="kpi hl">
+                <p className="eyebrow">em disputa</p>
+                <div className="v">{valorEmDisputa.texto}</div>
+                <p className="meta">
+                  {legendaDoValorEmDisputa(valorEmDisputa)}
+                </p>
+              </div>
+            </section>
+          )}
           <div className="kanban" id="kanban">
             {funil.etapas.map((etapa) => {
               const itens = colunas[etapa.id];
+              const valor = valorEmDisputa?.porEtapa[etapa.id]?.texto;
               return (
                 <div className="col" key={etapa.id} data-etapa={etapa.id}>
                   <h5>
                     <span>{etapa.nome}</span>
                     <span>{itens.length}</span>
                   </h5>
+                  {valor && <p className="meta valor-da-etapa">{valor}</p>}
                   {itens.length ? (
                     itens.map((item) => (
                       <div
