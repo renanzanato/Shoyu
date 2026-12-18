@@ -150,6 +150,31 @@ test("a mensagem do pregoeiro traz a pergunta e o rascunho no campo, para a pess
   expect(pagina).not.toContain("prazo-do-aviso");
 });
 
+test("aviso que espera ordem vem primeiro, e a tela conta quantos são", () => {
+  const resultado = {
+    id: "r1",
+    tipo: "resultado",
+    edital_id: "e9",
+    objeto_compra: "Papel",
+    orgao_razao_social: "Prefeitura",
+    resultado: "ganhou",
+    fonte: "https://pncp.gov.br/app/editais/1",
+    movido: true,
+    criado_em: "2026-12-01T13:00:00.000Z",
+    lido: true,
+  };
+  const pagina = html([resultado, RECURSO]);
+
+  expect(pagina).toContain("1 aviso espera a sua ordem.");
+  expect(pagina.indexOf('data-aviso="a2"')).toBeLessThan(
+    pagina.indexOf('data-aviso="r1"'),
+  );
+
+  expect(html([RECURSO, CONVOCACAO])).toContain(
+    "2 avisos esperam a sua ordem.",
+  );
+});
+
 test("sem rascunho, o campo vem vazio e o botão desligado", () => {
   const pagina = html([{ ...MENSAGEM, sugestao: null }]);
 

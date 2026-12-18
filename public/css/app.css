@@ -900,6 +900,12 @@ h4 {
 }
 
 /* O prazo e a ordem da pessoa nos avisos da sessão pública (issue #70). */
+.espera-ordem {
+  margin: -8px 0 16px;
+  font-family: var(--fd);
+  font-weight: 600;
+}
+
 .prazo-do-aviso {
   display: inline-block;
   margin: 4px 0 8px;
