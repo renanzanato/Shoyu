@@ -190,6 +190,13 @@ export function Funil({
                   {legendaDoValorEmDisputa(valorEmDisputa)}
                 </p>
               </div>
+              {valorEmDisputa.ganho.notas.length > 0 && (
+                <div className="kpi">
+                  <p className="eyebrow">ganho</p>
+                  <div className="v">{valorEmDisputa.ganho.texto}</div>
+                  <p className="meta">{`${valorEmDisputa.ganho.notas.join(". ")}.`}</p>
+                </div>
+              )}
             </section>
           )}
           {prazos && (
