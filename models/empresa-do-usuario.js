@@ -190,6 +190,7 @@ const TABELAS_DA_EMPRESA = [
   "rascunhos_da_proposta",
   // Os lances que o Shoyu leu na disputa (issue #93).
   "lances_na_disputa",
+  "chaves_mcp",
 ];
 
 async function confirmar(usuarioId, cnpj) {

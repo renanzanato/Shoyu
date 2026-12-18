@@ -1294,3 +1294,9 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias-lidas.js`).
 | `npm run migrations:create -- nome` | Cria um arquivo de migration                     |
 | `npm run lint:check` / `lint:fix`   | Confere / corrige a formatação                   |
 | `npm run ramos:reclassificar`       | Refaz os ramos dos editais salvos                |
+
+## MCP
+
+`POST /api/v1/mcp` é o servidor MCP do Shoyu (JSON-RPC 2.0, só leitura): `buscar_editais`, `detalhar_edital`, `listar_itens_do_edital` e `listar_documentos_do_edital`. Autenticação por `Authorization: Bearer <chave>`; a chave é por empresa, criada na aba Acesso do painel, e só o hash fica no banco.
+
+`GET /api/v1/minha-empresa/chaves-mcp` lista as chaves da empresa de quem entrou (sem o hash), `POST` no mesmo endereço cria uma e devolve a chave uma única vez, e `DELETE /api/v1/minha-empresa/chaves-mcp?id=<id>` revoga. Trocar de empresa apaga as chaves. Como conectar Claude, ChatGPT, Gemini e Codex: `docs/mcp/conexao.md`.
