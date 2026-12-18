@@ -6,6 +6,7 @@ const PAGINAS_OFICIAIS = [
   { nome: "home", rota: "/", url: "/" },
   { nome: "entrar", rota: "/entrar", url: "/entrar" },
   { nome: "cadastro", rota: "/cadastro", url: "/cadastro" },
+  { nome: "termos", rota: "/termos", url: "/termos" },
   { nome: "inicio", rota: "/app", url: "/app#inicio", logado: true },
   {
     nome: "oportunidades",

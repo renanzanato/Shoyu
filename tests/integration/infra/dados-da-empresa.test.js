@@ -30,6 +30,8 @@ const FICAM = {
     "os documentos são de cada empresa e voltam quando a pessoa escolhe a empresa de novo",
   assinaturas:
     "a assinatura é da empresa e continua se quem assinou sair (infra/migrations/1796500000000_cria-as-assinaturas.js)",
+  aceites_dos_termos:
+    "o aceite dos Termos é o registro de quem autorizou o mandato e volta quando a pessoa escolhe a empresa de novo (models/termos.js)",
 };
 
 async function tabelasDaEmpresa() {

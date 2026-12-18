@@ -177,7 +177,9 @@ convocação, registra a intenção de recurso e responde ao pregoeiro (issue #7
 
 ## Antes de abrir para clientes
 
-A ADR 0003 bloqueia o lançamento até existirem o parecer jurídico, os termos
-com mandato e a análise de LGPD sobre a guarda da credencial. Em produção,
-a chave deve sair de um gerenciador de segredos com rotação (KMS), e não de
-uma variável de ambiente digitada à mão.
+A análise interna da operação, os Termos de Uso publicados em `/termos` e a
+análise de LGPD estão em `docs/juridico/`. Não são parecer de advogado. A
+revisão por advogado continua recomendada antes do primeiro cliente pagante.
+Em produção, a chave deve sair de um gerenciador de segredos com rotação
+(KMS), e não de uma variável de ambiente digitada à mão. Sem o aceite da
+versão publicada dos Termos, para a empresa, o cofre não guarda a credencial.

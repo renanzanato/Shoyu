@@ -14,6 +14,7 @@ const {
   criarPlataformaSimulada,
 } = require("tests/integration/plataforma-simulada.js");
 const ativa = require("tests/fixtures/brasilapi/ativa-26546841000192.json");
+const termos = require("pages/api/v1/minha-empresa/termos.js").default;
 
 // O preparo dos testes da Sessão na plataforma (issues #96 e #97): um
 // Chromium de verdade, local, contra o gov.br e o Compras.gov.br de mentira
@@ -107,8 +108,13 @@ function usarSessaoSimulada({ telefones, rotas }) {
     }
   });
 
-  sim.guardar = (cookies, troca = {}) =>
-    chamar(rotas.credencial, {
+  sim.guardar = async (cookies, troca = {}) => {
+    await chamar(termos, {
+      metodo: "POST",
+      cookies,
+    });
+
+    return chamar(rotas.credencial, {
       metodo: "PUT",
       cookies,
       body: {
@@ -119,6 +125,7 @@ function usarSessaoSimulada({ telefones, rotas }) {
         ...troca,
       },
     });
+  };
 
   sim.entrarNoShoyu = async ({
     telefone = telefones[0],

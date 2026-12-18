@@ -897,9 +897,13 @@ seguir) entra com ela. Detalhes em `docs/cofre.md`.
 - `GET /api/v1/minha-empresa/credencial` devolve `{ credencial }`: `null`,
   ou o tipo, o CPF mascarado (`***.982.247-**`) e as datas. A senha nunca
   volta.
+- `GET /api/v1/minha-empresa/termos` devolve `{ termos }`: a versão
+  publicada, se a empresa já aceitou e quando. `POST` no mesmo endereço
+  registra o aceite dessa versão. A página pública é `/termos`.
 - `PUT /api/v1/minha-empresa/credencial` com
   `{ tipo: "govbr" | "colaborador", cpf, senha, aviso_aceito: true }` guarda
-  ou troca. Sem aceitar o aviso de acesso, não guarda (400). O padrão é o
+  ou troca. Sem aceitar o aviso de acesso, ou sem o aceite dos Termos de
+  Uso da versão publicada para a empresa, não guarda (400). O padrão é o
   gov.br do próprio Usuário. O CPF colaborador da empresa, que só abre o
   CNPJ, é a opção mais segura. Nunca o CPF de alguém da equipe do Shoyu.
 - `DELETE /api/v1/minha-empresa/credencial` revoga: o cofre esquece na hora,

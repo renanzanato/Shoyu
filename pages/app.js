@@ -123,6 +123,7 @@ export default function Painel({
   const [avisoEmFoco, setAvisoEmFoco] = useState(null);
   const [documentos, setDocumentos] = useState(null);
   const [credencial, setCredencial] = useState(undefined);
+  const [termos, setTermos] = useState(undefined);
   const [configuracoes, setConfiguracoes] = useState(undefined);
   const [sessaoNaPlataforma, setSessaoNaPlataforma] = useState(undefined);
   const [acoesNaPlataforma, setAcoesNaPlataforma] = useState(undefined);
@@ -192,6 +193,7 @@ export default function Painel({
       setAvisos(AVISOS_VAZIOS);
       setDocumentos(null);
       setCredencial(undefined);
+      setTermos(undefined);
       setConfiguracoes(undefined);
       setSessaoNaPlataforma(undefined);
       setAcoesNaPlataforma(undefined);
@@ -240,6 +242,11 @@ export default function Painel({
       .catch(() => ativo && setDocumentos([]));
 
     setCredencial(undefined);
+    setTermos(undefined);
+    cliente
+      .buscarTermos({ fetch })
+      .then((corpo) => ativo && setTermos(corpo.termos))
+      .catch(() => ativo && setTermos(null));
     cliente
       .buscarCredencial({ fetch })
       .then((corpo) => ativo && setCredencial(corpo.credencial))
@@ -581,6 +588,14 @@ export default function Painel({
     }
   }
 
+  async function aceitarTermos() {
+    const corpo = await noCofre(
+      () => cliente.aceitarTermos({ fetch }),
+      "Não deu para registrar o aceite dos Termos. Tente de novo.",
+    );
+    setTermos(corpo.termos);
+  }
+
   async function guardarCredencial(dados) {
     const corpo = await noCofre(
       () => cliente.guardarCredencial(dados, { fetch }),
@@ -720,6 +735,8 @@ export default function Painel({
               credencial={credencial}
               guardar={guardarCredencial}
               apagar={apagarCredencial}
+              termos={termos}
+              aceitar={aceitarTermos}
               sessao={sessaoNaPlataforma}
               entrar={entrarNaPlataforma}
               acoes={acoesNaPlataforma}

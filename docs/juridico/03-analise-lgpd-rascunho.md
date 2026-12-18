@@ -1,5 +1,8 @@
 # Análise LGPD - Shoyu
 
+> A análise usada na issue #73 é `03-analise-lgpd.md`. Este arquivo é o
+> rascunho anterior.
+
 > **RASCUNHO. NÃO É PARECER JURÍDICO. NÃO É ACONSELHAMENTO LEGAL.**
 > Esta é uma análise preliminar para revisão por advogado ou DPO antes
 > de qualquer lançamento para clientes. Nenhuma base legal indicada aqui

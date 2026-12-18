@@ -1,5 +1,10 @@
 # Briefing para parecer jurídico - Shoyu
 
+> As respostas internas estão em `01-parecer-interno.md`. Não são parecer de
+> advogado. O item 7 abaixo está desatualizado: no código, mudar o Piso
+> durante a disputa é a ordem da pessoa para aquele item e não pede outro
+> aprovo da proposta inteira (`models/disputa.js`).
+
 > **RASCUNHO. NÃO É PARECER JURÍDICO. NÃO É ACONSELHAMENTO LEGAL.**
 > Este documento só organiza os fatos e as perguntas para um advogado.
 > O parecer final precisa ser de um advogado, com base nos fatos confirmados
