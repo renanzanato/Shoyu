@@ -11,7 +11,18 @@ export default function ChavesMcp() {
     setChaves(d.chaves);
   }
   useEffect(() => {
-    carregar();
+    let ativo = true;
+    fetch("/api/v1/minha-empresa/chaves-mcp")
+      .then((r) => r.json())
+      .then((d) => {
+        if (ativo) setChaves(d.chaves || []);
+      })
+      .catch(() => {
+        if (ativo) setErro("Não foi possível carregar as chaves.");
+      });
+    return () => {
+      ativo = false;
+    };
   }, []);
   async function criar() {
     const r = await fetch("/api/v1/minha-empresa/chaves-mcp", {
