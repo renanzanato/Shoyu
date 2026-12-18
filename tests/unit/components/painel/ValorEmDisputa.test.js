@@ -87,6 +87,9 @@ test("sem edital no funil, o total não aparece", () => {
   );
 
   expect(pagina).not.toContain("Valor em disputa");
+  expect(pagina).toContain("Nenhum edital em andamento.");
+  expect(pagina).toContain('href="#oportunidades"');
+  expect(pagina).not.toContain(">vazio<");
 });
 
 test("o funil mostra o valor ganho, dentro do total", () => {
