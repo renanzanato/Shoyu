@@ -16,6 +16,7 @@ const APAGADAS = [
   "configuracoes_da_empresa",
   "rascunhos_da_proposta",
   "lances_na_disputa",
+  "chaves_mcp",
 ];
 
 // Ficam, e o motivo.

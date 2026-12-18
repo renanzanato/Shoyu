@@ -91,7 +91,7 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   // As de antes do aceite dos Termos (a última migration, desfeita logo
   // abaixo) e, depois, as de antes dos lances da disputa.
   const semOAceite = comTudo.filter(
-    (tabela) => tabela !== "aceites_dos_termos",
+    (tabela) => !["aceites_dos_termos", "chaves_mcp"].includes(tabela),
   );
   const todas = semOAceite.filter((tabela) => tabela !== "lances_na_disputa");
 
@@ -141,6 +141,13 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
   expect(await colunas("funil")).toContain("fase_na_sessao");
   expect(await colunas("sessoes_na_plataforma")).toContain(
     "sessao_publica_lida_em",
+  );
+
+  // Desfaz a das chaves MCP: só a tabela dela sai.
+  expect(comTudo).toContain("chaves_mcp");
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    comTudo.filter((tabela) => tabela !== "chaves_mcp"),
   );
 
   // Desfaz o aceite dos Termos: só a tabela dele sai.

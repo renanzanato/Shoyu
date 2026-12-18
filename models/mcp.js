@@ -18,6 +18,34 @@ const FERRAMENTAS = [
       additionalProperties: true,
     },
   },
+  {
+    name: "detalhar_edital",
+    description:
+      "Detalhe completo de um edital pelo id, com itens e documentos.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "listar_itens_do_edital",
+    description: "Itens de um edital pelo id.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string" } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "listar_documentos_do_edital",
+    description: "Documentos e arquivos de um edital pelo id.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string" } },
+      required: ["id"],
+    },
+  },
 ];
 
 function chaveConfere(cabecalho, chaveEsperada) {
@@ -35,7 +63,7 @@ const erro = (id, code, message) => ({
   error: { code, message },
 });
 
-async function tratarPedido(pedido, { buscar, validar }) {
+async function tratarPedido(pedido, { buscar, validar, detalhar }) {
   if (pedido == null || pedido.jsonrpc !== "2.0" || pedido.method == null)
     return erro(pedido?.id ?? null, -32600, "Pedido JSON-RPC inválido.");
   if (pedido.id === undefined) return null;
@@ -49,10 +77,33 @@ async function tratarPedido(pedido, { buscar, validar }) {
   if (pedido.method === "tools/list")
     return resposta(pedido.id, { tools: FERRAMENTAS });
   if (pedido.method === "tools/call") {
-    if (pedido.params?.name !== "buscar_editais")
-      return erro(pedido.id, -32602, "Ferramenta desconhecida.");
+    const nome = pedido.params?.name;
+    const argumentos = pedido.params?.arguments || {};
     try {
-      const resultado = await buscar(validar(pedido.params?.arguments || {}));
+      let resultado;
+      if (nome === "buscar_editais")
+        resultado = await buscar(validar(argumentos));
+      else if (
+        [
+          "detalhar_edital",
+          "listar_itens_do_edital",
+          "listar_documentos_do_edital",
+        ].includes(nome)
+      ) {
+        if (!argumentos.id)
+          return erro(pedido.id, -32602, "Informe o id do edital.");
+        const edital = await detalhar(argumentos.id);
+        if (!edital) return erro(pedido.id, -32602, "Edital não encontrado.");
+        resultado =
+          nome === "detalhar_edital"
+            ? edital
+            : nome === "listar_itens_do_edital"
+              ? { id: edital.id, itens: edital.itens || [] }
+              : {
+                  id: edital.id,
+                  documentos: edital.arquivos || edital.documentos || [],
+                };
+      } else return erro(pedido.id, -32602, "Ferramenta desconhecida.");
       return resposta(pedido.id, {
         content: [{ type: "text", text: JSON.stringify(resultado) }],
         structuredContent: resultado,
@@ -63,7 +114,7 @@ async function tratarPedido(pedido, { buscar, validar }) {
       return erro(
         pedido.id,
         validacao ? -32602 : -32000,
-        validacao ? e.message : "Falha ao buscar editais.",
+        validacao ? e.message : "Falha ao executar a ferramenta.",
       );
     }
   }
