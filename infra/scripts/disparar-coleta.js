@@ -19,7 +19,8 @@
 // - LIMITE_DE_CHAMADAS: para depois deste tanto de chamadas (padrão 1000).
 // - INTERCALAR_A_CADA_MINUTOS: em rodadas longas fora da incremental, intercala
 //   uma incremental a cada N minutos (padrão 60; 0 desativa) para manter a
-//   Garantia de 3 horas.
+//   Garantia de 3 horas, e em seguida a conferência na origem, para a fase
+//   confirmada (que vale 3 horas) não esperar o fim da rodada.
 
 // Quantas vezes a mesma chamada é tentada antes de desistir.
 const TENTATIVAS = 3;
@@ -297,6 +298,38 @@ async function dispararColeta({
             `[${modoEfetivo}] intercalação incremental falhou (${erro.message}); seguindo.`,
           );
           total.intercalacoesComErro = (total.intercalacoesComErro ?? 0) + 1;
+        }
+      }
+
+      // A fase confirmada na origem vale 3 horas. A rodada longa (completa
+      // ou detalhes) estoura o tempo do workflow antes de chegar no modo
+      // origem do fim, e a cobertura cai a zero. Confere no mesmo ritmo da
+      // incremental. O próprio modo origem não se intercala.
+      if (modoEfetivo !== "origem") {
+        avisar(
+          `[${modoEfetivo}] intercalando conferência na origem para a fase não vencer.`,
+        );
+
+        try {
+          await dispararColeta({
+            url,
+            segredo,
+            modo: "origem",
+            paginasPorChamada,
+            limiteDeChamadas,
+            agora,
+            intercalarCadaMs: 0,
+            fetch: fetchCustomizado,
+            esperar,
+            avisar,
+          });
+          total.intercalacoesDeOrigem = (total.intercalacoesDeOrigem ?? 0) + 1;
+        } catch (erro) {
+          avisar(
+            `[${modoEfetivo}] intercalação da conferência na origem falhou (${erro.message}); seguindo.`,
+          );
+          total.intercalacoesDeOrigemComErro =
+            (total.intercalacoesDeOrigemComErro ?? 0) + 1;
         }
       }
 

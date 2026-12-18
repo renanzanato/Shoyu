@@ -20,18 +20,18 @@
 
 Todos Aguardando julgamento. Houve proposta em todos. A página pública não exibe número de posição; a lista de propostas aparece ordenada do menor para o maior valor. Total de propostas vistas: 48. Soma dos melhores lances unitários vezes quantidade, cálculo a partir dos valores copiados, não é um valor exibido na página: R$ 46.521,00, contra o estimado total de R$ 47.343,19.
 
-| Item | Descrição | Qtd | Estimado unitário | Melhor lance | Melhor fornecedor |
-| --- | --- | --- | --- | --- | --- |
-| 1 | ESTRUTURAS PRÉ-FABRICADAS DIVERSAS | 1 | R$ 29.086,1600 | R$ 29.000,0000 | ARELI B. PEREIRA CONSTRUCAO LTDA, 23.015.372/0001-97, RJ, ME/EPP |
-| 2 | MOBILIARIO MATERIAL PLASTICO - PISCINA / JARDIM (CADEIRA / MESA) | 1 | R$ 286,2000 | R$ 286,0000 | ARELI |
-| 3 | CADEIRA | 1 | R$ 354,1600 | R$ 353,0000 | 50.720.019 LUIZ HOMERO BERNARDINO GOUVEA, 50.720.019/0001-30, MS, ME/EPP |
-| 4 | MOBILIARIO MATERIAL PLASTICO - PISCINA / JARDIM (CADEIRA / MESA) | 5 | R$ 1.065,6500 | R$ 1.000,0000 | ARELI |
-| 5 | BANQUETA | 2 | R$ 247,6200 | R$ 247,0000, empate DINOVO e ARELI, DINOVO listada em primeiro | DINOVO COMERCIO E REPRESENTACAO LTDA, 44.680.663/0001-70, PE |
-| 6 | BANCO | 4 | R$ 708,3200 | R$ 700,0000 | ARELI |
-| 7 | ENFEITE | 1 | R$ 585,9200 | R$ 579,0000 | LUIZ HOMERO |
-| 8 | CONJUNTO LIXEIRA COLETA SELETIVA | 1 | R$ 648,6000 | R$ 639,0000 | LUIZ HOMERO |
-| 9 | POSTE METÁLICO | 1 | R$ 290,6000 | R$ 290,0000 | ARELI |
-| 10 | GUARDA-SOL | 6 | R$ 1.239,1300 | R$ 1.180,0000 | LUIZ HOMERO |
+| Item | Descrição                                                        | Qtd | Estimado unitário | Melhor lance                                                   | Melhor fornecedor                                                        |
+| ---- | ---------------------------------------------------------------- | --- | ----------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1    | ESTRUTURAS PRÉ-FABRICADAS DIVERSAS                               | 1   | R$ 29.086,1600    | R$ 29.000,0000                                                 | ARELI B. PEREIRA CONSTRUCAO LTDA, 23.015.372/0001-97, RJ, ME/EPP         |
+| 2    | MOBILIARIO MATERIAL PLASTICO - PISCINA / JARDIM (CADEIRA / MESA) | 1   | R$ 286,2000       | R$ 286,0000                                                    | ARELI                                                                    |
+| 3    | CADEIRA                                                          | 1   | R$ 354,1600       | R$ 353,0000                                                    | 50.720.019 LUIZ HOMERO BERNARDINO GOUVEA, 50.720.019/0001-30, MS, ME/EPP |
+| 4    | MOBILIARIO MATERIAL PLASTICO - PISCINA / JARDIM (CADEIRA / MESA) | 5   | R$ 1.065,6500     | R$ 1.000,0000                                                  | ARELI                                                                    |
+| 5    | BANQUETA                                                         | 2   | R$ 247,6200       | R$ 247,0000, empate DINOVO e ARELI, DINOVO listada em primeiro | DINOVO COMERCIO E REPRESENTACAO LTDA, 44.680.663/0001-70, PE             |
+| 6    | BANCO                                                            | 4   | R$ 708,3200       | R$ 700,0000                                                    | ARELI                                                                    |
+| 7    | ENFEITE                                                          | 1   | R$ 585,9200       | R$ 579,0000                                                    | LUIZ HOMERO                                                              |
+| 8    | CONJUNTO LIXEIRA COLETA SELETIVA                                 | 1   | R$ 648,6000       | R$ 639,0000                                                    | LUIZ HOMERO                                                              |
+| 9    | POSTE METÁLICO                                                   | 1   | R$ 290,6000       | R$ 290,0000                                                    | ARELI                                                                    |
+| 10   | GUARDA-SOL                                                       | 6   | R$ 1.239,1300     | R$ 1.180,0000                                                  | LUIZ HOMERO                                                              |
 
 Detalhes por item, propostas ordenadas do menor para o maior valor ofertado:
 

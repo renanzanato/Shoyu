@@ -1960,7 +1960,7 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
     expect(avisosHora2.join("\n")).toMatch(/\[critico\] divergencias_em_alta:/);
   });
 
-  test("intercalação incremental em rodada longa de detalhes renova a Garantia de 3 horas sem interromper a drenagem", async () => {
+  test("intercalação incremental e de origem em rodada longa de detalhes renova a Garantia de 3 horas sem interromper a drenagem", async () => {
     const MINUTO = 60 * 1000;
     const editais = [1, 2, 3, 4].map((seq) =>
       itemPncp(`interc-${seq}`, {
@@ -2046,11 +2046,12 @@ describe("orquestrador integrado ao endpoint /api/v1/cron em processo", () => {
       intercalacoes: 1,
       restantes: 0,
     });
-    // Lote 1 (+40m), Lote 2 (+80m >= 60m -> intercala incremental!), Lote 3 (+120m), Lote 4 (+160m, termina).
+    // Lote 1 (+40m), Lote 2 (+80m >= 60m -> intercala incremental e origem!), Lote 3 (+120m), Lote 4 (+160m, termina).
     expect(chamadasDaDrenagem).toEqual([
       "detalhes",
       "detalhes",
       "incremental",
+      "origem",
       "detalhes",
       "detalhes",
     ]);

@@ -219,6 +219,50 @@ describe("lotes", () => {
     expect(registro.finalizada_em).not.toBeNull();
   });
 
+  test("páginas seguidas com erro não fecham a completa: a rodada seguinte continua", async () => {
+    const busca = simularPncp({
+      abertos: [[itemPncp("a")], [itemPncp("b")], [itemPncp("c")]],
+      falhar: 2,
+    });
+
+    const interrompida = await executar({
+      limite: 3,
+      maximoDeFalhasSeguidas: 1,
+    });
+
+    expect(interrompida).toMatchObject({
+      interrompida: true,
+      proximo: null,
+      novos: 1,
+    });
+    const aberta = await registroDaColeta(interrompida.coleta_id);
+    expect(aberta.finalizada_em).toBeNull();
+    expect(aberta.paginas_coletadas).toBe(1);
+
+    const seguinte = await executar({});
+
+    expect(seguinte).toMatchObject({
+      coleta_id: interrompida.coleta_id,
+      novos: 1,
+      proximo: null,
+    });
+    // A página que falhou não é refeita: a continuação começa na seguinte.
+    expect(busca.porRota.propostasAbertas.map((p) => p.pagina)).toEqual([
+      1, 2, 2, 2, 2, 3,
+    ]);
+
+    const registro = await registroDaColeta(interrompida.coleta_id);
+    expect(registro).toMatchObject({
+      paginas_coletadas: 2,
+      erros: 1,
+      interrompida: false,
+    });
+    expect(registro.finalizada_em).not.toBeNull();
+    expect(await doBanco("a")).toHaveLength(1);
+    expect(await doBanco("b")).toHaveLength(0);
+    expect(await doBanco("c")).toHaveLength(1);
+  });
+
   test("a página com erro conta como percorrida ao continuar", async () => {
     const busca = simularPncp({
       abertos: [[itemPncp("a")], [itemPncp("b")], [itemPncp("c")]],
