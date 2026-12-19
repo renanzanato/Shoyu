@@ -181,7 +181,10 @@ const MODOS = {
   avisos: {
     parametros: ["modo", "limite", "proximo"],
     validarProximo: validarProximoDeFila,
-    executar: (opcoes) => avisos.enviarEmails(opcoes),
+    executar: async (opcoes) => ({
+      ...(await avisos.enviarEmails(opcoes)),
+      whatsapps: await avisos.enviarWhatsApps(),
+    }),
   },
   // Apaga no provedor do navegador os perfis das Sessões na plataforma
   // revogadas que o provedor recusou na hora (sem navegador, não faz nada).

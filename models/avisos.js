@@ -1,5 +1,7 @@
 const database = require("../infra/database.js");
 const email = require("../infra/email.js");
+const whatsapp = require("../infra/whatsapp.js");
+const { estadoDaConfiguracao } = require("./alerta-whatsapp.js");
 const { textoDoResultado } = require("./textos-do-resultado.js");
 const { textoDaSessao } = require("./textos-da-sessao.js");
 const { textoDaSessaoPublica } = require("./textos-da-sessao-publica.js");
@@ -380,6 +382,24 @@ async function enviarEmails({ limite = 50, fetch } = {}) {
   };
 }
 
+async function enviarWhatsApps() {
+  const estado = estadoDaConfiguracao();
+  if (!estado.configurado)
+    return { enviados: 0, sem_provedor: true, faltando: estado.faltando };
+  const pendentes = await database
+    .query({
+      text: "SELECT id, telefone, tipo, empresa, edital, detalhe FROM avisos WHERE telefone IS NOT NULL AND whatsapp_enviado_em IS NULL LIMIT 50",
+    })
+    .catch(() => ({ rows: [] }));
+  let enviados = 0;
+  for (const aviso of pendentes.rows) {
+    const r = await whatsapp.enviarAlerta(aviso.telefone, aviso);
+    if (r.enviado) enviados += 1;
+  }
+  return { enviados, sem_provedor: false };
+}
+
+exports.enviarWhatsApps = enviarWhatsApps;
 exports.registrarResultado = registrarResultado;
 exports.registrarSessao = registrarSessao;
 exports.registrarSessaoPublica = registrarSessaoPublica;
