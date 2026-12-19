@@ -1,4 +1,5 @@
 const crypto = require("node:crypto");
+const { montarAlertaWhatsApp } = require("../models/alerta-whatsapp");
 
 // WhatsApp Business Platform (Cloud API, da Meta). Só a parte do WhatsApp:
 // o link que abre a conversa, a conferência do webhook e a resposta. O
