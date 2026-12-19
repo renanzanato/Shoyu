@@ -46,6 +46,19 @@ const FERRAMENTAS = [
       required: ["id"],
     },
   },
+  {
+    name: "estimar_chance_vitoria",
+    description:
+      "Somente leitura, exclusiva do plano Pro: estima a chance de vitoria da empresa da chave neste edital, com faixa provavel e base de pregoes semelhantes. Sem base suficiente, diz isso sem inventar numero. Quem nao e Pro recebe o bloqueio, sem numero.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        edital_id: { type: "string" },
+        preco_pretendido: { type: "number" },
+      },
+      required: ["edital_id"],
+    },
+  },
 ];
 
 function chaveConfere(cabecalho, chaveEsperada) {
@@ -63,7 +76,10 @@ const erro = (id, code, message) => ({
   error: { code, message },
 });
 
-async function tratarPedido(pedido, { buscar, validar, detalhar }) {
+async function tratarPedido(
+  pedido,
+  { buscar, validar, detalhar, estimarChance },
+) {
   if (pedido == null || pedido.jsonrpc !== "2.0" || pedido.method == null)
     return erro(pedido?.id ?? null, -32600, "Pedido JSON-RPC inválido.");
   if (pedido.id === undefined) return null;
@@ -107,6 +123,10 @@ async function tratarPedido(pedido, { buscar, validar, detalhar }) {
                   id: edital.id,
                   documentos: edital.arquivos || edital.documentos || [],
                 };
+      } else if (nome === "estimar_chance_vitoria") {
+        if (!argumentos.edital_id)
+          return erro(pedido.id, -32602, "Informe o edital_id.");
+        resultado = await estimarChance(argumentos);
       } else return erro(pedido.id, -32602, "Ferramenta desconhecida.");
       return resposta(pedido.id, {
         content: [{ type: "text", text: JSON.stringify(resultado) }],
