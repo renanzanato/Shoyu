@@ -1,5 +1,7 @@
 const database = require("../infra/database.js");
 const email = require("../infra/email.js");
+const whatsapp = require("../infra/whatsapp.js");
+const { estadoDaConfiguracao } = require("./alerta-whatsapp.js");
 const { textoDoResultado } = require("./textos-do-resultado.js");
 const { textoDaSessao } = require("./textos-da-sessao.js");
 const { textoDaSessaoPublica } = require("./textos-da-sessao-publica.js");
