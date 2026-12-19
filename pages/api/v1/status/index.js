@@ -1,6 +1,7 @@
 import { CABECALHO_BANCO_DE_TESTE } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import coleta from "models/coleta.js";
+import estadoDoFeed from "models/estado-do-feed.js";
 import monitoramento from "models/monitoramento.js";
 
 async function status(request, response) {
@@ -14,6 +15,9 @@ async function status(request, response) {
     values: [process.env.POSTGRES_DB],
   });
 
+  const editais = await monitoramento.indicadoresDoFeed();
+  const ultimaColeta = await coleta.ultima();
+  const qualidade = await monitoramento.qualidade();
   response.status(200).json({
     atualizadoEm: new Date().toISOString(),
     dependencias: {
@@ -23,11 +27,16 @@ async function status(request, response) {
         conexoesAbertas: conexoesAbertas.rows[0].total,
       },
     },
-    editais: await monitoramento.indicadoresDoFeed(),
-    ultimaColeta: await coleta.ultima(),
+    editais,
+    ultimaColeta,
     ultimaRevalidacao: await coleta.ultimaRevalidacao(),
     // Indicadores, alertas e limiares da qualidade do feed (issue #6).
-    qualidade: await monitoramento.qualidade(),
+    qualidade,
+    feed: estadoDoFeed.avaliarFeed({
+      editais,
+      qualidade,
+      coleta: ultimaColeta,
+    }),
   });
 }
 
