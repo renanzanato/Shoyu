@@ -1,7 +1,7 @@
 import { CABECALHO_BANCO_DE_TESTE } from "infra/ambiente-de-teste.js";
 import database from "infra/database.js";
 import coleta from "models/coleta.js";
-import { avaliarFeed } from "models/estado-do-feed.js";
+import estadoDoFeed from "models/estado-do-feed.js";
 import monitoramento from "models/monitoramento.js";
 
 async function status(request, response) {
@@ -32,7 +32,7 @@ async function status(request, response) {
     ultimaRevalidacao: await coleta.ultimaRevalidacao(),
     // Indicadores, alertas e limiares da qualidade do feed (issue #6).
     qualidade,
-    feed: avaliarFeed({ editais, qualidade, coleta: ultimaColeta }),
+    feed: estadoDoFeed.avaliarFeed({ editais, qualidade, coleta: ultimaColeta }),
   });
 }
 
