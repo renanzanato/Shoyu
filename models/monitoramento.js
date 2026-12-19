@@ -3,6 +3,7 @@ const catalogo = require("./catalogo.js");
 const edital = require("./edital.js");
 const plataformas = require("./plataformas.js");
 const { LIMIARES, avaliarAlertas } = require("./alertas-da-coleta.js");
+const { resumirFilas } = require("./filas-da-coleta.js");
 
 // A plataforma de origem pelo domínio do link_sistema_origem, gerada a
 // partir do registro canônico (models/plataformas.js).
@@ -156,6 +157,9 @@ async function indicadoresDaColeta() {
     };
   }
 
+  const recentes = await database.query({
+    text: "SELECT modo, iniciada_em, finalizada_em, interrompida, erros, total_registros, total_paginas, itens, chamadas FROM coletas ORDER BY iniciada_em DESC LIMIT 100",
+  });
   return {
     ultimaIntegra: integra
       ? {
@@ -167,6 +171,7 @@ async function indicadoresDaColeta() {
       : null,
     ultima: ultimaExecucao,
     seguidasSemIntegra: seguidas_sem_integra,
+    filas: resumirFilas(recentes.rows),
   };
 }
 

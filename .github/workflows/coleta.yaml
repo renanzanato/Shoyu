@@ -18,10 +18,10 @@ on:
         options: [da-hora, incremental, completa, detalhes, origem, qualidade]
         default: da-hora
 
-# Não deixa duas coletas rodarem ao mesmo tempo: a rodada que chegar com a
-# anterior ainda rodando espera ela acabar.
+# Filas separadas (#151): frescor (incremental horária) não espera o fundo
+# (completa/detalhes); dentro da mesma fila, a próxima espera a anterior.
 concurrency:
-  group: coleta
+  group: ${{ (github.event.schedule == '17 * * * *' || inputs.tipo == 'incremental') && 'coleta-frescor' || 'coleta-fundo' }}
   cancel-in-progress: false
 
 permissions:
