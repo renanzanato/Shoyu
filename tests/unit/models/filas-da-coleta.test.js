@@ -69,3 +69,43 @@ describe("filas da coleta", () => {
     expect(yaml).toContain("coleta-fundo");
   });
 });
+
+test("evidencia lista execucoes recentes com falha registrada", () => {
+  const { resumirFilas } = require("../../../models/filas-da-coleta");
+  const r = resumirFilas(
+    [
+      {
+        modo: "incremental",
+        iniciada_em: "2026-12-19T10:00:00Z",
+        finalizada_em: "2026-12-19T10:05:00Z",
+        interrompida: false,
+        erros: 2,
+        total_registros: 10,
+        total_paginas: 1,
+        itens: 3,
+        chamadas: 4,
+      },
+      {
+        modo: "incremental",
+        iniciada_em: "2026-12-19T09:00:00Z",
+        finalizada_em: "2026-12-19T09:04:00Z",
+        interrompida: false,
+        erros: 0,
+        total_registros: 20,
+        total_paginas: 2,
+        itens: 5,
+        chamadas: 6,
+      },
+    ],
+    new Date("2026-12-19T11:00:00Z"),
+  );
+  expect(r.frescor.execucoes).toHaveLength(2);
+  expect(r.frescor.execucoes[0]).toMatchObject({
+    modo: "incremental",
+    estado: "falhou",
+    erros: 2,
+    registros: 10,
+    chamadas: 4,
+  });
+  expect(r.frescor.execucoes[1].estado).toBe("integra");
+});
