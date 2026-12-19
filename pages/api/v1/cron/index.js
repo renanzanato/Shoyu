@@ -182,7 +182,7 @@ const MODOS = {
     parametros: ["modo", "limite", "proximo"],
     validarProximo: validarProximoDeFila,
     executar: async (opcoes) => ({
-      emails: await avisos.enviarEmails(opcoes),
+      ...(await avisos.enviarEmails(opcoes)),
       whatsapps: await avisos.enviarWhatsApps(),
     }),
   },
