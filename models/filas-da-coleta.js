@@ -60,4 +60,4 @@ function resumirFilas(coletas = [], agora = new Date()) {
     ),
   };
 }
-module.exports = { filaDoModo, resumirFilas };
+module.exports = { resumirFilas };

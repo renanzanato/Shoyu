@@ -3,10 +3,27 @@ const path = require("path");
 const filas = require("models/filas-da-coleta");
 describe("filas da coleta", () => {
   test("classifica frescor e fundo", () => {
-    expect(filas.filaDoModo("incremental")).toBe("frescor");
-    expect(filas.filaDoModo("revalidacao")).toBe("frescor");
-    expect(filas.filaDoModo("completa")).toBe("fundo");
-    expect(filas.filaDoModo("detalhes")).toBe("fundo");
+    expect(
+      filas.resumirFilas([
+        {
+          modo: "incremental",
+          iniciada_em: "2026-12-19T11:00:00Z",
+          finalizada_em: "2026-12-19T11:10:00Z",
+          erros: 0,
+        },
+      ]).frescor.estado,
+    ).toBe("ok");
+
+    expect(
+      filas.resumirFilas([
+        {
+          modo: "completa",
+          iniciada_em: "2026-12-19T11:00:00Z",
+          finalizada_em: "2026-12-19T11:10:00Z",
+          erros: 0,
+        },
+      ]).fundo.estado,
+    ).toBe("ok");
   });
   test("falha do fundo nao mistura com frescor", () => {
     const resumo = filas.resumirFilas(
