@@ -32,7 +32,11 @@ async function status(request, response) {
     ultimaRevalidacao: await coleta.ultimaRevalidacao(),
     // Indicadores, alertas e limiares da qualidade do feed (issue #6).
     qualidade,
-    feed: estadoDoFeed.avaliarFeed({ editais, qualidade, coleta: ultimaColeta }),
+    feed: estadoDoFeed.avaliarFeed({
+      editais,
+      qualidade,
+      coleta: ultimaColeta,
+    }),
   });
 }
 
