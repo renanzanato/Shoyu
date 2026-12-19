@@ -27,3 +27,15 @@ describe("estado do feed", () => {
     expect(r).toMatchObject({ estado: "ok", publicavel: true, cobertura: 0.8 });
   });
 });
+
+test("sem coleta nem qualidade nao quebra e degrada honesto", () => {
+  const { avaliarFeed } = require("../../../models/estado-do-feed");
+  const r = avaliarFeed({
+    editais: { abertos: 10, comGarantia: 0 },
+    qualidade: null,
+    coleta: null,
+  });
+  expect(r.estado).toBe("degradado");
+  expect(r.publicavel).toBe(false);
+  expect(r.ultima_coleta_integra_em).toBeNull();
+});

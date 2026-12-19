@@ -1,4 +1,7 @@
-function avaliarFeed({ editais = {}, qualidade = {}, coleta = {} } = {}) {
+function avaliarFeed({ editais, qualidade, coleta } = {}) {
+  editais = editais || {};
+  qualidade = qualidade || {};
+  coleta = coleta || {};
   const abertos = editais.abertos || 0;
   const comGarantia = editais.comGarantia || 0;
   const alertas = qualidade.alertas || [];
