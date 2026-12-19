@@ -14,7 +14,12 @@ describe("mcp", () => {
     }
     return { ...entrada, por_pagina: Math.min(entrada.por_pagina || 20, 50) };
   });
-  const tratar = (pedido) => mcp.tratarPedido(pedido, { buscar, validar });
+  const estimarChance = jest.fn(async () => ({
+    estado: "bloqueado_plano_pro",
+    chance: null,
+  }));
+  const tratar = (pedido) =>
+    mcp.tratarPedido(pedido, { buscar, validar, estimarChance });
 
   test("initialize negocia o protocolo", async () => {
     const r = await tratar({
@@ -34,6 +39,7 @@ describe("mcp", () => {
       "detalhar_edital",
       "listar_itens_do_edital",
       "listar_documentos_do_edital",
+      "estimar_chance_vitoria",
     ]);
   });
 
@@ -102,4 +108,29 @@ test("tools/call buscar_editais traduz termo e paginacao para o catalogo real", 
     expect.objectContaining({ palavra: "computador" }),
     { pagina: 1, porPagina: 20 },
   );
+});
+
+test("tools/call estimar_chance_vitoria delega e exige edital_id", async () => {
+  const estimarChance = jest.fn(async () => ({
+    estado: "bloqueado_plano_pro",
+    chance: null,
+  }));
+  const tratar = (pedido) => mcp.tratarPedido(pedido, { estimarChance });
+  const ok = await tratar({
+    jsonrpc: "2.0",
+    id: 9,
+    method: "tools/call",
+    params: { name: "estimar_chance_vitoria", arguments: { edital_id: "e1" } },
+  });
+  expect(estimarChance).toHaveBeenCalledWith({ edital_id: "e1" });
+  expect(JSON.parse(ok.result.content[0].text).estado).toBe(
+    "bloqueado_plano_pro",
+  );
+  const semId = await tratar({
+    jsonrpc: "2.0",
+    id: 10,
+    method: "tools/call",
+    params: { name: "estimar_chance_vitoria", arguments: {} },
+  });
+  expect(semId.error.code).toBe(-32602);
 });
