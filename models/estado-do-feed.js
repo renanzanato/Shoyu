@@ -16,9 +16,14 @@ function avaliarFeed({ editais, qualidade, coleta } = {}) {
     motivos,
     cobertura: abertos ? comGarantia / abertos : 0,
     atraso_minutos:
-      qualidade.indicadores?.atrasoDaUltimaColetaIntegraMinutos ?? null,
+      qualidade.indicadores?.coleta?.filas?.fundo?.atraso_minutos ??
+      qualidade.indicadores?.atrasoDaUltimaColetaIntegraMinutos ??
+      null,
     ultima_coleta_integra_em:
-      coleta.ultimaIntegraEm || coleta.ultima_coleta_integra_em || null,
+      coleta.ultimaIntegraEm ||
+      coleta.ultima_coleta_integra_em ||
+      qualidade.indicadores?.coleta?.ultimaIntegra?.finalizadaEm ||
+      null,
   };
 }
 module.exports = { avaliarFeed };
