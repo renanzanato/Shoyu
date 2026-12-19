@@ -36,6 +36,28 @@ function resumirFila(coletas, agora) {
         : null,
     ultima_coleta_integra_em: fim ? fim.toISOString() : null,
     atraso_minutos: fim ? Math.max(0, Math.floor((agora - fim) / 60000)) : null,
+    execucoes: coletas.slice(0, 5).map((coleta) => ({
+      modo: coleta.modo,
+      iniciada_em:
+        coleta.iniciada_em instanceof Date
+          ? coleta.iniciada_em.toISOString()
+          : coleta.iniciada_em,
+      finalizada_em:
+        coleta.finalizada_em instanceof Date
+          ? coleta.finalizada_em.toISOString()
+          : coleta.finalizada_em,
+      estado: !coleta.finalizada_em
+        ? "em_execucao"
+        : coleta.interrompida || coleta.erros > 0
+          ? "falhou"
+          : "integra",
+      interrompida: Boolean(coleta.interrompida),
+      erros: coleta.erros || 0,
+      registros: coleta.total_registros || 0,
+      paginas: coleta.total_paginas || 0,
+      itens: coleta.itens || 0,
+      chamadas: coleta.chamadas || 0,
+    })),
     erros_ultima_execucao: ultima ? ultima.erros || 0 : null,
     evidencia: ultimaIntegra
       ? {
