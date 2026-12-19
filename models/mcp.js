@@ -81,9 +81,13 @@ async function tratarPedido(pedido, { buscar, validar, detalhar }) {
     const argumentos = pedido.params?.arguments || {};
     try {
       let resultado;
-      if (nome === "buscar_editais")
-        resultado = await buscar(validar(argumentos));
-      else if (
+      if (nome === "buscar_editais") {
+        const { termo, pagina, por_pagina, ...resto } = argumentos;
+        resultado = await buscar(validar({ ...resto, palavra: termo }), {
+          pagina: Math.max(1, pagina || 1),
+          porPagina: Math.min(50, Math.max(1, por_pagina || 20)),
+        });
+      } else if (
         [
           "detalhar_edital",
           "listar_itens_do_edital",
