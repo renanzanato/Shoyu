@@ -49,7 +49,8 @@ describe("mcp", () => {
     });
     expect(validar).toHaveBeenCalled();
     expect(buscar).toHaveBeenCalledWith(
-      expect.objectContaining({ termo: "papel", uf: "SP", por_pagina: 50 }),
+      expect.objectContaining({ palavra: "papel", uf: "SP" }),
+      { pagina: 1, porPagina: 50 },
     );
     expect(JSON.parse(r.result.content[0].text).total).toBe(1);
   });
@@ -79,4 +80,26 @@ describe("mcp", () => {
     expect(mcp.chaveConfere(undefined, "abc")).toBe(false);
     expect(mcp.chaveConfere("Bearer abc", undefined)).toBe(false);
   });
+});
+
+test("tools/call buscar_editais traduz termo e paginacao para o catalogo real", async () => {
+  const catalogo = require("models/catalogo");
+  const buscar = jest.fn(async () => []);
+  const r = await mcp.tratarPedido(
+    {
+      jsonrpc: "2.0",
+      id: 99,
+      method: "tools/call",
+      params: {
+        name: "buscar_editais",
+        arguments: { termo: "computador", pagina: 1, por_pagina: 20 },
+      },
+    },
+    { buscar, validar: catalogo.validar },
+  );
+  expect(r.error).toBeUndefined();
+  expect(buscar).toHaveBeenCalledWith(
+    expect.objectContaining({ palavra: "computador" }),
+    { pagina: 1, porPagina: 20 },
+  );
 });
