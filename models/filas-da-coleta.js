@@ -38,8 +38,14 @@ function resumirFila(coletas, agora) {
     atraso_minutos: fim ? Math.max(0, Math.floor((agora - fim) / 60000)) : null,
     execucoes: coletas.slice(0, 5).map((coleta) => ({
       modo: coleta.modo,
-      iniciada_em: coleta.iniciada_em,
-      finalizada_em: coleta.finalizada_em,
+      iniciada_em:
+        coleta.iniciada_em instanceof Date
+          ? coleta.iniciada_em.toISOString()
+          : coleta.iniciada_em,
+      finalizada_em:
+        coleta.finalizada_em instanceof Date
+          ? coleta.finalizada_em.toISOString()
+          : coleta.finalizada_em,
       estado: !coleta.finalizada_em
         ? "em_execucao"
         : coleta.interrompida || coleta.erros > 0
