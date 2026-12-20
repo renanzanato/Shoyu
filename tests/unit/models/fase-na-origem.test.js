@@ -72,6 +72,80 @@ describe("Portal de Compras Públicas", () => {
     });
   });
 
+  test("selo atual de recebimento: aceita com processo conferido e limite", () => {
+    expect(
+      faseNaOrigem.ler(PCP, pagina("pcp-recebendo-propostas-atual"), {
+        edital: { numero_compra: "CPMP 2/2026", processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toEqual({
+      estado: "aceitando",
+      fase: "aberta",
+      texto: "Recebendo propostas",
+      encerramento: new Date("2027-02-26T11:59:00Z"),
+      motivo: null,
+    });
+  });
+
+  test("frase solta fora do selo: não confirma", () => {
+    const html = pagina("pcp-recebendo-propostas-atual").replace(
+      '<span class="badge badge-success">Recebendo propostas</span>',
+      "<p>Recebendo propostas</p>",
+    );
+
+    expect(
+      faseNaOrigem.ler(PCP, html, {
+        edital: { processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "formato_desconhecido",
+    });
+  });
+
+  test("selo atual de outro processo: não confirma", () => {
+    expect(
+      faseNaOrigem.ler(PCP, pagina("pcp-recebendo-propostas-atual"), {
+        edital: { processo: "3/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      texto: "Recebendo propostas",
+      motivo: "pagina_de_outro_processo",
+    });
+  });
+
+  test("selo atual sem prova de identidade: não confirma", () => {
+    expect(
+      faseNaOrigem.ler(PCP, pagina("pcp-recebendo-propostas-atual"), {
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "identidade_nao_conferida",
+    });
+  });
+
+  test("selo sem o limite para propostas: não confirma", () => {
+    const html = pagina("pcp-recebendo-propostas-atual").replace(
+      /<dt>Limite p\/ Recebimento das Propostas:<\/dt>\s*<dd>[^<]*<\/dd>/,
+      "",
+    );
+
+    expect(
+      faseNaOrigem.ler(PCP, html, {
+        edital: { processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      texto: "Recebendo propostas",
+      motivo: "formato_desconhecido",
+    });
+  });
+
   test("aguardando o início do recebimento: aceitando", () => {
     const lida = faseNaOrigem.ler(PCP, pagina("pcp-aguardando-recebimento"), {
       agora: ANTES,

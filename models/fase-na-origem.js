@@ -120,8 +120,81 @@ function classificarNoPcp(normalizado) {
   return null;
 }
 
-function lerPortalDeComprasPublicas(pagina) {
+function seloDoPortal(pagina) {
+  const selos =
+    pagina.match(
+      /<([a-z][\w-]*)\b(?=[^>]*\bclass=["'][^"']*\bbadge\b[^"']*["'])[^>]*>[\s\S]*?<\/\1>/gi,
+    ) ?? [];
+
+  return (
+    selos
+      .map((selo) => textoDe(selo.replace(/<[^>]*>/g, " ")))
+      .find((texto) => normalizarFase(texto) === "recebendo propostas") ?? null
+  );
+}
+
+function campoDoPortal(pagina, rotulo) {
+  const rotuloEscapado = rotulo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const valor = new RegExp(
+    `<dt[^>]*>\\s*${rotuloEscapado}:?\\s*</dt>\\s*<dd[^>]*>([\\s\\S]*?)</dd>`,
+    "i",
+  ).exec(pagina)?.[1];
+
+  return textoDe(valor?.replace(/<[^>]*>/g, " "));
+}
+
+function identidadeNoPortal(pagina, edital) {
+  const processoNaPagina = compacto(campoDoPortal(pagina, "Nº do Processo"));
+  const processoNoPncp = compacto(edital?.processo);
+
+  if (processoNaPagina && processoNoPncp) {
+    return processoNaPagina === processoNoPncp
+      ? "confere"
+      : "pagina_de_outro_processo";
+  }
+
+  const numeroNaPagina = numeroPrincipal(
+    campoDoPortal(pagina, "Nº do Processo"),
+  );
+  const numeroNoPncp = numeroPrincipal(edital?.numero_compra);
+
+  if (!numeroNaPagina || !numeroNoPncp) return "identidade_nao_conferida";
+
+  return numeroNaPagina === numeroNoPncp
+    ? "confere"
+    : "pagina_de_outro_processo";
+}
+
+function lerPortalDeComprasPublicas(pagina, edital) {
   const texto = textoDe(/class="status-text"[^>]*>([^<]*)</.exec(pagina)?.[1]);
+
+  if (!texto) {
+    const selo = seloDoPortal(pagina);
+
+    if (selo) {
+      const encerramento = dataDeBrasilia(
+        campoDoPortal(pagina, "Limite p/ Recebimento das Propostas"),
+      );
+
+      if (!encerramento) {
+        return {
+          texto: selo,
+          encerramento: null,
+          fase: null,
+          identidade: identidadeNoPortal(pagina, edital),
+          motivo: "formato_desconhecido",
+        };
+      }
+
+      return {
+        texto: selo,
+        encerramento,
+        fase: "aberta",
+        identidade: identidadeNoPortal(pagina, edital),
+      };
+    }
+  }
+
   const fimDoCredenciamento = marcoDoPortal(pagina, "Fim do Credenciamento");
 
   // No credenciamento, a sessão pública iniciada é o período de credenciar,
@@ -312,6 +385,8 @@ function ler(link, pagina, { edital = null, agora = new Date() } = {}) {
   if (lida.identidade && lida.identidade !== "confere") {
     return naoConfirmado(lida.identidade, comTexto);
   }
+
+  if (lida.motivo) return naoConfirmado(lida.motivo, comTexto);
 
   if (!lida.fase) return naoConfirmado("fase_desconhecida", comTexto);
 
