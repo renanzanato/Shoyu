@@ -207,7 +207,8 @@ async function dispararColeta({
   limite,
   coletaId,
   paginasPorChamada = 5,
-  limiteDeChamadas = 1000,
+\x20\x20limiteDeChamadas = 1000,
+  encerrarNoLimite = false,
   agora = Date.now,
   intercalarCadaMs = INTERVALO_DE_INTERCALACAO_MS,
   fetch: fetchCustomizado,
@@ -232,6 +233,7 @@ async function dispararColeta({
 
   for (;;) {
     if (total.chamadas === limiteDeChamadas) {
+      if (encerrarNoLimite) return total;
       throw new Error(
         `O modo ${modoEfetivo} não terminou dentro do limite de ${limiteDeChamadas} chamadas.`,
       );
