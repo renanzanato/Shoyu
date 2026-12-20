@@ -19,7 +19,7 @@ test("monta a URL de propostas abertas", async () => {
   await pncp.buscarPropostasAbertas(filtro);
 
   expect(fetchSimulado).toHaveBeenCalledWith(
-    "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal=20261130&pagina=1&tamanhoPagina=10",
+    "https://www.pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal=20261130&pagina=1&tamanhoPagina=10",
     expect.anything(),
   );
 });
@@ -86,7 +86,7 @@ test("busca uma compra pela API de consulta", async () => {
 
   expect(resultado).toEqual(corpo);
   expect(fetch).toHaveBeenCalledWith(
-    "https://pncp.gov.br/api/consulta/v1/orgaos/11111111000111/compras/2026/1",
+    "https://www.pncp.gov.br/api/consulta/v1/orgaos/11111111000111/compras/2026/1",
     expect.anything(),
   );
 });
@@ -146,7 +146,7 @@ describe("buscarAtualizadas", () => {
     await pncp.buscarAtualizadas(janela);
 
     expect(fetchSimulado.mock.calls[0][0]).toBe(
-      "https://pncp.gov.br/api/consulta/v1/contratacoes/atualizacao?dataInicial=20261116&dataFinal=20261117&codigoModalidadeContratacao=6&pagina=2&tamanhoPagina=50",
+      "https://www.pncp.gov.br/api/consulta/v1/contratacoes/atualizacao?dataInicial=20261116&dataFinal=20261117&codigoModalidadeContratacao=6&pagina=2&tamanhoPagina=50",
     );
     expect(fetchSimulado.mock.calls[0][1]).toEqual({
       signal: expect.any(AbortSignal),
@@ -408,9 +408,9 @@ describe("criarCliente", () => {
 
     expect(itens).toHaveLength(501);
     expect(fetchSimulado.mock.calls.map(([url]) => url)).toEqual([
-      "https://pncp.gov.br/api/pncp/v1/orgaos/11111111000111/compras/2026/7/itens?pagina=1&tamanhoPagina=500",
-      "https://pncp.gov.br/api/pncp/v1/orgaos/11111111000111/compras/2026/7/itens?pagina=2&tamanhoPagina=500",
-      "https://pncp.gov.br/api/pncp/v1/orgaos/11111111000111/compras/2026/7/itens?pagina=2&tamanhoPagina=500",
+      "https://www.pncp.gov.br/api/pncp/v1/orgaos/11111111000111/compras/2026/7/itens?pagina=1&tamanhoPagina=500",
+      "https://www.pncp.gov.br/api/pncp/v1/orgaos/11111111000111/compras/2026/7/itens?pagina=2&tamanhoPagina=500",
+      "https://www.pncp.gov.br/api/pncp/v1/orgaos/11111111000111/compras/2026/7/itens?pagina=2&tamanhoPagina=500",
     ]);
     expect(relogio.esperas).toEqual([1000]);
   });

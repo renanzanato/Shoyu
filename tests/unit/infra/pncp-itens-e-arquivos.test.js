@@ -8,9 +8,9 @@ const pregao = { cnpj: "13937149000143", ano: 2024, sequencial: 2078 };
 const dispensa = { cnpj: "46634044000174", ano: 2024, sequencial: 166 };
 
 const URL_DO_PREGAO =
-  "https://pncp.gov.br/api/pncp/v1/orgaos/13937149000143/compras/2024/2078";
+  "https://www.pncp.gov.br/api/pncp/v1/orgaos/13937149000143/compras/2024/2078";
 const URL_DA_DISPENSA =
-  "https://pncp.gov.br/api/pncp/v1/orgaos/46634044000174/compras/2024/166";
+  "https://www.pncp.gov.br/api/pncp/v1/orgaos/46634044000174/compras/2024/166";
 
 // Simula o PNCP: cada item de `paginas` responde uma chamada. Uma lista vira
 // resposta 200 com ela; um número vira resposta sem corpo com aquele status.
@@ -189,6 +189,6 @@ test("as fixtures têm os campos que o resto do sistema vai usar", () => {
     sequencialDocumento: expect.any(Number),
     titulo: expect.any(String),
     tipoDocumentoNome: expect.any(String),
-    url: expect.stringContaining("https://pncp.gov.br/"),
+    url: expect.stringContaining("pncp.gov.br/"),
   });
 });
