@@ -1,8 +1,8 @@
-const URL_BASE = "https://pncp.gov.br/api/consulta/v1";
+const URL_BASE = "https://www.pncp.gov.br/api/consulta/v1";
 
 // Itens, arquivos e atas da compra ficam em outra API do PNCP, diferente da de
 // consulta. Detalhes e medições em docs/pncp-itens-e-arquivos.md.
-const URL_BASE_DAS_CONTRATACOES = "https://pncp.gov.br/api/pncp/v1";
+const URL_BASE_DAS_CONTRATACOES = "https://www.pncp.gov.br/api/pncp/v1";
 
 // O PNCP às vezes trava sem responder. Sem limite, o fetch do Node espera até
 // 5 minutos e o lote da coleta estoura o tempo da requisição.
