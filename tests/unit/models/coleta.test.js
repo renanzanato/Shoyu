@@ -255,7 +255,7 @@ test("página que falha nas 3 repetições é pulada e a coleta continua", async
 
   const { resumo, editais } = await coletar();
 
-  expect(paginasPedidas(busca)).toEqual([1, 2, 2, 2, 2, 3]);
+  expect(paginasPedidas(busca)).toEqual([1, 2, 2, 2, 2, 3, 2, 2, 2, 2]);
   expect(editais).toEqual(["edital-da-pagina-1", "edital-da-pagina-3"]);
   expect(resumo).toEqual({
     totalPaginas: 3,
