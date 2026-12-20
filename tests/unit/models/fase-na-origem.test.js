@@ -23,6 +23,17 @@ const SELO_ATUAL = `<div
           <svg aria-hidden="true"></svg>
           <span>Recebendo propostas</span>
         </div>`;
+function paginaComBreadcrumbProcesso() {
+  return pagina("pcp-recebendo-propostas-atual")
+    .replace(
+      /<nav aria-label="Breadcrumb">[\s\S]*?<\/nav>/,
+      '<nav aria-label="Breadcrumb"><ol><li><span>Nº do Processo: 2/2026</span></li></ol></nav>',
+    )
+    .replace(
+      /<div class="flex flex-col gap-1">\s*<span>Nº do Processo:<\/span>\s*<span>2\/2026<\/span>\s*<\/div>/,
+      "",
+    );
+}
 const BLL =
   "https://bllcompras.com/Process/ProcessView?param1=[gkz]pNSoacj6DdehOd";
 const BNC = "https://bnccompras.com/Process/ProcessView?param1=[gkz]BwCJQ7WB";
@@ -90,6 +101,105 @@ describe("Portal de Compras Públicas", () => {
       texto: "Recebendo propostas",
       encerramento: new Date("2027-02-26T11:59:00Z"),
       motivo: null,
+    });
+  });
+
+  test("extrai 'Nº do Processo' texto único do breadcrumb", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: { numero_compra: "CPMP 2/2026", processo: null },
+        agora: ANTES,
+      }),
+    ).toMatchObject({ estado: "aceitando" });
+  });
+
+  test("compara núcleo do número ignorando prefixo e zeros à esquerda", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: {
+          numero_compra: "CPMP 0002/2026",
+          processo: "PE 0002/2026",
+        },
+        agora: ANTES,
+      }),
+    ).toMatchObject({ estado: "aceitando" });
+  });
+
+  test("processo administrativo divergente do numeroCompra não confirma", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: {
+          numero_compra: "CPMP 2/2026",
+          processo: "123/2025",
+        },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "pagina_de_outro_processo",
+    });
+  });
+
+  test("numeroCompra divergente do processo administrativo não confirma", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: {
+          numero_compra: "CPMP 3/2025",
+          processo: "2/2026",
+        },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "pagina_de_outro_processo",
+    });
+  });
+
+  test("numeroCompra sem ano exige anoCompra compatível", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: { numero_compra: "CPMP 2", processo: null, ano_compra: 2026 },
+        agora: ANTES,
+      }),
+    ).toMatchObject({ estado: "aceitando" });
+  });
+
+  test("anoCompra divergente não valida numeroCompra sem ano", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: { numero_compra: "CPMP 2", processo: null, ano_compra: 2025 },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "pagina_de_outro_processo",
+    });
+  });
+
+  test("numeroCompra sem ano e sem evidência adicional não confirma", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: { numero_compra: "CPMP 2", processo: null },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "identidade_nao_conferida",
+    });
+  });
+
+  test("número e ano de outro processo continuam não confirmados", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: {
+          numero_compra: "CPMP 3/2025",
+          processo: "3/2025",
+        },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "pagina_de_outro_processo",
     });
   });
 

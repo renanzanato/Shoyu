@@ -95,7 +95,7 @@ async function pendentes({ limite, numerosDeControle }) {
 
   const candidatos = `
     SELECT editais.id, editais.link_sistema_origem,
-      editais.numero_compra, editais.processo,
+      editais.numero_compra, editais.processo, editais.ano_compra,
       editais.data_encerramento_proposta,
       conferencias_na_origem.conferido_em,
       coalesce(${REPUBLICADO_DEPOIS_DA_CONFERENCIA}, false) AS republicado,
@@ -122,7 +122,7 @@ async function pendentes({ limite, numerosDeControle }) {
           ) AS ordem_na_plataforma
         FROM candidatos
       )
-      SELECT id, link_sistema_origem, numero_compra, processo
+      SELECT id, link_sistema_origem, numero_compra, processo, ano_compra
       FROM priorizados
       WHERE ordem_na_plataforma <= $${valores.length + 2}
       ORDER BY conferido_em IS NULL DESC, republicado DESC,

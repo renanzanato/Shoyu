@@ -241,6 +241,22 @@ function processoDoPortal(documento) {
   return processo ?? null;
 }
 
+function numeroEAnoDoPortal(valor, anoFallback = null) {
+  if (typeof valor !== "string" && typeof valor !== "number") return null;
+
+  const texto = String(valor);
+  const comAno = /(\d+)\s*[/.-]\s*(\d{4})\b/.exec(texto);
+  const numero = (comAno?.[1] ?? /\d+/.exec(texto)?.[0])?.replace(
+    /^0+(?=\d)/,
+    "",
+  );
+  const ano = comAno?.[2] ?? String(anoFallback ?? "");
+
+  if (!numero || !/^\d{4}$/.test(ano)) return null;
+
+  return { numero, ano };
+}
+
 function limiteDoPortal(documento) {
   const texto = textoDoElemento(documento) ?? "";
   const trecho =
@@ -258,11 +274,26 @@ function limiteDoPortal(documento) {
 }
 
 function identidadeNoPortal(documento, edital) {
-  const processoNaPagina = compacto(processoDoPortal(documento));
-  const processoNoPncp = compacto(edital?.processo);
+  const processoNaPagina = numeroEAnoDoPortal(processoDoPortal(documento));
+  if (!processoNaPagina) return "identidade_nao_conferida";
 
-  if (!processoNaPagina || !processoNoPncp) return "identidade_nao_conferida";
-  return processoNaPagina === processoNoPncp
+  const anoCompra = edital?.ano_compra ?? edital?.anoCompra;
+  const identificadoresNoPncp = [edital?.numero_compra, edital?.processo]
+    .filter((identificador) => identificador != null && identificador !== "")
+    .map((identificador) => numeroEAnoDoPortal(identificador, anoCompra));
+
+  if (
+    identificadoresNoPncp.length === 0 ||
+    identificadoresNoPncp.some((identificador) => identificador === null)
+  ) {
+    return "identidade_nao_conferida";
+  }
+
+  return identificadoresNoPncp.every(
+    (identificador) =>
+      identificador.numero === processoNaPagina.numero &&
+      identificador.ano === processoNaPagina.ano,
+  )
     ? "confere"
     : "pagina_de_outro_processo";
 }
