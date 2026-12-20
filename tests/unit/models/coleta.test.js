@@ -272,6 +272,28 @@ test("página que falha nas 3 repetições é pulada e a coleta continua", async
   });
 });
 
+test("página que falhou no lote é pedida de novo no fim do lote", async () => {
+  // 4 falhas esgotam as repetições do cliente na primeira passagem; na
+  // segunda, no fim do lote, a página responde e o erro não fica gravado:
+  // um erro gravado derruba a íntegra da rodada inteira.
+  const busca = simularPncp({ totalPaginas: 3, falhas: { 2: 4 } });
+  const { resumo, editais } = await coletar();
+  expect(paginasPedidas(busca)).toEqual([1, 2, 2, 2, 2, 3, 2]);
+  expect(editais).toEqual([
+    "edital-da-pagina-1",
+    "edital-da-pagina-3",
+    "edital-da-pagina-2",
+  ]);
+  expect(resumo).toEqual({
+    totalPaginas: 3,
+    paginasColetadas: 3,
+    totalEditais: 3,
+    paginasComErro: [],
+    interrompida: false,
+    proximaPagina: null,
+  });
+});
+
 test("a primeira página falhar não impede de coletar as outras", async () => {
   simularPncp({ totalPaginas: 3, falhas: { 1: 99 } });
 
