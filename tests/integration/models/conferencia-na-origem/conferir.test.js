@@ -109,15 +109,17 @@ function simularPaginas(porLink) {
   });
 }
 
-function falha(motivo, mensagem = `falhou: ${motivo}`) {
-  return Object.assign(new Error(mensagem), { name: "ErroDaOrigem", motivo });
+function falha(motivo, mensagem = `falhou: ${motivo}`, status = null) {
+  return Object.assign(new Error(mensagem), {
+    name: "ErroDaOrigem",
+    motivo,
+    status,
+  });
 }
 
 function conferir(numeros, opcoes = {}) {
   return conferenciaNaOrigem.conferir({
     numerosDeControle: numeros,
-    pausaMs: 0,
-    esperar: async () => {},
     ...opcoes,
   });
 }
@@ -160,6 +162,24 @@ test("lê a página e guarda o estado, a fase, o texto, o prazo, a hora e a vali
   expect(haPouco(guardada.conferido_em)).toBe(true);
   expect(guardada.confirmado_em).toEqual(guardada.conferido_em);
   expect(emHoras(guardada.confirmado_em, guardada.valido_ate)).toBe(3);
+});
+
+test("lê o novo selo do Portal e guarda a confirmação com o processo correspondente", async () => {
+  const numero = await criar("pcp-atual", {
+    link: PCP,
+    numeros: { numeroCompra: "CPMP 2/2026", processo: "2/2026" },
+  });
+  simularPaginas({ [PCP]: pagina("pcp-recebendo-propostas-atual") });
+
+  const resultado = await conferir([numero]);
+
+  expect(resultado.estados).toEqual({ aceitando: 1 });
+  expect(await conferencia(numero)).toMatchObject({
+    estado: "aceitando",
+    fase: "aberta",
+    texto: "Recebendo propostas",
+    encerramento: new Date("2027-02-26T11:59:00Z"),
+  });
 });
 
 test("homologado na BLL com o PNCP dizendo divulgada: não aceitando por 7 dias", async () => {
@@ -242,6 +262,113 @@ test("bnccompras.com entra na fila de conferência e grava plataforma bnc", asyn
     estado: "nao_aceitando",
     fase: "encerrada",
     texto: "HOMOLOGADO",
+  });
+});
+
+test("confere em paralelo entre portais sem exceder os limites de concorrência", async () => {
+  const links = [
+    ...Array.from({ length: 4 }, (_, i) => [
+      `pcp-${i}`,
+      `${PCP}?item=${i}`,
+      "portal_de_compras_publicas",
+    ]),
+    ...Array.from({ length: 4 }, (_, i) => [`bll-${i}`, `${BLL}-${i}`, "bll"]),
+    ...Array.from({ length: 4 }, (_, i) => [
+      `bnc-${i}`,
+      `https://bnccompras.com/Process/ProcessView?param1=bnc-${i}`,
+      "bnc",
+    ]),
+  ];
+  const numeros = await Promise.all(
+    links.map(([nome, link]) => criar(nome, { link })),
+  );
+  const ativas = new Map();
+  const maximas = new Map();
+  let ativasNoTotal = 0;
+  let maximaNoTotal = 0;
+
+  jest.spyOn(origem, "baixar").mockImplementation(async (url) => {
+    const plataforma = url.includes("portaldecompraspublicas")
+      ? "portal_de_compras_publicas"
+      : url.includes("bnccompras")
+        ? "bnc"
+        : "bll";
+    const ativasAgora = (ativas.get(plataforma) ?? 0) + 1;
+
+    ativas.set(plataforma, ativasAgora);
+    maximas.set(
+      plataforma,
+      Math.max(maximas.get(plataforma) ?? 0, ativasAgora),
+    );
+    ativasNoTotal++;
+    maximaNoTotal = Math.max(maximaNoTotal, ativasNoTotal);
+    await new Promise((resolver) => setTimeout(resolver, 20));
+    ativas.set(plataforma, ativas.get(plataforma) - 1);
+    ativasNoTotal--;
+
+    return {
+      html:
+        plataforma === "portal_de_compras_publicas"
+          ? pagina("pcp-recebendo-propostas")
+          : pagina("bll-homologado"),
+      urlFinal: url,
+    };
+  });
+
+  const resultado = await conferenciaNaOrigem.conferir({
+    numerosDeControle: numeros,
+    limite: 12,
+  });
+
+  expect(resultado.conferidos).toBe(12);
+  expect(maximas.get("portal_de_compras_publicas")).toBe(4);
+  expect(maximas.get("bll")).toBe(4);
+  expect(maximas.get("bnc")).toBe(4);
+  expect(maximaNoTotal).toBeLessThanOrEqual(12);
+  expect(maximaNoTotal).toBeGreaterThan(4);
+}, 15000);
+
+test("agrega estados e motivos corretamente quando as respostas chegam fora de ordem", async () => {
+  const links = [
+    ["pcp-fora-de-ordem", PCP, "pcp-recebendo-propostas"],
+    ["bll-fora-de-ordem", BLL, "bll-homologado"],
+    [
+      "bnc-fora-de-ordem",
+      "https://bnccompras.com/Process/ProcessView?param1=fora-de-ordem",
+      "pagina-inexistente",
+    ],
+  ];
+  const numeros = await Promise.all(
+    links.map(([nome, link]) => criar(nome, { link })),
+  );
+  const demora = new Map([
+    [PCP, 30],
+    [BLL, 20],
+    ["https://bnccompras.com/Process/ProcessView?param1=fora-de-ordem", 1],
+  ]);
+  jest.spyOn(origem, "baixar").mockImplementation(async (url) => {
+    await new Promise((resolver) => setTimeout(resolver, demora.get(url)));
+    if (url.includes("bnccompras")) {
+      return { html: "<html>sem selo conhecido</html>", urlFinal: url };
+    }
+
+    return {
+      html: pagina(url === PCP ? "pcp-recebendo-propostas" : "bll-homologado"),
+      urlFinal: url,
+    };
+  });
+
+  const resultado = await conferenciaNaOrigem.conferir({
+    numerosDeControle: numeros,
+    limite: 3,
+  });
+
+  expect(resultado).toMatchObject({
+    conferidos: 3,
+    estados: { aceitando: 1, nao_aceitando: 1, nao_confirmado: 1 },
+    motivos: { formato_desconhecido: 1 },
+    adiados: 0,
+    restantes: 0,
   });
 });
 
@@ -345,31 +472,108 @@ test("fase desconhecida depois de um aceitando: a página não mostra mais a rec
   });
 });
 
-test("limite de consulta: a plataforma fica fora do resto da rodada; as outras seguem", async () => {
-  const BLL_2 = BLL.replace("abc", "def");
-  const numeros = [
-    await criar("limite-1", { link: BLL, prazoEmDias: 1 }),
-    await criar("limite-2", { link: BLL_2, prazoEmDias: 2 }),
-    await criar("limite-pcp", { link: PCP, prazoEmDias: 3 }),
+test("freio por 429 limita a BLL sem impedir PCP e BNC na mesma rodada", async () => {
+  const linksBll = Array.from({ length: 5 }, (_, i) =>
+    BLL.replace("abc", `fila-${i}`),
+  );
+  const linksBnc = [
+    "https://bnccompras.com/Process/ProcessView?param1=freio-1",
+    "https://bnccompras.com/Process/ProcessView?param1=freio-2",
   ];
-  const baixar = simularPaginas({
-    [BLL]: falha("limite_de_consulta"),
-    [BLL_2]: pagina("bll-homologado"),
-    [PCP]: pagina("pcp-recebendo-propostas"),
+  const numeros = await Promise.all([
+    ...linksBll.map((link, i) =>
+      criar(`freio-bll-${i}`, { link, prazoEmDias: i + 1 }),
+    ),
+    criar("freio-pcp", { link: PCP, prazoEmDias: 8 }),
+    ...linksBnc.map((link, i) =>
+      criar(`freio-bnc-${i}`, { link, prazoEmDias: i + 9 }),
+    ),
+  ]);
+  const bloqueado = new Error("A plataforma pediu para esperar");
+  Object.assign(bloqueado, {
+    name: "ErroDaOrigem",
+    motivo: "limite_de_consulta",
+    status: 429,
+  });
+  const chamadas = [];
+  jest.spyOn(origem, "baixar").mockImplementation(async (url) => {
+    chamadas.push(url);
+    if (url === linksBll[0]) throw bloqueado;
+
+    return {
+      html: url.includes("portaldecompraspublicas")
+        ? pagina("pcp-recebendo-propostas")
+        : pagina("bll-homologado"),
+      urlFinal: url,
+    };
   });
 
   const resultado = await conferir(numeros);
 
-  expect(resultado).toEqual({
-    conferidos: 2,
-    estados: { nao_confirmado: 1, aceitando: 1 },
+  expect(resultado).toMatchObject({
+    conferidos: 7,
+    estados: { nao_confirmado: 1, nao_aceitando: 5, aceitando: 1 },
     motivos: { limite_de_consulta: 1 },
     adiados: 1,
     proximo: { continuar: true },
     restantes: 1,
   });
-  expect(baixar).not.toHaveBeenCalledWith(BLL_2);
-  expect(await conferencia(numeros[1])).toBeNull();
+  expect(chamadas.filter((url) => url.includes("bllcompras.com"))).toHaveLength(
+    4,
+  );
+  expect(chamadas.some((url) => url.includes("bnccompras.com"))).toBe(true);
+  expect(chamadas.some((url) => url.includes("portaldecompraspublicas"))).toBe(
+    true,
+  );
+  expect(await conferencia(numeros[4])).toBeNull();
+});
+
+test("freio após três erros 5xx seguidos deixa a fila do portal para a próxima rodada", async () => {
+  const linksBll = Array.from({ length: 5 }, (_, i) =>
+    BLL.replace("abc", `5xx-${i}`),
+  );
+  const bnc = "https://bnccompras.com/Process/ProcessView?param1=5xx-isolado";
+  const numeros = await Promise.all([
+    ...linksBll.map((link, i) =>
+      criar(`5xx-bll-${i}`, { link, prazoEmDias: i + 1 }),
+    ),
+    criar("5xx-pcp", { link: PCP, prazoEmDias: 8 }),
+    criar("5xx-bnc", { link: bnc, prazoEmDias: 9 }),
+  ]);
+  const chamadas = [];
+  jest.spyOn(origem, "baixar").mockImplementation(async (url) => {
+    chamadas.push(url);
+    if (url.includes("bllcompras.com")) {
+      throw falha(
+        "link_indisponivel",
+        "A plataforma respondeu com status 503",
+        503,
+      );
+    }
+
+    return {
+      html: url.includes("portaldecompraspublicas")
+        ? pagina("pcp-recebendo-propostas")
+        : pagina("bll-homologado"),
+      urlFinal: url,
+    };
+  });
+
+  const resultado = await conferir(numeros);
+
+  expect(resultado).toMatchObject({
+    conferidos: 6,
+    estados: { nao_confirmado: 4, nao_aceitando: 1, aceitando: 1 },
+    motivos: { link_indisponivel: 4 },
+    adiados: 1,
+    proximo: { continuar: true },
+    restantes: 1,
+  });
+  expect(chamadas.filter((url) => url.includes("bllcompras.com"))).toHaveLength(
+    4,
+  );
+  expect(chamadas).toContain(bnc);
+  expect(chamadas).toContain(PCP);
 });
 
 test("revogada ou anulada no PNCP, ou com o prazo vencido há mais de 7 dias: não confere", async () => {
@@ -473,18 +677,4 @@ test("quando nenhum edital é conferido no lote, proximo é null mesmo com resta
     proximo: null,
     restantes: 2,
   });
-});
-
-test("espera entre uma página e outra, para não sobrecarregar a plataforma", async () => {
-  const numeros = [
-    await criar("a", { link: PCP }),
-    await criar("b", { link: PCP }),
-  ];
-  simularPaginas({ [PCP]: pagina("pcp-recebendo-propostas") });
-  const esperar = jest.fn(async () => {});
-
-  await conferir(numeros, { pausaMs: 1500, esperar });
-
-  expect(esperar).toHaveBeenCalledTimes(1);
-  expect(esperar).toHaveBeenCalledWith(1500);
 });

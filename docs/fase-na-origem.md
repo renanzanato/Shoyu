@@ -44,9 +44,18 @@ SEGES/Serpro, por exemplo), ela entra em `infra/` como as outras.
 **BLL/BNC: a primeira com o mapa completo.** É a maior plataforma em que a
 fase é confirmável: página pública que o fornecedor vê, sem login nem
 captcha. A página mostra também o número do processo, o que permite
-conferir que ela é do edital certo. O Portal de Compras Públicas continua
-lido com os mesmos estados, validade e falhas, mas a classificação dele
-ainda é por palavras e sem conferência de identidade.
+conferir que ela é do edital certo. O Portal de Compras Públicas mantém o
+formato antigo e também lê o selo atual "Recebendo propostas", com o limite
+de recebimento e a identidade do processo conferida pelo número exibido na
+página. Frase fora do selo, identidade ausente ou divergente e limite não
+legível ficam `nao_confirmado`.
+
+O fixture mínimo do selo atual é uma suposição estrutural: o acesso à página
+pública de exemplo não resolveu DNS neste ambiente, então não foi possível
+baixar HTML real. O teste supõe um elemento de classe `badge` e campos
+`<dt>/<dd>` para "Nº do Processo" e "Limite p/ Recebimento das Propostas".
+Na primeira verificação de produção, comparar a estrutura servida com essa
+suposição; se divergir, o leitor falha fechado como `formato_desconhecido`.
 
 ## Estados
 
@@ -111,8 +120,42 @@ A tentativa fica separada da confirmação (`conferencias_na_origem`):
 | `identidade_nao_conferida`                    | O PNCP não informa o número para comparar                  | Idem                                                                                             |
 | `sem_integracao`, `sem_link`, `link_invalido` | Plataforma que o Shoyu não lê, ou link ausente ou inválido | Nem abre a página; o edital fica `nao_confirmado` com o motivo                                   |
 
-A pausa entre páginas é de 1 s; a rodada roda a cada hora, depois da coleta
-do PNCP (`GET /api/v1/cron?modo=origem`).
+## Capacidade e execução agendada
+
+A coleta do GitHub Actions roda `coleta-no-processo.js`: o handler do cron é
+invocado no mesmo processo, sem o corte de 300 s da Vercel. O workflow mantém
+seu timeout atual de 330 min. Cada chamada de origem tem limite de API 1.000;
+o disparo usa 750 no máximo por chamada, selecionando até 250 de cada portal
+(PCP, BNC e BLL). Executa até 4 páginas simultâneas por portal e 12 no total.
+Na intercalação de rodadas longas (#168), segue valendo um único lote de
+origem antes de voltar à coleta principal; a rodada horária completa pode
+continuar drenando lotes de 750 até acabar a fila.
+
+Com rodadas horárias e validade de 3 h, há três oportunidades por janela:
+250 × 3 = 750 conferências por portal. Para 20% da cobertura observada, os
+alvos são PCP 556/2.776, BNC 224/1.118 e BLL 216/1.080. Mesmo com rendimento
+de 75% em páginas confirmáveis, cada portal alcança 562 confirmações em 3 h;
+para o PCP, o maior alvo, isso deixa margem de 6 confirmações. O limiar de
+20% e a prova de identidade não mudam.
+
+Na amostra operacional anterior, 100 conferências seriais levavam cerca de
+4 min. Com 750 itens em 12 posições de trabalho, a mesma latência média
+implica aproximadamente 2,5 min para esse lote, antes do tempo de gravação
+no banco; é uma estimativa, não uma garantia de duração. Cada leitura ainda
+pode esperar até 30 s. Um bloqueio ou 429 abre o freio imediatamente naquela
+plataforma; três erros temporários consecutivos (timeout/5xx) também param
+novos envios. Até quatro leituras já em voo podem terminar, e PCP/BNC/BLL
+continuam independentes. Cada tentativa gravada mantém o intervalo de uma
+hora antes de nova conferência; as páginas adiadas voltam a entrar na fila
+na rodada seguinte.
+
+Risco remanescente: páginas lentas sem falhas repetidas ou rendimento abaixo
+de 75% podem impedir a meta dentro de 3 h; rodadas completas e lotes grandes
+continuam sujeitos ao timeout de 330 min do workflow. Não se contorna captcha
+nem bloqueio e não se reduz o limiar para compensar cobertura insuficiente.
+Após publicar, verificar `/api/v1/status` → `editais.origem` em cada uma das
+três plataformas: a cobertura deve crescer, `motivos24h` deve mostrar o
+resultado do leitor e as confirmações `aceitando` devem ter até 3 h.
 
 ## Comparação com a tela do fornecedor
 

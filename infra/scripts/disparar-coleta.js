@@ -36,7 +36,7 @@ const LIMITE_PADRAO_POR_MODO = {
   detalhes: 25,
   atos: 10,
   "atos-antigos": 20,
-  origem: 100,
+  origem: 750,
   revalidacao: 50,
   resultados: 20,
   avisos: 50,

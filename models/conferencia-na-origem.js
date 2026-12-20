@@ -18,6 +18,14 @@ const plataformas = require("./plataformas.js");
 // Conferida há menos que isso, a página fica para a próxima rodada (a não
 // ser que o PNCP tenha republicado o edital depois da conferência).
 const INTERVALO_ENTRE_CONFERENCIAS = "1 hour";
+// Por rodada: 250 editais de cada uma das três plataformas lidas. Isso
+// atende 20% em 3 h mesmo com ~75% de rendimento na PCP, que precisa de
+// 556 verificações (250 × 3 × 75% = 562); BNC/BLL precisam de 224/216.
+const LIMITE_PADRAO = 750;
+const PLATAFORMAS_LIDAS = 3;
+const CONCORRENCIA_GLOBAL = 12;
+const CONCORRENCIA_POR_PLATAFORMA = 4;
+const FALHAS_SERVIDOR_ATE_ABRIR = 3;
 // Depois do prazo do PNCP, a origem ainda é conferida por uns dias: o
 // prazo dela pode ser outro (caso F da amostra de 19/11/2026).
 const DIAS_DEPOIS_DO_PRAZO = 7;
@@ -41,10 +49,6 @@ const REPUBLICADO_DEPOIS_DA_CONFERENCIA = `(
   AND editais.data_atualizacao_global > conferencias_na_origem.confirmado_em
   AND editais.data_atualizacao_global > conferencias_na_origem.conferido_em
 )`;
-
-function esperarDeVerdade(ms) {
-  return new Promise((resolver) => setTimeout(resolver, ms));
-}
 
 // As condições dos editais a conferir. `numerosDeControle` (opcional)
 // restringe a esses editais.
@@ -79,6 +83,9 @@ function condicoesDosPendentes(numerosDeControle) {
 
 async function pendentes({ limite, numerosDeControle }) {
   const { condicoes, valores } = condicoesDosPendentes(numerosDeControle);
+  const plataformaSql = plataformas.expressaoSqlDaPlataforma(
+    "editais.link_sistema_origem",
+  );
   const deOnde = `
     FROM editais
     LEFT JOIN conferencias_na_origem
@@ -86,21 +93,44 @@ async function pendentes({ limite, numerosDeControle }) {
     WHERE ${condicoes.join("\n      AND ")}
   `;
 
-  // Nunca conferidos primeiro, depois os que o PNCP republicou depois da
-  // confirmação, depois os conferidos há mais tempo; no empate, o prazo
-  // mais próximo.
+  const candidatos = `
+    SELECT editais.id, editais.link_sistema_origem,
+      editais.numero_compra, editais.processo,
+      editais.data_encerramento_proposta,
+      conferencias_na_origem.conferido_em,
+      coalesce(${REPUBLICADO_DEPOIS_DA_CONFERENCIA}, false) AS republicado,
+      ${plataformaSql} AS plataforma
+    ${deOnde}
+  `;
+  const limitePorPlataforma =
+    limite <= LIMITE_PADRAO / PLATAFORMAS_LIDAS
+      ? limite
+      : Math.min(
+          LIMITE_PADRAO / PLATAFORMAS_LIDAS,
+          Math.ceil(limite / PLATAFORMAS_LIDAS),
+        );
   const lote = await database.query({
     text: `
-      SELECT editais.id, editais.link_sistema_origem,
-        editais.numero_compra, editais.processo
-      ${deOnde}
-      ORDER BY conferencias_na_origem.conferido_em IS NULL DESC,
-        coalesce(${REPUBLICADO_DEPOIS_DA_CONFERENCIA}, false) DESC,
-        conferencias_na_origem.conferido_em ASC NULLS FIRST,
-        editais.data_encerramento_proposta ASC NULLS LAST, editais.id
+      WITH candidatos AS (${candidatos}),
+      priorizados AS (
+        SELECT candidatos.*,
+          row_number() OVER (
+            PARTITION BY plataforma
+            ORDER BY conferido_em IS NULL DESC, republicado DESC,
+              conferido_em ASC NULLS FIRST,
+              data_encerramento_proposta ASC NULLS LAST, id
+          ) AS ordem_na_plataforma
+        FROM candidatos
+      )
+      SELECT id, link_sistema_origem, numero_compra, processo
+      FROM priorizados
+      WHERE ordem_na_plataforma <= $${valores.length + 2}
+      ORDER BY conferido_em IS NULL DESC, republicado DESC,
+        conferido_em ASC NULLS FIRST,
+        data_encerramento_proposta ASC NULLS LAST, id
       LIMIT $${valores.length + 1};
     `,
-    values: [...valores, limite],
+    values: [...valores, limite, limitePorPlataforma],
   });
   const contagem = await database.query({
     text: `SELECT count(*)::int AS total ${deOnde};`,
@@ -235,82 +265,185 @@ function contar(contagem, chave) {
   contagem[chave] = (contagem[chave] ?? 0) + 1;
 }
 
-// Confere até `limite` editais, um de cada vez, com `pausaMs` entre uma
-// página e outra. A plataforma que pedir para esperar (limite de consulta)
-// fica fora do resto da rodada. Devolve { conferidos, estados: {
-// aceitando: n, ... }, motivos: { timeout: n, ... }, adiados, proximo,
-// restantes }.
+async function processar(edital, agora, registrarResposta) {
+  const link = edital.link_sistema_origem.trim();
+  const momento = agora();
+  let baixada;
+
+  try {
+    baixada = await origem.baixar(link);
+  } catch (falha) {
+    const motivo = falha.motivo ?? "link_indisponivel";
+    registrarResposta(falha);
+
+    await guardarTentativa(
+      edital.id,
+      link,
+      { motivo, erro: falha.message },
+      { agora: momento },
+    );
+
+    return {
+      estado: "nao_confirmado",
+      motivo,
+    };
+  }
+
+  registrarResposta(null);
+
+  const lida = faseNaOrigem.ler(link, baixada.html, {
+    edital,
+    agora: momento,
+  });
+
+  if (lida.estado === "nao_confirmado") {
+    await guardarTentativa(
+      edital.id,
+      link,
+      { motivo: lida.motivo, texto: lida.texto, urlFinal: baixada.urlFinal },
+      { agora: momento },
+    );
+  } else {
+    await guardarConfirmacao(edital.id, link, lida, {
+      agora: momento,
+      urlFinal: baixada.urlFinal,
+    });
+  }
+
+  return {
+    estado: lida.estado,
+    motivo: lida.estado === "nao_confirmado" ? lida.motivo : null,
+  };
+}
+
+// Confere em filas independentes, com teto por plataforma e global. A
+// seleção prioriza nunca conferidos, republicados, conferidos há mais tempo
+// e, no empate, o prazo mais próximo. Devolve { conferidos, estados,
+// motivos, adiados, proximo, restantes }.
 async function conferir({
-  limite = 100,
-  pausaMs = 1000,
-  esperar = esperarDeVerdade,
+  limite = LIMITE_PADRAO,
   numerosDeControle,
   agora = () => new Date(),
 } = {}) {
   const { lote, total } = await pendentes({ limite, numerosDeControle });
-  const estados = {};
-  const motivos = {};
-  const pausadas = new Set();
-  let conferidos = 0;
-  let adiados = 0;
+  const filas = new Map();
 
   for (const edital of lote) {
-    const link = edital.link_sistema_origem.trim();
-    const { id: plataforma } = plataformas.identificarIntegrada(link);
+    const { id } = plataformas.identificarIntegrada(
+      edital.link_sistema_origem.trim(),
+    );
+    const fila = filas.get(id) ?? [];
 
-    if (pausadas.has(plataforma)) {
-      adiados++;
-      continue;
-    }
-
-    if (conferidos > 0) await esperar(pausaMs);
-
-    const momento = agora();
-    let baixada;
-
-    conferidos++;
-
-    try {
-      baixada = await origem.baixar(link);
-    } catch (falha) {
-      const motivo = falha.motivo ?? "link_indisponivel";
-
-      if (motivo === "limite_de_consulta") pausadas.add(plataforma);
-
-      await guardarTentativa(
-        edital.id,
-        link,
-        { motivo, erro: falha.message },
-        { agora: momento },
-      );
-      contar(estados, "nao_confirmado");
-      contar(motivos, motivo);
-      continue;
-    }
-
-    const lida = faseNaOrigem.ler(link, baixada.html, {
-      edital,
-      agora: momento,
-    });
-
-    if (lida.estado === "nao_confirmado") {
-      await guardarTentativa(
-        edital.id,
-        link,
-        { motivo: lida.motivo, texto: lida.texto, urlFinal: baixada.urlFinal },
-        { agora: momento },
-      );
-      contar(motivos, lida.motivo);
-    } else {
-      await guardarConfirmacao(edital.id, link, lida, {
-        agora: momento,
-        urlFinal: baixada.urlFinal,
-      });
-    }
-
-    contar(estados, lida.estado);
+    fila.push(edital);
+    filas.set(id, fila);
   }
 
+  const plataformasDaRodada = [...filas.keys()];
+  const ativasPorPlataforma = new Map();
+  const falhasTemporarias = new Map();
+  const freioAberto = new Set();
+  const resultados = [];
+  const estados = {};
+  const motivos = {};
+  let adiados = 0;
+  let cursor = 0;
+
+  function registrarResposta(plataforma, falha) {
+    if (
+      falha?.motivo === "limite_de_consulta" ||
+      falha?.motivo === "bloqueado"
+    ) {
+      freioAberto.add(plataforma);
+    }
+
+    const falhaTemporaria = falha?.motivo === "timeout" || falha?.status >= 500;
+    const falhas = falhaTemporaria
+      ? (falhasTemporarias.get(plataforma) ?? 0) + 1
+      : 0;
+
+    falhasTemporarias.set(plataforma, falhas);
+
+    if (falhas >= FALHAS_SERVIDOR_ATE_ABRIR) {
+      freioAberto.add(plataforma);
+    }
+  }
+
+  function proximo() {
+    for (
+      let tentativas = 0;
+      tentativas < plataformasDaRodada.length;
+      tentativas++
+    ) {
+      const indice = (cursor + tentativas) % plataformasDaRodada.length;
+      const plataforma = plataformasDaRodada[indice];
+      const fila = filas.get(plataforma);
+
+      if (
+        fila.length === 0 ||
+        freioAberto.has(plataforma) ||
+        (ativasPorPlataforma.get(plataforma) ?? 0) >=
+          CONCORRENCIA_POR_PLATAFORMA
+      ) {
+        continue;
+      }
+
+      cursor = (indice + 1) % plataformasDaRodada.length;
+      ativasPorPlataforma.set(
+        plataforma,
+        (ativasPorPlataforma.get(plataforma) ?? 0) + 1,
+      );
+
+      return { plataforma, edital: fila.shift() };
+    }
+
+    return null;
+  }
+
+  async function trabalhador() {
+    while (true) {
+      const tarefa = proximo();
+
+      if (!tarefa) return;
+
+      let resultado;
+
+      try {
+        resultado = await processar(tarefa.edital, agora, (falha) =>
+          registrarResposta(tarefa.plataforma, falha),
+        );
+      } finally {
+        ativasPorPlataforma.set(
+          tarefa.plataforma,
+          ativasPorPlataforma.get(tarefa.plataforma) - 1,
+        );
+      }
+
+      resultados.push(resultado);
+
+      if (freioAberto.has(tarefa.plataforma)) {
+        const fila = filas.get(tarefa.plataforma);
+
+        adiados += fila.length;
+        fila.length = 0;
+      }
+    }
+  }
+
+  const trabalhadores = Array.from(
+    { length: Math.min(CONCORRENCIA_GLOBAL, lote.length) },
+    () => trabalhador(),
+  );
+  const conclusoes = await Promise.allSettled(trabalhadores);
+  const falhaFatal = conclusoes.find(({ status }) => status === "rejected");
+
+  if (falhaFatal) throw falhaFatal.reason;
+
+  for (const resultado of resultados) {
+    contar(estados, resultado.estado);
+    if (resultado.motivo) contar(motivos, resultado.motivo);
+  }
+
+  const conferidos = resultados.length;
   const restantes = Math.max(total - conferidos, 0);
 
   return {

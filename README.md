@@ -298,10 +298,12 @@ alguns portais), valem os sinais do PNCP. A decisão mostra "fase na
 plataforma de origem não confirmada", com o motivo. Ver
 `docs/fase-na-origem.md`.
 
-`/api/v1/cron?modo=origem&limite=100` confere até 100 páginas e devolve
+`/api/v1/cron?modo=origem&limite=750` confere até 250 páginas por portal,
+com até 4 leituras simultâneas por portal e 12 no total, e devolve
 `{ modo, conferidos, estados, motivos, adiados, restantes }`. `adiados` são
-as páginas de uma plataforma que pediu para esperar (limite de consulta). O
-`agendar-coletas.js` repete até não restar nenhum.
+as páginas não iniciadas depois que o freio abre numa plataforma. O
+`agendar-coletas.js` repete até não restar nenhum. Dimensionamento, freio e
+acompanhamento em produção: `docs/fase-na-origem.md`.
 
 A amostra que mediu o problema está em `docs/qualidade-do-feed/`.
 
