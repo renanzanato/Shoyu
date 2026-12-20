@@ -312,8 +312,8 @@ describe("todos os modos usam o mesmo laço genérico de drenagem", () => {
     const total = await disparar({ modo: "origem", fetch: fetchSimulado });
 
     expect(urlsChamadas(fetchSimulado)).toEqual([
-      `${URL_DO_CRON}?modo=origem&limite=100`,
-      `${URL_DO_CRON}?modo=origem&limite=100&proximo=origem-2`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
+      `${URL_DO_CRON}?modo=origem&limite=750&proximo=origem-2`,
     ]);
     expect(total).toEqual({
       chamadas: 2,
@@ -657,7 +657,7 @@ describe("intercalação incremental em rodadas longas", () => {
       `${URL_DO_CRON}?modo=detalhes&limite=2&proximo=det-2`,
       `${URL_DO_CRON}?modo=incremental&limite=5`,
       `${URL_DO_CRON}?modo=incremental&limite=5&proximo=inc-2`,
-      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
       `${URL_DO_CRON}?modo=detalhes&limite=2&proximo=det-3`,
     ]);
     expect(total).toMatchObject({
@@ -715,7 +715,7 @@ describe("intercalação incremental em rodadas longas", () => {
     expect(urlsChamadas(fetchSimulado)).toEqual([
       `${URL_DO_CRON}?modo=completa&limite=5`,
       `${URL_DO_CRON}?modo=incremental&limite=5`,
-      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
       `${URL_DO_CRON}?modo=completa&limite=5&proximo=comp-2`,
     ]);
     expect(total).toMatchObject({
@@ -763,9 +763,9 @@ describe("intercalação incremental em rodadas longas", () => {
     expect(urlsChamadas(fetchSimulado)).toEqual([
       `${URL_DO_CRON}?modo=completa&limite=5`,
       `${URL_DO_CRON}?modo=incremental&limite=5`,
-      `${URL_DO_CRON}?modo=origem&limite=100`,
-      `${URL_DO_CRON}?modo=origem&limite=100`,
-      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
       `${URL_DO_CRON}?modo=completa&limite=5&proximo=comp-2`,
     ]);
     expect(total).toMatchObject({
@@ -812,9 +812,9 @@ describe("intercalação incremental em rodadas longas", () => {
     });
 
     expect(urlsChamadas(fetchSimulado)).toEqual([
-      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
       `${URL_DO_CRON}?modo=incremental&limite=5`,
-      `${URL_DO_CRON}?modo=origem&limite=100&proximo=ori-2`,
+      `${URL_DO_CRON}?modo=origem&limite=750&proximo=ori-2`,
     ]);
     expect(total).toMatchObject({
       chamadas: 2,
@@ -872,7 +872,7 @@ describe("intercalação incremental em rodadas longas", () => {
     expect(urlsChamadas(fetchSimulado)).toEqual([
       `${URL_DO_CRON}?modo=completa&limite=5`,
       `${URL_DO_CRON}?modo=incremental&limite=5`,
-      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=origem&limite=750`,
       `${URL_DO_CRON}?modo=completa&limite=5&proximo=comp-2`,
     ]);
     expect(total).toMatchObject({

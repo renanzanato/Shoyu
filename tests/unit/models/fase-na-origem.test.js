@@ -17,6 +17,12 @@ const PCP =
   "https://www.portaldecompraspublicas.com.br/processos/MG/Consorcio-1158/CPMP-2-2026-2026-505959";
 const PCP_SEM_WWW =
   "https://portaldecompraspublicas.com.br/processos/MG/Municipio-1924/RPE-20-2024-2024-31";
+const SELO_ATUAL = `<div
+          class="inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1"
+        >
+          <svg aria-hidden="true"></svg>
+          <span>Recebendo propostas</span>
+        </div>`;
 const BLL =
   "https://bllcompras.com/Process/ProcessView?param1=[gkz]pNSoacj6DdehOd";
 const BNC = "https://bnccompras.com/Process/ProcessView?param1=[gkz]BwCJQ7WB";
@@ -69,6 +75,97 @@ describe("Portal de Compras Públicas", () => {
       // 23/11/2027 às 11:59 em Brasília.
       encerramento: new Date("2027-11-23T14:59:00Z"),
       motivo: null,
+    });
+  });
+
+  test("selo atual de recebimento: aceita com processo conferido e limite", () => {
+    expect(
+      faseNaOrigem.ler(PCP, pagina("pcp-recebendo-propostas-atual"), {
+        edital: { numero_compra: "CPMP 2/2026", processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toEqual({
+      estado: "aceitando",
+      fase: "aberta",
+      texto: "Recebendo propostas",
+      encerramento: new Date("2027-02-26T11:59:00Z"),
+      motivo: null,
+    });
+  });
+
+  test("frase solta fora do selo: não confirma", () => {
+    const html = pagina("pcp-recebendo-propostas-atual").replace(
+      SELO_ATUAL,
+      "<p>Recebendo propostas</p>",
+    );
+
+    expect(
+      faseNaOrigem.ler(PCP, html, {
+        edital: { processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "formato_desconhecido",
+    });
+  });
+
+  test("mais de um selo de recebimento: não confirma", () => {
+    const html = pagina("pcp-recebendo-propostas-atual").replace(
+      "</main>",
+      `${SELO_ATUAL}\n      </main>`,
+    );
+
+    expect(
+      faseNaOrigem.ler(PCP, html, {
+        edital: { processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      texto: null,
+      motivo: "formato_desconhecido",
+    });
+  });
+
+  test("selo atual de outro processo: não confirma", () => {
+    expect(
+      faseNaOrigem.ler(PCP, pagina("pcp-recebendo-propostas-atual"), {
+        edital: { processo: "3/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      texto: "Recebendo propostas",
+      motivo: "pagina_de_outro_processo",
+    });
+  });
+
+  test("selo atual sem prova de identidade: não confirma", () => {
+    expect(
+      faseNaOrigem.ler(PCP, pagina("pcp-recebendo-propostas-atual"), {
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      motivo: "identidade_nao_conferida",
+    });
+  });
+
+  test("selo sem o limite para propostas: não confirma", () => {
+    const html = pagina("pcp-recebendo-propostas-atual")
+      .replace("Limite p/ Recebimento das Propostas", "Limite removido")
+      .replace("<span>26/02/2027 às 08:59</span>", "");
+
+    expect(
+      faseNaOrigem.ler(PCP, html, {
+        edital: { processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      texto: "Recebendo propostas",
+      motivo: "formato_desconhecido",
     });
   });
 

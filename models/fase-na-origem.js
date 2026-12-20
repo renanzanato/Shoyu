@@ -88,6 +88,91 @@ function dataDeBrasilia(texto) {
   return new Date(`${ano}-${mes}-${dia}T${hora}:${minuto}:00-03:00`);
 }
 
+const ELEMENTOS_VAZIOS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+function arvoreHtml(html) {
+  const raiz = { tag: null, partes: [] };
+  const pilha = [raiz];
+  const paginaSemConteudoAtivo = html.replace(
+    /<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
+    " ",
+  );
+  const tokens =
+    paginaSemConteudoAtivo.match(
+      /<!--[\s\S]*?-->|<![^>]*>|<\/?[a-z][^>]*>|[^<]+/gi,
+    ) ?? [];
+
+  for (const token of tokens) {
+    if (/^(?:<!--|<!)/.test(token)) continue;
+
+    const fechamento = /^<\/([a-z][\w:-]*)/i.exec(token);
+    if (fechamento) {
+      for (let indice = pilha.length - 1; indice > 0; indice -= 1) {
+        if (pilha[indice].tag === fechamento[1].toLowerCase()) {
+          pilha.length = indice;
+          break;
+        }
+      }
+      continue;
+    }
+
+    const abertura = /^<([a-z][\w:-]*)\b/i.exec(token);
+    if (abertura) {
+      const tag = abertura[1].toLowerCase();
+      const elemento = { tag, partes: [] };
+      pilha.at(-1).partes.push(elemento);
+
+      if (
+        !ELEMENTOS_VAZIOS.has(tag) &&
+        !/\/\s*>$/.test(token) &&
+        !["script", "style", "noscript"].includes(tag)
+      ) {
+        pilha.push(elemento);
+      }
+      continue;
+    }
+
+    if (
+      token.startsWith("<") ||
+      pilha.some((elemento) =>
+        ["script", "style", "noscript"].includes(elemento.tag),
+      )
+    ) {
+      continue;
+    }
+
+    pilha.at(-1).partes.push(token);
+  }
+
+  return raiz;
+}
+
+function textoDoElemento(elemento) {
+  return textoDe(
+    elemento.partes
+      .map((parte) =>
+        typeof parte === "string" ? parte : textoDoElemento(parte),
+      )
+      .filter(Boolean)
+      .join(" "),
+  );
+}
+
 // ---------------------------------------------------------------------
 // Portal de Compras Públicas
 
@@ -120,8 +205,97 @@ function classificarNoPcp(normalizado) {
   return null;
 }
 
-function lerPortalDeComprasPublicas(pagina) {
+function seloDoPortal(documento) {
+  const candidatos = [];
+
+  function buscar(elemento, dentroDeParagrafo = false) {
+    const filhos = elemento.partes.filter((parte) => typeof parte !== "string");
+    const filhoComSelo = filhos
+      .map((filho) => buscar(filho, dentroDeParagrafo || filho.tag === "p"))
+      .some(Boolean);
+    const texto = normalizarFase(textoDoElemento(elemento));
+    const seloExato = texto === "recebendo propostas";
+
+    if (
+      seloExato &&
+      !dentroDeParagrafo &&
+      elemento.tag !== "p" &&
+      !filhoComSelo
+    ) {
+      candidatos.push("Recebendo propostas");
+    }
+
+    return seloExato || filhoComSelo;
+  }
+
+  buscar(documento);
+  return candidatos.length === 1 ? candidatos[0] : null;
+}
+
+function processoDoPortal(documento) {
+  const texto = textoDoElemento(documento);
+  const processo = /Nº\s+do\s+Processo\s*:\s*([\p{L}\d][\p{L}\d./-]*)/iu.exec(
+    texto ?? "",
+  )?.[1];
+
+  return processo ?? null;
+}
+
+function limiteDoPortal(documento) {
+  const texto = textoDoElemento(documento) ?? "";
+  const trecho =
+    /Limite p\/ Recebimento das Propostas\s*:?\s*([\s\S]{0,80})/i.exec(
+      texto,
+    )?.[1];
+  const valor = trecho
+    ?.split(/\b(?:Nº\s+do\s+Processo|Datas|Modalidade)\b/i)[0]
+    .slice(0, 50);
+  const data = /^\s*(?:até\s+)?(\d{2}\/\d{2}\/\d{4}\D+\d{2}:\d{2})/i.exec(
+    valor ?? "",
+  )?.[1];
+
+  return dataDeBrasilia(data);
+}
+
+function identidadeNoPortal(documento, edital) {
+  const processoNaPagina = compacto(processoDoPortal(documento));
+  const processoNoPncp = compacto(edital?.processo);
+
+  if (!processoNaPagina || !processoNoPncp) return "identidade_nao_conferida";
+  return processoNaPagina === processoNoPncp
+    ? "confere"
+    : "pagina_de_outro_processo";
+}
+
+function lerPortalDeComprasPublicas(pagina, edital) {
   const texto = textoDe(/class="status-text"[^>]*>([^<]*)</.exec(pagina)?.[1]);
+
+  if (!texto) {
+    const documento = arvoreHtml(pagina);
+    const selo = seloDoPortal(documento);
+
+    if (selo) {
+      const encerramento = limiteDoPortal(documento);
+
+      if (!encerramento) {
+        return {
+          texto: selo,
+          encerramento: null,
+          fase: null,
+          identidade: identidadeNoPortal(documento, edital),
+          motivo: "formato_desconhecido",
+        };
+      }
+
+      return {
+        texto: selo,
+        encerramento,
+        fase: "aberta",
+        identidade: identidadeNoPortal(documento, edital),
+      };
+    }
+  }
+
   const fimDoCredenciamento = marcoDoPortal(pagina, "Fim do Credenciamento");
 
   // No credenciamento, a sessão pública iniciada é o período de credenciar,
@@ -312,6 +486,8 @@ function ler(link, pagina, { edital = null, agora = new Date() } = {}) {
   if (lida.identidade && lida.identidade !== "confere") {
     return naoConfirmado(lida.identidade, comTexto);
   }
+
+  if (lida.motivo) return naoConfirmado(lida.motivo, comTexto);
 
   if (!lida.fase) return naoConfirmado("fase_desconhecida", comTexto);
 
