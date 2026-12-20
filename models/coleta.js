@@ -130,7 +130,7 @@ async function percorrerPaginas({
           }
         }
     }
-  
+
       if (!resumo.interrompida && !passouDaUltima(pagina)) {
         resumo.proximaPagina = pagina;
       }
