@@ -14,6 +14,11 @@ const TAMANHO_MAXIMO_DE_PAGINA = 50;
 // editais novos leva mais de 1 minuto: 2 minutos deixam folga.
 const TEMPO_MAXIMO_DO_LOTE_MS = 2 * 60 * 1000;
 
+// Salvar um edital abre transação e conexão próprias; em série, uma página
+// de 50 levava cerca de 75 segundos e a completa passava do tempo do job.
+// Em paralelo, com limite para não abrir conexões demais no banco.
+const SALVAMENTOS_SIMULTANEOS = 8;
+
 // Percorre todas as páginas de propostas abertas do PNCP e entrega os editais
 // de cada uma para aoReceberPagina(editais, pagina).
 //
@@ -587,7 +592,7 @@ async function executar({
   async function aoReceberPagina(itensDaPagina, pagina) {
     const itensPncp = await quaisInteressam(itensDaPagina);
 
-    for (const itemPncp of itensPncp) {
+    const salvarUm = async (itemPncp) => {
       try {
         const resultado = await edital.salvar(itemPncp);
 
@@ -608,7 +613,22 @@ async function executar({
           erro: erro.message,
         });
       }
+    };
+
+    let proximoIndice = 0;
+
+    async function salvarProximos() {
+      while (proximoIndice < itensPncp.length) {
+        await salvarUm(itensPncp[proximoIndice++]);
+      }
     }
+
+    await Promise.all(
+      Array.from(
+        { length: Math.min(SALVAMENTOS_SIMULTANEOS, itensPncp.length) },
+        () => salvarProximos(),
+      ),
+    );
   }
 
   const resumo = incremental
