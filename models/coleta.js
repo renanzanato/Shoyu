@@ -112,32 +112,31 @@ async function percorrerPaginas({
     }
   }
 
-    // Segunda passagem nas páginas que falharam: o erro gravado derruba a
-  // íntegra da rodada inteira, e o PNCP costuma responder minutos depois.
-  // Se falhar de novo, o erro continua gravado.
-  if (!resumo.interrompida) {
-    for (const falha of [...resumo.paginasComErro]) {
-      if (agora() - inicio >= tempoMaximoMs) break;
-      try {
-        const resposta = await buscarPagina(falha.pagina);
-        resumo.totalPaginas = resposta.totalPaginas ?? 0;
-        await aoReceberPagina(resposta.data, falha.pagina);
-        resumo.paginasColetadas++;
-        resumo.totalEditais += resposta.data.length;
-        resumo.paginasComErro = resumo.paginasComErro.filter(
-          (outra) => outra !== falha,
-        );
-      } catch {
-        // Continua com o erro gravado; a próxima rodada tenta de novo.
-      }
+      // Segunda passagem nas páginas que falharam: o erro gravado derruba a
+        // íntegra da rodada inteira, e o PNCP costuma responder minutos depois.
+        // Se falhar de novo, o erro continua gravado.
+        if (!resumo.interrompida) {
+          for (const falha of [...resumo.paginasComErro]) {
+            if (agora() - inicio >= tempoMaximoMs) break;
+            try {
+            const resposta = await buscarPagina(falha.pagina);
+            resumo.totalPaginas = resposta.totalPaginas ?? 0;
+            await aoReceberPagina(resposta.data, falha.pagina);
+            resumo.paginasColetadas++;
+            resumo.totalEditais += resposta.data.length;
+            resumo.paginasComErro = resumo.paginasComErro.filter(
+              (outra) => outra !== falha,
+            );
+          } catch {
+            // Continua com o erro gravado; a próxima rodada tenta de novo.
+          }
+        }
     }
-  }
-
-  if (!resumo.interrompida && !passouDaUltima(pagina)) {
-    resumo.proximaPagina = pagina;
-  }
-
-  return resumo;
+  
+      if (!resumo.interrompida && !passouDaUltima(pagina)) {
+        resumo.proximaPagina = pagina;
+      }
+        return resumo;
 }
 
 const FORMATO_DO_DIA_EM_BRASILIA = new Intl.DateTimeFormat("en-CA", {
