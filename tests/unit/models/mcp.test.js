@@ -36,7 +36,7 @@ describe("mcp", () => {
     const r = await tratar({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     expect(r.result.tools.map((t) => t.name)).toEqual([
       "preparar_lance",
-    "buscar_editais",
+      "buscar_editais",
       "detalhar_edital",
       "listar_itens_do_edital",
       "listar_documentos_do_edital",
