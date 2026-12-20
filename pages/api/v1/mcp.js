@@ -3,6 +3,7 @@ import database from "infra/database.js";
 import { estimarChanceVitoria } from "models/chance-de-vitoria.js";
 import { assinaturaEhPro, precoProConfigurado } from "models/plano-pro.js";
 import chaveMcp from "models/chave-mcp.js";
+import oauthMcp from "models/oauth-mcp.js";
 import limite from "infra/limite-de-uso.js";
 import mcp from "models/mcp.js";
 
@@ -18,9 +19,23 @@ export default async function handler(req, res) {
   const homologacao = deAmbiente && mcp.chaveConfere(cabecalho, deAmbiente);
   const doCliente = homologacao
     ? null
-    : await chaveMcp.autenticar(chave).catch(() => null);
-  if (!homologacao && !doCliente)
+    : chave.startsWith("shoyu_oauth_")
+      ? await oauthMcp.autenticar(chave).catch(() => null)
+      : await chaveMcp.autenticar(chave).catch(() => null);
+  if (!homologacao && !doCliente) {
+    const origem = oauthMcp.origemDaRequisicao(req);
+    if (origem) {
+      res.setHeader(
+        "WWW-Authenticate",
+        'Bearer resource_metadata="' +
+          origem +
+          '/.well-known/oauth-protected-resource/api/v1/mcp", scope="' +
+          oauthMcp.ESCOPO +
+          '"',
+      );
+    }
     return res.status(401).json({ erro: "Chave do MCP inválida ou ausente." });
+  }
   const resposta = await mcp.tratarPedido(req.body, {
     buscar: catalogo.buscar,
     validar: catalogo.validar,
