@@ -13,11 +13,10 @@ import {
   baixarKit,
   guardarRascunhoDaProposta,
   mudarPisoNaDisputa,
-} from  "models/cliente.js";
-import  preparacaoDeLance from "models/preparacao-de-lance.js";
+} from "models/cliente.js";
+import preparacaoDeLance from "models/preparacao-de-lance.js";
 
-const  { prepararLance, estadoDaSessao, alertaDaSessao } =
-  preparacaoDeLance;
+const { prepararLance, estadoDaSessao, alertaDaSessao } = preparacaoDeLance;
 import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
 import { formatarCpf } from "models/cpf.js";
 import { declaracoes } from "models/declaracoes.js";

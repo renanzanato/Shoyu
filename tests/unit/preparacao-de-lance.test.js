@@ -111,15 +111,15 @@ describe("preparacao de lance (#162)", () => {
       margemPercentual: 25,
       melhorLance: 120,
     });
-    expect(
-      confirmarPreparacao(preparacao, { confirmado: false }).erro,
-    ).toMatch(/confirma/);
-    expect(
-      confirmarPreparacao(preparacao, { confirmado: true }),
-    ).toMatchObject({
-      confirmado: true,
-      lanceAutonomo: false,
-      proximoLance: 119.99,
-    });
+    expect(confirmarPreparacao(preparacao, { confirmado: false }).erro).toMatch(
+      /confirma/,
+    );
+    expect(confirmarPreparacao(preparacao, { confirmado: true })).toMatchObject(
+      {
+        confirmado: true,
+        lanceAutonomo: false,
+        proximoLance: 119.99,
+      },
+    );
   });
 });

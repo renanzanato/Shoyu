@@ -60,9 +60,7 @@ function prepararLance({
       motivo: "Sem melhor lance conhecido, nao ha proximo lance a sugerir.",
     };
   }
-  const decrementoConhecido = numeroFinito(
-    decrementoMinimo ?? lanceMinimo,
-  );
+  const decrementoConhecido = numeroFinito(decrementoMinimo ?? lanceMinimo);
   const decremento =
     decrementoConhecido !== null && decrementoConhecido > 0
       ? decrementoConhecido
@@ -71,8 +69,7 @@ function prepararLance({
   if (candidato < piso) {
     return {
       ...base,
-      motivo:
-        "O proximo lance ficaria abaixo do piso; segurar e nao lancar.",
+      motivo: "O proximo lance ficaria abaixo do piso; segurar e nao lancar.",
     };
   }
   return {
@@ -99,9 +96,7 @@ function estadoDaSessao({ fase, atualizadoEm, agora, erro } = {}) {
     return { estado: "aguardando", motivo: "A sessao ainda nao abriu." };
   }
   if (fase === "disputa") {
-    const atualizado = atualizadoEm
-      ? new Date(atualizadoEm).getTime()
-      : null;
+    const atualizado = atualizadoEm ? new Date(atualizadoEm).getTime() : null;
     if (
       atualizado !== null &&
       Number.isFinite(atualizado) &&
