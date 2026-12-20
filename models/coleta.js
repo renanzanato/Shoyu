@@ -124,9 +124,7 @@ async function percorrerPaginas({
             await aoReceberPagina(resposta.data, falha.pagina);
             resumo.paginasColetadas++;
             resumo.totalEditais += resposta.data.length;
-            resumo.paginasComErro = resumo.paginasComErro.filter(
-              (outra) => outra !== falha,
-            );
+            resumo.paginasComErro.splice(resumo.paginasComErro.indexOf(falha), 1);
           } catch {
             // Continua com o erro gravado; a próxima rodada tenta de novo.
           }
