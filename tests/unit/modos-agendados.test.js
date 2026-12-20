@@ -55,3 +55,14 @@ test("todo modo do cron é chamado pelo agendador ou por um workflow", () => {
 
   expect(modosDoCron().filter((modo) => !agendados.has(modo))).toEqual([]);
 });
+
+test("a fila de frescor casa com o cron e o input reais da coleta", () => {
+  const workflow = fs.readFileSync(".github/workflows/coleta.yaml", "utf8");
+  const cron = workflow.match(/- cron: "([^"]+)"/)[1];
+  const grupo = workflow.match(/group: (.+)/)[1];
+
+  // Se a expressão compara um cron ou um input que não existem, a
+  // incremental horária cai na fila do fundo e espera a completa.
+  expect(grupo).toContain(`github.event.schedule == '${cron}'`);
+  expect(grupo).toContain("inputs.modo == 'incremental'");
+});
