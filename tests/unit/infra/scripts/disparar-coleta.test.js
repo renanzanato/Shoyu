@@ -825,6 +825,65 @@ describe("intercalação incremental em rodadas longas", () => {
     expect(total.intercalacoesDeOrigem).toBeUndefined();
   });
 
+  test("a intercalação de origem faz um lote e volta ao modo principal", async () => {
+    let instante = 0;
+    const fila = [
+      () => {
+        instante += 70 * MINUTO;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => lote({ novos: 5, proximo: "comp-2", restantes: 1 }),
+        };
+      },
+      // Incremental intercalada esgota os pendentes.
+      () => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          lote({ modo: "incremental", proximo: null, restantes: 0 }),
+      }),
+      // Origem com milhares de restantes: um lote só, sem segurar a completa
+      // por horas dentro da intercalação.
+      () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          modo: "origem",
+          conferidos: 100,
+          proximo: "ori-2",
+          restantes: 6509,
+        }),
+      }),
+      () => ({
+        ok: true,
+        status: 200,
+        json: async () => lote({ novos: 3, proximo: null, restantes: 0 }),
+      }),
+    ];
+    const fetchSimulado = jest.fn(async () => fila.shift()());
+    const total = await disparar({
+      modo: "completa",
+      agora: () => instante,
+      intercalarCadaMs: 60 * MINUTO,
+      fetch: fetchSimulado,
+    });
+
+    expect(urlsChamadas(fetchSimulado)).toEqual([
+      `${URL_DO_CRON}?modo=completa&limite=5`,
+      `${URL_DO_CRON}?modo=incremental&limite=5`,
+      `${URL_DO_CRON}?modo=origem&limite=100`,
+      `${URL_DO_CRON}?modo=completa&limite=5&proximo=comp-2`,
+    ]);
+    expect(total).toMatchObject({
+      chamadas: 2,
+      novos: 8,
+      intercalacoesDeOrigem: 1,
+      restantes: 0,
+    });
+    expect(total.intercalacoesDeOrigemComErro).toBeUndefined();
+  });
+
   test("modo incremental nunca intercala a si mesmo mesmo em rodada longa", async () => {
     let instante = 0;
     const fila = [
