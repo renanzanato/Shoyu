@@ -21,7 +21,7 @@ on:
 # Filas separadas (#151): frescor (incremental horária) não espera o fundo
 # (completa/detalhes); dentro da mesma fila, a próxima espera a anterior.
 concurrency:
-  group: ${{ (github.event.schedule == '17 * * * *' || inputs.tipo == 'incremental') && 'coleta-frescor' || 'coleta-fundo' }}
+  group: ${{ (github.event.schedule == '0 * * * *' || inputs.modo == 'incremental') && 'coleta-frescor' || 'coleta-fundo' }}
   cancel-in-progress: false
 
 permissions:
