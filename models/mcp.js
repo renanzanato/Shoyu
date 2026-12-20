@@ -1,8 +1,27 @@
 const crypto = require("node:crypto");
 
+const { prepararLance } = require("./preparacao-de-lance");
+
 const PROTOCOLO = "2025-03-26";
 
-const FERRAMENTAS = [
+const  FERRAMENTAS = [
+  {
+    name: "preparar_lance",
+    description:
+      "Prepara um lance sem enviar nada: calcula o piso a partir de custo e margem informados e sugere o proximo lance respeitando o piso e o decremento minimo quando conhecido. Somente leitura; exige confirmacao humana antes de qualquer lance e nunca lanca sozinho.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        custo: { type: "number" },
+        margem_percentual: { type: "number" },
+        melhor_lance: { type: "number" },
+        decremento_minimo: { type: "number" },
+        posicao: { type: "integer" },
+      },
+      required: ["custo", "margem_percentual"],
+      additionalProperties: false,
+    },
+  },
   {
     name: "buscar_editais",
     description:
@@ -97,7 +116,16 @@ async function tratarPedido(
     const argumentos = pedido.params?.arguments || {};
     try {
       let resultado;
-      if (nome === "buscar_editais") {
+      if  (nome === "preparar_lance") {
+    return  prepararLance({
+      custo: argumentos.custo,
+      margemPercentual: argumentos.margem_percentual,
+      melhorLance: argumentos.melhor_lance,
+      decrementoMinimo: argumentos.decremento_minimo,
+      posicao: argumentos.posicao,
+    });
+  }
+  if  (nome === "buscar_editais") {
         const { termo, pagina, por_pagina, ...resto } = argumentos;
         resultado = await buscar(validar({ ...resto, palavra: termo }), {
           pagina: Math.max(1, pagina || 1),
