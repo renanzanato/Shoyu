@@ -49,8 +49,13 @@ formato antigo e também lê o selo atual "Recebendo propostas": reconhece o
 texto exato em um elemento isolado, sem depender de classes CSS ou tags de
 campo. Ícone/SVG junto ao texto do selo é permitido; o limite é lido após o
 rótulo "Limite p/ Recebimento das Propostas", e a identidade pelo valor após
-"Nº do Processo:". Frase em parágrafo, mais de um selo, identidade ausente
-ou divergente e limite não legível ficam `nao_confirmado`.
+"Nº do Processo:", inclusive quando o rótulo e o valor aparecem juntos no
+breadcrumb. O núcleo número/ano precisa corresponder aos identificadores
+`numeroCompra` e `processo` disponíveis no PNCP; prefixos de modalidade e
+zeros à esquerda não alteram a comparação. Um número sem ano só é comparável
+quando o PNCP também fornece `anoCompra`. Frase em parágrafo, mais de um selo,
+identidade ausente ou divergente e limite não legível ficam
+`nao_confirmado`.
 
 A fixture atual é mínima e sintética, baseada na estrutura relatada no
 navegador; não é uma cópia do HTML real. O acesso à página pública de exemplo
@@ -60,6 +65,19 @@ depender dessas classes ou tags para reconhecer os dados. Na primeira
 verificação de produção, comparar o texto servido com a página real; se os
 rótulos ou o texto isolado do selo mudarem, o leitor falha fechado como
 `formato_desconhecido`.
+
+**Causa raiz da baixa cobertura do Portal (rodada de origem paralela,
+20/12/2026, evidência operacional reportada):** o leitor só comparava o
+processo da página com `processo` do PNCP e fazia isso com igualdade do texto
+normalizado, que preservava prefixos de modalidade. Não conferia
+`numeroCompra`, e um `processo` administrativo divergente podia reprovar uma
+compra cujo número e ano exibidos eram os mesmos. A rodada encontrou BNC em
+94,2% e BLL em 95,8%, mas o Portal em 11 aceitando / 11 verificados de 2.776
+(0,4%); em 24 h, `pagina_de_outro_processo` ocorreu 407 vezes e
+`formato_desconhecido` 3.560 vezes, degradando o feed somente pelo Portal.
+O ajuste compara número/ano extraídos do breadcrumb contra os dois campos do
+PNCP, normaliza modalidade e zeros, e usa `anoCompra` como evidência quando
+`numeroCompra` não contém ano. Não reduz limiar nem relaxa falha fechada.
 
 ## Estados
 

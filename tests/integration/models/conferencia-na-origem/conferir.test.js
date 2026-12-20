@@ -182,6 +182,31 @@ test("lê o novo selo do Portal e guarda a confirmação com o processo correspo
   });
 });
 
+test("confere breadcrumb do Portal com numeroCompra sem ano usando anoCompra", async () => {
+  const numero = await criar("pcp-breadcrumb", {
+    link: PCP,
+    numeros: { numeroCompra: "CPMP 2", processo: null },
+  });
+  const html = pagina("pcp-recebendo-propostas-atual")
+    .replace(
+      /<nav aria-label="Breadcrumb">[\s\S]*?<\/nav>/,
+      '<nav aria-label="Breadcrumb"><ol><li><span>Nº do Processo: 2/2026</span></li></ol></nav>',
+    )
+    .replace(
+      /<div class="flex flex-col gap-1">\s*<span>Nº do Processo:<\/span>\s*<span>2\/2026<\/span>\s*<\/div>/,
+      "",
+    );
+  simularPaginas({ [PCP]: html });
+
+  const resultado = await conferir([numero]);
+
+  expect(resultado.estados).toEqual({ aceitando: 1 });
+  expect(await conferencia(numero)).toMatchObject({
+    estado: "aceitando",
+    tentativa_resultado: "confirmado",
+  });
+});
+
 test("homologado na BLL com o PNCP dizendo divulgada: não aceitando por 7 dias", async () => {
   const numero = await criar("bll", { link: BLL });
   simularPaginas({ [BLL]: pagina("bll-homologado") });
