@@ -316,7 +316,8 @@ async function dispararColeta({
           await dispararColeta({
             url,
             segredo,
-            modo: "origem", encerrarNoLimite: true,
+            modo: "origem",
+            encerrarNoLimite: true,
             paginasPorChamada,
             limiteDeChamadas,
             agora,
