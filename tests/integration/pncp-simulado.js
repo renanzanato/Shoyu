@@ -1,7 +1,7 @@
 const pncp = require("../../infra/pncp.js");
 
-const URL_CONSULTA = "https://pncp.gov.br/api/consulta/v1";
-const URL_CONTRATACOES = "https://pncp.gov.br/api/pncp/v1";
+const URL_CONSULTA = "https://www.pncp.gov.br/api/consulta/v1";
+const URL_CONTRATACOES = "https://www.pncp.gov.br/api/pncp/v1";
 
 function interpretarUrlDoPncp(urlTexto) {
   const url = new URL(urlTexto);
@@ -182,7 +182,7 @@ function simularFetchDoPncp(rotas = {}) {
     .mockImplementation(async (url, opcoes) => {
       const urlTexto = String(url);
 
-      if (!urlTexto.startsWith("https://pncp.gov.br/")) {
+      if (!urlTexto.startsWith("https://www.pncp.gov.br/")) {
         return fetchOriginal(url, opcoes);
       }
 
