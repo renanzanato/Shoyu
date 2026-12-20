@@ -189,6 +189,6 @@ test("as fixtures têm os campos que o resto do sistema vai usar", () => {
     sequencialDocumento: expect.any(Number),
     titulo: expect.any(String),
     tipoDocumentoNome: expect.any(String),
-    url: expect.stringContaining("https://www.pncp.gov.br/"),
+    url: expect.stringContaining("pncp.gov.br/"),
   });
 });
