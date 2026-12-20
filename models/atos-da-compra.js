@@ -45,7 +45,7 @@ function converterContrato(contrato) {
     data_assinatura: contrato.dataAssinatura?.slice(0, 10) ?? null,
     fornecedor: contrato.nomeRazaoSocialFornecedor ?? null,
     cancelado: false,
-    dados: contrato,
+    dados: { niFornecedor: contrato.niFornecedor ?? null },
   };
 }
 
@@ -59,7 +59,7 @@ function converterAta(ata, compra) {
     data_assinatura: ata.dataAssinatura?.slice(0, 10) ?? null,
     fornecedor: null,
     cancelado: Boolean(ata.cancelado),
-    dados: ata,
+    dados: { niFornecedor: ata.niFornecedor ?? null },
   };
 }
 

@@ -344,7 +344,7 @@ describe("incremental atualiza editais já conhecidos", () => {
 
     expect(resultado).toMatchObject({ atualizados: 1, ignorados: 0 });
     const [salvo] = await doBanco("conhecido");
-    expect(salvo.dados_pncp).toEqual(novo);
+    expect(salvo.dados_pncp).toEqual({});
     expect(salvo.situacao_compra_id).toBe(novo.situacaoCompraId);
   });
 

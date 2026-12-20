@@ -321,7 +321,7 @@ async function gravarCabecalhoNaTransacao(tx, itemPncp) {
   }
 
   colunas.push("dados_pncp");
-  valores.push(JSON.stringify(itemPncp));
+  valores.push("{}"); // sem o bruto: as colunas já trazem o que o catálogo lê e o Neon gratuito tem 1 GB
 
   const posicoes = colunas.map((_, indice) => `$${indice + 1}`);
   const atualizacoes = colunas.map(

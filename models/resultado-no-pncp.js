@@ -50,7 +50,7 @@ function converter(registro) {
     valor_total_homologado: registro.valorTotalHomologado ?? null,
     situacao: cancelado(registro) ? "cancelado" : "informado",
     data_resultado: registro.dataResultado?.slice(0, 10) ?? null,
-    dados: registro,
+    dados: {},
   };
 }
 
