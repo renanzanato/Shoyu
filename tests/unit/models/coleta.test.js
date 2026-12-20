@@ -6,7 +6,7 @@ const edital = require("../../../models/edital.js");
 // Simula o PNCP na fronteira do fetch com `totalPaginas` páginas de 1 edital
 // cada. As páginas em `falhas` dão erro 500 o número de vezes indicado antes
 // de responder.
-function simularPncp({ totalPaginas, falhas = {} }) {
+function simularPncp({ totalPaginas, falhas = {}, editaisPorPagina = 1 }) {
   const falhasRestantes = { ...falhas };
 
   return jest.spyOn(global, "fetch").mockImplementation(async (url) => {
@@ -21,7 +21,7 @@ function simularPncp({ totalPaginas, falhas = {} }) {
       ok: true,
       status: 200,
       json: async () => ({
-        data: [{ numeroControlePNCP: `edital-da-pagina-${pagina}` }],
+        data: Array.from({ length: editaisPorPagina }, (_, indice) => ({            numeroControlePNCP:              `edital-da-pagina-${pagina}` +              (editaisPorPagina > 1 ? `-${indice}` : ""),          })),
         totalPaginas,
         numeroPagina: pagina,
       }),
@@ -38,7 +38,7 @@ function paginasPedidas(fetchSimulado) {
 // Coleta pela entrada pública (executar), sem banco e sem espera real.
 async function coletar(opcoes = {}) {
   const esperas = [];
-  const editais = [];
+  const editais = [];  const salvamentos = { emAndamento: 0, maximo: 0 };
   let tempo = 0;
   let gravado;
 
@@ -62,7 +62,7 @@ async function coletar(opcoes = {}) {
   jest.spyOn(edital, "marcarSumidos").mockResolvedValue(0);
   const { falhaAoSalvar, depoisDaPagina, ...opcoesDaColeta } = opcoes;
 
-  jest.spyOn(edital, "salvar").mockImplementation(async (item) => {
+  jest.spyOn(edital, "salvar").mockImplementation(async (item) => {     salvamentos.emAndamento += 1;     salvamentos.maximo = Math.max(       salvamentos.maximo,       salvamentos.emAndamento,     );     await new Promise((resolve) => setTimeout(resolve, 5));     salvamentos.emAndamento -= 1;
     const falha = falhaAoSalvar?.(item);
 
     if (falha) throw new Error(falha);
@@ -86,7 +86,7 @@ async function coletar(opcoes = {}) {
   return {
     resultado,
     esperas,
-    editais,
+    editais, salvamentos,
     resumo: {
       totalPaginas: gravado?.totalPaginas ?? null,
       paginasColetadas: gravado?.paginasColetadas ?? 0,
@@ -102,7 +102,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test("busca até a última página informada em totalPaginas", async () => {
+test("salva os editais da página em paralelo, com limite", async () => { simularPncp({ totalPaginas: 1, editaisPorPagina: 50 }); const { editais, salvamentos, resumo } = await coletar(); expect(editais).toHaveLength(50); expect(resumo.totalEditais).toBe(50); expect(salvamentos.maximo).toBeGreaterThan(1); expect(salvamentos.maximo).toBeLessThanOrEqual(8); }); test("busca até a última página informada em totalPaginas", async () => {
   const busca = simularPncp({ totalPaginas: 3 });
 
   const { resumo, editais } = await coletar();
