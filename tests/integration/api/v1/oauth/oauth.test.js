@@ -1,6 +1,7 @@
 import metadadosServidor from "pages/api/v1/oauth/metadados-servidor.js";
 import metadadosRecurso from "pages/api/v1/oauth/metadados-recurso.js";
 import registrar from "pages/api/v1/oauth/registrar.js";
+import autorizar from "pages/api/v1/oauth/autorizar.js";
 import token from "pages/api/v1/oauth/token.js";
 import mcp from "pages/api/v1/mcp.js";
 
@@ -90,6 +91,15 @@ describe("oauth do MCP para o ChatGPT", () => {
       desconhecida,
     );
     expect(desconhecida.corpo.error).toBe("unsupported_grant_type");
+  });
+
+  test("autorização sem PKCE S256 é recusada", async () => {
+    const res = respostaFalsa();
+    await autorizar(
+      { method: "GET", headers: cabecalhos, query: { response_type: "code" } },
+      res,
+    );
+    expect(res.codigo).toBe(400);
   });
 
   test("MCP sem chave aponta a descoberta OAuth no 401", async () => {

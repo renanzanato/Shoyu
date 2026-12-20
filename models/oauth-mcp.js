@@ -221,7 +221,6 @@ async function autenticar(token) {
 }
 
 exports.ESCOPO = ESCOPO;
-exports.verificadorConfere = verificadorConfere;
 exports.enderecoDeRetornoValido = enderecoDeRetornoValido;
 exports.origemDaRequisicao = origemDaRequisicao;
 exports.metadadosDoServidor = metadadosDoServidor;

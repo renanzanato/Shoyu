@@ -1,14 +1,6 @@
 import oauthMcp from "models/oauth-mcp.js";
 
 describe("oauth do MCP", () => {
-  test("aceita o verificador PKCE que gera o desafio S256", () => {
-    const verificador = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-    const desafio = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
-    expect(oauthMcp.verificadorConfere(verificador, desafio)).toBe(true);
-    expect(oauthMcp.verificadorConfere("outro", desafio)).toBe(false);
-    expect(oauthMcp.verificadorConfere("", desafio)).toBe(false);
-  });
-
   test("só aceita retorno https ou localhost, sem fragmento", () => {
     expect(
       oauthMcp.enderecoDeRetornoValido(
