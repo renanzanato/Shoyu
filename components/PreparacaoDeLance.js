@@ -1,7 +1,13 @@
 import { useState } from "react";
 import preparacaoDeLance from "models/preparacao-de-lance.js";
 
-const { prepararLance, estadoDaSessao, alertaDaSessao } = preparacaoDeLance;
+const {
+  calcularPiso,
+  prepararLance,
+  estadoDaSessao,
+  alertaDaSessao,
+  confirmarPreparacao,
+} = preparacaoDeLance;
 
 function moeda(valor) {
   if (valor === null || valor === undefined) return "—";
@@ -102,15 +108,26 @@ export default function PreparacaoDeLance({ disputa, aoUsarPiso }) {
           checked={confirmado}
           onChange={(evento) => setConfirmado(evento.target.checked)}
         />{" "}
-        Confirmo que revisei custo, margem e piso. Nenhum lance é enviado sem a
-        minha confirmação.
+        Confirmo que revisei custo, margem e piso. Nenhum lance é enviado sem
+        a minha confirmação.
       </label>
       <p className="acoes">
         <button
           type="button"
           className="btn b3"
           disabled={!confirmado || !preparacao.piso || !item}
-          onClick={() => aoUsarPiso(item.numero_item, preparacao.piso)}
+          onClick={() => {
+            const confirmacao = confirmarPreparacao(preparacao, {
+              confirmado,
+            });
+            const piso = calcularPiso({
+              custo: Number(custo),
+              margemPercentual: Number(margem),
+            }).piso;
+            if (confirmacao.confirmado && piso) {
+              aoUsarPiso(item.numero_item, piso);
+            }
+          }}
         >
           Usar piso calculado
         </button>
