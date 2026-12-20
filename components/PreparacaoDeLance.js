@@ -102,8 +102,8 @@ export default function PreparacaoDeLance({ disputa, aoUsarPiso }) {
           checked={confirmado}
           onChange={(evento) => setConfirmado(evento.target.checked)}
         />{" "}
-        Confirmo que revisei custo, margem e piso. Nenhum lance é enviado
-        sem a minha confirmação.
+        Confirmo que revisei custo, margem e piso. Nenhum lance é enviado sem a
+        minha confirmação.
       </label>
       <p className="acoes">
         <button
