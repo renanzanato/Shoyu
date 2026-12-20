@@ -207,7 +207,7 @@ async function dispararColeta({
   limite,
   coletaId,
   paginasPorChamada = 5,
-\x20\x20limiteDeChamadas = 1000,
+  limiteDeChamadas = 1000,
   encerrarNoLimite = false,
   agora = Date.now,
   intercalarCadaMs = INTERVALO_DE_INTERCALACAO_MS,
