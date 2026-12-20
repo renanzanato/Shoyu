@@ -14,9 +14,9 @@ import {
   guardarRascunhoDaProposta,
   mudarPisoNaDisputa,
 } from "models/cliente.js";
-import preparacaoDeLance from "models/preparacao-de-lance.js";
+import PreparacaoDeLance from "components/PreparacaoDeLance.js";
 
-const { prepararLance, estadoDaSessao, alertaDaSessao } = preparacaoDeLance;
+// Preparacao de lance exposta pelo componente PreparacaoDeLance (#162).
 import configuracoesDaEmpresa from "models/configuracoes-da-empresa.js";
 import { formatarCpf } from "models/cpf.js";
 import { declaracoes } from "models/declaracoes.js";
@@ -815,6 +815,15 @@ function Disputa({ editalId, inicio }) {
   return (
     <section className="bloco so-na-tela" aria-label="Disputa">
       <h2>Disputa</h2>
+      <PreparacaoDeLance
+        disputa={disputa}
+        aoUsarPiso={(numeroItem, piso) =>
+          setPisos((atuais) => ({
+            ...atuais,
+            [numeroItem]: String(piso),
+          }))
+        }
+      />
       <p className="fraco">
         O lance automático da plataforma dá os lances até o Piso de cada item. O
         Shoyu não dá lance.
