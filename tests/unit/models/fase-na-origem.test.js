@@ -17,6 +17,12 @@ const PCP =
   "https://www.portaldecompraspublicas.com.br/processos/MG/Consorcio-1158/CPMP-2-2026-2026-505959";
 const PCP_SEM_WWW =
   "https://portaldecompraspublicas.com.br/processos/MG/Municipio-1924/RPE-20-2024-2024-31";
+const SELO_ATUAL = `<div
+          class="inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1"
+        >
+          <svg aria-hidden="true"></svg>
+          <span>Recebendo propostas</span>
+        </div>`;
 const BLL =
   "https://bllcompras.com/Process/ProcessView?param1=[gkz]pNSoacj6DdehOd";
 const BNC = "https://bnccompras.com/Process/ProcessView?param1=[gkz]BwCJQ7WB";
@@ -89,7 +95,7 @@ describe("Portal de Compras Públicas", () => {
 
   test("frase solta fora do selo: não confirma", () => {
     const html = pagina("pcp-recebendo-propostas-atual").replace(
-      '<span class="badge badge-success">Recebendo propostas</span>',
+      SELO_ATUAL,
       "<p>Recebendo propostas</p>",
     );
 
@@ -100,6 +106,24 @@ describe("Portal de Compras Públicas", () => {
       }),
     ).toMatchObject({
       estado: "nao_confirmado",
+      motivo: "formato_desconhecido",
+    });
+  });
+
+  test("mais de um selo de recebimento: não confirma", () => {
+    const html = pagina("pcp-recebendo-propostas-atual").replace(
+      "</main>",
+      `${SELO_ATUAL}\n      </main>`,
+    );
+
+    expect(
+      faseNaOrigem.ler(PCP, html, {
+        edital: { processo: "2/2026" },
+        agora: ANTES,
+      }),
+    ).toMatchObject({
+      estado: "nao_confirmado",
+      texto: null,
       motivo: "formato_desconhecido",
     });
   });
@@ -129,10 +153,9 @@ describe("Portal de Compras Públicas", () => {
   });
 
   test("selo sem o limite para propostas: não confirma", () => {
-    const html = pagina("pcp-recebendo-propostas-atual").replace(
-      /<dt>Limite p\/ Recebimento das Propostas:<\/dt>\s*<dd>[^<]*<\/dd>/,
-      "",
-    );
+    const html = pagina("pcp-recebendo-propostas-atual")
+      .replace("Limite p/ Recebimento das Propostas", "Limite removido")
+      .replace("<span>26/02/2027 às 08:59</span>", "");
 
     expect(
       faseNaOrigem.ler(PCP, html, {

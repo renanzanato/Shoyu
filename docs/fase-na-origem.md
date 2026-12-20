@@ -45,17 +45,21 @@ SEGES/Serpro, por exemplo), ela entra em `infra/` como as outras.
 fase é confirmável: página pública que o fornecedor vê, sem login nem
 captcha. A página mostra também o número do processo, o que permite
 conferir que ela é do edital certo. O Portal de Compras Públicas mantém o
-formato antigo e também lê o selo atual "Recebendo propostas", com o limite
-de recebimento e a identidade do processo conferida pelo número exibido na
-página. Frase fora do selo, identidade ausente ou divergente e limite não
-legível ficam `nao_confirmado`.
+formato antigo e também lê o selo atual "Recebendo propostas": reconhece o
+texto exato em um elemento isolado, sem depender de classes CSS ou tags de
+campo. Ícone/SVG junto ao texto do selo é permitido; o limite é lido após o
+rótulo "Limite p/ Recebimento das Propostas", e a identidade pelo valor após
+"Nº do Processo:". Frase em parágrafo, mais de um selo, identidade ausente
+ou divergente e limite não legível ficam `nao_confirmado`.
 
-O fixture mínimo do selo atual é uma suposição estrutural: o acesso à página
-pública de exemplo não resolveu DNS neste ambiente, então não foi possível
-baixar HTML real. O teste supõe um elemento de classe `badge` e campos
-`<dt>/<dd>` para "Nº do Processo" e "Limite p/ Recebimento das Propostas".
-Na primeira verificação de produção, comparar a estrutura servida com essa
-suposição; se divergir, o leitor falha fechado como `formato_desconhecido`.
+A fixture atual é mínima e sintética, baseada na estrutura relatada no
+navegador; não é uma cópia do HTML real. O acesso à página pública de exemplo
+não resolveu DNS neste ambiente. A fixture cobre o selo, breadcrumb e seção
+Datas com elementos `div`/`span` e classes utilitárias arbitrárias, sem
+depender dessas classes ou tags para reconhecer os dados. Na primeira
+verificação de produção, comparar o texto servido com a página real; se os
+rótulos ou o texto isolado do selo mudarem, o leitor falha fechado como
+`formato_desconhecido`.
 
 ## Estados
 
@@ -180,7 +184,11 @@ scripts da página rodando: campos STATUS, FIM REC. PROPOSTA e PROCESSO.
 
 ## Acompanhamento
 
-`GET /api/v1/status` → `editais.origem`, por plataforma:
+`GET /api/v1/status`:
+
+- `qualidade.indicadores.cobertura[]`, por plataforma: comparar
+  `verificadosNaOrigem` com `abertos` e acompanhar o percentual `cobertura`.
+- `editais.origem`, por plataforma:
 
 - `aceitando` e `naoAceitando`: confirmações que valem;
 - `naoConfirmado`: conferências sem confirmação que valha;
