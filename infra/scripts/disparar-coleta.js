@@ -208,6 +208,7 @@ async function dispararColeta({
   coletaId,
   paginasPorChamada = 5,
   limiteDeChamadas = 1000,
+  encerrarNoLimite = false,
   agora = Date.now,
   intercalarCadaMs = INTERVALO_DE_INTERCALACAO_MS,
   fetch: fetchCustomizado,
@@ -231,7 +232,8 @@ async function dispararColeta({
   let proximo = null;
 
   for (;;) {
-    if (total.chamadas === limiteDeChamadas) {
+    if (total.chamadas === (encerrarNoLimite ? 1 : limiteDeChamadas)) {
+      if (encerrarNoLimite) return total;
       throw new Error(
         `O modo ${modoEfetivo} não terminou dentro do limite de ${limiteDeChamadas} chamadas.`,
       );
@@ -304,7 +306,7 @@ async function dispararColeta({
       // A fase confirmada na origem vale 3 horas. A rodada longa (completa
       // ou detalhes) estoura o tempo do workflow antes de chegar no modo
       // origem do fim, e a cobertura cai a zero. Confere no mesmo ritmo da
-      // incremental. O próprio modo origem não se intercala.
+      // incremental, um lote por vez: sem limite, a origem segurava a rodada por horas.
       if (modoEfetivo !== "origem") {
         avisar(
           `[${modoEfetivo}] intercalando conferência na origem para a fase não vencer.`,
@@ -315,6 +317,7 @@ async function dispararColeta({
             url,
             segredo,
             modo: "origem",
+            encerrarNoLimite: true,
             paginasPorChamada,
             limiteDeChamadas,
             agora,
