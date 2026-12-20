@@ -129,7 +129,7 @@ test("pede 50 editais por página por padrão e repassa o filtro", async () => {
   await coletar();
 
   expect(busca.mock.calls[0][0]).toMatch(
-    /^https:\/\/pncp\.gov\.br\/api\/consulta\/v1\/contratacoes\/proposta\?dataFinal=\d{8}&pagina=1&tamanhoPagina=50$/,
+    /^https:\/\/www\.pncp\.gov\.br\/api\/consulta\/v1\/contratacoes\/proposta\?dataFinal=\d{8}&pagina=1&tamanhoPagina=50$/,
   );
 });
 
