@@ -31,6 +31,8 @@ exports.up = (pgm) => {
       notNull: true,
       default: pgm.func("now()"),
     },
+  });
+  pgm.addConstraint("historico_agregado", "historico_agregado_pkey", {
     primaryKey: ["mes", "uf", "modalidade_id"],
   });
 };
