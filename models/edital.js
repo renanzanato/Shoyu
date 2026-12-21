@@ -452,7 +452,9 @@ async function substituirRegistrosNaTransacao(
     values: [editalId, JSON.stringify(linhas)],
   });
 
-  return { gravados: resultado.rows[0].gravados, linhas };
+  // gravados conta o que ficou gravado, incluindo linha inalterada que não
+  // foi reescrita: é o número que a coleta reporta por hidratação.
+  return { gravados: linhas.length, linhas };
 }
 
 // Do JSON de cada item, o banco guarda só o que o catálogo lê

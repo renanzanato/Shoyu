@@ -3,8 +3,8 @@
 // liberação de espaço sem pagar e sem apagar dado no escuro: mostra
 // tamanho lógico, tabelas e índices maiores, linhas mortas, índices
 // sem uso, o bruto do PNCP que sobrou, as últimas coletas e a
-// conferência na origem por plataforma. Uso no workflow
-// "Inventário do Neon" (DATABASE_URL_UNPOOLED vem do secret).
+// conferência na origem por plataforma. Uso manual com
+// DATABASE_URL_UNPOOLED no ambiente, nunca com o valor no chat.
 const { Client } = require("pg");
 
 function mb(bytes) {
