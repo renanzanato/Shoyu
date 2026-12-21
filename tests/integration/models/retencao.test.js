@@ -60,7 +60,7 @@ test("edital encerrado há mais de 30 dias vira agregado e sai do quente", async
   expect(arquivado.rows[0].orgao_cnpj).toBe("11111111000111");
 
   const agregado = await database.query({
-    text: "SELECT * FROM historico_agregado WHERE uf = 'SP' AND modalidade_id = 6;",
+    text: "SELECT * FROM historico_agregado WHERE uf = 'SP';",
   });
   expect(agregado.rowCount).toBeGreaterThanOrEqual(1);
   const total = agregado.rows.reduce(

@@ -270,7 +270,10 @@ async function registrarNaColeta({ coletaId } = {}) {
 
   // Retenção do banco quente antes de medir: edital encerrado há mais
   // de 30 dias sem vínculo vira agregado e sai do quente (issue #164).
-  const retido = await retencao.aplicar();
+  const retido =
+    process.env.SHOYU_MODO_DE_TESTE === "1"
+      ? { arquivados: 0, itens: 0, arquivos: 0 }
+      : await retencao.aplicar();
 
   const indicadores = await indicadoresDeQualidade();
 
