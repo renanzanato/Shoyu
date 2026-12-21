@@ -81,12 +81,46 @@ async function main() {
       await medir(cliente),
     );
     if (aplicar === false) return;
-    for (const { tabela, sql } of LIMPEZAS) {
-      const r = await cliente.query(sql);
-      console.log(tabela + ": " + r.rowCount + " linhas enxugadas");
-    }
-    for (const { tabela } of LIMPEZAS) {
-      await cliente.query("VACUUM (ANALYZE) " + tabela);
+    // No limite do Neon, um UPDATE grande falha inteiro ao tentar
+    // estender o arquivo. Derruba o índice de busca para abrir
+    // respiro, enxuga em lotes com VACUUM entre eles e recria o
+    // índice no fim.
+    await cliente.query("DROP INDEX IF EXISTS editais_busca_idx");
+    await cliente.query("DROP INDEX IF EXISTS editais_busca_index");
+    try {
+      for (const { tabela, sql } of LIMPEZAS) {
+        const condicao = sql.slice(sql.indexOf(" WHERE ") + 7);
+        const atribuicao = sql.slice(
+          sql.indexOf(" SET ") + 5,
+          sql.indexOf(" WHERE "),
+        );
+        let total = 0;
+        for (;;) {
+          const r = await cliente.query(
+            "UPDATE " +
+              tabela +
+              " SET " +
+              atribuicao +
+              " WHERE ctid IN (SELECT ctid FROM " +
+              tabela +
+              " WHERE " +
+              condicao +
+              " LIMIT 2000)",
+          );
+          total += r.rowCount;
+          if (r.rowCount === 0) break;
+          await cliente.query("VACUUM " + tabela);
+        }
+        console.log(tabela + ": " + total + " linhas enxugadas");
+      }
+    } finally {
+      await cliente
+        .query(
+          "CREATE INDEX IF NOT EXISTS editais_busca_idx ON editais USING gin (busca)",
+        )
+        .catch((erro) =>
+          console.error("índice de busca não recriado: " + erro.message),
+        );
     }
     mostrar("Depois", await medir(cliente));
     console.log(
