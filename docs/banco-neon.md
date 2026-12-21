@@ -28,3 +28,12 @@ A coleta passou a gravar só o mínimo (`{}` ou a chave lida), então o banco pa
 Rollback: restaurar o artefato `backup-neon-antes-da-limpeza` com `pg_restore`, ou voltar o ponto no tempo no console do Neon dentro da janela de 6 horas. Nenhuma linha é apagada: só a coluna duplicada encolhe.
 
 Se voltar a apertar, o próximo passo é retenção combinada com o Renan (por exemplo, editais encerrados há muito tempo), nunca apagar por conta própria: histórico de preços e resultados é o produto.
+
+## Recaída de 21/12/2026 e o que mudou no código
+
+Às 09:56 de 21/12/2026, depois da janela de histórico da limpeza, a Neon avisou de novo 100% de 1,07 GB. Duas causas no código voltavam a encher o banco:
+
+- `arquivos` ainda gravava o JSON bruto inteiro do PNCP a cada hidratação, diferente de `editais`, `itens`, `atos_da_compra` e `resultados_dos_itens`. Agora grava `{}`.
+- Itens e arquivos inalterados eram reescritos a cada hidratação (`atualizado_em = now()` sempre), gerando linha morta e histórico sem mudar dado. Agora a atualização só acontece quando alguma coluna muda de verdade.
+
+Para medir sem apagar nada: o dry-run de **Liberar espaço no Neon** mostra tamanho lógico, tabelas maiores, bruto que sobrou e prova de escrita em transação desfeita; `infra/scripts/inventario-neon.js` detalha índices, linhas mortas, últimas coletas e conferência na origem; e `GET /api/v1/status` expõe `dependencias.banco.tamanhoMb` e `tabelasMaiores`. O tamanho lógico não inclui o histórico do Neon, que soma por cima dentro da janela de 6 horas.

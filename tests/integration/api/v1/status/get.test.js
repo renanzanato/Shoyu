@@ -72,6 +72,10 @@ test("GET /api/v1/status mostra a versão do Postgres e as conexões abertas", a
   expect(corpo.dependencias.banco.conexoesMaximas).toBeGreaterThan(0);
   // Só a conexão da própria consulta: nenhuma ficou aberta para trás.
   expect(corpo.dependencias.banco.conexoesAbertas).toBe(1);
+  expect(corpo.dependencias.banco.tamanhoMb).toBeGreaterThan(0);
+  expect(corpo.dependencias.banco.tabelasMaiores.length).toBeGreaterThan(0);
+  expect(corpo.dependencias.banco.tabelasMaiores[0]).toHaveProperty("tabela");
+  expect(corpo.dependencias.banco.tabelasMaiores[0].mb).toBeGreaterThan(0);
 });
 
 // Só com o Postgres do compose (npm run services:up): não mascara banco local.

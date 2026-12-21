@@ -276,6 +276,34 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
     expect(await buscarPorPalavra("organica")).toEqual([numero]);
   });
 
+  test("re-hidratar igual não regrava itens nem arquivos e não guarda o bruto do arquivo", async () => {
+    const numero = PREFIXO + "re-hidratar-igual";
+    await edital.salvar(itemPncp("re-hidratar-igual"));
+
+    const primeira = await edital.hidratarDetalhes(numero, {
+      itens: [itensDoPregao[0]],
+      arquivos: arquivosDaDispensa,
+    });
+    expect(primeira).toMatchObject({ itens: 1, arquivos: 4 });
+
+    const antes = await estadoNoBanco(numero);
+    expect(antes.arquivos.every((a) => Object.keys(a.dados_pncp).length === 0)).toBe(
+      true,
+    );
+
+    const segunda = await edital.hidratarDetalhes(numero, {
+      itens: [itensDoPregao[0]],
+      arquivos: arquivosDaDispensa,
+    });
+    expect(segunda).toMatchObject({ itens: 0, arquivos: 0 });
+
+    const depois = await estadoNoBanco(numero);
+    expect(depois.itens[0].atualizado_em).toEqual(antes.itens[0].atualizado_em);
+    expect(depois.arquivos[0].atualizado_em).toEqual(
+      antes.arquivos[0].atualizado_em,
+    );
+  });
+
   test("falha controlada na gravação de arquivos reverte os itens já gravados na mesma transação", async () => {
     const numero = PREFIXO + "rollback-arquivos";
     await edital.salvar(

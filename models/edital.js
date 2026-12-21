@@ -417,6 +417,12 @@ async function substituirRegistrosNaTransacao(
   const atualizacoes = colunas
     .filter((coluna) => coluna !== chave)
     .map((coluna) => `${coluna} = EXCLUDED.${coluna}`);
+  // Linha igual à que já está no banco não é reescrita: reescrever itens e
+  // arquivos inalterados a cada hidratação enche o histórico do Neon
+  // gratuito e empurra o armazenamento para o limite sem mudar dado nenhum.
+  const mudou = colunas
+    .map((coluna) => `${tabela}.${coluna} IS DISTINCT FROM EXCLUDED.${coluna}`)
+    .join(" OR ");
 
   const resultado = await tx.query({
     text: `
@@ -430,6 +436,7 @@ async function substituirRegistrosNaTransacao(
         FROM recebidos
         ON CONFLICT (edital_id, ${chave}) DO UPDATE
         SET ${atualizacoes.join(", ")}, atualizado_em = now()
+        WHERE ${mudou}
         RETURNING 1
       ),
       apagados AS (
@@ -484,9 +491,12 @@ async function substituirArquivosNaTransacao(tx, editalId, arquivosPncp) {
     chave: "sequencial_documento",
     tipos: TIPOS_DAS_COLUNAS_DOS_ARQUIVOS,
     editalId,
+    // Sem o bruto: as colunas já trazem o que o catálogo lê, como em
+    // editais. Guardar o JSON inteiro aqui voltava a encher o Neon depois
+    // da limpeza de 20/12/2026.
     registros: arquivosPncp.map((bruto) => ({
       convertido: converterArquivo(bruto),
-      bruto,
+      bruto: {},
     })),
   });
 
