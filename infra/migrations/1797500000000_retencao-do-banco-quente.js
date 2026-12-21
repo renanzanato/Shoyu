@@ -19,13 +19,13 @@ exports.up = (pgm) => {
   });
   pgm.createTable("historico_agregado", {
     mes: { type: "date", notNull: true },
-    uf: { type: "text", notNull: true, default: pgm.func("''") },
-    modalidade_id: { type: "integer", notNull: true, default: -1 },
-    editais: { type: "bigint", notNull: true, default: 0 },
-    itens: { type: "bigint", notNull: true, default: 0 },
-    itens_com_resultado: { type: "bigint", notNull: true, default: 0 },
-    valor_estimado: { type: "numeric", notNull: true, default: 0 },
-    valor_homologado: { type: "numeric", notNull: true, default: 0 },
+    uf: { type: "text", notNull: true },
+    modalidade_id: { type: "integer", notNull: true },
+    editais: { type: "integer", notNull: true },
+    itens: { type: "integer", notNull: true },
+    itens_com_resultado: { type: "integer", notNull: true },
+    valor_estimado: { type: "numeric", notNull: true },
+    valor_homologado: { type: "numeric", notNull: true },
     atualizado_em: {
       type: "timestamptz",
       notNull: true,
