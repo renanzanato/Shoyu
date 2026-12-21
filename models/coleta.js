@@ -336,20 +336,32 @@ async function buscarRegistro(coletaId) {
 
 // Pergunta ao PNCP quantos registros cada modalidade tem na janela e grava
 // no registro da coleta. Devolve { "6": 4694, ... }, só com as que têm algum.
+//
+// Uma modalidade que falha na contagem fica fora do plano e o erro vai em
+// errosDoPlano, para o executar gravar em detalhes_dos_erros: sem isso, uma
+// modalidade só derrubava a incremental inteira sem deixar rastro, e a
+// rodada ficava aberta para sempre. Com o erro gravado, a coleta não fica
+// íntegra, não serve de ponto de partida e a janela seguinte cobre o mesmo
+// período de novo, modalidade que falhou incluída.
 async function planejar(registro, clientePncp) {
   const plano = {};
+  const errosDoPlano = [];
 
   for (const modalidade of MODALIDADES) {
-    const resposta = await clientePncp.buscarAtualizadas({
-      dataInicial: registro.data_inicial,
-      dataFinal: registro.data_final,
-      modalidade,
-      pagina: 1,
-      tamanhoPagina: TAMANHO_DA_PAGINA_DE_CONTAGEM,
-    });
+    try {
+      const resposta = await clientePncp.buscarAtualizadas({
+        dataInicial: registro.data_inicial,
+        dataFinal: registro.data_final,
+        modalidade,
+        pagina: 1,
+        tamanhoPagina: TAMANHO_DA_PAGINA_DE_CONTAGEM,
+      });
 
-    if (resposta.totalRegistros > 0) {
-      plano[modalidade] = resposta.totalRegistros;
+      if (resposta.totalRegistros > 0) {
+        plano[modalidade] = resposta.totalRegistros;
+      }
+    } catch (erro) {
+      errosDoPlano.push({ modalidade, erro: erro.message });
     }
   }
 
@@ -360,7 +372,7 @@ async function planejar(registro, clientePncp) {
     values: [registro.id, JSON.stringify(plano), totalRegistros],
   });
 
-  return { ...registro, plano, total_registros: totalRegistros };
+  return { ...registro, plano, total_registros: totalRegistros, errosDoPlano };
 }
 
 function paginasEstimadas(plano, modalidades) {
@@ -548,6 +560,9 @@ async function executar({
   const limiteDePaginas = limite ?? opcoes.limiteDePaginas;
 
   let registro;
+  // Erros da contagem por modalidade (ver planejar): só no primeiro lote da
+  // incremental, somados aos erros do lote em detalhes_dos_erros.
+  let errosDoPlano = [];
 
   if (coletaId) {
     registro = await buscarRegistro(coletaId);
@@ -565,6 +580,7 @@ async function executar({
 
     if (modo === "incremental") {
       registro = await planejar(registro, clientePncp);
+      errosDoPlano = registro.errosDoPlano;
     }
   }
 
@@ -671,7 +687,11 @@ async function executar({
 
   // A coleta só coleta e organiza: a IA entra quando alguém busca um CNPJ
   // (models/resumo.js, resumirEditais).
-  const detalhesDosErros = [...resumo.paginasComErro, ...editaisComErro];
+  const detalhesDosErros = [
+    ...errosDoPlano,
+    ...resumo.paginasComErro,
+    ...editaisComErro,
+  ];
   // Várias páginas seguidas com erro param esta rodada, mas não fecham a
   // completa: a linha segue sem finalizada_em e a próxima continua de onde
   // parou (completaPelaMetade). Fechar aqui faria a rodada seguinte
