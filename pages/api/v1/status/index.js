@@ -39,7 +39,8 @@ async function status(request, response) {
         // Tamanho lógico e tabelas maiores: o armazenamento do Neon soma
         // o histórico por cima, então este número perto do limite do plano
         // gratuito já é sinal de aperto (docs/banco-neon.md).
-        tamanhoMb: Math.round((Number(tamanho.rows[0].bytes) / 1048576) * 10) / 10,
+        tamanhoMb:
+          Math.round((Number(tamanho.rows[0].bytes) / 1048576) * 10) / 10,
         tabelasMaiores: tabelas.rows.map((linha) => ({
           tabela: linha.tabela,
           mb: Math.round((Number(linha.bytes) / 1048576) * 10) / 10,

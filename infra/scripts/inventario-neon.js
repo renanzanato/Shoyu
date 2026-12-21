@@ -58,7 +58,9 @@ async function main() {
     console.log("");
     console.log("### Tabelas maiores");
     console.log("");
-    console.log("| Tabela | Total | Dados | Índices | Vivas | Mortas | Último autovacuum |");
+    console.log(
+      "| Tabela | Total | Dados | Índices | Vivas | Mortas | Último autovacuum |",
+    );
     console.log("| --- | ---: | ---: | ---: | ---: | ---: | --- |");
     for (const t of tabelas.rows) {
       console.log(
@@ -131,7 +133,12 @@ async function main() {
           tabela,
       );
       console.log(
-        "- " + tabela + ": " + r.rows[0].linhas + " linhas, " + mb(r.rows[0].bytes),
+        "- " +
+          tabela +
+          ": " +
+          r.rows[0].linhas +
+          " linhas, " +
+          mb(r.rows[0].bytes),
       );
     }
 
@@ -240,9 +247,7 @@ async function main() {
       );
     } catch (erro) {
       await cliente.query("ROLLBACK").catch(() => {});
-      console.log(
-        "- Prova de escrita FALHOU: " + erro.message,
-      );
+      console.log("- Prova de escrita FALHOU: " + erro.message);
     }
   } finally {
     await cliente.end();

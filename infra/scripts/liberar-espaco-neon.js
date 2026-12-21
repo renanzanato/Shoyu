@@ -73,7 +73,9 @@ async function inventario(cliente) {
   }
   try {
     await cliente.query("BEGIN");
-    await cliente.query("CREATE TABLE _prova_escrita_neon (id int, texto text)");
+    await cliente.query(
+      "CREATE TABLE _prova_escrita_neon (id int, texto text)",
+    );
     await cliente.query(
       "INSERT INTO _prova_escrita_neon SELECT g, repeat('x', 100) FROM generate_series(1, 1000) g",
     );

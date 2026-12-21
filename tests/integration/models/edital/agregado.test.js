@@ -287,9 +287,9 @@ describe("hidratação de detalhes em transação (edital.hidratarDetalhes)", ()
     expect(primeira).toMatchObject({ itens: 1, arquivos: 4 });
 
     const antes = await estadoNoBanco(numero);
-    expect(antes.arquivos.every((a) => Object.keys(a.dados_pncp).length === 0)).toBe(
-      true,
-    );
+    expect(
+      antes.arquivos.every((a) => Object.keys(a.dados_pncp).length === 0),
+    ).toBe(true);
 
     const segunda = await edital.hidratarDetalhes(numero, {
       itens: [itensDoPregao[0]],
