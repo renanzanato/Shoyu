@@ -460,3 +460,30 @@ export async function baixarKit({ fetch = globalThis.fetch } = {}) {
 export function sair(opcoes = {}) {
   return chamar("/api/v1/sessao", { ...opcoes, metodo: "DELETE" });
 }
+
+// { chance } da empresa acompanhada, com o gate Pro no servidor: quem não
+// é Pro recebe o bloqueio, sem número.
+export function buscarChance(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/chance", opcoes);
+}
+
+// As chaves MCP da empresa (aba Acesso): listar, criar (a chave só aparece
+// nessa resposta) e revogar. Erro da API lança ErroDaApi com a explicação.
+export function buscarChavesMcp(opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/chaves-mcp", opcoes);
+}
+
+export function criarChaveMcp(nome, opcoes = {}) {
+  return chamar("/api/v1/minha-empresa/chaves-mcp", {
+    ...opcoes,
+    metodo: "POST",
+    corpo: { nome },
+  });
+}
+
+export function revogarChaveMcp(id, opcoes = {}) {
+  return chamar(
+    `/api/v1/minha-empresa/chaves-mcp?id=${encodeURIComponent(id)}`,
+    { ...opcoes, metodo: "DELETE" },
+  );
+}

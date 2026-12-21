@@ -1,3 +1,5 @@
+import ChancePro from "components/painel/Chance.js";
+import { Carregando, FalhaAoCarregar } from "components/painel/Estado.js";
 import {
   colunasDoFunil,
   etapaAnterior,
@@ -162,6 +164,11 @@ export function Funil({
   remover,
   restaurar,
   agora = new Date(),
+  estado = "pronto",
+  tentarDeNovo,
+  chance,
+  estadoDaChance,
+  tentarChanceDeNovo,
 }) {
   const colunas = colunasDoFunil(funil.etapas, funil.itens, agora);
   const valorEmDisputa =
@@ -179,6 +186,10 @@ export function Funil({
       </p>
       {!empresa ? (
         <SemEmpresa oQue="montar o seu funil" />
+      ) : estado === "carregando" ? (
+        <Carregando oQue="o funil" />
+      ) : estado === "erro" ? (
+        <FalhaAoCarregar oQue="o funil" tentarDeNovo={tentarDeNovo} />
       ) : (
         <>
           {valorEmDisputa && (
@@ -246,6 +257,11 @@ export function Funil({
                             </button>
                           </b>
                           <span className="meta">{item.resumo}</span>
+                          <ChancePro
+                            chance={chance}
+                            estado={estadoDaChance}
+                            tentarDeNovo={tentarChanceDeNovo}
+                          />
                           <SituacaoDoCartao
                             item={item}
                             irParaResultado={(editalId) =>
@@ -267,9 +283,7 @@ export function Funil({
                         </div>
                       ))
                     ) : (
-                      <div className="meta" style={{ padding: 8 }}>
-                        vazio
-                      </div>
+                      <div className="meta coluna-vazia">vazio</div>
                     )}
                   </div>
                 );

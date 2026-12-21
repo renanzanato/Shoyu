@@ -1,4 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  buscarChavesMcp,
+  criarChaveMcp,
+  revogarChaveMcp,
+} from "models/cliente.js";
 
 function quando(iso) {
   if (!iso) return "nunca usada";
@@ -20,23 +25,37 @@ export default function ChavesMcp() {
   const [nome, setNome] = useState("");
   const [copiada, setCopiada] = useState(false);
   const [erro, setErro] = useState(null);
+  const [criando, setCriando] = useState(false);
+  const [revogando, setRevogando] = useState(null);
+  // A trava do duplo clique vale já no primeiro clique, antes de a tela
+  // redesenhar com o botão desabilitado.
+  const criandoAgora = useRef(false);
 
   async function carregar() {
-    const r = await fetch("/api/v1/minha-empresa/chaves-mcp");
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return setErro(d.erro || "Não foi possível carregar as chaves.");
-    setChaves(d.chaves);
+    try {
+      const corpo = await buscarChavesMcp({ fetch });
+      setChaves(corpo.chaves ?? []);
+    } catch (falha) {
+      setErro(
+        falha.explicacao ??
+          "Não foi possível carregar as chaves. Tente de novo.",
+      );
+    }
   }
 
   useEffect(() => {
     let ativo = true;
-    fetch("/api/v1/minha-empresa/chaves-mcp")
-      .then((r) => r.json())
-      .then((d) => {
-        if (ativo) setChaves(d.chaves || []);
+    buscarChavesMcp({ fetch })
+      .then((corpo) => {
+        if (ativo) setChaves(corpo.chaves ?? []);
       })
-      .catch(() => {
-        if (ativo) setErro("Não foi possível carregar as chaves.");
+      .catch((falha) => {
+        if (ativo) {
+          setErro(
+            falha.explicacao ??
+              "Não foi possível carregar as chaves. Tente de novo.",
+          );
+        }
       });
     return () => {
       ativo = false;
@@ -44,18 +63,25 @@ export default function ChavesMcp() {
   }, []);
 
   async function criar() {
+    if (criandoAgora.current) return;
+    criandoAgora.current = true;
+    setCriando(true);
     setErro(null);
-    const r = await fetch("/api/v1/minha-empresa/chaves-mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ nome: nome.trim() || "Chave MCP" }),
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return setErro(d.erro || "Não foi possível criar a chave.");
-    setNova(d.chave.chave || d.chave);
-    setCopiada(false);
-    setNome("");
-    carregar();
+
+    try {
+      const corpo = await criarChaveMcp(nome.trim() || "Chave MCP", { fetch });
+      setNova(corpo.chave.chave || corpo.chave);
+      setCopiada(false);
+      setNome("");
+      await carregar();
+    } catch (falha) {
+      setErro(
+        falha.explicacao ?? "Não foi possível criar a chave. Tente de novo.",
+      );
+    } finally {
+      criandoAgora.current = false;
+      setCriando(false);
+    }
   }
 
   async function revogar(chave) {
@@ -65,15 +91,36 @@ export default function ChavesMcp() {
         '"? Quem usa essa chave perde o acesso na hora.',
     );
     if (!confirmado) return;
-    await fetch("/api/v1/minha-empresa/chaves-mcp?id=" + chave.id, {
-      method: "DELETE",
-    });
-    carregar();
+
+    setRevogando(chave.id);
+    setErro(null);
+
+    try {
+      // Só some da lista se o servidor confirmar: resposta de erro vira
+      // aviso na tela, e a chave continua valendo.
+      await revogarChaveMcp(chave.id, { fetch });
+      await carregar();
+    } catch (falha) {
+      setErro(
+        falha.explicacao ??
+          `Não foi possível revogar a chave "${chave.nome}". Ela continua valendo; tente de novo.`,
+      );
+    } finally {
+      setRevogando(null);
+    }
   }
 
   async function copiar() {
-    await navigator.clipboard.writeText(nova);
-    setCopiada(true);
+    try {
+      await navigator.clipboard.writeText(nova);
+      setCopiada(true);
+      setErro(null);
+    } catch {
+      setCopiada(false);
+      setErro(
+        "Não deu para copiar automaticamente. Selecione a chave acima e copie na mão antes de fechar.",
+      );
+    }
   }
 
   return (
@@ -89,6 +136,14 @@ export default function ChavesMcp() {
       {erro && (
         <p className="cofre-erro" role="alert">
           {erro}
+          {chaves === null && (
+            <>
+              {" "}
+              <button type="button" className="mv" onClick={carregar}>
+                Tentar de novo
+              </button>
+            </>
+          )}
         </p>
       )}
       {nova && (
@@ -124,9 +179,10 @@ export default function ChavesMcp() {
             onChange={(evento) => setNome(evento.target.value)}
             placeholder="Ex.: assistente do comercial"
             maxLength={60}
+            disabled={criando}
           />
-          <button type="submit" className="btn b2">
-            Criar chave
+          <button type="submit" className="btn b2" disabled={criando}>
+            {criando ? "Criando…" : "Criar chave"}
           </button>
         </div>
       </form>
@@ -154,8 +210,9 @@ export default function ChavesMcp() {
                 type="button"
                 className="btn b3 cofre-revogar"
                 onClick={() => revogar(chave)}
+                disabled={revogando === chave.id}
               >
-                Revogar
+                {revogando === chave.id ? "Revogando…" : "Revogar"}
               </button>
             </li>
           ))}

@@ -1,5 +1,5 @@
 import Autenticacao from "components/Autenticacao.js";
-import BotoesDeEntrar from "components/BotoesDeEntrar.js";
+import BotoesDeEntrar, { fraseDeEntrada } from "components/BotoesDeEntrar.js";
 import { propsDoLogin } from "models/paginas-de-login.js";
 
 // /entrar: Google ou WhatsApp, sem senha. Quem entra pela primeira vez já
@@ -27,9 +27,7 @@ export default function Entrar({ google, whatsapp, erro }) {
       <div className="form">
         <p className="eyebrow">bem-vindo de volta</p>
         <h1>Entrar</h1>
-        <p className="lead">
-          Sem senha: entre com a sua conta Google ou pelo WhatsApp.
-        </p>
+        <p className="lead">{fraseDeEntrada({ google, whatsapp })}</p>
         <BotoesDeEntrar google={google} whatsapp={whatsapp} erro={erro} />
         <p className="small">
           Primeira vez? <a href="/cadastro">Criar conta</a>

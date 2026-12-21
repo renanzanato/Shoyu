@@ -111,14 +111,7 @@ function Atalho({ aba, atual, contagem }) {
       </svg>
       {aba.titulo}
       {contagem != null && (
-        <span
-          className="n"
-          style={
-            aba.id === "documentos"
-              ? { background: "var(--amarelo)" }
-              : undefined
-          }
-        >
+        <span className={aba.id === "documentos" ? "n atencao" : "n"}>
           {contagem}
         </span>
       )}
@@ -164,15 +157,14 @@ function MenuDaConta({ usuario, empresa, trocarEmpresa, sair }) {
         ref={botao}
         aria-expanded={aberto}
         aria-controls="umenu"
+        aria-label={`Conta de ${nome}: trocar de empresa ou sair`}
         onClick={() => setAberto((visivel) => !visivel)}
       >
         <span className="av" aria-hidden="true">
           {nome.charAt(0).toUpperCase()}
         </span>
-        <span>
-          <span style={{ display: "block", fontWeight: 600 }}>
-            {nome.split(/\s+/)[0]}
-          </span>
+        <span className="user-texto">
+          <span className="user-nome">{nome.split(/\s+/)[0]}</span>
           <span className="meta">
             {empresa
               ? empresa.nome_fantasia || empresa.razao_social
