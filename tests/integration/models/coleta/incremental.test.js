@@ -265,6 +265,67 @@ test("conta antes quantos registros cada modalidade tem: o tamanho do trabalho",
   });
 });
 
+// Uma modalidade que falha na contagem não pode derrubar a incremental
+// inteira sem deixar rastro: ela fica fora do plano, o erro é registrado
+// (a coleta não fica íntegra e não serve de ponto de partida) e as demais
+// modalidades são contadas e coletadas normalmente.
+test("modalidade que falha na contagem é registrada e as demais seguem", async () => {
+  const busca = simularFetchDoPncp({
+    atualizadas: ({ modalidade, pagina }) => {
+      if (modalidade === 6) {
+        return { status: 500 };
+      }
+
+      if (modalidade === 8) {
+        return {
+          data: pagina === 1 ? [itemPncp("d")] : [],
+          totalRegistros: 1,
+          totalPaginas: 1,
+        };
+      }
+
+      return { status: 204 };
+    },
+  });
+
+  const resultado = await executar();
+
+  // A contagem tentou as 14 modalidades, inclusive as depois da que falhou.
+  const contagens = busca.porRota.atualizadas.filter(
+    (consulta) => consulta.tamanhoPagina === 10,
+  );
+
+  // A que falhou aparece repetida: o cliente do PNCP repete antes de
+  // desistir dela e seguir para as seguintes.
+  expect([...new Set(contagens.map(({ modalidade }) => modalidade))]).toEqual([
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+  ]);
+
+  expect(resultado).toMatchObject({
+    modo: "incremental",
+    novos: 1,
+    erros: 1,
+    proximo: null,
+    restantes: 0,
+    total_registros: 1,
+  });
+
+  const gravado = await registro(resultado.coleta_id);
+
+  expect(gravado).toMatchObject({
+    plano: { 8: 1 },
+    total_registros: 1,
+    erros: 1,
+  });
+  expect(gravado.finalizada_em).not.toBeNull();
+  expect(gravado.detalhes_dos_erros).toEqual([
+    expect.objectContaining({
+      modalidade: 6,
+      erro: expect.stringContaining("status 500"),
+    }),
+  ]);
+});
+
 test("percorre só as modalidades que têm registros, página por página", async () => {
   const busca = simularPncp({
     6: [[itemPncp("a"), itemPncp("b")], [itemPncp("c")]],
