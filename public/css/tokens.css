@@ -13,6 +13,12 @@
   --line: #d9d6c8;
   --muted: #4a5a50;
   --err: #b3261e;
+  --branco: #fff;
+  --erro-fundo: #f6dcd9;
+  --erro-fundo-claro: #fdecec;
+  --erro-texto: #8a1f1f;
+  --verde-fundo: #f3f8e8;
+  --cofre-fundo: #fffdf7;
 
   --fd: "Fraunces", Georgia, serif;
   --fs: "Source Serif 4", Georgia, serif;

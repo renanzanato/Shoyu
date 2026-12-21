@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Erro, useAcao } from "components/painel/Acao.js";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
+import { FalhaAoCarregar } from "components/painel/Estado.js";
 
 // A aba Acesso do painel (/app#acesso): a credencial com que o Shoyu entra
 // no Compras.gov.br como a empresa (issue #69, ADR 0003). Antes de entregar,
@@ -130,6 +131,11 @@ function Formulario({ guardar, aceitar, termos }) {
           required
         />
       </div>
+      {termos?.erro && (
+        <p className="erro" role="alert">
+          {termos.erro}
+        </p>
+      )}
       {faltaOAceite ? (
         <label className="fld">
           <input type="checkbox" name="termos_aceitos" /> Li e aceito os{" "}
@@ -162,7 +168,12 @@ function Formulario({ guardar, aceitar, termos }) {
 // aprova.
 const SEGUNDOS_ENTRE_CONFERENCIAS = 5;
 
-function SessaoNaPlataforma({ sessao, entrar }) {
+function SessaoNaPlataforma({
+  sessao,
+  entrar,
+  estadoDoCarregamento = "pronto",
+  tentarDeNovo,
+}) {
   const { erro, ocupado, rodar } = useAcao();
   const estado = sessao?.estado ?? null;
   // Esperando a pessoa (no celular ou na tela ao vivo): o painel pergunta de
@@ -195,7 +206,30 @@ function SessaoNaPlataforma({ sessao, entrar }) {
     return () => clearTimeout(espera);
   }, [esperando, sessao, falhas]);
 
-  if (sessao === undefined) return null;
+  if (estadoDoCarregamento === "erro") {
+    return (
+      <div className="note" aria-live="polite">
+        <p>
+          <b>Sessão no Compras.gov.br</b>
+        </p>
+        <FalhaAoCarregar
+          oQue="a sessão na plataforma"
+          tentarDeNovo={tentarDeNovo}
+        />
+      </div>
+    );
+  }
+
+  if (sessao === undefined) {
+    return (
+      <div className="note" role="status">
+        <p>
+          <b>Sessão no Compras.gov.br</b>
+        </p>
+        <p>Carregando a sessão na plataforma…</p>
+      </div>
+    );
+  }
 
   function aoMandarCodigo(evento) {
     evento.preventDefault();
@@ -309,7 +343,14 @@ function TelaAoVivo({ sessao }) {
 
 // A credencial guardada, ou o cofre que não abriu: nos dois casos, a pessoa
 // pode apagar.
-function Guardada({ credencial, apagar, sessao, entrar }) {
+function Guardada({
+  credencial,
+  apagar,
+  sessao,
+  entrar,
+  estadoDaSessao,
+  tentarSessaoDeNovo,
+}) {
   const { erro, ocupado, rodar } = useAcao();
   const tipo = TIPOS[credencial.tipo];
 
@@ -339,7 +380,12 @@ function Guardada({ credencial, apagar, sessao, entrar }) {
       </button>
       <Erro texto={erro} />
       {credencial.erro ? null : (
-        <SessaoNaPlataforma sessao={sessao} entrar={entrar} />
+        <SessaoNaPlataforma
+          sessao={sessao}
+          entrar={entrar}
+          estadoDoCarregamento={estadoDaSessao}
+          tentarDeNovo={tentarSessaoDeNovo}
+        />
       )}
     </div>
   );
@@ -347,8 +393,29 @@ function Guardada({ credencial, apagar, sessao, entrar }) {
 
 // O que o Shoyu fez na plataforma, com a tela de cada passo. A foto vem só
 // quando a pessoa abre: são dezenas de imagens.
-function Historico({ acoes }) {
-  if (acoes === undefined) return null;
+function Historico({ acoes, estado = "pronto", tentarDeNovo }) {
+  if (estado === "erro") {
+    return (
+      <section aria-labelledby="historico-na-plataforma">
+        <h2 id="historico-na-plataforma">O que o Shoyu fez na plataforma</h2>
+        <FalhaAoCarregar
+          oQue="o histórico na plataforma"
+          tentarDeNovo={tentarDeNovo}
+        />
+      </section>
+    );
+  }
+
+  if (acoes === undefined) {
+    return (
+      <section aria-labelledby="historico-na-plataforma">
+        <h2 id="historico-na-plataforma">O que o Shoyu fez na plataforma</h2>
+        <div className="empty" role="status">
+          Carregando o histórico na plataforma…
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="historico-na-plataforma">
@@ -401,6 +468,10 @@ export default function AcessoAPlataforma({
   sessao,
   entrar,
   acoes,
+  estadoDaSessao,
+  tentarSessaoDeNovo,
+  estadoDoHistorico,
+  tentarHistoricoDeNovo,
 }) {
   return (
     <>
@@ -421,11 +492,19 @@ export default function AcessoAPlataforma({
           apagar={apagar}
           sessao={sessao}
           entrar={entrar}
+          estadoDaSessao={estadoDaSessao}
+          tentarSessaoDeNovo={tentarSessaoDeNovo}
         />
       ) : (
         <Formulario guardar={guardar} aceitar={aceitar} termos={termos} />
       )}
-      {empresa ? <Historico acoes={acoes} /> : null}
+      {empresa ? (
+        <Historico
+          acoes={acoes}
+          estado={estadoDoHistorico}
+          tentarDeNovo={tentarHistoricoDeNovo}
+        />
+      ) : null}
     </>
   );
 }

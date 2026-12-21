@@ -1301,4 +1301,6 @@ próxima vez que alguém pede (`VERSAO` em `models/exigencias-lidas.js`).
 
 `POST /api/v1/mcp` é o servidor MCP do Shoyu (JSON-RPC 2.0, só leitura): `buscar_editais`, `detalhar_edital`, `listar_itens_do_edital` e `listar_documentos_do_edital`. Autenticação por `Authorization: Bearer <chave>`; a chave é por empresa, criada na aba Acesso do painel, e só o hash fica no banco.
 
+`GET /api/v1/minha-empresa/chance` devolve `{ chance }`, a chance de vitória da empresa de quem entrou para o painel (Oportunidades, detalhe do edital e Funil), com o gate do plano Pro no servidor a partir da sessão: quem não é Pro recebe o bloqueio, sem número; quem é Pro recebe a estimativa do mesmo serviço do MCP (`models/chance-da-empresa.js`), hoje sem base suficiente enquanto não há histórico de pregões encerrados do segmento. Sem sessão, 401; sem empresa escolhida, 409.
+
 `GET /api/v1/minha-empresa/chaves-mcp` lista as chaves da empresa de quem entrou (sem o hash), `POST` no mesmo endereço cria uma e devolve a chave uma única vez, e `DELETE /api/v1/minha-empresa/chaves-mcp?id=<id>` revoga. Trocar de empresa apaga as chaves. Como conectar Claude, ChatGPT, Gemini e Codex: `docs/mcp/conexao.md`.

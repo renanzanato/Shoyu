@@ -88,11 +88,11 @@ function BuscaDaEmpresa({ confirmarEmpresa, avisar }) {
       <div className={encontrada ? "empresa on" : "empresa"} id="emp">
         {encontrada && (
           <>
-            <div style={{ flex: 1 }}>
+            <div className="empresa-encontrada">
               <div className="t">{nomeDaEmpresa(encontrada.empresa)}</div>
               <div className="m">{descricaoDaEmpresa(encontrada.empresa)}</div>
               {encontrada.aviso && (
-                <div className="m" role="alert" style={{ color: "var(--err)" }}>
+                <div className="m alerta" role="alert">
                   {encontrada.aviso}
                 </div>
               )}
@@ -141,7 +141,7 @@ function Certidoes({ resumo }) {
         ))}
       </ul>
       {resumo.erro && (
-        <p className="meta" role="alert" style={{ color: "var(--err)" }}>
+        <p className="meta alerta" role="alert">
           {resumo.erro}
         </p>
       )}
@@ -164,7 +164,7 @@ function ResumoDaEmpresa({ resumo }) {
           </span>
         </p>
         {empresa.alertas.map((alerta) => (
-          <p key={alerta} role="alert" style={{ color: "var(--err)" }}>
+          <p key={alerta} className="alerta" role="alert">
             {alerta}
           </p>
         ))}

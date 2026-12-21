@@ -89,6 +89,17 @@ const FUNIL_VAZIO = { etapas: [], itens: [], descartados: [] };
 
 const AVISOS_VAZIOS = { avisos: [], nao_lidos: 0 };
 
+// O estado de carregamento de cada aba: "carregando" não é vazio, e "erro"
+// não é vazio. A aba mostra o estado e oferece tentar de novo.
+const CARREGANDO_TUDO = {
+  funil: "carregando",
+  avisos: "carregando",
+  documentos: "carregando",
+  sessao: "carregando",
+  historico: "carregando",
+  chance: "carregando",
+};
+
 // Marca (ou desmarca) um aviso como lido na lista, mantendo a contagem.
 function comLido(estado, avisoId, lido) {
   const avisos = estado.avisos.map((aviso) =>
@@ -129,12 +140,25 @@ export default function Painel({
   const [sessaoNaPlataforma, setSessaoNaPlataforma] = useState(undefined);
   const [acoesNaPlataforma, setAcoesNaPlataforma] = useState(undefined);
   const [certidoes, setCertidoes] = useState(CERTIDOES_PARADAS);
+  const [carregamentos, setCarregamentos] = useState(CARREGANDO_TUDO);
+  const [chance, setChance] = useState(null);
   const [editalEmDetalhe, setEditalEmDetalhe] = useState(null);
   const [detalheAberto, setDetalheAberto] = useState(false);
   const [mensagem, setMensagem] = useState("");
   const [avisoVisivel, setAvisoVisivel] = useState(false);
   const conteudo = useRef(null);
   const prazoDoAviso = useRef(null);
+  // A empresa da tela agora: resposta de carregamento de outra empresa
+  // (troca no meio do caminho) não entra.
+  const empresaAtual = useRef(empresaInicial);
+
+  useEffect(() => {
+    empresaAtual.current = empresa;
+  }, [empresa]);
+
+  const marcarCarregamento = useCallback((abaDoDado, estado) => {
+    setCarregamentos((atual) => ({ ...atual, [abaDoDado]: estado }));
+  }, []);
 
   const avisar = useCallback((texto) => {
     setMensagem(texto);
@@ -186,7 +210,161 @@ export default function Painel({
     }));
   }, []);
 
-  // Com a empresa escolhida: editais, funil e documentos dela.
+  // Os carregadores de cada aba, reusados no "tentar de novo": cada um
+  // marca carregando, pronto ou erro, nunca deixa a falha virar vazio.
+  const daEmpresaAtual = useCallback(
+    (cnpj) => empresaAtual.current?.cnpj === cnpj,
+    [],
+  );
+
+  const carregarEditais = useCallback(async () => {
+    if (!empresa) return;
+    const cnpj = empresa.cnpj;
+    setEditais({ ...EDITAIS_VAZIOS, estado: "carregando" });
+
+    try {
+      const corpo = await cliente.buscarEditais(cnpj, 1, { fetch });
+      if (!daEmpresaAtual(cnpj)) return;
+      setEditais({
+        estado: "pronto",
+        brutos: corpo.editais,
+        pagina: corpo.pagina,
+        totalPaginas: corpo.total_paginas,
+        total: corpo.total,
+        motivo: corpo.motivo_da_lista_vazia,
+        foraDasNovas: corpo.fora_das_novas ?? [],
+        certidoes: corpo.certidoes ?? {},
+        consultarCertidoes: Boolean(corpo.consultar_certidoes),
+      });
+      setCertidoes({
+        ...CERTIDOES_PARADAS,
+        certidoes: corpo.certidoes ?? {},
+      });
+      resumir(corpo.editais);
+    } catch {
+      if (daEmpresaAtual(cnpj)) {
+        setEditais({ ...EDITAIS_VAZIOS, estado: "erro" });
+      }
+    }
+  }, [empresa, resumir, daEmpresaAtual]);
+
+  const carregarFunil = useCallback(async () => {
+    if (!empresa) return;
+    const cnpj = empresa.cnpj;
+    marcarCarregamento("funil", "carregando");
+
+    try {
+      const corpo = await cliente.buscarFunil({ fetch });
+      if (!daEmpresaAtual(cnpj)) return;
+      setFunil(corpo);
+      marcarCarregamento("funil", "pronto");
+    } catch {
+      if (daEmpresaAtual(cnpj)) marcarCarregamento("funil", "erro");
+    }
+  }, [empresa, marcarCarregamento, daEmpresaAtual]);
+
+  const carregarAvisos = useCallback(async () => {
+    if (!empresa) return;
+    const cnpj = empresa.cnpj;
+    marcarCarregamento("avisos", "carregando");
+
+    try {
+      const corpo = await cliente.buscarAvisos({ fetch });
+      if (!daEmpresaAtual(cnpj)) return;
+      setAvisos(corpo);
+      marcarCarregamento("avisos", "pronto");
+    } catch {
+      if (daEmpresaAtual(cnpj)) marcarCarregamento("avisos", "erro");
+    }
+  }, [empresa, marcarCarregamento, daEmpresaAtual]);
+
+  // atualizacao: já há documentos na tela e a recarga falhou. A lista que
+  // está na tela fica, com um aviso; sem lista, a falha é o estado da aba.
+  const carregarDocumentos = useCallback(
+    async ({ atualizacao = false } = {}) => {
+      if (!empresa) return;
+      const cnpj = empresa.cnpj;
+      if (!atualizacao) marcarCarregamento("documentos", "carregando");
+
+      try {
+        const linhas = await buscarLinhasDosDocumentos();
+        if (!daEmpresaAtual(cnpj)) return;
+        setDocumentos(linhas);
+        marcarCarregamento("documentos", "pronto");
+      } catch {
+        if (!daEmpresaAtual(cnpj)) return;
+        if (atualizacao) {
+          avisar("Não deu para atualizar os documentos agora.");
+        } else {
+          setDocumentos(null);
+          marcarCarregamento("documentos", "erro");
+        }
+      }
+    },
+    [empresa, marcarCarregamento, daEmpresaAtual, avisar],
+  );
+
+  const carregarSessao = useCallback(async () => {
+    if (!empresa) return;
+    const cnpj = empresa.cnpj;
+    marcarCarregamento("sessao", "carregando");
+    setSessaoNaPlataforma(undefined);
+
+    try {
+      const corpo = await cliente.buscarSessaoNaPlataforma({ fetch });
+      if (!daEmpresaAtual(cnpj)) return;
+      setSessaoNaPlataforma(corpo.sessao);
+      marcarCarregamento("sessao", "pronto");
+    } catch {
+      if (daEmpresaAtual(cnpj)) marcarCarregamento("sessao", "erro");
+    }
+  }, [empresa, marcarCarregamento, daEmpresaAtual]);
+
+  const carregarHistorico = useCallback(
+    async ({ atualizacao = false } = {}) => {
+      if (!empresa) return;
+      const cnpj = empresa.cnpj;
+      if (!atualizacao) {
+        marcarCarregamento("historico", "carregando");
+        setAcoesNaPlataforma(undefined);
+      }
+
+      try {
+        const corpo = await cliente.buscarAcoesNaPlataforma({ fetch });
+        if (!daEmpresaAtual(cnpj)) return;
+        setAcoesNaPlataforma(corpo.acoes);
+        marcarCarregamento("historico", "pronto");
+      } catch {
+        if (!daEmpresaAtual(cnpj)) return;
+        if (atualizacao) {
+          avisar("Não deu para atualizar o histórico agora.");
+        } else {
+          marcarCarregamento("historico", "erro");
+        }
+      }
+    },
+    [empresa, marcarCarregamento, daEmpresaAtual, avisar],
+  );
+
+  // A chance Pro vem do servidor com o gate da sessão: o painel só mostra
+  // o que ele responder (bloqueio sem número, ou a estimativa/sem base).
+  const carregarChance = useCallback(async () => {
+    if (!empresa) return;
+    const cnpj = empresa.cnpj;
+    marcarCarregamento("chance", "carregando");
+
+    try {
+      const corpo = await cliente.buscarChance({ fetch });
+      if (!daEmpresaAtual(cnpj)) return;
+      setChance(corpo.chance);
+      marcarCarregamento("chance", "pronto");
+    } catch {
+      if (daEmpresaAtual(cnpj)) marcarCarregamento("chance", "erro");
+    }
+  }, [empresa, marcarCarregamento, daEmpresaAtual]);
+
+  // Com a empresa escolhida: editais, funil, avisos, documentos, sessão,
+  // histórico e chance dela, cada um com o seu estado.
   useEffect(() => {
     if (!empresa) {
       setEditais(EDITAIS_VAZIOS);
@@ -199,55 +377,34 @@ export default function Painel({
       setSessaoNaPlataforma(undefined);
       setAcoesNaPlataforma(undefined);
       setCertidoes(CERTIDOES_PARADAS);
+      setCarregamentos(CARREGANDO_TUDO);
+      setChance(null);
       return;
     }
 
     let ativo = true;
-    setEditais({ ...EDITAIS_VAZIOS, estado: "carregando" });
+    const cnpj = empresa.cnpj;
 
-    cliente
-      .buscarEditais(empresa.cnpj, 1, { fetch })
-      .then((corpo) => {
-        if (!ativo) return;
-        setEditais({
-          estado: "pronto",
-          brutos: corpo.editais,
-          pagina: corpo.pagina,
-          totalPaginas: corpo.total_paginas,
-          total: corpo.total,
-          motivo: corpo.motivo_da_lista_vazia,
-          foraDasNovas: corpo.fora_das_novas ?? [],
-          certidoes: corpo.certidoes ?? {},
-          consultarCertidoes: Boolean(corpo.consultar_certidoes),
-        });
-        setCertidoes({
-          ...CERTIDOES_PARADAS,
-          certidoes: corpo.certidoes ?? {},
-        });
-        resumir(corpo.editais);
-      })
-      .catch(() => ativo && setEditais({ ...EDITAIS_VAZIOS, estado: "erro" }));
-
-    cliente
-      .buscarFunil({ fetch })
-      .then((corpo) => ativo && setFunil(corpo))
-      .catch(() => {});
-
-    cliente
-      .buscarAvisos({ fetch })
-      .then((corpo) => ativo && setAvisos(corpo))
-      .catch(() => {});
-
-    buscarLinhasDosDocumentos()
-      .then((linhas) => ativo && setDocumentos(linhas))
-      .catch(() => ativo && setDocumentos([]));
+    carregarEditais();
+    carregarFunil();
+    carregarAvisos();
+    carregarDocumentos();
+    carregarSessao();
+    carregarHistorico();
+    carregarChance();
 
     setCredencial(undefined);
     setTermos(undefined);
     cliente
       .buscarTermos({ fetch })
       .then((corpo) => ativo && setTermos(corpo.termos))
-      .catch(() => ativo && setTermos(null));
+      .catch(
+        () =>
+          ativo &&
+          setTermos({
+            erro: "Não deu para carregar os Termos agora. Se você aceitar aqui, o Shoyu confere no servidor antes de guardar.",
+          }),
+      );
     cliente
       .buscarCredencial({ fetch })
       .then((corpo) => ativo && setCredencial(corpo.credencial))
@@ -273,25 +430,12 @@ export default function Painel({
           }),
       );
 
-    setSessaoNaPlataforma(undefined);
-    cliente
-      .buscarSessaoNaPlataforma({ fetch })
-      .then((corpo) => ativo && setSessaoNaPlataforma(corpo.sessao))
-      .catch(() => ativo && setSessaoNaPlataforma(undefined));
-
-    setAcoesNaPlataforma(undefined);
-    cliente
-      .buscarAcoesNaPlataforma({ fetch })
-      .then((corpo) => ativo && setAcoesNaPlataforma(corpo.acoes))
-      .catch(() => ativo && setAcoesNaPlataforma(undefined));
-
     // A situação muda com o dia: quem deixa a aba aberta e volta para ela
     // vê a de hoje.
     function aoVoltar() {
       if (document.visibilityState !== "visible") return;
-      buscarLinhasDosDocumentos()
-        .then((linhas) => ativo && setDocumentos(linhas))
-        .catch(() => {});
+      if (empresaAtual.current?.cnpj !== cnpj) return;
+      carregarDocumentos({ atualizacao: true });
     }
     document.addEventListener("visibilitychange", aoVoltar);
 
@@ -299,7 +443,16 @@ export default function Painel({
       ativo = false;
       document.removeEventListener("visibilitychange", aoVoltar);
     };
-  }, [empresa, resumir]);
+  }, [
+    empresa,
+    carregarEditais,
+    carregarFunil,
+    carregarAvisos,
+    carregarDocumentos,
+    carregarSessao,
+    carregarHistorico,
+    carregarChance,
+  ]);
 
   // A API avisa quando alguma certidão automática falta ou venceu: o painel
   // consulta sozinho, uma vez por empresa, e os documentos são recarregados
@@ -330,9 +483,7 @@ export default function Painel({
           ...atual,
           certidoes: corpo.certidoes ?? atual.certidoes,
         }));
-        buscarLinhasDosDocumentos()
-          .then((linhas) => ativo && setDocumentos(linhas))
-          .catch(() => {});
+        if (ativo) carregarDocumentos({ atualizacao: true });
       })
       .catch(
         (erro) =>
@@ -350,7 +501,7 @@ export default function Painel({
     return () => {
       ativo = false;
     };
-  }, [cnpj, consultarCertidoes]);
+  }, [cnpj, consultarCertidoes, carregarDocumentos]);
 
   async function carregarMais() {
     setCarregandoMais(true);
@@ -433,7 +584,9 @@ export default function Painel({
   }
 
   async function sair() {
-    await cliente.sair({ fetch }).catch(() => {});
+    // Mesmo se o servidor não responder, a pessoa sai da tela: a sessão
+    // dele vence sozinha, e ficar preso no painel seria pior.
+    await cliente.sair({ fetch }).catch(() => null);
     window.location.assign("/entrar");
   }
 
@@ -642,10 +795,7 @@ export default function Painel({
     );
     setSessaoNaPlataforma(corpo.sessao);
     // Cada entrada deixa passos novos no histórico (issue #97).
-    cliente
-      .buscarAcoesNaPlataforma({ fetch })
-      .then((historico) => setAcoesNaPlataforma(historico.acoes))
-      .catch(() => {});
+    carregarHistorico({ atualizacao: true });
   }
 
   const itemEmDetalhe =
@@ -654,8 +804,12 @@ export default function Painel({
 
   const contagem = {
     oportunidades: empresa ? cartoes.length : null,
-    funil: empresa ? funil.itens.length : null,
-    avisos: empresa ? avisos.nao_lidos || null : null,
+    funil:
+      empresa && carregamentos.funil === "pronto" ? funil.itens.length : null,
+    avisos:
+      empresa && carregamentos.avisos === "pronto"
+        ? avisos.nao_lidos || null
+        : null,
     documentos: documentos ? documentosComPendencia(documentos) || null : null,
   };
 
@@ -695,6 +849,10 @@ export default function Painel({
               avaliar={avaliar}
               carregarMais={carregarMais}
               carregandoMais={carregandoMais}
+              tentarDeNovo={carregarEditais}
+              chance={chance}
+              estadoDaChance={carregamentos.chance}
+              tentarChanceDeNovo={carregarChance}
             />
           </Tela>
           <Tela nome="funil" atual={aba}>
@@ -705,6 +863,11 @@ export default function Painel({
               mover={moverNoKanban}
               remover={remover}
               restaurar={restaurar}
+              estado={carregamentos.funil}
+              tentarDeNovo={carregarFunil}
+              chance={chance}
+              estadoDaChance={carregamentos.chance}
+              tentarChanceDeNovo={carregarChance}
             />
           </Tela>
           <Tela nome="avisos" atual={aba}>
@@ -714,6 +877,8 @@ export default function Painel({
               emFoco={avisoEmFoco}
               marcarLido={marcarAvisoLido}
               aprovarPendencia={aprovarPendencia}
+              estado={carregamentos.avisos}
+              tentarDeNovo={carregarAvisos}
             />
           </Tela>
           <Tela nome="documentos" atual={aba}>
@@ -721,6 +886,8 @@ export default function Painel({
               empresa={empresa}
               documentos={documentos}
               enviar={enviarDocumento}
+              estado={carregamentos.documentos}
+              tentarDeNovo={() => carregarDocumentos()}
             />
           </Tela>
           <Tela nome="configuracoes" atual={aba}>
@@ -741,6 +908,10 @@ export default function Painel({
               sessao={sessaoNaPlataforma}
               entrar={entrarNaPlataforma}
               acoes={acoesNaPlataforma}
+              estadoDaSessao={carregamentos.sessao}
+              tentarSessaoDeNovo={carregarSessao}
+              estadoDoHistorico={carregamentos.historico}
+              tentarHistoricoDeNovo={() => carregarHistorico()}
             />
             <ChavesMcp />
           </Tela>
@@ -752,6 +923,9 @@ export default function Painel({
         aberto={detalheAberto}
         fechar={() => setDetalheAberto(false)}
         avaliar={avaliar}
+        chance={chance}
+        estadoDaChance={carregamentos.chance}
+        tentarChanceDeNovo={carregarChance}
         acoes={
           itemEmDetalhe && (
             <AcoesDoFunil

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ChancePro from "components/painel/Chance.js";
 import {
   classeDoEncaixe,
   filtros,
@@ -25,10 +26,10 @@ function LinkExterno({ href, children }) {
 
   return (
     <a
+      className="link-externo"
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      style={{ color: "var(--azul7)" }}
     >
       {children}
     </a>
@@ -113,7 +114,14 @@ function Prazo({ dias }) {
   return <span className="tag t-y">{texto}</span>;
 }
 
-function Cartao({ edital, abrir, avaliar }) {
+function Cartao({
+  edital,
+  abrir,
+  avaliar,
+  chance,
+  estadoDaChance,
+  tentarChanceDeNovo,
+}) {
   return (
     <div
       className="card"
@@ -127,16 +135,8 @@ function Cartao({ edital, abrir, avaliar }) {
         <h3>
           <button
             type="button"
+            className="abrir-edital"
             onClick={() => abrir(edital)}
-            style={{
-              background: "none",
-              color: "inherit",
-              border: 0,
-              padding: 0,
-              font: "inherit",
-              textAlign: "left",
-              cursor: "pointer",
-            }}
           >
             {edital.titulo}
           </button>
@@ -154,6 +154,11 @@ function Cartao({ edital, abrir, avaliar }) {
           {edital.resumoDaIa && <span className="tag t-n">resumo por IA</span>}
         </div>
         <Elegibilidade elegibilidade={edital.elegibilidade} />
+        <ChancePro
+          chance={chance}
+          estado={estadoDaChance}
+          tentarDeNovo={tentarChanceDeNovo}
+        />
       </div>
       <Acoes edital={edital} avaliar={avaliar} />
     </div>
@@ -178,7 +183,6 @@ function ForaDasNovas({ itens }) {
     <section
       className="fora-das-novas"
       aria-label="Fora das novas oportunidades"
-      style={{ marginTop: 24 }}
     >
       <details>
         <summary>
@@ -189,17 +193,16 @@ function ForaDasNovas({ itens }) {
               : ` · ${itens.length} editais combinam, mas não recebem proposta nova agora`}
           </span>
         </summary>
-        <div className="list" style={{ marginTop: 12 }}>
+        <div className="list lista-das-fora-das-novas">
           {itens.map((item) => (
             <div
-              className="card"
+              className="card sem-clique"
               key={item.id}
               data-edital={item.id}
-              style={{ cursor: "auto" }}
             >
               <div>
                 <h3>
-                  <a href={item.link} style={{ color: "inherit" }}>
+                  <a className="link-do-titulo" href={item.link}>
                     {item.titulo}
                   </a>
                 </h3>
@@ -233,6 +236,10 @@ export default function Editais({
   avaliar,
   carregarMais,
   carregandoMais,
+  tentarDeNovo,
+  chance,
+  estadoDaChance,
+  tentarChanceDeNovo,
 }) {
   const [filtro, setFiltro] = useState("todos");
   const visiveis = cartoes.filter(filtros[filtro].aceita);
@@ -284,9 +291,20 @@ export default function Editais({
               <div className="empty">Procurando os editais do seu ramo…</div>
             )}
             {editais.estado === "erro" && (
-              <div className="empty">
-                A consulta está com problema agora. Tente de novo em alguns
-                minutos.
+              <div className="empty falha-ao-carregar" role="alert">
+                <p>
+                  Não deu para carregar as oportunidades agora. Isso não quer
+                  dizer que não haja edital para a sua empresa.
+                </p>
+                {tentarDeNovo && (
+                  <button
+                    type="button"
+                    className="btn b2"
+                    onClick={tentarDeNovo}
+                  >
+                    Tentar de novo
+                  </button>
+                )}
               </div>
             )}
             {editais.estado === "pronto" &&
@@ -297,6 +315,9 @@ export default function Editais({
                     edital={edital}
                     abrir={abrir}
                     avaliar={avaliar}
+                    chance={chance}
+                    estadoDaChance={estadoDaChance}
+                    tentarChanceDeNovo={tentarChanceDeNovo}
                   />
                 ))
               ) : (
@@ -311,8 +332,7 @@ export default function Editais({
           {editais.estado === "pronto" &&
             editais.pagina < editais.totalPaginas && (
               <button
-                className="btn b3"
-                style={{ marginTop: 16 }}
+                className="btn b3 ver-mais-editais"
                 onClick={carregarMais}
                 disabled={carregandoMais}
               >
@@ -357,7 +377,7 @@ function Prontidao({ edital, empresa }) {
       </ul>
       <p className="meta">
         {falta}{" "}
-        <a href={link} style={{ color: "var(--azul7)" }}>
+        <a className="link-externo" href={link}>
           Ver o checklist completo de Prontidão →
         </a>
       </p>
@@ -376,6 +396,9 @@ export function DetalheDoEdital({
   fechar,
   avaliar,
   acoes,
+  chance,
+  estadoDaChance,
+  tentarChanceDeNovo,
 }) {
   const botaoFechar = useRef(null);
 
@@ -412,7 +435,7 @@ export function DetalheDoEdital({
             <p className="eyebrow">
               {edital.modalidade} · {edital.orgao}
             </p>
-            <h1 style={{ fontSize: 30 }}>{edital.titulo}</h1>
+            <h1 className="titulo-do-detalhe">{edital.titulo}</h1>
             {edital.resumoDaIa && <p className="meta">{SELO_DA_IA}</p>}
             <div className="note">{edital.objeto}</div>
             <div className="grid4">
@@ -471,14 +494,24 @@ export function DetalheDoEdital({
             {!edital.carregando && !edital.erro && (
               <Prontidao edital={edital} empresa={empresa} />
             )}
+            {empresa && (
+              <>
+                <h4>Chance de vitória</h4>
+                <ChancePro
+                  chance={chance}
+                  estado={estadoDaChance}
+                  tentarDeNovo={tentarChanceDeNovo}
+                />
+              </>
+            )}
             {acoes ?? <Acoes edital={edital} avaliar={avaliar} />}
             {edital.linkOriginal && (
-              <p className="meta" style={{ marginTop: 16 }}>
+              <p className="meta link-do-edital-original">
                 <a
+                  className="link-externo"
                   href={edital.linkOriginal}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "var(--azul7)" }}
                 >
                   Edital completo no site do órgão →
                 </a>

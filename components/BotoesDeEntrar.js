@@ -8,6 +8,35 @@ import { Mensagem } from "./Autenticacao.js";
 // whatsapp: { codigo, link, numero } do login começado no servidor (ou null).
 
 const PAINEL = "/app";
+
+// A frase de entrada só promete o provedor que aparece na tela: sem
+// WhatsApp configurado, a copy não fala em WhatsApp (e o contrário).
+export function fraseDeEntrada(
+  { google, whatsapp },
+  { cadastro = false } = {},
+) {
+  const depois = cadastro ? " Depois, é só informar o CNPJ." : "";
+  const comeco = cadastro
+    ? "Leva menos de 1 minuto. Sem senha: "
+    : "Sem senha: ";
+
+  if (google && whatsapp) {
+    return cadastro
+      ? `${comeco}use a sua conta Google ou o WhatsApp.${depois}`
+      : `${comeco}entre com a sua conta Google ou pelo WhatsApp.`;
+  }
+  if (google) {
+    return cadastro
+      ? `${comeco}use a sua conta Google.${depois}`
+      : `${comeco}entre com a sua conta Google.`;
+  }
+  if (whatsapp) {
+    return cadastro
+      ? `${comeco}use o WhatsApp.${depois}`
+      : `${comeco}entre pelo WhatsApp.`;
+  }
+  return "O login ainda não está disponível agora.";
+}
 const INTERVALO_DA_CONFERENCIA_MS = 2500;
 
 function IconeGoogle() {

@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
+import { Carregando, FalhaAoCarregar } from "components/painel/Estado.js";
 import { linkDoDocumento } from "models/cliente.js";
-import { problemaDoEnvio, textoDasPendencias } from "models/painel.js";
+import {
+  ordenarDocumentosPorUrgencia,
+  problemaDoEnvio,
+  textoDasPendencias,
+} from "models/painel.js";
 import { TEXTOS_DA_SITUACAO } from "models/prontidao.js";
 
 // A aba Documentos do painel (/app#documentos): os documentos da empresa
@@ -166,8 +171,13 @@ export default function Documentos({
   documentos,
   enviar,
   abertoInicial = null,
+  estado = documentos === null ? "carregando" : "pronto",
+  tentarDeNovo,
 }) {
   const [aberto, setAberto] = useState(abertoInicial);
+  const ordenados = documentos
+    ? ordenarDocumentosPorUrgencia(documentos)
+    : documentos;
 
   return (
     <>
@@ -184,8 +194,15 @@ export default function Documentos({
       )}
       {!empresa ? (
         <SemEmpresa oQue="ver os documentos dela" />
+      ) : estado === "erro" ? (
+        <FalhaAoCarregar oQue="os documentos" tentarDeNovo={tentarDeNovo} />
       ) : documentos === null ? (
-        <div className="empty">Carregando os documentos…</div>
+        <Carregando oQue="os documentos" />
+      ) : documentos.length === 0 ? (
+        <div className="empty">
+          Nenhum documento na lista ainda. Quando o Shoyu montar a lista da sua
+          empresa, os documentos aparecem aqui.
+        </div>
       ) : (
         <table className="docs">
           <thead>
@@ -198,7 +215,7 @@ export default function Documentos({
               </th>
             </tr>
           </thead>
-          {documentos.map((documento) => (
+          {ordenados.map((documento) => (
             <Linha
               key={documento.tipo}
               documento={documento}

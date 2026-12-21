@@ -1,5 +1,5 @@
 import Autenticacao from "components/Autenticacao.js";
-import BotoesDeEntrar from "components/BotoesDeEntrar.js";
+import BotoesDeEntrar, { fraseDeEntrada } from "components/BotoesDeEntrar.js";
 import { propsDoLogin } from "models/paginas-de-login.js";
 
 // /cadastro: criar conta é o mesmo login (Google ou WhatsApp), porque a conta
@@ -30,8 +30,7 @@ export default function Cadastro({ google, whatsapp, erro }) {
         <p className="eyebrow">crie sua conta</p>
         <h1>Criar conta</h1>
         <p className="lead">
-          Leva menos de 1 minuto. Sem senha: use a sua conta Google ou o
-          WhatsApp. Depois, é só informar o CNPJ.
+          {fraseDeEntrada({ google, whatsapp }, { cadastro: true })}
         </p>
         <BotoesDeEntrar google={google} whatsapp={whatsapp} erro={erro} />
         <p className="small">

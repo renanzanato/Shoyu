@@ -977,6 +977,7 @@ test("linhaDoDocumento usa a validade enviada ou a consultada", () => {
     tipo: "certidao_federal",
     nome: "Certidão federal",
     validade: "02/12/2026",
+    validadeIso: "2026-12-02",
     situacao: "vence_em_breve",
     classe: "t-y",
     comoObter: "https://receita",

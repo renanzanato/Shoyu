@@ -107,7 +107,7 @@ nav svg {
   height: 32px;
   border-radius: 50%;
   background: var(--azul);
-  color: #fff;
+  color: var(--branco);
   display: grid;
   place-items: center;
   font-family: var(--fd);
@@ -239,7 +239,7 @@ main::before {
 
 .b1 {
   background: var(--azul);
-  color: #fff;
+  color: var(--branco);
 }
 .b2 {
   background: var(--mata);
@@ -426,7 +426,7 @@ h1 {
 .kpi.hl {
   background: var(--azul);
   border-color: transparent;
-  color: #fff;
+  color: var(--branco);
 }
 .kpi.hl .eyebrow,
 .kpi.hl .meta,
@@ -438,14 +438,16 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.valor-da-pipeline {
+.valor-da-pipeline,
+.valor-em-disputa {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
 
-.valor-da-pipeline .meta {
+.valor-da-pipeline .meta,
+.valor-em-disputa .meta {
   margin: 8px 0 0;
 }
 
@@ -520,7 +522,7 @@ h1 {
   color: var(--mata);
 }
 .t-no {
-  background: #f6dcd9;
+  background: var(--erro-fundo);
   color: var(--err);
 }
 .t-y {
@@ -740,7 +742,7 @@ h1 {
   transform: rotate(45deg);
 }
 .ic.no {
-  background: #f6dcd9;
+  background: var(--erro-fundo);
   color: var(--err);
 }
 .ic.w {
@@ -912,7 +914,7 @@ h4 {
   padding: 4px 10px;
   border-radius: 8px;
   background: var(--azul7);
-  color: #fff;
+  color: var(--branco);
   font-weight: 700;
   font-size: 15px;
 }
@@ -1240,7 +1242,7 @@ tr:last-child td {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--branco);
   transition: 0.15s;
 }
 
@@ -1271,9 +1273,29 @@ tr:last-child td {
     height: 64px;
   }
   .app > aside .side-logo,
-  .app > aside .wa,
-  .app > aside .user {
+  .app > aside .wa {
     display: none;
+  }
+  /* A conta continua acessível no celular: só o avatar fica na barra
+     inferior (sair e trocar de empresa abrem no menu acima dela), sem
+     apertar as abas, que rolam para o lado. */
+  .app > aside .user {
+    padding: 0;
+  }
+  .app > aside .user-trigger {
+    margin: 0;
+    padding: 6px;
+  }
+  .app > aside .user-texto {
+    display: none;
+  }
+  .app > aside .umenu {
+    position: fixed;
+    left: auto;
+    right: 8px;
+    bottom: 72px;
+    width: min(280px, calc(100vw - 16px));
+    z-index: 10;
   }
   /* Sete abas não cabem em 390px: a barra rola para o lado. */
   .app > aside nav {
@@ -1305,6 +1327,7 @@ tr:last-child td {
     margin: 0;
     border: 0;
     padding: 0;
+    flex: none;
   }
   main {
     padding-bottom: 72px;
@@ -1364,6 +1387,16 @@ tr:last-child td {
   .docs .acts {
     justify-content: flex-start;
   }
+  /* Sem o cabeçalho da tabela, cada campo diz o que é. */
+  .docs td[data-rotulo="Validade"]::before,
+  .docs td[data-rotulo="Situação"]::before {
+    content: attr(data-rotulo);
+    display: block;
+    font-family: var(--fm);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
   .hello {
     font-size: 30px;
   }
@@ -1372,7 +1405,8 @@ tr:last-child td {
   }
   .kpis,
   .kanban,
-  .valor-da-pipeline {
+  .valor-da-pipeline,
+  .valor-em-disputa {
     grid-auto-flow: row;
     grid-template-columns: 1fr;
   }
@@ -1469,7 +1503,7 @@ tr:last-child td {
   padding: var(--espaco-6);
   border: 1px solid rgba(20, 40, 30, 0.14);
   border-radius: var(--raio-cartao);
-  background: #fffdf7;
+  background: var(--cofre-fundo);
   box-shadow: var(--sombra-cartao);
 }
 .cofre-cabecalho h2 {
@@ -1486,8 +1520,8 @@ tr:last-child td {
   margin: 0;
   padding: var(--espaco-3) var(--espaco-4);
   border-radius: var(--raio-controle);
-  background: #fdecec;
-  color: #8a1f1f;
+  background: var(--erro-fundo-claro);
+  color: var(--erro-texto);
 }
 .cofre-nova {
   display: grid;
@@ -1495,7 +1529,7 @@ tr:last-child td {
   padding: var(--espaco-4);
   border: 1px dashed var(--mata);
   border-radius: var(--raio-cartao);
-  background: #f3f8e8;
+  background: var(--verde-fundo);
 }
 .cofre-nova code {
   padding: var(--espaco-3);
@@ -1525,7 +1559,7 @@ tr:last-child td {
   padding: 0 var(--espaco-3);
   border: 1px solid rgba(20, 40, 30, 0.28);
   border-radius: var(--raio-controle);
-  background: #fff;
+  background: var(--branco);
 }
 .cofre :focus-visible {
   outline: none;
@@ -1553,7 +1587,7 @@ tr:last-child td {
   padding: var(--espaco-3) var(--espaco-4);
   border: 1px solid rgba(20, 40, 30, 0.12);
   border-radius: var(--raio-controle);
-  background: #fff;
+  background: var(--branco);
 }
 .cofre-item strong {
   display: block;
@@ -1578,4 +1612,81 @@ tr:last-child td {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+/* Issue #140: classes que faltavam, estados honestos e a chance Pro. */
+.elegibilidade-do-edital {
+  margin-top: 10px;
+}
+.elegibilidade-do-edital .tags {
+  margin-top: 0;
+}
+.elegibilidade-do-edital .meta {
+  margin: 4px 0 0;
+}
+.falha-ao-carregar p {
+  margin: 0 0 12px;
+}
+.chance-pro {
+  margin-top: 10px;
+}
+.chance-pro .chance-titulo {
+  margin: 0;
+  font-weight: 600;
+}
+.chance-pro .meta {
+  margin: 2px 0 0;
+}
+.kc .chance-pro {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.link-externo {
+  color: var(--azul7);
+}
+.link-do-titulo {
+  color: inherit;
+}
+.abrir-edital {
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.card.sem-clique {
+  cursor: auto;
+}
+.fora-das-novas {
+  margin-top: 24px;
+}
+.lista-das-fora-das-novas {
+  margin-top: 12px;
+}
+.ver-mais-editais {
+  margin-top: 16px;
+}
+.titulo-do-detalhe {
+  font-size: 30px;
+}
+.link-do-edital-original {
+  margin-top: 16px;
+}
+.coluna-vazia {
+  padding: 8px;
+}
+nav a .n.atencao {
+  background: var(--amarelo);
+}
+.user-nome {
+  display: block;
+  font-weight: 600;
+}
+.empresa-encontrada {
+  flex: 1;
+}
+.alerta {
+  color: var(--err);
 }

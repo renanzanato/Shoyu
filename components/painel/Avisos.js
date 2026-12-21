@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { SemEmpresa } from "components/painel/Acompanhamento.js";
+import { Carregando, FalhaAoCarregar } from "components/painel/Estado.js";
 import { avisoParaTela } from "models/painel.js";
 import {
   MAXIMO_DA_RESPOSTA,
@@ -144,6 +145,8 @@ export default function Avisos({
   emFoco,
   marcarLido,
   aprovarPendencia,
+  estado = "pronto",
+  tentarDeNovo,
 }) {
   useEffect(() => {
     if (!emFoco) return;
@@ -163,6 +166,10 @@ export default function Avisos({
       </p>
       {!empresa ? (
         <SemEmpresa oQue="receber avisos" />
+      ) : estado === "carregando" ? (
+        <Carregando oQue="os avisos" />
+      ) : estado === "erro" ? (
+        <FalhaAoCarregar oQue="os avisos" tentarDeNovo={tentarDeNovo} />
       ) : avisos.length === 0 ? (
         <div className="empty">Nenhum aviso por enquanto.</div>
       ) : (

@@ -504,6 +504,10 @@ export function linhaDoDocumento(documento) {
     tipo: documento.tipo,
     nome: documento.nome,
     validade,
+    // A validade em AAAA-MM-DD (ou null), para ordenar por urgência.
+    validadeIso: documento.temValidade
+      ? (documento.enviado?.validade ?? documento.consultada?.validade ?? null)
+      : null,
     situacao: documento.situacao,
     classe: CLASSE_DA_SITUACAO[documento.situacao] ?? "t-n",
     comoObter: documento.comoObter ?? null,
@@ -526,6 +530,88 @@ export function problemaDoEnvio(linha, { arquivo, validade }) {
   if (linha.temValidade && !validade) return "Informe a validade do documento.";
 
   return null;
+}
+
+// A aba Documentos na ordem da urgência: vencido primeiro (o que venceu há
+// mais tempo antes), depois o que vence em breve (a validade mais perto
+// antes), o que falta, e por fim o que está em dia. Empate mantém a ordem
+// que veio da API.
+const URGENCIA_DO_DOCUMENTO = {
+  vencida: 0,
+  vence_em_breve: 1,
+  faltando: 2,
+  valida: 3,
+};
+
+export function ordenarDocumentosPorUrgencia(linhas) {
+  return linhas
+    .map((linha, indice) => ({ linha, indice }))
+    .sort((a, b) => {
+      const urgencia =
+        (URGENCIA_DO_DOCUMENTO[a.linha.situacao] ?? 4) -
+        (URGENCIA_DO_DOCUMENTO[b.linha.situacao] ?? 4);
+      if (urgencia !== 0) return urgencia;
+
+      const validadeA = a.linha.validadeIso ?? "9999-12-31";
+      const validadeB = b.linha.validadeIso ?? "9999-12-31";
+      if (validadeA !== validadeB) return validadeA < validadeB ? -1 : 1;
+
+      return a.indice - b.indice;
+    })
+    .map(({ linha }) => linha);
+}
+
+// A chance de vitória (plano Pro) como a tela mostra, a partir da resposta
+// do servidor (models/chance-da-empresa.js). Quem não é Pro vê o bloqueio,
+// sem número; quem é Pro e ainda não tem base vê a ausência de base, com
+// quantos semelhantes existem e quantos o modelo pede. Nenhum cálculo aqui:
+// o número, quando existe, vem pronto do servidor.
+export function textoDaChance(chance) {
+  if (!chance) return null;
+
+  if (chance.estado === "bloqueado_plano_pro") {
+    return {
+      titulo: "Chance de vitória: exclusiva do plano Pro",
+      detalhe: "Sem assinatura Pro ativa, nenhum número é mostrado aqui.",
+    };
+  }
+
+  if (chance.estado === "sem_base_suficiente") {
+    const semelhantes = chance.base?.semelhantes ?? 0;
+    const minimo = chance.base?.minimo ?? 30;
+
+    return {
+      titulo: "Chance de vitória (Pro): sem base suficiente ainda",
+      detalhe: `${semelhantes} ${semelhantes === 1 ? "pregão semelhante" : "pregões semelhantes"} na base; o modelo pede pelo menos ${minimo} para estimar sem inventar número.`,
+    };
+  }
+
+  if (chance.estado === "inelegivel") {
+    return {
+      titulo: "Chance de vitória (Pro): fora da disputa por enquanto",
+      detalhe:
+        chance.pendencias?.length > 0
+          ? `Resolva antes: ${chance.pendencias.join(", ")}.`
+          : chance.mensagem,
+    };
+  }
+
+  if (chance.estado === "estimada" && chance.chance !== null) {
+    const percentual = (valor) =>
+      `${Math.round(valor * 100)}%`.replace(".", ",");
+
+    return {
+      titulo: `Chance de vitória (Pro): ${percentual(chance.chance)}`,
+      detalhe: chance.faixa
+        ? `Faixa provável de ${percentual(chance.faixa.minima)} a ${percentual(chance.faixa.maxima)}, com ${chance.base?.semelhantes ?? 0} pregões semelhantes na base.`
+        : chance.mensagem,
+    };
+  }
+
+  return {
+    titulo: "Chance de vitória (Pro)",
+    detalhe: chance.mensagem ?? "Sem estimativa agora.",
+  };
 }
 
 // Quantos documentos pedem atenção (vencidos, vencendo ou faltando).

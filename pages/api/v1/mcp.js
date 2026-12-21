@@ -1,7 +1,5 @@
 import catalogo from "models/catalogo.js";
-import database from "infra/database.js";
-import { estimarChanceVitoria } from "models/chance-de-vitoria.js";
-import { assinaturaEhPro, precoProConfigurado } from "models/plano-pro.js";
+import { chanceDaEmpresa } from "models/chance-da-empresa.js";
 import chaveMcp from "models/chave-mcp.js";
 import oauthMcp from "models/oauth-mcp.js";
 import limite from "infra/limite-de-uso.js";
@@ -40,36 +38,13 @@ export default async function handler(req, res) {
     buscar: catalogo.buscar,
     validar: catalogo.validar,
     detalhar: catalogo.buscarPorId,
-    estimarChance: async (argumentos) => {
-      const empresaId = doCliente && doCliente.empresa_id;
-      let assinatura = null;
-      if (empresaId) {
-        const resultado = await database.query({
-          text: "SELECT situacao, valida_ate FROM assinaturas WHERE empresa_id = $1",
-          values: [empresaId],
-        });
-        assinatura = resultado.rows[0] || null;
-      }
-      if (!assinaturaEhPro(assinatura)) {
-        return {
-          estado: "bloqueado_plano_pro",
-          chance: null,
-          faixa: null,
-          edital_id: argumentos.edital_id,
-          preco_pro_centavos: precoProConfigurado(),
-          mensagem:
-            "A chance de vitoria e exclusiva do plano Pro. Sem assinatura Pro ativa, nenhum numero e mostrado.",
-        };
-      }
-      return {
-        ...estimarChanceVitoria({ semelhantes: 0 }),
-        edital_id: argumentos.edital_id,
-        preco_pretendido: argumentos.preco_pretendido || null,
-        dados_faltantes: [
-          "historico de pregoes encerrados do segmento (vencedor, valor homologado, participantes, desconto vencedor)",
-        ],
-      };
-    },
+    // O mesmo serviço do painel: gate Pro no servidor e a estimativa de
+    // models/chance-de-vitoria.js, sem cálculo paralelo.
+    estimarChance: async (argumentos) => ({
+      ...(await chanceDaEmpresa(doCliente && doCliente.empresa_id)),
+      edital_id: argumentos.edital_id,
+      preco_pretendido: argumentos.preco_pretendido || null,
+    }),
   });
   if (resposta === null) return res.status(202).end();
   return res.status(200).json(resposta);
