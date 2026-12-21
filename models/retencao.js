@@ -12,9 +12,9 @@ const DIAS_NO_QUENTE = 30;
 const LIMITE_PADRAO = 500;
 
 async function aplicar({ limite = LIMITE_PADRAO, dias = DIAS_NO_QUENTE } = {}) {
-  return database.transaction(async (client) => {
-    await client.query(
-      `
+  return database.transacao(async (client) => {
+    await client.query({
+      text: `
       CREATE TEMP TABLE candidatos_retencao ON COMMIT DROP AS
       SELECT e.id, e.numero_controle_pncp, e.orgao_cnpj, e.ano_compra,
              e.sequencial_compra, e.data_encerramento_proposta,
@@ -42,8 +42,8 @@ async function aplicar({ limite = LIMITE_PADRAO, dias = DIAS_NO_QUENTE } = {}) {
       ORDER BY e.data_encerramento_proposta
       LIMIT $2;
       `,
-      [String(dias), limite],
-    );
+      values: [String(dias), limite],
+    });
 
     const candidatos = await client.query(
       "SELECT count(*)::int AS total FROM candidatos_retencao;",
