@@ -424,7 +424,7 @@ async function substituirRegistrosNaTransacao(
     .map((coluna) => `${tabela}.${coluna} IS DISTINCT FROM EXCLUDED.${coluna}`)
     .join(" OR ");
 
-  const resultado = await tx.query({
+  await tx.query({
     text: `
       WITH recebidos AS (
         SELECT *
