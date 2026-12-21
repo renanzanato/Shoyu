@@ -46,6 +46,49 @@ async function medir(cliente) {
   return { linhas, banco: total.rows[0].banco };
 }
 
+async function inventario(cliente) {
+  const tabelas = await cliente.query(`
+    SELECT c.relname AS tabela, pg_total_relation_size(c.oid) AS total,
+      coalesce(s.n_live_tup, 0) AS vivas, coalesce(s.n_dead_tup, 0) AS mortas
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
+    WHERE n.nspname = 'public' AND c.relkind = 'r'
+    ORDER BY pg_total_relation_size(c.oid) DESC
+    LIMIT 10
+  `);
+  console.log("Tabelas maiores (total, vivas, mortas):");
+  for (const t of tabelas.rows) {
+    console.log(
+      "  " +
+        t.tabela +
+        ": " +
+        (Number(t.total) / 1048576).toFixed(1) +
+        " MB, " +
+        t.vivas +
+        " vivas, " +
+        t.mortas +
+        " mortas",
+    );
+  }
+  try {
+    await cliente.query("BEGIN");
+    await cliente.query(
+      "CREATE TABLE _prova_escrita_neon (id int, texto text)",
+    );
+    await cliente.query(
+      "INSERT INTO _prova_escrita_neon SELECT g, repeat('x', 100) FROM generate_series(1, 1000) g",
+    );
+    await cliente.query("ROLLBACK");
+    console.log(
+      "Prova de escrita: inseriu 1000 linhas em transação desfeita; escrita que aumenta o banco está aceita.",
+    );
+  } catch (erro) {
+    await cliente.query("ROLLBACK").catch(() => {});
+    console.log("Prova de escrita FALHOU: " + erro.message);
+  }
+}
+
 function mostrar(rotulo, medicao) {
   console.log(rotulo + " (banco: " + medicao.banco + ")");
   for (const l of medicao.linhas) {
@@ -80,6 +123,7 @@ async function main() {
       aplicar ? "Antes" : "Dry-run: nada será alterado",
       await medir(cliente),
     );
+    await inventario(cliente);
     if (aplicar === false) return;
     // No limite do Neon, um UPDATE grande falha inteiro ao tentar
     // estender o arquivo. Derruba o índice de busca para abrir

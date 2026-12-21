@@ -282,6 +282,19 @@ function identidadeNoPortal(documento, edital) {
     .filter((identificador) => identificador != null && identificador !== "")
     .map((identificador) => numeroEAnoDoPortal(identificador, anoCompra));
 
+  // Número e ano de um dos identificadores bastam: no PNCP, o processo
+  // administrativo costuma divergir do numeroCompra, e a página do Portal
+  // mostra só um deles. Exigir os dois reprovava quase tudo (38 de 2.777).
+  // Nenhum dos dois batendo continua sendo página de outro processo, e
+  // identificador ilegível sem nenhum que confira não confirma nada.
+  const confere = identificadoresNoPncp.some(
+    (identificador) =>
+      identificador !== null &&
+      identificador.numero === processoNaPagina.numero &&
+      identificador.ano === processoNaPagina.ano,
+  );
+  if (confere) return "confere";
+
   if (
     identificadoresNoPncp.length === 0 ||
     identificadoresNoPncp.some((identificador) => identificador === null)
@@ -289,13 +302,7 @@ function identidadeNoPortal(documento, edital) {
     return "identidade_nao_conferida";
   }
 
-  return identificadoresNoPncp.every(
-    (identificador) =>
-      identificador.numero === processoNaPagina.numero &&
-      identificador.ano === processoNaPagina.ano,
-  )
-    ? "confere"
-    : "pagina_de_outro_processo";
+  return "pagina_de_outro_processo";
 }
 
 function lerPortalDeComprasPublicas(pagina, edital) {

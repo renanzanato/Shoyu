@@ -125,7 +125,7 @@ describe("Portal de Compras Públicas", () => {
     ).toMatchObject({ estado: "aceitando" });
   });
 
-  test("processo administrativo divergente do numeroCompra não confirma", () => {
+  test("numeroCompra conferindo basta, mesmo com processo administrativo divergente", () => {
     expect(
       faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
         edital: {
@@ -134,13 +134,10 @@ describe("Portal de Compras Públicas", () => {
         },
         agora: ANTES,
       }),
-    ).toMatchObject({
-      estado: "nao_confirmado",
-      motivo: "pagina_de_outro_processo",
-    });
+    ).toMatchObject({ estado: "aceitando" });
   });
 
-  test("numeroCompra divergente do processo administrativo não confirma", () => {
+  test("processo conferindo basta, mesmo com numeroCompra divergente", () => {
     expect(
       faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
         edital: {
@@ -149,10 +146,19 @@ describe("Portal de Compras Públicas", () => {
         },
         agora: ANTES,
       }),
-    ).toMatchObject({
-      estado: "nao_confirmado",
-      motivo: "pagina_de_outro_processo",
-    });
+    ).toMatchObject({ estado: "aceitando" });
+  });
+
+  test("identificador ilegível não barra o outro que confere", () => {
+    expect(
+      faseNaOrigem.ler(PCP, paginaComBreadcrumbProcesso(), {
+        edital: {
+          numero_compra: "sem numero",
+          processo: "2/2026",
+        },
+        agora: ANTES,
+      }),
+    ).toMatchObject({ estado: "aceitando" });
   });
 
   test("numeroCompra sem ano exige anoCompra compatível", () => {
