@@ -75,7 +75,9 @@ test("GET /api/v1/status mostra a versão do Postgres e as conexões abertas", a
   expect(corpo.dependencias.banco.tamanhoMb).toBeGreaterThan(0);
   expect(corpo.dependencias.banco.tabelasMaiores.length).toBeGreaterThan(0);
   expect(corpo.dependencias.banco.tabelasMaiores[0]).toHaveProperty("tabela");
-  expect(corpo.dependencias.banco.tabelasMaiores[0].mb).toBeGreaterThanOrEqual(0);
+  expect(corpo.dependencias.banco.tabelasMaiores[0].mb).toBeGreaterThanOrEqual(
+    0,
+  );
 });
 
 // Só com o Postgres do compose (npm run services:up): não mascara banco local.
