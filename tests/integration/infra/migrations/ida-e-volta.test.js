@@ -98,6 +98,8 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
         "clientes_oauth_mcp",
         "codigos_oauth_mcp",
         "tokens_oauth_mcp",
+        "editais_arquivados",
+        "historico_agregado",
       ].includes(tabela),
   );
   const todas = semOAceite.filter((tabela) => tabela !== "lances_na_disputa");
@@ -150,6 +152,17 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
     "sessao_publica_lida_em",
   );
 
+  // Desfaz a da retenção do banco quente: só as duas tabelas dela saem.
+  expect(comTudo).toContain("editais_arquivados");
+  expect(comTudo).toContain("historico_agregado");
+  migrar("down", "1");
+  expect(await tabelas()).toEqual(
+    comTudo.filter(
+      (tabela) =>
+        !["editais_arquivados", "historico_agregado"].includes(tabela),
+    ),
+  );
+
   // Desfaz a do OAuth do MCP: só as três tabelas dele saem.
   expect(comTudo).toContain("tokens_oauth_mcp");
   migrar("down", "1");
@@ -160,6 +173,8 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
           "clientes_oauth_mcp",
           "codigos_oauth_mcp",
           "tokens_oauth_mcp",
+          "editais_arquivados",
+          "historico_agregado",
         ].includes(tabela),
     ),
   );
@@ -175,6 +190,8 @@ test("as migrations rodam para cima, para baixo e para cima de novo", async () =
           "clientes_oauth_mcp",
           "codigos_oauth_mcp",
           "tokens_oauth_mcp",
+          "editais_arquivados",
+          "historico_agregado",
         ].includes(tabela),
     ),
   );
