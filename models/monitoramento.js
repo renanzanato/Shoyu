@@ -4,6 +4,7 @@ const edital = require("./edital.js");
 const plataformas = require("./plataformas.js");
 const { LIMIARES, avaliarAlertas } = require("./alertas-da-coleta.js");
 const { resumirFilas } = require("./filas-da-coleta.js");
+const retencao = require("./retencao.js");
 
 // A plataforma de origem pelo domínio do link_sistema_origem, gerada a
 // partir do registro canônico (models/plataformas.js).
@@ -267,6 +268,10 @@ async function registrarNaColeta({ coletaId } = {}) {
 
   if (!alvoId) return null;
 
+  // Retenção do banco quente antes de medir: edital encerrado há mais
+  // de 30 dias sem vínculo vira agregado e sai do quente (issue #164).
+  const retido = await retencao.aplicar();
+
   const indicadores = await indicadoresDeQualidade();
 
   const atualizado = await database.query({
@@ -283,6 +288,7 @@ async function registrarNaColeta({ coletaId } = {}) {
     confirmados: indicadores.origem.confirmados,
     divergencias: indicadores.origem.divergencias,
     duracao_ms: Date.now() - inicio,
+    retencao: retido,
     indicadores,
     proximo: null,
     restantes: 0,

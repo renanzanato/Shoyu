@@ -50,3 +50,13 @@ Uso medido e estimado do Shoyu: banco lógico de 967 MB antes da limpeza de 20/1
 | Postgres próprio em VM gratuita ou barata                                          | Sim, é a saída estrutural | Oracle Always Free entrega VM ARM equivalente a 2 OCPU e 12 GB com 200 GB de disco sem custo, e uma VM Hetzner de 2 vCPU, 4 GB e 40 GB custa poucos euros por mês. Postgres roda igual, sem teto de 1 GB e sem limite de operações. O custo vira operação: backup automático para fora da VM, atualização, TLS, monitoramento e um ponto único de falha para cuidar.                                |
 
 Recomendação: curto prazo, manter o Neon com as correções de escrita desta PR e preparar o arquivamento do frio; em paralelo, provar Postgres próprio em VM gratuita em ambiente separado, com restore do backup e coleta de teste, e só trocar produção depois dessa prova e da decisão do Renan. Prisma Free não resolve pelas operações e Turso não resolve sem reescrita.
+
+## Rota gratuita diferente, decidida em 21/12/2026
+
+Sem pagar nada, a rota é banco quente enxuto com o PNCP como fonte viva:
+
+- Quente no Neon: editais abertos e recentes, usuários, chaves e estado operacional.
+- Retenção automática na qualidade da coleta, de hora em hora: edital encerrado há mais de 30 dias e sem vínculo com usuário vira agregado em `historico_agregado` (mês, UF, modalidade, contagens e valores, base da probabilidade) e índice mínimo em `editais_arquivados`, e sai do quente com itens, arquivos, conferências e resultados. O detalhe volta sob demanda do PNCP pelo `numero_controle_pncp`. Bruto repetido não fica guardado: é reproduzível da fonte pública.
+- Shard estático comprimido dos abertos: `infra/scripts/gerar-shard-editais.js` gera JSONL com gzip só com campos de busca e filtro e mede bruto, comprimido e bytes por edital. É a prova para publicar em armazenamento de objetos gratuito e consultar sem banco de editais quando a medição sustentar. Produção não troca de leitura sem essa prova comparada de tamanho, latência e frescor.
+- Histórico frio em Parquet com DuckDB e segundo projeto Neon ficam como arquivo consultado à parte, não como tabela viva, porque quebram join e transação com o quente. Prisma Free não cabe nas operações e Turso exige reescrever o dialeto, como medido acima.
+- Anthropic: o código já aceita como provedor opcional de IA em `infra/ia.js`, com padrão Gemini. Sem chave e crédito confirmados no ambiente, ela não vira dependência, porque a API é paga por token. Se um dia entrar, é camada de leitura sobre poucos candidatos filtrados pelo índice determinístico, com cache compacto e teto de custo, nunca substituto de armazenamento ou busca.
