@@ -17,6 +17,8 @@ const APAGADAS = [
   "rascunhos_da_proposta",
   "lances_na_disputa",
   "chaves_mcp",
+  "codigos_oauth_mcp",
+  "tokens_oauth_mcp",
 ];
 
 // Ficam, e o motivo.

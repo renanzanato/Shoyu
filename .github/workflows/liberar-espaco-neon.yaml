@@ -1,0 +1,50 @@
+name: Liberar espaço no Neon
+
+# Manual, com dry-run por padrão. Aplicar faz backup completo
+# (pg_dump em artefato por 7 dias) antes de enxugar o JSON bruto
+# duplicado; o rollback é restaurar esse dump ou o ponto no tempo
+# do Neon (6 horas no gratuito). Ver docs/banco-neon.md.
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "dry-run só mede; aplicar enxuga com backup antes"
+        type: choice
+        options: [dry-run, aplicar]
+        default: dry-run
+
+concurrency:
+  group: banco-neon
+  cancel-in-progress: false
+
+jobs:
+  liberar:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Medir (dry-run)
+        run: node infra/scripts/liberar-espaco-neon.js
+      - name: Backup completo antes de aplicar
+        if: inputs.modo == 'aplicar'
+        run: >
+          docker run --rm -e DATABASE_URL_UNPOOLED
+          -v "$PWD:/backup" postgres:18-alpine
+          sh -c 'pg_dump "$DATABASE_URL_UNPOOLED" -Fc -f /backup/backup-neon.dump'
+      - name: Guardar o backup
+        if: inputs.modo == 'aplicar'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-neon-antes-da-limpeza
+          path: backup-neon.dump
+          retention-days: 7
+          if-no-files-found: error
+      - name: Aplicar a limpeza
+        if: inputs.modo == 'aplicar'
+        run: node infra/scripts/liberar-espaco-neon.js aplicar

@@ -190,7 +190,7 @@ test("Onda 1 grava cabeçalhos e ramos preliminares sem buscar itens nem arquivo
     url: arquivosDaDispensa[1].url,
     // 15:49:11 em Brasília.
     data_publicacao_pncp: new Date("2024-08-19T18:49:11Z"),
-    dados_pncp: arquivosDaDispensa[1],
+    dados_pncp: {},
   });
 });
 

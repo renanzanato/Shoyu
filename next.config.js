@@ -1,5 +1,23 @@
 /** @type {import("next").NextConfig} */
 const config = {
+  // Descoberta do OAuth do MCP (ChatGPT): os endereços .well-known
+  // apontam para as rotas de metadados em pages/api/v1/oauth/.
+  async rewrites() {
+    return [
+      {
+        source: "/.well-known/oauth-authorization-server",
+        destination: "/api/v1/oauth/metadados-servidor",
+      },
+      {
+        source: "/.well-known/oauth-protected-resource",
+        destination: "/api/v1/oauth/metadados-recurso",
+      },
+      {
+        source: "/.well-known/oauth-protected-resource/api/v1/mcp",
+        destination: "/api/v1/oauth/metadados-recurso",
+      },
+    ];
+  },
   async headers() {
     return [
       {

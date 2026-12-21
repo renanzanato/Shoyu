@@ -90,7 +90,7 @@ test("edital que ainda não existe: salva e devolve novo", async () => {
     emenda_parlamentar: null,
     fontes_orcamentarias: [{ codigo: 1, nome: "Tesouro" }],
     // O JSON bruto fica como o PNCP mandou, sem as limpezas do converter.
-    dados_pncp: itemPncp,
+    dados_pncp: {},
   });
 });
 
@@ -120,7 +120,7 @@ test("data de atualização do PNCP mudou: atualiza e devolve atualizado", async
   expect(salvos[0].data_atualizacao_global).toEqual(
     new Date("2026-10-01T12:00:00Z"),
   );
-  expect(salvos[0].dados_pncp).toEqual(itemAtualizado);
+  expect(salvos[0].dados_pncp).toEqual({});
   expect(salvos[0].id).toBe(antes.id);
   expect(salvos[0].criado_em).toEqual(antes.criado_em);
   expect(salvos[0].atualizado_em > antes.atualizado_em).toBe(true);
